@@ -4,10 +4,10 @@
    "tarea": "",
    "titulo": "Lo fusionado (aún no publicado)",
    "pr": null,
-   "commit": "8f740dfe",
-   "ultimo": "Merge pull request #555 from UTILO-DIGITAL/T0875-premios-en-hoy",
+   "commit": "680c8903",
+   "ultimo": "Merge pull request #556 from UTILO-DIGITAL/T0865-pedir-utilo-perfil",
    "quien": "",
-   "fecha": "2026-12-13T15:34:19.621Z",
+   "fecha": "2026-12-13T16:31:17.413Z",
    "toca": [],
    "comun": false,
    "paginas": [
@@ -33,6 +33,7 @@
       "web/konamigas/secciones/temporada.js",
       "web/nucleo/acceso-supabase.js",
       "web/nucleo/nucleo.js",
+      "web/nucleo/secciones/pedir.js",
       "web/nucleo/supabase.js"
      ],
      "clave": "dev-konamigas-plataforma",
@@ -338,7 +339,8 @@
      "20261212220000_mi_area_de.sql",
      "20261213090000_ajustes_staff.sql",
      "20261213100000_desempate_directo.sql",
-     "20261213140000_hoy_premios.sql"
+     "20261213140000_hoy_premios.sql",
+     "20261213160000_pedir_utilo.sql"
     ],
     "telas": [
      "20261105150000_latido.sql",
