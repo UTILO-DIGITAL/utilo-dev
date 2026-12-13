@@ -2108,9 +2108,9 @@
  },
  "bases": {
   "konamigas": {
-   "rama": "T0904-pdf-facturas",
-   "commit": "6a5aae31",
-   "fecha": "2026-12-13T16:43:17.093Z",
+   "rama": "T0912-modelo-camiseta-desde-fecha",
+   "commit": "09d29b2e",
+   "fecha": "2026-12-13T17:34:01.077Z",
    "migraciones": [
     "20261105150000_latido.sql",
     "20261105170000_acceso.sql",
@@ -2207,7 +2207,9 @@
     "20261213140000_hoy_premios.sql",
     "20261213150305_facturas_mandadas.sql",
     "20261213150400_facturas_pdf.sql",
-    "20261213160000_pedir_utilo.sql"
+    "20261213160000_pedir_utilo.sql",
+    "20261213170045_modelo_desde_tablas.sql",
+    "20261213170100_modelo_desde.sql"
    ]
   },
   "utilo": {
