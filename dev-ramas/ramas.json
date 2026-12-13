@@ -1436,7 +1436,16 @@
    ]
   }
  },
- "huecos": {},
+ "huecos": {
+  "DEV-1": {
+   "cliente": "utilo",
+   "commit": "bf00abe3",
+   "subido": "21/11/26, 1:28",
+   "quien": "Javi Canela",
+   "rama": "T0733-economia-gestoria",
+   "carpeta": "T0733-economia-gestoria"
+  }
+ },
  "daily": {
   "ficha": "https://utilo-digital.github.io/utilo-web/utilo/plataforma/?s=tablero&t="
  },
