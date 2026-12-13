@@ -249,7 +249,8 @@
     (fijos || []).forEach(function (n) { puesto[n] = true; });
     try { leido = JSON.parse(guardado(K) || 'null'); } catch (e) { leido = null; }
     function algoEscrito(o) { return Object.keys(o).some(function (n) { var x = f.querySelector('[name="' + n + '"]'); return x && (/^(text|tel|email|number)$/.test(x.type) || x.tagName === 'TEXTAREA'); }); }
-    function apuntar() { if (parado) return; var o = foto(); if (algoEscrito(o)) guardado(K, JSON.stringify(o)); }
+    // T0869 · Lo vaciado se queda vacío: sin nada escrito se borra el borrador (antes no se guardaba y volvía el de antes).
+    function apuntar() { if (parado) return; var o = foto(); if (algoEscrito(o)) guardado(K, JSON.stringify(o)); else guardado(K, null); }
     function foto() {
       var o = {};
       Array.prototype.forEach.call(f.elements, function (x) {
@@ -261,6 +262,10 @@
     }
     f.addEventListener('input', function () { clearTimeout(espera); espera = setTimeout(apuntar, 400); });
     f.addEventListener('change', apuntar);
+    // T0869 · Al salir o recargar antes de los 0,4 s, se guarda ya (si no, volvía lo de antes, «arina Ruiz»).
+    function ya() { if (espera) { clearTimeout(espera); espera = null; apuntar(); } }
+    if (typeof window.addEventListener === 'function') window.addEventListener('pagehide', ya);
+    if (typeof document.addEventListener === 'function') document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'hidden') ya(); });
     return {
       hay: !!(leido && Object.keys(leido).some(function (n) { return n !== 'ID_COMPETICION' && n !== 'TIENE' && n !== 'IDIOMA' && !/^PREFIJO_/.test(n); })),
       /** Pone lo guardado en los campos que hay ahora (se vuelve a llamar al pintar las partes que dependen de otras). */
