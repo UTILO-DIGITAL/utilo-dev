@@ -2949,9 +2949,9 @@
  },
  "bases": {
   "konamigas": {
-   "rama": "T0830-cambiar-de-liga",
-   "commit": "3ce75d11",
-   "fecha": "2026-12-13T17:52:08.528Z",
+   "rama": "T0906-bajas-cambios-jugadora",
+   "commit": "d72e3fd6",
+   "fecha": "2026-12-13T18:05:36.045Z",
    "migraciones": [
     "20261105150000_latido.sql",
     "20261105170000_acceso.sql",
