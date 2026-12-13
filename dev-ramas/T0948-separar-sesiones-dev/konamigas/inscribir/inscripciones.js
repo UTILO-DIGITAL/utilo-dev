@@ -499,6 +499,8 @@
     // La cabecera, solo con la marca (Javi: sin dibujos): la temporada en lima, el título y el logo grande y suave detrás.
     raiz.innerHTML = '<header class="ins-portada">' + (tem ? '<p class="ins-temp">' + esc(t('general.temporada', { T: tem })) + '</p>' : '') +
       '<h1>' + esc(t('portada.titulo')) + '</h1><p class="ins-sup">' + esc(t('portada.sup')) + '</p><p>' + esc(t('portada.para')) + '</p>' +
+      // T0951 · Quien ya juega llega con un toque al calendario y la clasificación (la consulta pública, hermana de esta página).
+      '<p class="ins-ligas"><a href="../competiciones/">' + esc(t('portada.ligas')) + ' ›</a></p>' +
       '<img class="ins-logo-fondo" src="' + esc(AQUI) + '../icono-512.png" alt="" aria-hidden="true"></header>' +
       (cs.length ? '<div class="ins-comps">' + cs.map(tarjetaCompeticion).join('') + proximas() + '</div><p class="ins-ayuda">' + esc(horario(null)) + '</p>'
         : '<p class="ins-aviso">' + esc(t('general.sinCompeticiones')) + '</p>' + (proximas() ? '<div class="ins-comps">' + proximas() + '</div>' : '')) +

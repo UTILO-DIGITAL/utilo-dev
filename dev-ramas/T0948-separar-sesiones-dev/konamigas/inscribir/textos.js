@@ -41,6 +41,7 @@ window.INS_TEXTOS.es = {
     titulo: 'Inscribe a tu equipo',
     para: 'Elige la competición y rellena la inscripción del equipo (la capitana, una vez). Al acabar te damos el enlace para que cada jugadora haga la suya.',
     boton: 'Inscribir a mi equipo',
+    ligas: 'Calendario y clasificación', // T0951 · a la consulta pública de Ligas y la Kopa (../competiciones/)
     jugadora: '¿Tu equipo ya está inscrito?', jugadoraBoton: 'Inscríbete como jugadora',
     banco: 'Banco de jugadoras y equipos', bancoPara: '¿Buscas equipo o le faltan jugadoras al tuyo? Mira quién busca.', bancoBoton: 'Ver el banco',
     faq: 'Dudas frecuentes',
@@ -256,6 +257,7 @@ window.INS_TEXTOS.ca = {
     titulo: 'Inscriu el teu equip',
     para: "Tria la competició i omple la inscripció de l'equip (la capitana, una vegada). En acabar et donem l'enllaç perquè cada jugadora faci la seva.",
     boton: 'Inscriure el meu equip',
+    ligas: 'Calendari i classificació',
     jugadora: 'El teu equip ja està inscrit?', jugadoraBoton: "Inscriu-te com a jugadora",
     banco: "Borsa de jugadores i equips", bancoPara: "Busques equip o al teu li falten jugadores? Mira qui busca.", bancoBoton: 'Veure la borsa',
     faq: 'Dubtes freqüents',
@@ -470,6 +472,7 @@ window.INS_TEXTOS.en = {
     titulo: 'Register your team',
     para: 'Choose the competition and fill in the team registration (captains only, once per team). When you finish, we give you the link so each player can do hers.',
     boton: 'Register my team',
+    ligas: 'Fixtures and standings',
     jugadora: 'Is your team already registered?', jugadoraBoton: 'Register as a player',
     banco: 'Players & teams board', bancoPara: 'Looking for a team, or is yours short of players? See who is looking.', bancoBoton: 'See the board',
     faq: 'FAQ',

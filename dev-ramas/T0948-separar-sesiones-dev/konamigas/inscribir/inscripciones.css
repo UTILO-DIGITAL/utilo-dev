@@ -219,6 +219,9 @@ h3 { font-size: 16px; margin: 0 0 4px; }
 .ins-portada h1 { color: var(--color-sobre-principal); margin: 6px 0 10px; font-size: 34px; position: relative; }
 .ins-portada p { position: relative; max-width: 620px; margin: 0 0 8px; }
 .ins-portada .ins-sup { color: var(--color-destacado); font-weight: 700; text-transform: none; letter-spacing: 0; font-size: 16px; }
+/* T0951 · El enlace a Ligas, en la cabecera: en lima y subrayado, sin competir con los botones de inscribir */
+.ins-portada .ins-ligas { margin: 12px 0 0; font-size: 15px; }
+.ins-portada .ins-ligas a { color: var(--color-destacado); font-weight: 700; display: inline-block; padding: 10px 0; margin: -10px 0; }
 .ins-temp { display: inline-block; margin: 0; font: 700 13px/1 var(--fuente-texto); letter-spacing: .12em; text-transform: uppercase; color: var(--color-destacado); position: relative; }
 .ins-logo-fondo { position: absolute; right: -40px; bottom: -50px; width: 260px; height: auto; opacity: .08; pointer-events: none; }
 @media (min-width: 900px) { .ins-portada { padding: 44px 48px; } .ins-portada h1 { font-size: 48px; } .ins-logo-fondo { width: 340px; right: 24px; top: 50%; bottom: auto; transform: translateY(-50%); } }

@@ -4,10 +4,10 @@
    "tarea": "T0948",
    "titulo": "DEV en su propio dominio, separado de las sesiones de producción",
    "pr": 551,
-   "commit": "ed343be5",
-   "ultimo": "T0948: DEV en su propio origen (dev.utilo.digital), CSP y F37/F44",
+   "commit": "87143064",
+   "ultimo": "T0948: Al día con main (T0913, T0951, T0961)",
    "quien": "Javi Canela",
-   "fecha": "2026-12-13T09:20:06.451Z",
+   "fecha": "2026-12-13T09:27:52.460Z",
    "toca": [
     "konamigas",
     "utilo"
@@ -338,7 +338,8 @@
      "20261211200000_mi_area.sql",
      "20261212120000_asistencia.sql",
      "20261212210000_cron_limpiar.sql",
-     "20261212220000_mi_area_de.sql"
+     "20261212220000_mi_area_de.sql",
+     "20261213100000_desempate_directo.sql"
     ],
     "telas": [
      "20261105150000_latido.sql",
