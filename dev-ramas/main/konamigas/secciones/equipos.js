@@ -41,7 +41,7 @@
     cobros_anular: ['COBROS_EQUIPOS', 'COBROS_PENDIENTES', 'COBROS_LISTA', 'ECONOMIA_SALDOS', 'EQUIPOS_LISTA', 'LIGAS_RESUMEN_EQUIPOS'],
     cobros_de_mas: ['COBROS_EQUIPOS', 'COBROS_PENDIENTES', 'COBROS_LISTA', 'EQUIPOS_LISTA'], cobros_senal_baja: ['COBROS_EQUIPOS', 'COBROS_PENDIENTES'],
     cobros_devolver: ['COBROS_EQUIPOS', 'COBROS_PENDIENTES', 'COBROS_LISTA', 'ECONOMIA_SALDOS'], cobros_confirmar_sin_senal: ['COBROS_EQUIPOS', 'COBROS_PENDIENTES', 'EQUIPOS_LISTA'],
-    cobros_mensaje: [], cobros_enviar: ['COBROS_EQUIPOS'], cobros_facturar: ['COBROS_EQUIPOS', 'COBROS_LISTA'],
+    cobros_mensaje: [], cobros_enviar: ['COBROS_EQUIPOS'], cobros_facturar: ['COBROS_EQUIPOS', 'COBROS_LISTA'], factura: [],
     cobros_descuento: ['COBROS_DESCUENTOS', 'COBROS_EQUIPOS', 'COBROS_PENDIENTES', 'EQUIPOS_LISTA', 'LIGAS_RESUMEN_EQUIPOS'],
     cobros_descuento_quitar: ['COBROS_DESCUENTOS', 'COBROS_EQUIPOS', 'COBROS_PENDIENTES', 'EQUIPOS_LISTA', 'LIGAS_RESUMEN_EQUIPOS']
   };
@@ -1007,6 +1007,12 @@
           return '<div class="aj5-per"><span>' + texto(d.MOTIVO || 'Descuento') + '<small>' + texto(euros(d.IMPORTE) + ' sin IVA' + (quien ? '. ' + quien : '')) + '</small></span>' +
             '<span class="aj5-fin eq5-nw">' + texto(menos(num(d.IMPORTE_IVA) || d.IMPORTE)) + (baja ? '' : ' <button type="button" class="u-btn u-btn-texto" data-quitar-descuento="' + texto(d.ID) + '">Quitar</button>') + '</span></div>';
         }).join(''));
+        // T0904 · Sus facturas emitidas: el PDF y mandarlo (lo demás de cada una, en Economía › Facturas).
+        var facs = String(e.FACTURAS || '').split(/,\s*/).filter(Boolean), correoFac = eq.FACTURA_EMAIL || '';
+        if (facs.length) html += ap(facs.length > 1 ? 'Sus facturas' : 'Su factura', correoFac ? 'Correo de factura: ' + correoFac : 'Sin correo de factura', facs.map(function (n) {
+          return '<div class="aj5-per"><span><b>' + texto(n) + '</b>' + (/^FR/.test(n) ? '<small>Rectificativa</small>' : '') + '</span><span class="aj5-fin eq5-nw">' +
+            '<button type="button" class="u-btn u-btn-texto" data-ver-fac="' + texto(n) + '">Ver el PDF</button><button type="button" class="u-btn u-btn-texto" data-mandar-fac="' + texto(n) + '">Mandar</button></span></div>';
+        }).join('') + (correoFac ? '' : '<p class="aj5-nota">No dio correo para la factura. Ponlo en Editar › Datos de la factura, o ábrela y mándala tú por WhatsApp.</p>'));
         html += ap('Cobros de ' + nombre, '', cobs.length ? cobs.map(function (c) {
           var x = cobroTxt(c);
           return '<div class="aj5-per' + (x.anulado ? ' aj5-baja' : '') + '"><span>' + texto(x.titulo) + '<small>' + texto(x.detalle) + (x.anulado ? '. Anulado: ' + texto(c.MOTIVO_ANULADO || '') : '') + (c.NOTAS && !x.anulado ? '. ' + texto(c.NOTAS) : '') + '</small></span>' +
@@ -1418,11 +1424,53 @@
       }
       function formFacturar(ie) {
         var e = M.cobEq[ie]; if (!e) return;
+        var correoFac = (M.ixEq[ie] || {}).FACTURA_EMAIL || '';
         formulario('Emitir la factura', e.NOMBRE, dl([['A nombre de', texto(e.FACTURA_NOMBRE || '')], ['NIF', texto(e.FACTURA_NIF || '')],
           ['Importe', texto(euros(e.INSCRIPCION_PAGADA)) + ' <small>con IVA (' + texto(e.TIPO_IVA || '') + ')</small>']]) +
-          '<p class="aj5-nota">Con el siguiente número de la serie. La señal y las camisetas, sin IVA, no van en ella. Una factura no se borra: se anula en Economía.</p>', 'Emitir', function () {
-            return llamar('cobros_facturar', { ie: ie }).then(function (r) { return 'Factura ' + ((r && r.numero) || '') + ' emitida'; });
+          (correoFac ? '<label class="aj5-check ec5-mandar"><input type="checkbox" id="f-mandar" checked><span><b>Mandarla ahora al equipo</b><small>A ' + texto(correoFac) + ', el correo de factura que dieron al inscribirse.</small></span></label>'
+            : '<p class="aj5-nota">No dieron correo para la factura: después de emitirla, ábrela y mándala tú.</p>') +
+          '<p class="aj5-nota">Con el siguiente número de la serie. La señal y las camisetas, sin IVA, no van en ella. Una factura no se borra: se anula en Economía.</p>',
+          correoFac ? 'Emitir y mandar' : 'Emitir la factura', function () {
+            var mandar = val('f-mandar') === true;
+            return llamar('cobros_facturar', { ie: ie }).then(function (r) {
+              var hecho = 'Factura ' + ((r && r.numero) || '') + ' emitida';
+              if (!r || !r.id) return hecho;
+              // T0904 · Su PDF y, si se ha pedido, mandarlo. La factura ya está emitida: si esto falla, se dice y se sigue.
+              return llamar('factura', mandar ? { factura: r.id, mandar: {} } : { factura: r.id }).then(function (x) {
+                return mandar ? hecho + (x && x.buzon ? ' y dejada en el buzón de pruebas' : ' y mandada a ' + (x && x.para || 'su correo')) : hecho;
+              }, function (er) { return hecho + (mandar ? ', pero no se ha mandado: ' : ', pero su PDF no se ha hecho: ') + limpio(er); });
+            });
+          }, function () {
+            vent.onchange = function (ev) { if (ev.target.id === 'f-mandar') vent.querySelector('[type=submit]').textContent = ev.target.checked ? 'Emitir y mandar' : 'Emitir la factura'; };
           });
+      }
+      /** T0904 · Abre el PDF de una factura emitida (por su número): la pestaña, al pulsar; el enlace firmado, cuando llega. */
+      function verFactura(numero) {
+        var w = window.open('', '_blank');
+        if (w) w.document.title = 'Preparando…';
+        llamar('factura', { factura: numero }).then(function (r) {
+          return ctx.llamar('archivo_firmar', [{ cubo: 'facturas', rutas: [r.ruta] }]).then(function (m) {
+            var u = m && m[r.ruta];
+            if (!u) throw new Error('No se ha podido abrir: vuelve a intentarlo.');
+            if (w) w.location.href = u; else window.location.href = u;
+          });
+        }).catch(function (er) { if (w) w.close(); ctx.aviso(limpio(er)); });
+      }
+      /** T0904 · Mandar una factura emitida adjunta: el correo y el texto, los de la base; se pueden cambiar. */
+      function formMandarFactura(numero) {
+        ctx.llamar('economia_papel', [{ factura: numero }]).then(function (d) {
+          d = d || {};
+          if (d.estado === 'Anulada') { ctx.aviso(numero + ' está anulada: ya no se manda.'); return; }
+          formulario('Mandar la ' + numero, (d.cliente && d.cliente.nombre || '') + ' · ' + euros(d.total),
+            campo('Para', inp('f-para', d.correo || '', 'email', ' autocomplete="off" inputmode="email"'), d.correo ? 'El correo de factura del equipo. Puedes poner otro.' : 'No dieron correo para la factura: escribe uno.') +
+            campo('Mensaje', '<textarea id="f-texto" rows="6">' + texto(d.texto || '') + '</textarea>') +
+            '<p class="aj5-nota">Va adjunto: ' + texto(d.archivo || numero + '.pdf') + '.</p>',
+            'Mandar la factura', function () {
+              return llamar('factura', { factura: numero, mandar: { para: val('f-para'), texto: val('f-texto'), asunto: d.asunto } }).then(function (r) {
+                return r && r.buzon ? 'Dejada en el buzón de pruebas: aquí no salen correos' : 'Mandada a ' + (r && r.para || val('f-para'));
+              });
+            });
+        }, function (er) { ctx.aviso(limpio(er)); });
       }
       /** El mensaje a la capitana, escrito por la base: por WhatsApp, por correo o copiado. */
       function verMensaje(ie, tipo) {
@@ -1569,6 +1617,8 @@
         if ((b = t.closest('[data-senal-baja]'))) { formSenalBaja(b.getAttribute('data-senal-baja'), b.getAttribute('data-valor')); return; }
         if ((b = t.closest('[data-sin-senal]'))) { formSinSenal(b.getAttribute('data-sin-senal')); return; }
         if ((b = t.closest('[data-facturar]'))) { formFacturar(b.getAttribute('data-facturar')); return; }
+        if ((b = t.closest('[data-ver-fac]'))) { verFactura(b.getAttribute('data-ver-fac')); return; }
+        if ((b = t.closest('[data-mandar-fac]'))) { formMandarFactura(b.getAttribute('data-mandar-fac')); return; }
         if ((b = t.closest('[data-anular-cobro]'))) { formAnular(b.getAttribute('data-anular-cobro')); return; }
         if ((b = t.closest('[data-descuento]'))) { formDescuento(b.getAttribute('data-descuento')); return; }
         if ((b = t.closest('[data-quitar-descuento]'))) { formQuitarDescuento(b.getAttribute('data-quitar-descuento')); return; }
