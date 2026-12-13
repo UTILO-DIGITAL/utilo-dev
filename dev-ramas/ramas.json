@@ -423,10 +423,10 @@
    "tarea": "T0967",
    "titulo": "Rellenar solas las maquetas para ver",
    "pr": 558,
-   "commit": "e82c3feb",
-   "ultimo": "T0967: Rellenar solas las maquetas para ver",
+   "commit": "3ef7347d",
+   "ultimo": "T0967: Al día con main (T0904)",
    "quien": "Javi Canela",
-   "fecha": "2026-12-13T16:52:58.334Z",
+   "fecha": "2026-12-13T17:03:14.206Z",
    "toca": [],
    "comun": false,
    "paginas": [
@@ -759,6 +759,8 @@
      "20261213090000_ajustes_staff.sql",
      "20261213100000_desempate_directo.sql",
      "20261213140000_hoy_premios.sql",
+     "20261213150305_facturas_mandadas.sql",
+     "20261213150400_facturas_pdf.sql",
      "20261213160000_pedir_utilo.sql"
     ],
     "telas": [

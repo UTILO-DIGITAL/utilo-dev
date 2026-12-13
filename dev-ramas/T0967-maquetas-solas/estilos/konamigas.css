@@ -1390,6 +1390,19 @@ html.gs-sin-scroll, html.gs-sin-scroll body { overflow: hidden !important; }
 .u .aj5-ayuda { font-size: 12px; color: var(--color-suave); }
 .u .aj5-check { display: flex; gap: var(--e2); align-items: center; font-size: 14px; min-height: 44px; }
 .u .aj5-check input { width: 20px; height: 20px; accent-color: var(--color-principal); }
+/* T0904 · El papel de una factura emitida: una hoja en pequeño, su nombre, «Ver el PDF», «Mandar al equipo» y a quién se mandó */
+.u .ec5-papel { display: grid; grid-template-columns: 64px minmax(0, 1fr); gap: var(--e3); align-items: start; }
+.u .ec5-papel b { display: block; }
+.u .ec5-papel small { display: block; color: var(--color-suave); font-size: 13px; }
+.u .ec5-papel .n-botones { margin-top: var(--e2); }
+.u .ec5-hoja { width: 64px; height: 84px; padding: 8px 7px; display: flex; flex-direction: column; gap: 5px; background: var(--color-superficie); border: 1px solid var(--color-linea); border-radius: 2px; cursor: pointer; }
+.u .ec5-hoja i { display: block; height: 3px; background: var(--color-linea); }
+.u .ec5-hoja i:first-child { width: 12px; height: 13px; background: var(--color-principal); }
+.u .ec5-hoja i:nth-child(2) { height: 2px; background: var(--color-principal); }
+.u .ec5-hoja i:nth-child(4) { width: 60%; }
+.u .ec5-hecho { margin: var(--e2) 0 0; font-size: 14px; font-weight: 600; color: var(--estado-co); }
+.u .ec5-mandar small { display: block; color: var(--color-suave); font-size: 13px; }
+.u .ec5-mandar { align-items: flex-start; }
 .u .aj5-chips, .u .aj5-seg { display: flex; flex-wrap: wrap; gap: var(--e2); }
 .u .aj5-chips label, .u .aj5-seg label { position: relative; }
 .u .aj5-chips input, .u .aj5-seg input { position: absolute; opacity: 0; inset: 0; cursor: pointer; }

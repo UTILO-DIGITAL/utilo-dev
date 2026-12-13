@@ -30,7 +30,7 @@
     economia_apuntar: CUENTAS.concat(['CONTRAPARTES']), economia_contraparte_nueva: ['CONTRAPARTES'], economia_borrar: CUENTAS, economia_recuperar: CUENTAS,
     economia_emitir: CUENTAS, economia_anular: CUENTAS, economia_rectificar: CUENTAS, economia_pasar: CUENTAS, economia_resolver_caja: CUENTAS.concat(['CONTRAPARTES']),
     economia_pagar_staff: CUENTAS.concat(['CONTRAPARTES']), economia_preparar_presupuesto: ['PRESUPUESTOS'].concat(CUENTAS), economia_reparto: [],
-    economia_repartir: CUENTAS.concat(['CONTRAPARTES'])
+    economia_repartir: CUENTAS.concat(['CONTRAPARTES']), factura: ['FACTURAS']
   };
   var PESTANAS = { resumen: 'Resumen', movimientos: 'Movimientos', caja: 'Caja', pendientes: 'Pendientes', presupuesto: 'Presupuesto', ligas: 'Ligas' };
   var VISTAS = { movimientos: ['Movimientos', 'Facturas', 'IVA'], caja: ['Cajas', 'Staff'], presupuesto: ['Presupuesto', 'Histórico'] };
@@ -487,7 +487,7 @@
         var rect = M.fac.filter(function (x) { return x.ID_FACTURA_RECTIFICADA === f.ID && x.ESTADO !== 'Anulada'; });
         return '<div class="aj5-fcab"><div><span class="aj5-cod">' + texto(f.TIPO === 'Emitida' ? (f.ID_FACTURA_RECTIFICADA ? 'Rectificativa' : 'Factura emitida') : f.TIPO === 'Ticket' ? 'Ticket' : 'Factura recibida') + '</span>' +
             '<h2>' + texto(f.NUMERO + ' · ' + (f.FISCAL_NOMBRE || ctr(f.ID_CONTRAPARTE))) + '</h2>' + (an ? pill('Anulada', 'x') : '') + '</div></div>' +
-          ap('Papel', '', f.ARCHIVO_URL ? fila('PDF', '<a href="' + texto(f.ARCHIVO_URL) + '" target="_blank" rel="noopener">Ver</a>') : '<p class="aj5-nota">Sin PDF todavía.</p>') +
+          (f.TIPO === 'Emitida' ? apFactura(f, an) : ap('Papel', '', f.ARCHIVO_URL ? fila('PDF', '<a href="' + texto(f.ARCHIVO_URL) + '" target="_blank" rel="noopener">Ver</a>') : '<p class="aj5-nota">Sin PDF todavía.</p>')) +
           (f.FISCAL_NIF || f.FISCAL_DIRECCION ? ap('A nombre de', '', '<dl class="aj5-dl">' + [['NIF', f.FISCAL_NIF], ['Dirección', f.FISCAL_DIRECCION]].filter(function (x) { return x[1]; })
             .map(function (x) { return '<div><dt>' + x[0] + '</dt><dd>' + texto(x[1]) + '</dd></div>'; }).join('') + '</dl>') : '') +
           ap('Importe', '', fila('Total', euros(total)) + fila('Sin IVA', euros(f.BASE)) + rect.map(function (r) { return fila('Rectificada (' + texto(r.NUMERO) + ')', euros(conIva(r.BASE, r.TIPO_IVA))); }).join('')) +
@@ -495,6 +495,20 @@
           (f.TIPO === 'Emitida' && !an ? '<div class="n-botones aj5-pie">' + (f.ID_FACTURA_RECTIFICADA ? '' : '<button type="button" class="u-btn" data-devolver>Devolver dinero…</button>') +
             '<button type="button" class="u-btn u-btn-texto" data-anular>Anular…</button></div><p class="aj5-nota">Una emitida no se cambia ni se borra: se anula (el número se queda) o se rectifica.</p>' : '') +
           (f.TIPO !== 'Emitida' && !an ? '<div class="n-botones aj5-pie"><button type="button" class="u-btn" data-pdf>' + (f.ARCHIVO_URL ? 'Cambiar el PDF' : 'Poner el PDF') + '</button></div>' : '');
+      }
+
+      /**
+       * T0904 · El papel de una emitida: su PDF (lo hace la función del servidor «factura» al emitirla, y otra vez al verlo o
+       * mandarlo, para que diga si está pagada o anulada), «Ver el PDF», «Mandar al equipo» y a quién se mandó. Una migrada de
+       * la 4.1 se queda con su PDF de Drive.
+       */
+      function apFactura(f, an) {
+        var drive = /^https?:/i.test(String(f.ARCHIVO_URL || ''));
+        var mandada = f.MANDADA_A ? 'Mandada a ' + f.MANDADA_A + ' el ' + fecha(String(f.MANDADA_EL || '').slice(0, 10), true) : '';
+        return ap('La factura', '', '<div class="ec5-papel"><button type="button" class="ec5-hoja" data-ver-pdf aria-label="Ver el PDF de ' + texto(f.NUMERO) + '"><i></i><i></i><i></i><i></i><i></i></button><div>' +
+          '<b>' + texto((drive ? '' : 'Konamigas ') + f.NUMERO + '.pdf') + '</b><small>' + texto(an ? 'Con «ANULADA» encima. Ya no se manda.' : drive ? 'El de la 4.1, en Drive.' : 'Se hace al emitirla.') + '</small>' +
+          '<div class="n-botones"><button type="button" class="u-btn" data-ver-pdf>Ver el PDF</button>' + (an || drive ? '' : '<button type="button" class="u-btn" data-mandar>Mandar al equipo</button>') + '</div>' +
+          (mandada ? '<p class="ec5-hecho">' + texto(mandada) + '</p>' : an || drive ? '' : '<p class="aj5-nota">Aún no se ha mandado.</p>') + '</div></div>');
       }
 
       function htmlIva() {
@@ -516,6 +530,8 @@
             fila('Resultado', euros(x.RESULTADO_303)) + fila('Compensado', euros(x.COMPENSADO_303)) + fila('<b>A ingresar</b>', '<b>' + euros(x.A_INGRESAR_303) + '</b>') +
             (num(x.DIFERENCIA_303) ? fila('Diferencia con los movimientos', '<span class="ec5-neg">' + euros(x.DIFERENCIA_303) + '</span>') : '') : '<p class="aj5-nota">Apunta lo que dice el 303 para ver si cuadra.</p>') +
           ap('Pagado a Hacienda', '', fila('El trimestre siguiente', euros(x.PAGADO_BANCO)) + (x.IDS_PAGO ? fila('Movimientos', texto(x.IDS_PAGO)) : '')) +
+          ap('Para la gestoría', '', '<div class="n-botones"><button type="button" class="u-btn" data-zip>Bajar los PDF del trimestre</button></div>' +
+            '<p class="aj5-nota">Un ZIP con las facturas emitidas, las recibidas y los tickets del trimestre, cada uno con su número, y una tabla con todas.</p>') +
           (x.NOTAS ? '<p class="aj5-nota">' + texto(x.NOTAS) + '</p>' : '') + (x.DOCUMENTOS ? '<p class="aj5-nota"><a href="' + texto(x.DOCUMENTOS) + '" target="_blank" rel="noopener">El 303</a></p>' : '');
       }
 
@@ -768,6 +784,50 @@
             ver(true);
           });
       }
+      /**
+       * T0904 · Abre lo que deja la función «factura» (un PDF o el ZIP del trimestre) con un enlace firmado. La pestaña se abre
+       * al pulsar, para que el navegador no la bloquee, y se llena cuando llega el enlace.
+       */
+      function abrirFactura(args, nombre) {
+        var w = window.open('', '_blank');
+        if (w) w.document.title = 'Preparando…';
+        return llamar('factura', args).then(function (r) {
+          return ctx.llamar('archivo_firmar', [{ cubo: 'facturas', rutas: [r.ruta] }]).then(function (m) {
+            var u = m && m[r.ruta];
+            if (!u) throw new Error('No se ha podido abrir: vuelve a intentarlo.');
+            if (nombre || r.nombre) u += (u.indexOf('?') < 0 ? '?' : '&') + 'download=' + encodeURIComponent(nombre || r.nombre);
+            if (w) w.location.href = u; else window.location.href = u;
+            pintar();
+          });
+        }).catch(function (e) { if (w) w.close(); ctx.aviso(limpio(e)); });
+      }
+      function verPdf(f) {
+        if (/^https?:/i.test(String(f.ARCHIVO_URL || ''))) { window.open(f.ARCHIVO_URL, '_blank', 'noopener'); return; }
+        abrirFactura({ factura: f.ID });
+      }
+      /** Mandar el PDF adjunto: el correo y el texto, los de la base (el correo de factura del equipo); se pueden cambiar. */
+      function formMandar(f) {
+        ctx.llamar('economia_papel', [{ factura: f.ID }]).then(function (d) {
+          d = d || {};
+          formulario('Mandar la ' + f.NUMERO, (d.cliente && d.cliente.nombre || '') + ' · ' + euros(d.total),
+            campo('Para', inp('f-para', d.correo || '', 'email', ' autocomplete="off" inputmode="email"'), d.correo ? 'El correo de factura del equipo. Puedes poner otro.' : 'No dieron correo para la factura: escribe uno.') +
+            campo('Mensaje', '<textarea id="f-texto" rows="6">' + texto(d.texto || '') + '</textarea>') +
+            '<p class="aj5-nota">Va adjunto: ' + texto(d.archivo || f.NUMERO + '.pdf') + '.</p>',
+            'Mandar la factura', function () {
+              return llamar('factura', { factura: f.ID, mandar: { para: val('f-para'), texto: val('f-texto'), asunto: d.asunto } }).then(function (r) {
+                return r && r.buzon ? 'Dejada en el buzón de pruebas: aquí no salen correos' : 'Mandada a ' + (r && r.para || val('f-para'));
+              });
+            });
+        }, function (e) { ctx.aviso(limpio(e)); });
+      }
+      /** Tras emitir: el PDF y, si se ha pedido, mandarlo. La factura ya está emitida: si esto falla, se dice y se sigue. */
+      function trasEmitir(r, mandar) {
+        var hecho = 'Emitida ' + (r && r.numero || '');
+        if (!r || !r.id) return Promise.resolve(hecho);
+        return llamar('factura', mandar ? { factura: r.id, mandar: {} } : { factura: r.id }).then(function (x) {
+          return mandar ? hecho + (x && x.buzon ? ' y dejada en el buzón de pruebas' : ' y mandada a ' + (x && x.para || 'su correo')) : hecho;
+        }, function (e) { return hecho + (mandar ? ', pero no se ha mandado: ' : ', pero su PDF no se ha hecho: ') + limpio(e); });
+      }
       function formMotivo(titulo, sub, boton, fn) { formulario(titulo, sub, campo('Por qué', inp('f-motivo', '', 'text', ' autocomplete="off"')), boton, function () { return fn(val('f-motivo')); }); }
       function formEmitir(ins) {
         var p = M.pend.filter(function (x) { return x.QUE === 'Por emitir' && x.REF_ID === ins; })[0];
@@ -775,17 +835,30 @@
           '<p class="aj5-nota">Lleva el siguiente número de la serie. Los datos, los que dio el equipo al inscribirse: corrígelos aquí si hace falta; después de emitirla, ya no.</p>' +
           campo('A nombre de', inp('f-nombre', '', 'text', ' placeholder="El de la inscripción"')) +
           '<div class="aj5-dos">' + campo('NIF', inp('f-nif', '', 'text', ' placeholder="El de la inscripción"')) + campo('IVA', sel('f-iva', IVAS, '21%')) + '</div>' +
-          campo('Dirección', inp('f-dir', '', 'text', ' placeholder="La de la inscripción"')),
-          'Emitir', function () {
-            var x = { ref_tipo: 'Inscripción', ref_id: ins, tipo_iva: val('f-iva') };
+          campo('Dirección', inp('f-dir', '', 'text', ' placeholder="La de la inscripción"')) +
+          casillaMandar(),
+          'Emitir y mandar', function () {
+            var x = { ref_tipo: 'Inscripción', ref_id: ins, tipo_iva: val('f-iva') }, mandar = val('f-mandar');
             if (val('f-nombre')) x.nombre = val('f-nombre'); if (val('f-nif')) x.nif = val('f-nif'); if (val('f-dir')) x.direccion = val('f-dir');
-            return llamar('economia_emitir', { x: x }).then(function (r) { S.tab = 'movimientos'; S.vista.movimientos = 'Facturas'; S.f.ftipo = 'Emitida'; S.sel = r && r.id || ''; return 'Emitida ' + (r && r.numero || ''); });
-          });
+            return llamar('economia_emitir', { x: x }).then(function (r) { S.tab = 'movimientos'; S.vista.movimientos = 'Facturas'; S.f.ftipo = 'Emitida'; S.sel = r && r.id || ''; return trasEmitir(r, mandar); });
+          }, alCambiarMandar);
+      }
+      /** T0904 · «Mandarla ahora al equipo», marcada: el botón dice «Emitir y mandar» o «Emitir la factura». */
+      function casillaMandar() {
+        return '<label class="aj5-check ec5-mandar"><input type="checkbox" id="f-mandar" checked><span><b>Mandarla ahora al equipo</b><small>Al correo que dio para la factura.</small></span></label>';
+      }
+      function alCambiarMandar() {
+        vent.onchange = function (e) { if (e.target.id === 'f-mandar') vent.querySelector('[type=submit]').textContent = e.target.checked ? 'Emitir y mandar' : 'Emitir la factura'; };
       }
       function formDevolver(f) {
         formulario('Devolver dinero', f.NUMERO + ' · ' + (f.FISCAL_NOMBRE || ctr(f.ID_CONTRAPARTE)), '<p class="aj5-nota">Se hace la rectificativa y el gasto de la devolución a la vez.</p>' +
           campo('Cuánto se devuelve (con IVA)', importeIn('f-total', '')) + campo('Por qué', inp('f-motivo', '')) + campo('Sale de', sel('f-cuenta', opcCuentas(), banco())),
-          'Devolver', function () { return llamar('economia_rectificar', { factura: f.ID, total: num(val('f-total')), motivo: val('f-motivo'), cuenta: val('f-cuenta') }).then(function (r) { return 'Hecha la ' + (r && r.numero || 'rectificativa'); }); });
+          'Devolver', function () {
+            return llamar('economia_rectificar', { factura: f.ID, total: num(val('f-total')), motivo: val('f-motivo'), cuenta: val('f-cuenta') }).then(function (r) {
+              // T0904 · Su PDF, a la vez; si falla, se hace al verlo.
+              return llamar('factura', { factura: r.id }).catch(nada).then(function () { return 'Hecha la ' + (r && r.numero || 'rectificativa'); });
+            });
+          });
       }
       function formRecibida(f) {
         formulario(f ? 'El PDF de ' + f.NUMERO : 'Subir una recibida', f ? '' : 'Una factura o un ticket que os han dado.',
@@ -890,8 +963,11 @@
         if (t.closest('[data-editar]') && m) { formMovimiento(m); return; }
         if (t.closest('[data-borrar]') && m) { formMotivo('¿Borrar ' + m.CONCEPTO + '?', 'Se queda, tachado, con su motivo, y no cuenta en nada. Se puede recuperar.', 'Borrar', function (mo) { return llamar('economia_borrar', { movimiento: m.ID, motivo: mo }).then(function () { return 'Borrado'; }); }); return; }
         if (t.closest('[data-recuperar]') && m) { llamar('economia_recuperar', { movimiento: m.ID }).then(function () { ctx.aviso('Recuperado'); pintar(); }, function (er) { ctx.aviso(limpio(er)); }); return; }
-        if (t.closest('[data-anular]') && f) { formMotivo('¿Anular ' + f.NUMERO + '?', 'El número se queda (la serie no tiene huecos) y sus cobros vuelven a «por emitir».', 'Anular', function (mo) { return llamar('economia_anular', { factura: f.ID, motivo: mo }).then(function () { return 'Anulada'; }); }); return; }
+        if (t.closest('[data-anular]') && f) { formMotivo('¿Anular ' + f.NUMERO + '?', 'El número se queda (la serie no tiene huecos) y sus cobros vuelven a «por emitir».', 'Anular', function (mo) { return llamar('economia_anular', { factura: f.ID, motivo: mo }).then(function () { return llamar('factura', { factura: f.ID }).catch(nada); }).then(function () { return 'Anulada'; }); }); return; }
         if (t.closest('[data-devolver]') && f) { formDevolver(f); return; }
+        if (t.closest('[data-ver-pdf]') && f) { verPdf(f); return; }
+        if (t.closest('[data-mandar]') && f) { formMandar(f); return; }
+        if (t.closest('[data-zip]') && iv) { abrirFactura({ trimestre: String(iv.INICIO).slice(0, 10) }); return; }
         if (t.closest('[data-pdf]') && f) { formRecibida(f); return; }
         if (t.closest('[data-recibida]')) { formRecibida(null); return; }
         if (t.closest('[data-pasar]') && s) { llamar('economia_pasar', { cuenta: s.ID }).then(function () { ctx.aviso('Pasado al banco'); pintar(); }, function (er) { ctx.aviso(limpio(er)); }); return; }
