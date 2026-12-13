@@ -835,12 +835,12 @@
   },
   "T0865-pedir-utilo-perfil": {
    "tarea": "T0865",
-   "titulo": "Pedir a Utilo en el perfil de las socias",
-   "pr": null,
-   "commit": "642d98d2",
-   "ultimo": "Merge remote-tracking branch 'origin/main' into T0865-pedir-utilo-perfil",
+   "titulo": "«Pedir a Utilo» en el Perfil de las socias",
+   "pr": 556,
+   "commit": "0db63489",
+   "ultimo": "T0865: Al día con main (T0875)",
    "quien": "Javi Canela",
-   "fecha": "2026-12-13T15:30:37.365Z",
+   "fecha": "2026-12-13T15:43:44.270Z",
    "toca": [
     "konamigas"
    ],
@@ -1174,6 +1174,7 @@
      "20261212220000_mi_area_de.sql",
      "20261213090000_ajustes_staff.sql",
      "20261213100000_desempate_directo.sql",
+     "20261213140000_hoy_premios.sql",
      "20261213160000_pedir_utilo.sql"
     ],
     "telas": [
