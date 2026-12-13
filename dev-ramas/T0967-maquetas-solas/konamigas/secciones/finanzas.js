@@ -1,0 +1,923 @@
+/*
+ * Economía · plataforma de Konamigas sobre Supabase (T0817, K6) · clientes/konamigas/modulos/finanzas de utilo-apps
+ *
+ * Lo de la Economía de producción (la 4.1: Resumen, Movimientos, Caja, Pendientes, Presupuesto y Ligas) con lo nuevo dentro,
+ * según la maqueta aprobada por Javi el 04/12/2026 (https://claude.ai/artifact/AvooydZ1HpueHMScpCXoh3). Solo los socios (la
+ * base no deja leer nada a nadie más). Todo sin IVA (decidido el 04/12), salvo las cajas, que son el dinero de verdad.
+ * - Resumen: temporada y competición; lo que pide algo; cuatro cifras y la desviación en una frase; las partidas contra el
+ *   presupuesto (al tocar una, sus categorías; al tocar una categoría, sus movimientos); por competición, y el reparto.
+ * - Movimientos, con tres vistas: Movimientos (buscar, filtrar, apuntar con alta rápida de quién, editar, borrar con motivo y
+ *   recuperar), Facturas (por emitir, emitidas con anular y devolver dinero, recibidas y tickets) e IVA (por trimestre y su 303).
+ * - Caja, con dos vistas: quién tiene el dinero (pasar al banco; la caja de quien ya no está) y el Staff (lo que se le debe y «Pagar»).
+ * - Pendientes: un contador por tipo y, en cada fila, lo que lo arregla.
+ * - Presupuesto, con dos vistas: avisos y partidas (de dónde sale cada una; lo de a mano se cambia aquí; «Preparar») e Histórico.
+ * - Ligas: lo que deja cada liga (cinco columnas; lo demás, en su ficha).
+ * Lo calcula la base (vistas economia_* y staff_*) y escriben sus funciones economia_*; la pantalla cambia al acabar, volviendo a
+ * leer lo que cambia. Los cálculos de presentar (CALC) se prueban en node: herramientas/probar-finanzas.js.
+ * Estilos: los de lista y ficha de Ajustes (.aj5-*) y los suyos (.ec5-*), los de Konamigas de estilos/base.css.
+ */
+(function () {
+  'use strict';
+
+  var TABLAS = ['TEMPORADAS', 'COMPETICIONES', 'LIGAS', 'CATEGORIAS', 'CUENTAS', 'CONTRAPARTES', 'STAFF', 'FACTURAS', 'PRESUPUESTOS', 'IVA_TRIMESTRES',
+    'ECONOMIA_SALDOS', 'ECONOMIA_PENDIENTE', 'ECONOMIA_COMPETICIONES', 'ECONOMIA_RESULTADO', 'ECONOMIA_PRESUPUESTO', 'ECONOMIA_PRESUPUESTO_AVISOS',
+    'ECONOMIA_IVA', 'ECONOMIA_RENTABILIDAD', 'STAFF_RESUMEN', 'STAFF_CAJA', 'ECONOMIA_PREMIOS'];
+  /** Lo que calcula la base con el dinero: se vuelve a leer después de cualquier cambio. */
+  var CUENTAS = ['MOVIMIENTOS', 'FACTURAS', 'ECONOMIA_SALDOS', 'ECONOMIA_PENDIENTE', 'ECONOMIA_COMPETICIONES', 'ECONOMIA_RESULTADO', 'ECONOMIA_PRESUPUESTO',
+    'ECONOMIA_PRESUPUESTO_AVISOS', 'ECONOMIA_IVA', 'ECONOMIA_RENTABILIDAD', 'STAFF_RESUMEN', 'STAFF_CAJA', 'ECONOMIA_PREMIOS'];
+  /** Lo que cambia en la base con cada función: se vuelve a leer al acabar. */
+  var CAMBIA = {
+    economia_apuntar: CUENTAS.concat(['CONTRAPARTES']), economia_contraparte_nueva: ['CONTRAPARTES'], economia_borrar: CUENTAS, economia_recuperar: CUENTAS,
+    economia_emitir: CUENTAS, economia_anular: CUENTAS, economia_rectificar: CUENTAS, economia_pasar: CUENTAS, economia_resolver_caja: CUENTAS.concat(['CONTRAPARTES']),
+    economia_pagar_staff: CUENTAS.concat(['CONTRAPARTES']), economia_preparar_presupuesto: ['PRESUPUESTOS'].concat(CUENTAS), economia_reparto: [],
+    economia_repartir: CUENTAS.concat(['CONTRAPARTES'])
+  };
+  var PESTANAS = { resumen: 'Resumen', movimientos: 'Movimientos', caja: 'Caja', pendientes: 'Pendientes', presupuesto: 'Presupuesto', ligas: 'Ligas' };
+  var VISTAS = { movimientos: ['Movimientos', 'Facturas', 'IVA'], caja: ['Cajas', 'Staff'], presupuesto: ['Presupuesto', 'Histórico'] };
+  var IVAS = ['21%', '10%', '4%', '0%'];
+  var TIPOS_ALTA = ['Proveedor', 'Instalación', 'Sponsor', 'Gestoría', 'Otro'];
+  var PIDE_DIAS = 14; // dinero en una caja del staff más de dos semanas: «Piden algo» (como Ajustes › Personas)
+  var MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+  var PEND = { 'Caja': ['Cajas', 'bl'], 'Por emitir': ['Por emitir', 'pr'], 'Por cobrar': ['Por cobrar', 'pr'], 'Por pagar': ['Por pagar', 'pr'], 'Sin PDF': ['Sin PDF', 'ni'],
+    'Sin factura': ['Sin factura', 'ni'], 'Pago sin dueño': ['Pago sin dueño', 'pr'] };
+
+  /* ======================= cálculos (sin pantalla; se prueban en node) ======================= */
+
+  function dos(n) { return (n < 10 ? '0' : '') + n; }
+  function iso(d) { return d.getFullYear() + '-' + dos(d.getMonth() + 1) + '-' + dos(d.getDate()); }
+  function hoy() { return iso(new Date()); }
+  function deIso(s) { var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(s || '')); return m ? new Date(+m[1], +m[2] - 1, +m[3]) : null; }
+  function diasEntre(a, b) { var x = deIso(a), y = deIso(b); return x && y ? Math.round((y - x) / 864e5) : null; }
+  function fecha(s, corta) { var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(s || '')); return m ? m[3] + '/' + m[2] + (corta ? '' : '/' + m[1]) : String(s || ''); }
+  function num(v) { return typeof v === 'number' ? v : String(v == null ? '' : v).trim() === '' ? NaN : Number(String(v).replace(',', '.')); }
+  function si(v) { return v === true || v === 'true'; }
+  function orden(a, b) { return a < b ? -1 : a > b ? 1 : 0; }
+  function indice(filas, k) { var o = {}; (filas || []).forEach(function (f) { o[String(f[k || 'ID'])] = f; }); return o; }
+  function suma(l, k) { return (l || []).reduce(function (s, x) { var n = num(k ? x[k] : x); return s + (isNaN(n) ? 0 : n); }, 0); }
+  function red(n) { return Math.round(n * 100) / 100; }
+
+  /** 1234.5 → «1.234,50 €»; sinCent: «1.235 €»; signo: «+60,00 €» si es positivo. */
+  function euros(n, op) {
+    op = op || {};
+    n = num(n);
+    if (isNaN(n)) return '';
+    var a = Math.abs(n);
+    var s = op.sinCent ? String(Math.round(a)) : a.toFixed(2), neg = n < 0 && /[1-9]/.test(s);
+    var p = s.split('.'), ent = p[0].replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+    return (neg ? '−' : op.signo && n > 0 && /[1-9]/.test(s) ? '+' : '') + ent + (p[1] ? ',' + p[1] : '') + (op.sinEuro ? '' : ' €');
+  }
+  /** Lo que se paga o se resta, con su «−» delante; a cero, «0,00 €» sin signo (T0852: nada de «−0,00 €»). */
+  function gasto(n, op) { n = num(n); return isNaN(n) ? '' : euros(-Math.abs(n), op); }
+  /** «hoy», «ayer», «hace 23 días»; pasados dos meses, la fecha («desde el 10/05/2025»). */
+  function hace(desde, h) {
+    var n = diasEntre(desde, h || hoy());
+    return n == null ? '' : n <= 0 ? 'hoy' : n === 1 ? 'ayer' : n <= 60 ? 'hace ' + n + ' días' : 'el ' + fecha(desde);
+  }
+  /** «del 10/05» este año; «del 10/05/2025», otro. */
+  function delDia(d, h) { return String(d || '').slice(0, 4) === String(h || hoy()).slice(0, 4) ? fecha(d, true) : fecha(d); }
+  /** Lo que dice el papel (con IVA) → sin IVA, y al revés. */
+  function sinIva(total, iva) { var t = num(total), r = num(String(iva || '0').replace('%', '')) / 100; return isNaN(t) ? NaN : red(t / (1 + (r || 0))); }
+  function conIva(base, iva) { var b = num(base), r = num(String(iva || '0').replace('%', '')) / 100; return isNaN(b) ? NaN : red(b * (1 + (r || 0))); }
+  function pct(a, b) { a = num(a); b = num(b); return b > 0 && !isNaN(a) ? Math.round(a / b * 100) : null; }
+
+  function temporadas(filas) { return (filas || []).slice().sort(function (a, b) { return orden(String(b.FECHA_INICIO), String(a.FECHA_INICIO)); }); }
+  function temporadaDe(filas, h) {
+    var l = temporadas(filas), d = h || hoy();
+    return l.filter(function (t) { return t.FECHA_INICIO <= d && d <= t.FECHA_FIN; })[0] || l[0] || null;
+  }
+
+  /**
+   * Las cifras del Resumen de una temporada y una competición ('' = todas), de economia_competiciones: { resultado,
+   * presupuesto, ingresos, gastos, pctIng, pctGas, avance, jugados, partidos, equipos, frase }.
+   */
+  function cifras(filas, temp, comp) {
+    var f = (filas || []).filter(function (x) { return x.ID_TEMPORADA === temp && (comp ? x.ID_COMPETICION === comp : si(x.TODAS)); })[0];
+    if (!f) return null;
+    var d = num(f.DESVIACION_ESPERADA), av = num(f.AVANCE);
+    var frase = isNaN(d) || !num(f.PRESUPUESTO) ? '' : Math.abs(d) < 1 ? 'Vais justo en lo esperado para este punto de la temporada.'
+      : 'Vais ' + euros(Math.abs(d), { sinCent: true }) + (d > 0 ? ' mejor' : ' peor') + ' de lo esperado para este punto de la temporada.';
+    return { resultado: num(f.RESULTADO), presupuesto: num(f.PRESUPUESTO), ingresos: num(f.INGRESOS), gastos: num(f.GASTOS),
+      pctIng: pct(f.INGRESOS, f.PRESUPUESTO_INGRESOS), pctGas: pct(f.GASTOS, f.PRESUPUESTO_GASTOS), avance: isNaN(av) ? null : Math.round(av * 100),
+      jugados: num(f.JUGADOS) || 0, partidos: num(f.PARTIDOS) || 0, equipos: num(f.EQUIPOS) || 0, desviacion: d, frase: frase };
+  }
+
+  /**
+   * Las partidas del Resumen (de economia_resultado, sin el reparto ni el pago del IVA): primero los ingresos, después cada
+   * grupo de gastos, cada una con sus categorías: [{ nombre, tipo, previsto, real, pct, queda, pasa, cats: [...] }].
+   * real y previsto, en positivo. queda: lo que falta por cobrar o lo que queda por gastar. pasa: un gasto por encima de lo previsto.
+   */
+  function partidas(filas, temp, comp) {
+    var g = {};
+    (filas || []).filter(function (x) { return x.ID_TEMPORADA === temp && (!comp || x.ID_COMPETICION === comp) && !si(x.ES_REPARTO) && !si(x.ES_PAGO_IVA); })
+      .forEach(function (x) {
+        var nombre = x.TIPO === 'Ingreso' ? 'Ingresos' : String(x.GRUPO || x.CATEGORIA);
+        var k = x.TIPO + '|' + nombre;
+        var p = g[k] = g[k] || { nombre: nombre, tipo: x.TIPO, previsto: 0, real: 0, cats: {} };
+        var c = p.cats[x.ID_CATEGORIA] = p.cats[x.ID_CATEGORIA] || { id: x.ID_CATEGORIA, nombre: x.CATEGORIA, tipo: x.TIPO, previsto: 0, real: 0 };
+        var pr = Math.abs(num(x.PREVISTO) || 0), re = Math.abs(num(x.HASTA_HOY) || 0);
+        p.previsto += pr; p.real += re; c.previsto += pr; c.real += re;
+      });
+    var acabar = function (p) {
+      p.previsto = red(p.previsto); p.real = red(p.real);
+      p.pct = pct(p.real, p.previsto); p.queda = red(p.previsto - p.real); p.pasa = p.tipo === 'Gasto' && p.previsto > 0 && p.real > p.previsto + 0.5;
+      return p;
+    };
+    return Object.keys(g).map(function (k) {
+      var p = acabar(g[k]);
+      p.cats = Object.keys(p.cats).map(function (c) { return acabar(p.cats[c]); }).sort(function (a, b) { return b.real - a.real; });
+      return p;
+    }).sort(function (a, b) { return (a.tipo === 'Ingreso' ? 0 : 1) - (b.tipo === 'Ingreso' ? 0 : 1) || b.previsto - a.previsto || b.real - a.real; });
+  }
+
+  /**
+   * Lo que pide algo (Resumen y Caja): el dinero en la caja de alguien del staff desde hace dos semanas o más (o de quien ya no
+   * está), las facturas por emitir y las recibidas sin PDF: [{ tipo, t, d, id }], lo más urgente primero.
+   */
+  function piden(saldos, pendiente, h) {
+    var l = [];
+    (saldos || []).filter(function (s) { return s.ID_STAFF && num(s.SALDO) > 0; }).forEach(function (s) {
+      var fuera = !si(s.STAFF_ACTIVO), n = diasEntre(s.DESDE, h || hoy());
+      if (fuera || n >= PIDE_DIAS) l.push({ tipo: fuera ? 'fuera' : 'caja', id: s.ID, n: fuera ? 1e6 : n,
+        t: (s.APODO || s.NOMBRE) + ' tiene ' + euros(s.SALDO, { sinCent: num(s.SALDO) % 1 === 0 }),
+        d: fuera ? 'Ya no está en el staff · desde el ' + fecha(s.DESDE) : 'Desde ' + hace(s.DESDE, h) });
+    });
+    l.sort(function (a, b) { return b.n - a.n; });
+    var emitir = (pendiente || []).filter(function (p) { return p.QUE === 'Por emitir'; });
+    if (emitir.length) l.push({ tipo: 'emitir', t: emitir.length === 1 ? 'Una factura por emitir' : emitir.length + ' facturas por emitir',
+      d: emitir.slice(0, 2).map(function (p) { return p.NOMBRE; }).join(', ') + (emitir.length > 2 ? ' y ' + (emitir.length - 2) + ' más' : '') });
+    (pendiente || []).filter(function (p) { return p.QUE === 'Sin PDF'; }).slice(0, 1).forEach(function (p) {
+      l.push({ tipo: 'pdf', id: p.ID_FACTURA, t: 'Factura sin subir', d: p.NOMBRE + ' · ' + fecha(p.FECHA, true) });
+    });
+    return l;
+  }
+
+  /** Los pendientes con sus contadores: { total, contadores: [[tipo, n]], filas }, cada tipo en el orden de la maqueta. cajas: las
+   *  de piden() (dinero en la caja de alguien del staff), que van como «Caja». */
+  function pendientes(filas, tipo, cajas) {
+    var orden1 = Object.keys(PEND), c = {};
+    filas = (cajas || []).map(function (x) { return { QUE: 'Caja', NOMBRE: x.t, DETALLE: x.d, _caja: x.id }; }).concat(filas || []);
+    filas.forEach(function (p) { c[p.QUE] = (c[p.QUE] || 0) + 1; });
+    var l = (filas || []).filter(function (p) { return !tipo || p.QUE === tipo; })
+      .slice().sort(function (a, b) { return orden1.indexOf(a.QUE) - orden1.indexOf(b.QUE) || orden(String(b.FECHA || ''), String(a.FECHA || '')); });
+    return { total: filas.length, contadores: orden1.filter(function (k) { return c[k]; }).map(function (k) { return [k, c[k]]; }), filas: l };
+  }
+
+  /** Lo que mueve un movimiento, con IVA y con su signo: + ingreso, − gasto; un paso entre cuentas, sin signo. */
+  function importe(m) { var t = conIva(m.BASE, m.TIPO_IVA); return m.TIPO === 'Ingreso' ? t : m.TIPO === 'Gasto' ? -t : t; }
+  /** Los movimientos de la lista, filtrados, de lo último a lo primero y por meses: [{ titulo, filas }]. */
+  function movimientos(filas, f) {
+    f = f || {};
+    var q = String(f.busca || '').toLowerCase().trim();
+    var l = (filas || []).filter(function (m) {
+      if (!f.borrados && m.BORRADO) return false;
+      if (f.cuenta && m.ID_CUENTA !== f.cuenta && m.ID_CUENTA_DESTINO !== f.cuenta) return false;
+      if (f.categoria && m.ID_CATEGORIA !== f.categoria) return false;
+      if (f.categorias && f.categorias.indexOf(m.ID_CATEGORIA) < 0) return false;
+      if (f.competicion && (f.competicion === '-' ? m.ID_COMPETICION : m.ID_COMPETICION !== f.competicion)) return false;
+      return !q || [m.CONCEPTO, m.NOTAS, m.ID].join(' ').toLowerCase().indexOf(q) >= 0;
+    }).sort(function (a, b) { return orden(String(b.FECHA), String(a.FECHA)) || orden(String(b.ID), String(a.ID)); });
+    var g = [], ult = '';
+    l.forEach(function (m) {
+      var d = deIso(m.FECHA), k = d ? MESES[d.getMonth()] + ' de ' + d.getFullYear() : 'Sin fecha';
+      if (k !== ult) { g.push({ titulo: k.charAt(0).toUpperCase() + k.slice(1), filas: [] }); ult = k; }
+      g[g.length - 1].filas.push(m);
+    });
+    return g;
+  }
+
+  /** Lo que se debe al staff: los que se les debe arriba, después los pagados de más y al final los que están al día. */
+  function staff(filas) {
+    return (filas || []).slice().sort(function (a, b) {
+      return (num(b.DEBE) > 0) - (num(a.DEBE) > 0) || num(b.DEBE) - num(a.DEBE) || (num(b.DE_MAS) > 0) - (num(a.DE_MAS) > 0) || String(a.APODO).localeCompare(String(b.APODO), 'es');
+    });
+  }
+  /** El desglose de lo ganado de arbitraje por precio (los niveles): [{ precio, n, total }], del más barato al más caro. */
+  function niveles(ganado) {
+    var o = {};
+    (ganado || []).filter(function (g) { return g.CONCEPTO === 'Árbitro partido' && !isNaN(num(g.IMPORTE)); }).forEach(function (g) {
+      var k = String(num(g.IMPORTE)); (o[k] = o[k] || { precio: num(g.IMPORTE), n: 0, total: 0 }).n++; o[k].total += num(g.IMPORTE);
+    });
+    return Object.keys(o).map(function (k) { o[k].total = red(o[k].total); return o[k]; }).sort(function (a, b) { return a.precio - b.precio; });
+  }
+
+  /** Lo que deja cada liga, por competición: [{ titulo, filas }] en el orden de la base (lo que más deja por equipo, primero). */
+  function ligas(filas, temp) {
+    var g = {}, ordenC = [];
+    (filas || []).filter(function (r) { return r.ID_TEMPORADA === temp; }).sort(function (a, b) { return num(a.ORDEN) - num(b.ORDEN); }).forEach(function (r) {
+      if (!g[r.ID_COMPETICION]) { g[r.ID_COMPETICION] = { titulo: r.COMPETICION, filas: [] }; ordenC.push(r.ID_COMPETICION); }
+      g[r.ID_COMPETICION].filas.push(r);
+    });
+    return ordenC.map(function (k) {
+      var l = g[k].filas, peor = l.length > 1 ? l[l.length - 1] : null;
+      l.forEach(function (r) { r._cuesta = red(num(r.CAMPOS) + num(r.ARBITROS) + num(r.GESTION)); r._peor = r === peor && num(r.RESULTADO_EQUIPO) < num(l[0].RESULTADO_EQUIPO) / 2; });
+      return g[k];
+    });
+  }
+
+  /** Las partidas del Presupuesto de una temporada (todas las competiciones), de economia_presupuesto: [{ id, nombre, origen, previsto, real, queda, pasa, comps }]. */
+  function presupuesto(filas, temp) {
+    var o = {};
+    (filas || []).filter(function (p) { return p.ID_TEMPORADA === temp; }).forEach(function (p) {
+      var x = o[p.ID_CATEGORIA] = o[p.ID_CATEGORIA] || { id: p.ID_CATEGORIA, nombre: p.CATEGORIA, tipo: p.TIPO, origen: p.ORIGEN, previsto: 0, real: 0, comps: [] };
+      x.previsto += num(p.PREVISTO) || 0; x.real += num(p.REAL) || 0;
+      x.comps.push({ id: p.ID_COMPETICION || '', previsto: num(p.PREVISTO) || 0, real: num(p.REAL) || 0, fila: p.ID });
+    });
+    return Object.keys(o).map(function (k) {
+      var x = o[k]; x.previsto = red(x.previsto); x.real = red(x.real); x.queda = red(x.previsto - x.real);
+      x.pasa = x.tipo === 'Gasto' && x.real > x.previsto + 0.5;
+      return x;
+    }).sort(function (a, b) { return (a.tipo === 'Ingreso' ? 0 : 1) - (b.tipo === 'Ingreso' ? 0 : 1) || (a.origen === 'mano') - (b.origen === 'mano') || b.previsto - a.previsto; });
+  }
+  /** De dónde sale una partida, en palabras. */
+  function origen(o) {
+    var k = String(o || '').split(':')[0];
+    return { equipos: 'Sale solo: los equipos por la inscripción de su competición', campos: 'Sale solo: cada partido al precio de su campo',
+      arbitraje: 'Sale solo: lo jugado y lo que falta, a la media', gestion: 'Sale solo: los partidos por lo del gestor' }[k] || 'A mano';
+  }
+  /** El Histórico: { temporadas: [...ids en orden], filas: [{ nombre, v: { temp: resultado } }], resultado: { temp } } de economia_resultado. */
+  function historico(filas, temps) {
+    var ts = temporadas(temps).slice().reverse(), o = {}, res = {};
+    (filas || []).filter(function (x) { return !si(x.ES_REPARTO) && !si(x.ES_PAGO_IVA); }).forEach(function (x) {
+      var n = x.TIPO === 'Ingreso' ? x.CATEGORIA : String(x.GRUPO || x.CATEGORIA), v = num(x.HASTA_HOY) || 0;
+      (o[n] = o[n] || { nombre: n, tipo: x.TIPO, v: {} }).v[x.ID_TEMPORADA] = red((o[n].v[x.ID_TEMPORADA] || 0) + v);
+      res[x.ID_TEMPORADA] = red((res[x.ID_TEMPORADA] || 0) + v);
+    });
+    var con = ts.filter(function (t) { return res[t.ID] !== undefined; });
+    return { temporadas: con, filas: Object.keys(o).map(function (k) { return o[k]; }).sort(function (a, b) { return (a.tipo === 'Ingreso' ? 0 : 1) - (b.tipo === 'Ingreso' ? 0 : 1) || a.nombre.localeCompare(b.nombre, 'es'); }), resultado: res };
+  }
+
+  /** «VALIDAR: BASE: …» → «…» (lo que dice la base, sin la columna). */
+  function limpio(e) {
+    var s = String((e && e.message) || e || '').replace(/^\w+:\s*/, '');
+    var m = /^([A-Z_]+):\s*(.*)$/.exec(s);
+    if (m) s = m[2];
+    return s.charAt(0).toUpperCase() + s.slice(1);
+  }
+
+  /**
+   * T0298 · Los premios apuntados en Ligas de una temporada (economia_premios): { cat (la categoría de premios), premios,
+   * entregados, sinCoste, coste, presupuesto (null sin él), gastado, pasa, comps: { id de competición: { premios, coste, entregados } } }.
+   */
+  function premiosTemp(filas, temp) {
+    var r = { cat: '', premios: 0, entregados: 0, sinCoste: 0, coste: 0, presupuesto: null, gastado: 0, pasa: false, comps: {} };
+    (filas || []).filter(function (f) { return f.ID_TEMPORADA === temp; }).forEach(function (f) {
+      r.cat = r.cat || String(f.ID_CATEGORIA || '');
+      r.premios += num(f.PREMIOS) || 0; r.entregados += num(f.ENTREGADOS) || 0; r.sinCoste += num(f.SIN_COSTE) || 0;
+      r.coste += num(f.COSTE) || 0; r.gastado += num(f.GASTADO) || 0;
+      if (f.PRESUPUESTO !== '' && f.PRESUPUESTO != null && isFinite(num(f.PRESUPUESTO))) r.presupuesto = (r.presupuesto || 0) + num(f.PRESUPUESTO);
+      if (num(f.PREMIOS)) r.comps[f.ID_COMPETICION || ''] = { premios: num(f.PREMIOS), coste: red(num(f.COSTE) || 0), entregados: num(f.ENTREGADOS) || 0 };
+    });
+    r.coste = red(r.coste); r.gastado = red(r.gastado);
+    r.pasa = r.presupuesto !== null && r.coste > r.presupuesto + 0.5;
+    return r;
+  }
+  var CALC = { premiosTemp: premiosTemp, euros: euros, gasto: gasto, hace: hace, sinIva: sinIva, conIva: conIva, pct: pct, fecha: fecha, temporadaDe: temporadaDe, cifras: cifras, partidas: partidas,
+    piden: piden, pendientes: pendientes, importe: importe, movimientos: movimientos, staff: staff, niveles: niveles, ligas: ligas, presupuesto: presupuesto,
+    origen: origen, historico: historico, limpio: limpio, TABLAS: TABLAS, CAMBIA: CAMBIA, PESTANAS: PESTANAS, VISTAS: VISTAS };
+  if (typeof module !== 'undefined' && module.exports) { module.exports = CALC; return; }
+
+  /* ======================= pantalla ======================= */
+
+  function texto(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  function opciones(vs, sel, vacio) {
+    return (vacio !== undefined ? '<option value="">' + texto(vacio) + '</option>' : '') + vs.map(function (o) {
+      if (!Array.isArray(o)) o = [o, o];
+      return '<option value="' + texto(o[0]) + '"' + (String(o[0]) === String(sel == null ? '' : sel) ? ' selected' : '') + '>' + texto(o[1]) + '</option>';
+    }).join('');
+  }
+  var ICO_MAS = '<svg class="u-icono" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>';
+  var ICO_ATRAS = '<svg class="u-icono" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>';
+  var CLAVE = 'konamigas-economia';
+  function nada() {}
+  var alCerrar = null;
+
+  window.UN.registrar('ECONOMIA', {
+    abrir: function (el, ctx) {
+      var T = ctx.tablas;
+      var S = { tab: leerLocal('tab') || 'resumen', vista: {}, temp: '', comp: '', sel: '', busca: '', pend: '', abiertas: {}, f: {} };
+      if (!PESTANAS[S.tab]) S.tab = 'resumen';
+      function leerLocal(k) { try { return localStorage.getItem(CLAVE + '_' + k) || ''; } catch (e) { return ''; } }
+      function guardarLocal(k, v) { try { localStorage.setItem(CLAVE + '_' + k, v); } catch (e) {} }
+
+      el.classList.add('aj5', 'ec5');
+      el.innerHTML = '<div class="aj5-barra"><div class="u-pestanas" role="tablist">' + Object.keys(PESTANAS).map(function (p) {
+          return '<button type="button" role="tab" data-tab="' + p + '">' + PESTANAS[p] + (p === 'pendientes' ? ' <span class="ec5-n" id="ec-npend"></span>' : '') + '</button>'; }).join('') + '</div>' +
+        '<label class="aj5-temp"><span class="u-oculto">Temporada</span><select id="ec-temp"></select></label>' +
+        '<button type="button" class="u-btn u-btn-accion" id="ec-mas">' + ICO_MAS + '<span>Apuntar</span></button></div>' +
+        '<div class="aj5-cuerpo" id="ec-cuerpo"><div class="kz-centro" role="status"><div class="u-carga"></div></div></div>' +
+        '<div class="u-velo" id="ec-velo"><div class="u-ventana" role="dialog" aria-modal="true" aria-labelledby="ec-vt"><div class="n-ventana" id="ec-vent"></div></div></div>';
+      var $ = function (id) { return el.querySelector('#' + id); };
+      var cuerpo = $('ec-cuerpo'), velo = $('ec-velo'), vent = $('ec-vent');
+
+      /* ---------- datos ---------- */
+
+      var M = {};
+      function preparar() {
+        M = { temps: temporadas(T.filas('TEMPORADAS')), comps: T.filas('COMPETICIONES'), cats: T.filas('CATEGORIAS'), cuentas: T.filas('CUENTAS'),
+          ctr: T.filas('CONTRAPARTES'), fac: T.filas('FACTURAS'), saldos: T.filas('ECONOMIA_SALDOS'), pend: T.filas('ECONOMIA_PENDIENTE'),
+          compet: T.filas('ECONOMIA_COMPETICIONES'), resultado: T.filas('ECONOMIA_RESULTADO'), pres: T.filas('ECONOMIA_PRESUPUESTO'),
+          avisos: T.filas('ECONOMIA_PRESUPUESTO_AVISOS'), iva: T.filas('ECONOMIA_IVA'), rent: T.filas('ECONOMIA_RENTABILIDAD'), staff: T.filas('STAFF_RESUMEN'),
+          cajaStaff: T.filas('STAFF_CAJA'), mov: T.filas('MOVIMIENTOS'), premios: T.filas('ECONOMIA_PREMIOS') };
+        M.ix = { comp: indice(M.comps), cat: indice(M.cats), cue: indice(M.cuentas), ctr: indice(M.ctr), fac: indice(M.fac), liga: indice(T.filas('LIGAS')) };
+        M.temp = M.temps.filter(function (t) { return t.ID === S.temp; })[0] || temporadaDe(M.temps, hoy());
+        if (M.temp) S.temp = M.temp.ID;
+        M.compsTemp = M.comps.filter(function (c) { return M.temp && c.ID_TEMPORADA === M.temp.ID; });
+      }
+      function cajasPiden() { return piden(M.saldos, [], hoy()).filter(function (x) { return x.tipo === 'fuera' || x.tipo === 'caja'; }); }
+      function vista() { return S.vista[S.tab] || (VISTAS[S.tab] || [''])[0]; }
+      /** Los movimientos de la temporada elegida (por partes: no se leen todos los años de golpe). */
+      function leerMovimientos() {
+        if (!S.temp) return Promise.resolve();
+        var p = { MOVIMIENTOS: { clave: 'T:' + S.temp, col: 'ID_TEMPORADA', valores: [S.temp] } };
+        return T.leer(['MOVIMIENTOS'], { partes: p });
+      }
+      function llamar(fn, args) {
+        return ctx.llamar(fn, [args]).then(function (r) {
+          var t = CAMBIA[fn] || [];
+          return (t.length ? T.refrescar(t, true).catch(nada) : Promise.resolve()).then(function () { return r; });
+        });
+      }
+      function comp(id) { var c = M.ix.comp[id]; return c ? c.NOMBRE_COMERCIAL || c.NOMBRE : id ? id : 'General'; }
+      function cat(id) { var c = M.ix.cat[id]; return c ? c.NOMBRE : ''; }
+      function cue(id) { var c = M.ix.cue[id]; return c ? c.NOMBRE : ''; }
+      function ctr(id) { var c = M.ix.ctr[id]; return c ? c.NOMBRE : ''; }
+
+      /* ---------- piezas ---------- */
+
+      function pintar() {
+        if (!ctx.abierta()) return;
+        preparar();
+        [].forEach.call(el.querySelectorAll('[data-tab]'), function (b) { b.setAttribute('aria-selected', b.getAttribute('data-tab') === S.tab ? 'true' : 'false'); });
+        var np = $('ec-npend'), npend = pendientes(M.pend, '', cajasPiden()).total; np.textContent = npend ? String(npend) : '';
+        $('ec-temp').innerHTML = opciones(M.temps.map(function (t) { return [t.ID, 'Temporada ' + t.NOMBRE]; }), S.temp);
+        if (!M.temp) { cuerpo.innerHTML = vacio('Todavía no hay temporadas', 'Créala en Temporada: la Economía va por temporadas.'); return; }
+        var h = { resumen: htmlResumen, movimientos: htmlMovimientos, caja: htmlCaja, pendientes: htmlPendientes, presupuesto: htmlPresupuesto, ligas: htmlLigas }[S.tab]();
+        var vs = VISTAS[S.tab];
+        cuerpo.innerHTML = (vs ? '<div class="ec5-vistas" role="group" aria-label="Vista">' + vs.map(function (v) {
+          return '<button type="button" data-vista="' + texto(v) + '" aria-pressed="' + (v === vista()) + '">' + texto(v) + '</button>'; }).join('') + '</div>' : '') + h;
+        el.classList.toggle('aj5-con-ficha', !!S.sel && !!cuerpo.querySelector('.aj5-ficha'));
+      }
+      function vacio(t, d, boton) { return '<div class="aj5-vacio"><b>' + texto(t) + '</b>' + (d ? '<span>' + texto(d) + '</span>' : '') + (boton || '') + '</div>'; }
+      function pill(t, c) { return '<span class="aj5-pill" style="--c:var(--estado-' + c + ')">' + texto(t) + '</span>'; }
+      function ap(titulo, sub, h) { return '<section class="aj5-ap"><h3>' + texto(titulo) + (sub ? ' <span>' + texto(sub) + '</span>' : '') + '</h3>' + h + '</section>'; }
+      function fila(et, v, clase) { return v === '' || v == null ? '' : '<div class="aj5-per' + (clase ? ' ' + clase : '') + '"><span>' + et + '</span><span class="aj5-fin">' + v + '</span></div>'; }
+      function marco(listaHtml, fichaHtml) {
+        return '<div class="aj5-partida' + (fichaHtml ? ' aj5-con' : '') + '">' + listaHtml + (fichaHtml ? '<aside class="aj5-ficha" aria-label="Ficha"><button type="button" class="u-btn u-btn-texto aj5-volver" data-volver>' +
+          ICO_ATRAS + 'Volver a la lista</button>' + fichaHtml + '</aside>' : '') + '</div>';
+      }
+      function tabla(cab, grupos, filaHtml, vacioHtml) {
+        if (!grupos.some(function (g) { return g.filas.length; })) return '<div class="aj5-lista">' + vacioHtml + '</div>';
+        var oc = cab.map(function (c, i) { return c.m ? ' ec5-o' + (i + 1) : ''; }).join('');
+        return '<div class="aj5-lista"><table class="u-tabla aj5-t ec5-t' + oc + '"><thead><tr>' + cab.map(function (c) { return '<th' + (c.r ? ' class="num"' : '') + '>' + c.t + '</th>'; }).join('') +
+          '</tr></thead><tbody>' + grupos.map(function (g) {
+            return (g.titulo ? '<tr class="aj5-grp"><td colspan="' + cab.length + '">' + texto(g.titulo) + '</td></tr>' : '') + g.filas.map(filaHtml).join('');
+          }).join('') + '</tbody></table></div>';
+      }
+      function franja(titulo, items) {
+        if (!items.length) return '';
+        return '<div class="ec5-piden"><span class="ec5-piden-t">' + texto(titulo) + '</span>' + items.map(function (x) {
+          return '<button type="button" class="ec5-p"' + (x.accion ? ' ' + x.accion : '') + '><b>' + texto(x.t) + '</b><small>' + texto(x.d) + '</small></button>';
+        }).join('') + '</div>';
+      }
+      function barra(p, mal) { return '<span class="ec5-barra"><span class="ec5-b"><i class="' + (mal ? 'ec5-mal' : '') + '" style="width:' + Math.min(100, Math.max(0, p || 0)) + '%"></i></span>' + (p == null ? '' : p + ' %') + '</span>'; }
+
+      /* ---------- Resumen ---------- */
+
+      function htmlResumen() {
+        var c = cifras(M.compet, S.temp, S.comp);
+        var sel = '<div class="ec5-sel"><label><span class="u-oculto">Competición</span><select id="ec-comp">' + opciones(M.compsTemp.map(function (x) { return [x.ID, x.NOMBRE_COMERCIAL || x.NOMBRE]; }), S.comp, 'Todas las competiciones') + '</select></label></div>';
+        var p = piden(M.saldos, M.pend, hoy()).map(function (x) { return { t: x.t, d: x.d, accion: x.tipo === 'emitir' ? 'data-ir="movimientos|Facturas"' : x.tipo === 'pdf' ? 'data-ir="movimientos|Facturas"' : 'data-ir="caja|Cajas"' }; });
+        var npen = pendientes(M.pend, '', cajasPiden()).total;
+        if (npen) p.push({ t: npen === 1 ? 'Ver el pendiente' : 'Ver los ' + npen + ' pendientes', d: '', accion: 'data-ir="pendientes|"' });
+        var tit = S.comp ? 'Piden algo (de toda la temporada)' : 'Piden algo';
+        if (!c) return sel + franja(tit, p) + vacio('Aún no hay movimientos en ' + M.temp.NOMBRE, 'Apunta el primero con «Apuntar».');
+        var cif = '<div class="ec5-cif">' +
+          '<div><small>Resultado</small><b>' + euros(c.resultado, { sinCent: true }) + '</b><em>Presupuesto ' + euros(c.presupuesto, { sinCent: true }) + '</em></div>' +
+          '<div><small>Ingresos</small><b>' + euros(c.ingresos, { sinCent: true }) + '</b><em>' + (c.pctIng == null ? 'Sin presupuesto' : c.pctIng + ' % de lo previsto') + '</em></div>' +
+          '<div><small>Gastos</small><b>' + euros(c.gastos, { sinCent: true }) + '</b><em>' + (c.pctGas == null ? 'Sin presupuesto' : c.pctGas + ' % de lo previsto') + '</em></div>' +
+          '<div><small>Temporada jugada</small><b>' + (c.avance == null ? '—' : c.avance + ' %') + '</b><em>' + c.jugados + ' de ' + c.partidos + ' partidos · ' + c.equipos + ' equipos</em></div></div>' +
+          (c.frase ? '<p class="ec5-frase' + (c.desviacion < 0 ? ' ec5-peor' : '') + '">' + texto(c.frase) + '</p>' : '');
+        var ps = partidas(M.resultado, S.temp, S.comp);
+        var t = '<table class="u-tabla aj5-t ec5-t ec5-o4 ec5-partidas"><thead><tr><th>Partida</th><th class="num">Presupuesto</th><th class="num">Real</th><th>Cobrado o gastado</th><th class="num">Queda</th></tr></thead><tbody>' +
+          ps.map(function (x) {
+            var k = x.tipo + '|' + x.nombre, ab = !!S.abiertas[k];
+            return '<tr class="ec5-g' + (x.pasa ? ' ec5-pasa' : '') + '" data-partida="' + texto(k) + '" tabindex="0"><td><span class="ec5-fl">' + (ab ? '▾' : '▸') + '</span>' + texto(x.nombre) + '</td><td class="num">' + euros(x.previsto, { sinCent: true }) +
+              '</td><td class="num">' + euros(x.real, { sinCent: true }) + '</td><td>' + barra(x.pct, x.pasa) + '</td><td class="num">' + euros(x.queda, { sinCent: true }) + '</td></tr>' +
+              (ab ? x.cats.map(function (y) {
+                return '<tr class="ec5-sub" data-cat="' + texto(y.id) + '" tabindex="0"><td>' + texto(y.nombre) + '</td><td class="num">' + euros(y.previsto, { sinCent: true }) + '</td><td class="num">' + euros(y.real, { sinCent: true }) +
+                  '</td><td>' + barra(y.pct, y.tipo === 'Gasto' && y.previsto > 0 && y.real > y.previsto + 0.5) + '</td><td class="num">' + euros(y.queda, { sinCent: true }) + '</td></tr>';
+              }).join('') : '');
+          }).join('') + '</tbody></table>';
+        t = '<div class="aj5-lista">' + t + '</div>';
+        if (!ps.length) t = vacio('Sin partidas', 'Ni presupuesto ni movimientos con categoría en ' + M.temp.NOMBRE + '.');
+        var porComp = M.compet.filter(function (x) { return x.ID_TEMPORADA === S.temp && !si(x.TODAS) && (num(x.INGRESOS) || num(x.GASTOS) || num(x.EQUIPOS)); });
+        var abajo = '<div class="ec5-dos">' + ap('Por competición', '', porComp.map(function (x) {
+            return fila('<b>' + texto(x.ID_COMPETICION ? x.COMPETICION : 'Gastos generales') + '</b>' + (x.ID_COMPETICION ? ' <small>' + num(x.EQUIPOS) + ' equipos</small>' : ''),
+              '<span class="' + (num(x.RESULTADO) < 0 ? 'ec5-neg' : '') + '">' + euros(x.RESULTADO, { sinCent: true }) + '</span>');
+          }).join('') || '<p class="aj5-nota">Nada todavía.</p>') +
+          ap('Beneficio y reparto', '', fila('Beneficio', euros(c.resultado, { sinCent: true })) + fila('Repartido a los socios', euros(repartido(), { sinCent: true })) +
+            '<div class="n-botones"><button type="button" class="u-btn" data-repartir>Repartir…</button></div>') + '</div>';
+        return sel + franja(tit, p) + cif + t + '<p class="aj5-nota">En rojo, un gasto que pasa de lo previsto. Al tocar una partida, sus categorías; al tocar una categoría, sus movimientos.</p>' + abajo;
+      }
+      function repartido() { return suma(M.resultado.filter(function (x) { return x.ID_TEMPORADA === S.temp && si(x.ES_REPARTO); }).map(function (x) { return Math.abs(num(x.HASTA_HOY) || 0); })); }
+
+      /* ---------- Movimientos, Facturas e IVA ---------- */
+
+      function htmlMovimientos() {
+        var v = vista();
+        if (v === 'Facturas') return htmlFacturas();
+        if (v === 'IVA') return htmlIva();
+        var f = S.f;
+        var filtros = '<div class="ec5-filtros"><label class="aj5-busca"><span class="u-oculto">Buscar</span><input type="search" id="ec-busca" placeholder="Buscar" autocomplete="off" value="' + texto(S.busca) + '"></label>' +
+          '<select id="ec-f-cuenta" aria-label="Cuenta">' + opciones(M.cuentas.map(function (c) { return [c.ID, c.NOMBRE]; }), f.cuenta, 'Todas las cuentas') + '</select>' +
+          '<select id="ec-f-cat" aria-label="Categoría">' + opciones(M.cats.map(function (c) { return [c.ID, c.NOMBRE]; }), f.categoria || (f.categorias && f.categorias.length === 1 ? f.categorias[0] : ''), 'Todas las categorías') + '</select>' +
+          '<label class="aj5-check"><input type="checkbox" id="ec-f-borrados"' + (f.borrados ? ' checked' : '') + '><span>Ver borrados</span></label>' +
+          (f.categorias && f.competicion ? '<span class="aj5-nota">Solo ' + texto(comp(f.competicion)) + '</span>' : '') +
+          (f.categorias ? '<button type="button" class="u-btn u-btn-texto" data-quitar-desde>' + ICO_ATRAS + 'Volver al Resumen</button>' : '') + '</div>';
+        var g = movimientos(M.mov, Object.assign({}, f, { busca: S.busca }));
+        var l = tabla([{ t: 'Cuándo' }, { t: 'Concepto' }, { t: 'Competición', m: 1 }, { t: 'Importe', r: 1 }], g, function (m) {
+          var b = !!m.BORRADO, sinFac = m.TIPO === 'Gasto' && !m.ID_FACTURA && String(m.TIPO_IVA) !== '0%';
+          return '<tr tabindex="0" data-sel="' + texto(m.ID) + '"' + (S.sel === m.ID ? ' aria-current="true"' : '') + (b ? ' class="aj5-baja"' : '') + '>' +
+            '<td><b>' + texto(b ? 'Borrado' : hace(m.FECHA)) + '</b><small>' + fecha(m.FECHA, true) + '</small></td>' +
+            '<td><b' + (b ? ' class="ec5-tach"' : '') + '>' + texto(m.CONCEPTO) + '</b><small>' + texto(b ? m.MOTIVO_BORRADO : [m.TIPO === 'Interno' ? 'Entre cuentas' : cat(m.ID_CATEGORIA), cue(m.ID_CUENTA)].filter(String).join(' · ')) +
+            (!b && sinFac ? ' · <span class="ec5-falta">sin factura</span>' : '') + '</small></td>' +
+            '<td>' + texto(m.TIPO === 'Interno' ? '' : comp(m.ID_COMPETICION)) + '</td>' +
+            '<td class="num' + (b ? ' ec5-tach' : importe(m) > 0 && m.TIPO === 'Ingreso' ? ' ec5-sube' : '') + '">' + euros(importe(m), { signo: m.TIPO === 'Ingreso' }) + '</td></tr>';
+        }, vacio(S.busca || f.cuenta || f.categoria ? 'Nada con esos filtros' : 'Aún no hay movimientos en ' + M.temp.NOMBRE, ''));
+        var m = M.mov.filter(function (x) { return x.ID === S.sel; })[0];
+        return filtros + marco(l, m ? fichaMovimiento(m) : '');
+      }
+      function fichaMovimiento(m) {
+        var b = !!m.BORRADO, total = conIva(m.BASE, m.TIPO_IVA), fac = M.ix.fac[m.ID_FACTURA];
+        var tipo = m.TIPO === 'Interno' ? 'Entre cuentas' : m.TIPO;
+        return '<div class="aj5-fcab"><div><span class="aj5-cod">' + texto(tipo + ' · ' + fecha(m.FECHA)) + '</span><h2>' + texto(m.CONCEPTO) + '</h2>' + (b ? pill('Borrado el ' + fecha(m.BORRADO, true), 'x') : '') + '</div>' +
+            (b ? '' : '<button type="button" class="u-btn" data-editar>Editar</button>') + '</div>' +
+          (b ? '<div class="aj5-toca"><span><b>Borrado: ' + texto(m.MOTIVO_BORRADO) + '</b>No cuenta en nada. Recuperado, vuelve a contar.</span><button type="button" class="u-btn" data-recuperar>Recuperar</button></div>' : '') +
+          ap('Importe', '', fila('Total', euros(total)) + (String(m.TIPO_IVA) !== '0%' ? fila('Sin IVA', euros(m.BASE)) + fila('IVA ' + texto(m.TIPO_IVA), euros(red(total - num(m.BASE)))) : fila('IVA', '0 %'))) +
+          ap('Datos', '', '<dl class="aj5-dl">' + [[m.TIPO === 'Interno' ? 'De' : 'Cuenta', cue(m.ID_CUENTA)], ['A', m.TIPO === 'Interno' ? cue(m.ID_CUENTA_DESTINO) : ''],
+            [m.TIPO === 'Ingreso' ? 'Paga' : 'Cobra', ctr(m.ID_CONTRAPARTE)], ['Categoría', cat(m.ID_CATEGORIA)], ['Competición', m.TIPO === 'Interno' ? '' : comp(m.ID_COMPETICION)],
+            ['Liga', M.ix.liga[m.ID_LIGA] ? M.ix.liga[m.ID_LIGA].NOMBRE : ''], ['Notas', m.NOTAS]].filter(function (x) { return x[1]; })
+            .map(function (x) { return '<div><dt>' + x[0] + '</dt><dd>' + texto(x[1]) + '</dd></div>'; }).join('') + '</dl>') +
+          (m.TIPO === 'Interno' ? '' : ap('Factura o ticket', fac ? '' : m.TIPO === 'Gasto' && String(m.TIPO_IVA) !== '0%' ? 'falta' : '',
+            fac ? fila(texto(fac.TIPO + ' ' + fac.NUMERO), fac.ARCHIVO_URL ? '<a href="' + texto(fac.ARCHIVO_URL) + '" target="_blank" rel="noopener">Ver</a>' : 'sin PDF')
+              : '<p class="aj5-nota">' + (m.TIPO === 'Gasto' ? 'Sube la factura o el ticket en Facturas («Subir una recibida») y elígela al editar.' : 'Las facturas de los equipos se emiten en Facturas.') + '</p>')) +
+          (b ? '' : '<div class="n-botones aj5-pie"><button type="button" class="u-btn u-btn-texto" data-borrar>Borrar…</button></div>');
+      }
+
+      function htmlFacturas() {
+        var tipo = S.f.ftipo || 'Emitida';
+        var filtros = '<div class="ec5-filtros">' + ['Emitida', 'Recibida', 'Ticket'].map(function (x) {
+          return '<button type="button" class="u-btn' + (x === tipo ? ' ec5-on' : '') + '" data-ftipo="' + x + '">' + { Emitida: 'Emitidas', Recibida: 'Recibidas', Ticket: 'Tickets' }[x] + '</button>'; }).join('') +
+          '<button type="button" class="u-btn" data-recibida>' + ICO_MAS + 'Subir una recibida</button></div>';
+        var emitir = M.pend.filter(function (p) { return p.QUE === 'Por emitir'; });
+        var fr = tipo === 'Emitida' ? franja('Por emitir', emitir.map(function (p) { return { t: p.NOMBRE, d: 'Pidió factura y ha pagado · ' + euros(p.TOTAL), accion: 'data-emitir="' + texto(p.REF_ID) + '"' }; })) : '';
+        var l0 = M.fac.filter(function (f) { return f.TIPO === tipo; }).sort(function (a, b) { return orden(String(b.FECHA), String(a.FECHA)) || orden(String(b.NUMERO), String(a.NUMERO)); });
+        var l = tabla([{ t: 'Número' }, { t: 'A quién' }, { t: 'Fecha', m: 1 }, { t: 'Total', r: 1 }, { t: 'Estado' }], [{ titulo: '', filas: l0 }], function (f) {
+          var an = f.ESTADO === 'Anulada';
+          var est = an ? pill('Anulada', 'x') : f.ESTADO === 'Pagada' ? pill('Pagada', 'co') : pill(tipo === 'Emitida' ? 'Por cobrar' : 'Por pagar', 'pr');
+          return '<tr tabindex="0" data-sel="' + texto(f.ID) + '"' + (S.sel === f.ID ? ' aria-current="true"' : '') + (an ? ' class="aj5-baja"' : '') + '><td><b' + (an ? ' class="ec5-tach"' : '') + '>' + texto(f.NUMERO) + '</b></td>' +
+            '<td><b>' + texto(f.FISCAL_NOMBRE || ctr(f.ID_CONTRAPARTE)) + '</b><small>' + texto(f.ID_FACTURA_RECTIFICADA ? 'Rectifica a ' + ((M.ix.fac[f.ID_FACTURA_RECTIFICADA] || {}).NUMERO || '') : f.REF_TIPO || '') + '</small></td>' +
+            '<td>' + fecha(f.FECHA, true) + '</td><td class="num' + (an ? ' ec5-tach' : '') + '">' + euros(conIva(f.BASE, f.TIPO_IVA)) + '</td><td>' + est + '</td></tr>';
+        }, vacio('No hay ' + { Emitida: 'facturas emitidas', Recibida: 'facturas recibidas', Ticket: 'tickets' }[tipo], ''));
+        var f = M.ix.fac[S.sel];
+        return filtros + fr + marco(l, f && f.TIPO === tipo ? fichaFactura(f) : '');
+      }
+      function fichaFactura(f) {
+        var total = conIva(f.BASE, f.TIPO_IVA), an = f.ESTADO === 'Anulada';
+        var rect = M.fac.filter(function (x) { return x.ID_FACTURA_RECTIFICADA === f.ID && x.ESTADO !== 'Anulada'; });
+        return '<div class="aj5-fcab"><div><span class="aj5-cod">' + texto(f.TIPO === 'Emitida' ? (f.ID_FACTURA_RECTIFICADA ? 'Rectificativa' : 'Factura emitida') : f.TIPO === 'Ticket' ? 'Ticket' : 'Factura recibida') + '</span>' +
+            '<h2>' + texto(f.NUMERO + ' · ' + (f.FISCAL_NOMBRE || ctr(f.ID_CONTRAPARTE))) + '</h2>' + (an ? pill('Anulada', 'x') : '') + '</div></div>' +
+          ap('Papel', '', f.ARCHIVO_URL ? fila('PDF', '<a href="' + texto(f.ARCHIVO_URL) + '" target="_blank" rel="noopener">Ver</a>') : '<p class="aj5-nota">Sin PDF todavía.</p>') +
+          (f.FISCAL_NIF || f.FISCAL_DIRECCION ? ap('A nombre de', '', '<dl class="aj5-dl">' + [['NIF', f.FISCAL_NIF], ['Dirección', f.FISCAL_DIRECCION]].filter(function (x) { return x[1]; })
+            .map(function (x) { return '<div><dt>' + x[0] + '</dt><dd>' + texto(x[1]) + '</dd></div>'; }).join('') + '</dl>') : '') +
+          ap('Importe', '', fila('Total', euros(total)) + fila('Sin IVA', euros(f.BASE)) + rect.map(function (r) { return fila('Rectificada (' + texto(r.NUMERO) + ')', euros(conIva(r.BASE, r.TIPO_IVA))); }).join('')) +
+          (f.NOTAS ? '<p class="aj5-nota">' + texto(f.NOTAS) + '</p>' : '') +
+          (f.TIPO === 'Emitida' && !an ? '<div class="n-botones aj5-pie">' + (f.ID_FACTURA_RECTIFICADA ? '' : '<button type="button" class="u-btn" data-devolver>Devolver dinero…</button>') +
+            '<button type="button" class="u-btn u-btn-texto" data-anular>Anular…</button></div><p class="aj5-nota">Una emitida no se cambia ni se borra: se anula (el número se queda) o se rectifica.</p>' : '') +
+          (f.TIPO !== 'Emitida' && !an ? '<div class="n-botones aj5-pie"><button type="button" class="u-btn" data-pdf>' + (f.ARCHIVO_URL ? 'Cambiar el PDF' : 'Poner el PDF') + '</button></div>' : '');
+      }
+
+      function htmlIva() {
+        var l0 = M.iva.slice().sort(function (a, b) { return orden(String(b.INICIO), String(a.INICIO)); });
+        var col = { Cuadra: 'co', Abierto: 'ec', Futuro: 'x', 'Falta el 303': 'pr', 'Pago no cuadra': 'bl', 'No cuadra': 'bl' };
+        var l = tabla([{ t: 'Trimestre' }, { t: 'IVA cobrado', r: 1, m: 1 }, { t: 'IVA pagado', r: 1, m: 1 }, { t: 'Resultado', r: 1 }, { t: 'Estado' }], [{ titulo: '', filas: l0 }], function (x) {
+          return '<tr tabindex="0" data-sel="' + texto(x.TRIMESTRE) + '"' + (S.sel === x.TRIMESTRE ? ' aria-current="true"' : '') + '><td><b>' + texto(x.TRIMESTRE) + '</b><small>plazo ' + fecha(x.PLAZO, true) + '</small></td>' +
+            '<td class="num">' + euros(x.IVA_COBRADO) + '</td><td class="num">' + euros(x.IVA_PAGADO) + '</td><td class="num">' + euros(x.RESULTADO) + '</td><td>' + pill(x.ESTADO, col[x.ESTADO] || 'x') + '</td></tr>';
+        }, vacio('Aún no hay IVA', 'Sale solo de los movimientos de cada trimestre.'));
+        var x = M.iva.filter(function (y) { return y.TRIMESTRE === S.sel; })[0];
+        return '<p class="aj5-nota">Las cuentas van sin IVA: aquí, el IVA aparte, por trimestre, y su cuadre con el 303.</p>' + marco(l, x ? fichaIva(x) : '');
+      }
+      function fichaIva(x) {
+        var h = x.A_INGRESAR_303 !== '' && x.A_INGRESAR_303 != null;
+        return '<div class="aj5-fcab"><div><span class="aj5-cod">Plazo ' + fecha(x.PLAZO) + '</span><h2>' + texto(x.TRIMESTRE) + '</h2></div><button type="button" class="u-btn" data-303>' + (h ? 'Cambiar el 303' : 'Apuntar el 303') + '</button></div>' +
+          ap('De los movimientos', '', fila('IVA cobrado', euros(x.IVA_COBRADO)) + fila('IVA pagado', euros(x.IVA_PAGADO)) + fila('<b>Resultado</b>', '<b>' + euros(x.RESULTADO) + '</b>') +
+            fila('Ingresos sin IVA', euros(x.INGRESOS_SIN_IVA)) + fila('IVA de gastos sin factura', euros(x.IVA_SIN_FACTURA))) +
+          ap('El 303', h ? texto(x.FUENTE || '') : 'sin apuntar', h ? fila('Base', euros(x.BASE_303)) + fila('Devengado', euros(x.DEVENGADO_303)) + fila('Deducible', euros(x.DEDUCIBLE_303)) +
+            fila('Resultado', euros(x.RESULTADO_303)) + fila('Compensado', euros(x.COMPENSADO_303)) + fila('<b>A ingresar</b>', '<b>' + euros(x.A_INGRESAR_303) + '</b>') +
+            (num(x.DIFERENCIA_303) ? fila('Diferencia con los movimientos', '<span class="ec5-neg">' + euros(x.DIFERENCIA_303) + '</span>') : '') : '<p class="aj5-nota">Apunta lo que dice el 303 para ver si cuadra.</p>') +
+          ap('Pagado a Hacienda', '', fila('El trimestre siguiente', euros(x.PAGADO_BANCO)) + (x.IDS_PAGO ? fila('Movimientos', texto(x.IDS_PAGO)) : '')) +
+          (x.NOTAS ? '<p class="aj5-nota">' + texto(x.NOTAS) + '</p>' : '') + (x.DOCUMENTOS ? '<p class="aj5-nota"><a href="' + texto(x.DOCUMENTOS) + '" target="_blank" rel="noopener">El 303</a></p>' : '');
+      }
+
+      /* ---------- Caja y Staff ---------- */
+
+      function htmlCaja() {
+        if (vista() === 'Staff') return htmlStaff();
+        var p = piden(M.saldos, [], hoy()).map(function (x) { return { t: x.t, d: x.d, accion: 'data-sel-caja="' + texto(x.id) + '"' }; });
+        var ordenadas = M.saldos.slice().sort(function (a, b) {
+          var pa = a.ID_STAFF && num(a.SALDO) > 0 && !si(a.STAFF_ACTIVO), pb = b.ID_STAFF && num(b.SALDO) > 0 && !si(b.STAFF_ACTIVO);
+          return pb - pa || (b.TIPO === 'Banco') - (a.TIPO === 'Banco') || num(b.SALDO) - num(a.SALDO);
+        });
+        var l = tabla([{ t: 'Quién tiene el dinero' }, { t: 'Desde' }, { t: 'Tiene', r: 1 }], [{ titulo: '', filas: ordenadas }], function (s) {
+          var fuera = s.ID_STAFF && !si(s.STAFF_ACTIVO), largo = s.ID_STAFF && num(s.SALDO) > 0 && (fuera || diasEntre(s.DESDE, hoy()) >= PIDE_DIAS);
+          return '<tr tabindex="0" data-sel="' + texto(s.ID) + '"' + (S.sel === s.ID ? ' aria-current="true"' : '') + '><td><b>' + texto(s.ID_STAFF ? s.APODO || s.NOMBRE : s.NOMBRE) + '</b><small>' +
+            texto(fuera ? 'Ya no está en el staff' : s.ID_STAFF ? 'Caja del staff' : s.TIPO) + '</small></td><td>' + (num(s.SALDO) > 0 && s.DESDE ? texto(hace(s.DESDE)) : '') + '</td>' +
+            '<td class="num' + (largo ? ' ec5-neg' : '') + '">' + euros(s.SALDO) + '</td></tr>';
+        }, vacio('Aún no hay cuentas', 'Las cuentas se dan de alta en Ajustes.'));
+        var s = M.saldos.filter(function (x) { return x.ID === S.sel; })[0];
+        return franja('Piden algo', p) + marco(l, s ? fichaCaja(s) : '');
+      }
+      function fichaCaja(s) {
+        var fuera = s.ID_STAFF && !si(s.STAFF_ACTIVO), saldo = num(s.SALDO) || 0;
+        var movs = s.ID_STAFF ? M.cajaStaff.filter(function (x) { return x.ID_CUENTA === s.ID; }).sort(function (a, b) { return orden(String(b.FECHA), String(a.FECHA)); })
+          : M.mov.filter(function (m) { return !m.BORRADO && (m.ID_CUENTA === s.ID || m.ID_CUENTA_DESTINO === s.ID); }).sort(function (a, b) { return orden(String(b.FECHA), String(a.FECHA)); })
+            .map(function (m) { return { FECHA: m.FECHA, CONCEPTO: m.CONCEPTO, IMPORTE: m.TIPO === 'Interno' ? (m.ID_CUENTA === s.ID ? -1 : 1) * conIva(m.BASE, m.TIPO_IVA) : importe(m) }; });
+        return '<div class="aj5-fcab"><div><span class="aj5-cod">' + texto(fuera ? 'Ya no está en el staff' : s.ID_STAFF ? 'Caja del staff' : s.TIPO) + '</span><h2>' + texto((s.APODO || s.NOMBRE) + ' · ' + euros(saldo)) + '</h2>' +
+            (saldo > 0 && s.DESDE ? '<span class="aj5-suave">Lo más antiguo que tiene es del ' + delDia(s.DESDE) + '</span>' : '') + '</div></div>' +
+          (fuera && saldo > 0 ? '<div class="aj5-toca"><span><b>Ya no está y tiene ' + euros(saldo) + ' de Konamigas</b>«Lo ha devuelto» lo pasa al banco; «Darlo por perdido» lo apunta como gasto y deja la caja a cero.</span></div>' +
+            '<div class="n-botones aj5-bots"><button type="button" class="u-btn u-btn-accion" data-resolver="devuelto">Lo ha devuelto</button><button type="button" class="u-btn" data-resolver="perdido">Darlo por perdido</button></div>'
+            : s.ID_STAFF && saldo > 0 ? '<div class="n-botones aj5-bots"><button type="button" class="u-btn u-btn-accion" data-pasar>Pasar ' + euros(saldo) + ' al banco</button></div>' : '') +
+          ap('Lo que ha pasado', s.ID_STAFF ? '' : 'en ' + M.temp.NOMBRE, movs.slice(0, 30).map(function (m) {
+            return fila(fecha(m.FECHA, true) + ' · ' + texto(m.CONCEPTO), '<span class="' + (num(m.IMPORTE) > 0 ? 'ec5-sube' : '') + '">' + euros(m.IMPORTE, { signo: true }) + '</span>');
+          }).join('') || '<p class="aj5-nota">Sin movimientos.</p>');
+      }
+      function htmlStaff() {
+        var sin = M.pend.filter(function (p) { return p.QUE === 'Pago sin dueño'; });
+        var p = sin.map(function (x) { return { t: 'Pago sin dueño · ' + euros(x.TOTAL), d: x.DETALLE || x.NOMBRE, accion: 'data-ir-mov="' + texto(x.ID_MOVIMIENTO) + '"' }; });
+        var st = staff(M.staff);
+        var l = tabla([{ t: 'Quién' }, { t: 'Partidos', r: 1, m: 1 }, { t: 'Ganado', r: 1 }, { t: 'Pagado', r: 1, m: 1 }, { t: 'Se le debe', r: 1 }], [{ titulo: '', filas: st }], function (x) {
+          var debe = num(x.DEBE), mas = num(x.DE_MAS);
+          return '<tr tabindex="0" data-sel="' + texto(x.ID_STAFF) + '"' + (S.sel === x.ID_STAFF ? ' aria-current="true"' : '') + '><td><b>' + texto(x.APODO) + '</b><small>' +
+            texto([num(x.ARBITRADOS) ? 'Arbitra' : '', num(x.GESTIONADOS) ? 'Gestiona' : ''].filter(String).join(' y ')) + (num(x.SIN_TARIFA) ? ' · <span class="ec5-falta">' + num(x.SIN_TARIFA) + ' sin tarifa</span>' : '') + '</small></td>' +
+            '<td class="num">' + (num(x.ARBITRADOS) + num(x.GESTIONADOS)) + '</td><td class="num">' + euros(num(x.GANADO_ARBITRAJE) + num(x.GANADO_GESTION)) + '</td>' +
+            '<td class="num">' + euros(num(x.PAGADO_ARBITRAJE) + num(x.PAGADO_GESTION)) + '</td>' +
+            '<td class="num">' + (debe > 0 ? '<b class="ec5-neg">' + euros(debe) + '</b>' : mas > 0 ? '<span class="ec5-mas">' + euros(mas) + ' de más</span>' : '<span class="aj5-suave">al día</span>') + '</td></tr>';
+        }, vacio('Nadie del staff ha cobrado ni pagado aún', ''));
+        var x = M.staff.filter(function (y) { return y.ID_STAFF === S.sel; })[0];
+        return '<p class="aj5-nota">Lo pagado de arbitraje cubre arbitrajes y lo de gestión, gestiones, de cualquier temporada.</p>' + franja('Piden algo', p) + marco(l, x ? fichaStaff(x) : '');
+      }
+      function fichaStaff(x) {
+        var g = T.filas('STAFF_GANADO').filter(function (y) { return y.ID_STAFF === x.ID_STAFF; });
+        if (!T.tiene || !T.tiene('STAFF_GANADO', { clave: 'S:' + x.ID_STAFF })) cargarGanado(x.ID_STAFF);
+        var nv = niveles(g);
+        var bloque = function (titulo, ganado, pagado, debe, extra) {
+          return ap(titulo, '', fila('Ganado', euros(ganado)) + (extra || '') + fila('Pagado', gasto(pagado)) + fila('<b>Se le debe</b>', '<b>' + euros(Math.max(0, red(ganado - pagado))) + '</b>'));
+        };
+        return '<div class="aj5-fcab"><div><span class="aj5-cod">Staff</span><h2>' + texto(x.APODO + (num(x.DEBE) > 0 ? ' · se le deben ' + euros(x.DEBE) : '')) + '</h2></div></div>' +
+          (num(x.ARBITRADOS) || num(x.GANADO_ARBITRAJE) || num(x.PAGADO_ARBITRAJE) ? bloque('Arbitraje · ' + num(x.ARBITRADOS) + ' partidos', num(x.GANADO_ARBITRAJE), num(x.PAGADO_ARBITRAJE), num(x.DEBE_ARBITRAJE),
+            nv.map(function (n) { return fila('&nbsp;&nbsp;' + n.n + ' a ' + euros(n.precio), euros(n.total), 'ec5-suave'); }).join('')) : '') +
+          (num(x.GESTIONADOS) || num(x.GANADO_GESTION) || num(x.PAGADO_GESTION) ? bloque('Gestión · ' + num(x.GESTIONADOS) + ' partidos', num(x.GANADO_GESTION), num(x.PAGADO_GESTION), num(x.DEBE_GESTION)) : '') +
+          (num(x.SIN_TARIFA) ? '<div class="aj5-toca"><span><b>' + num(x.SIN_TARIFA) + ' partidos sin tarifa</b>No suman hasta que haya tarifa ese día (Ajustes › Dinero).</span></div>' : '') +
+          '<div class="n-botones aj5-bots">' + (num(x.DEBE_ARBITRAJE) > 0 ? '<button type="button" class="u-btn u-btn-accion" data-pagar="Arbitraje">Pagar ' + euros(x.DEBE_ARBITRAJE) + ' de arbitraje</button>' : '') +
+            (num(x.DEBE_GESTION) > 0 ? '<button type="button" class="u-btn' + (num(x.DEBE_ARBITRAJE) > 0 ? '' : ' u-btn-accion') + '" data-pagar="Gestión">Pagar ' + euros(x.DEBE_GESTION) + ' de gestión</button>' : '') +
+            '<button type="button" class="u-btn u-btn-texto" data-pagar="">Otro importe…</button></div>';
+      }
+      function cargarGanado(st) {
+        var p = { STAFF_GANADO: { clave: 'S:' + st, col: 'ID_STAFF', valores: [st] } };
+        T.leer(['STAFF_GANADO'], { partes: p }).then(function () { if (S.sel === st) pintar(); }, nada);
+      }
+
+      /* ---------- Pendientes ---------- */
+
+      function htmlPendientes() {
+        var r = pendientes(M.pend, S.pend, cajasPiden());
+        var chips = '<div class="ec5-filtros"><button type="button" class="u-btn' + (!S.pend ? ' ec5-on' : '') + '" data-pend="">Todos <b>' + r.total + '</b></button>' + r.contadores.map(function (c) {
+          return '<button type="button" class="u-btn' + (S.pend === c[0] ? ' ec5-on' : '') + '" data-pend="' + texto(c[0]) + '">' + texto(PEND[c[0]][0]) + ' <b>' + c[1] + '</b></button>'; }).join('') + '</div>';
+        var accion = function (p) {
+          return { 'Por emitir': '<button type="button" class="u-btn u-btn-accion" data-emitir="' + texto(p.REF_ID) + '">Emitir</button>',
+            'Por cobrar': '<button type="button" class="u-btn" data-ir-fac="' + texto(p.ID_FACTURA) + '">Ver</button>',
+            'Por pagar': '<button type="button" class="u-btn" data-pagar-fac="' + texto(p.ID_FACTURA) + '">Apuntar el pago</button>',
+            'Sin PDF': '<button type="button" class="u-btn" data-ir-fac="' + texto(p.ID_FACTURA) + '">Poner el PDF</button>',
+            'Sin factura': '<button type="button" class="u-btn" data-ir-mov="' + texto(p.ID_MOVIMIENTO) + '">Ver</button>',
+            'Pago sin dueño': '<button type="button" class="u-btn" data-ir-mov="' + texto(p.ID_MOVIMIENTO) + '">Corregir</button>' }[p.QUE] || '';
+        };
+        var filas = r.filas;
+        var l = tabla([{ t: 'Qué falta', m: 1 }, { t: 'Qué es' }, { t: 'Cuándo', m: 1 }, { t: 'Importe', r: 1 }, { t: '' }], [{ titulo: '', filas: filas }], function (p) {
+          var k = PEND[p.QUE] || [p.QUE, 'x'];
+          var det = texto(p.DETALLE || p.NUMERO || (p.QUE === 'Por emitir' ? 'Pidió factura y ha pagado' : ''));
+          var cuando = p.FECHA ? '<span class="ec5-movil">' + (det ? ' · ' : '') + fecha(p.FECHA, true) + '</span>' : '';
+          return '<tr><td>' + pill(k[0], k[1]) + '</td><td><span class="ec5-movil ec5-movil-b">' + pill(k[0], k[1]) + '</span><b>' + texto(p.NOMBRE) + '</b><small>' + det + cuando + '</small></td>' +
+            '<td>' + (p.FECHA ? fecha(p.FECHA, true) : '') + '</td><td class="num">' + (p.TOTAL !== undefined && p.TOTAL !== '' ? euros(p.TOTAL) : '') + '</td><td class="num">' +
+            (p._caja ? '<button type="button" class="u-btn" data-sel-caja="' + texto(p._caja) + '">Resolver</button>' : accion(p)) + '</td></tr>';
+        }, vacio('No falta nada', 'Lo que se apunte a medias o quede por hacer saldrá aquí.'));
+        return chips + l;
+      }
+
+      /* ---------- Presupuesto e Histórico ---------- */
+
+      function htmlPresupuesto() {
+        if (vista() === 'Histórico') return htmlHistorico();
+        var av = M.avisos.filter(function (a) { return a.ID_TEMPORADA === S.temp; }).sort(function (a, b) { return num(a.NIVEL) - num(b.NIVEL); });
+        // T0298 · Los premios apuntados en Ligas: si ya pasan del presupuesto de premios, se avisa aunque aún no se hayan pagado.
+        var pr = premiosTemp(M.premios, S.temp), cn = pr.cat && M.ix.cat[pr.cat] ? M.ix.cat[pr.cat].NOMBRE : 'Premios';
+        var its = av.map(function (a) { return { t: a.CATEGORIA + (num(a.NIVEL) === 1 ? ': te has pasado' : ''), d: a.AVISO + ' ' + (a.CONSEJO || ''), accion: a.ID_CATEGORIA ? 'data-sel-pres="' + texto(a.ID_CATEGORIA) + '"' : '' }; });
+        if (pr.pasa) its.unshift({ t: cn + ': los premios pasan del presupuesto', d: 'Los apuntados en Ligas suman ' + euros(pr.coste, { sinCent: true }) + ' y el presupuesto es de ' + euros(pr.presupuesto, { sinCent: true }) + '. Súbelo o ajusta los premios en Ligas › Premios.', accion: 'data-sel-pres="' + texto(pr.cat) + '"' });
+        var fr = franja('Avisos', its);
+        var ps = presupuesto(M.pres, S.temp);
+        var l = tabla([{ t: 'Partida' }, { t: 'Previsto', r: 1 }, { t: 'De dónde sale', m: 1 }, { t: 'Real', r: 1, m: 1 }, { t: 'Queda', r: 1 }], [{ titulo: '', filas: ps }], function (x) {
+          return '<tr tabindex="0" data-sel="' + texto(x.id) + '"' + (S.sel === x.id ? ' aria-current="true"' : '') + (x.pasa ? ' class="ec5-pasa"' : '') + '><td><b>' + texto(x.nombre) + '</b>' +
+            (x.id === pr.cat && pr.premios ? '<small' + (pr.pasa ? ' class="ec5-neg"' : '') + '>Apuntados en Ligas: ' + euros(pr.coste, { sinCent: true }) + '</small>' : '') + '</td>' +
+            '<td class="num">' + (x.previsto ? euros(x.previsto, { sinCent: true }) : '—') + '</td><td><small>' + texto(origen(x.origen)) + '</small></td>' +
+            '<td class="num' + (x.pasa ? ' ec5-neg' : '') + '">' + euros(x.real, { sinCent: true }) + '</td><td class="num' + (x.pasa ? ' ec5-neg' : '') + '">' + euros(x.queda, { sinCent: true }) + '</td></tr>';
+        }, vacio('Sin presupuesto en ' + M.temp.NOMBRE, 'Prepáralo con lo de la temporada anterior, o pon cada partida a mano.'));
+        var sig = M.temps.filter(function (t) { return t.FECHA_INICIO > M.temp.FECHA_INICIO; }).slice(-1)[0];
+        var x = ps.filter(function (y) { return y.id === S.sel; })[0];
+        return fr + marco(l, x ? fichaPresupuesto(x) : '') +
+          '<div class="n-botones aj5-pie ec5-preparar"><button type="button" class="u-btn" data-preparar="' + texto(S.temp) + '">Preparar el de ' + texto(M.temp.NOMBRE) + ' con lo de la anterior</button>' +
+          (sig ? '<button type="button" class="u-btn" data-preparar="' + texto(sig.ID) + '">Preparar el de ' + texto(sig.NOMBRE) + '</button>' : '') + '</div>' +
+          '<p class="aj5-nota">«Preparar» pone, por equipos, lo de la temporada anterior en lo que va a mano; no pisa lo que ya está puesto.</p>';
+      }
+      function fichaPresupuesto(x) {
+        var mano = x.origen === 'mano', pr = premiosTemp(M.premios, S.temp);
+        var comps = M.compsTemp.map(function (c) { return { id: c.ID, nombre: c.NOMBRE_COMERCIAL || c.NOMBRE }; }).concat([{ id: '', nombre: 'General' }]);
+        return '<div class="aj5-fcab"><div><span class="aj5-cod">' + texto(origen(x.origen)) + '</span><h2>' + texto(x.nombre) + '</h2></div></div>' +
+          ap('Por competición', 'previsto · real', comps.map(function (c) {
+            var y = x.comps.filter(function (z) { return z.id === c.id; })[0] || { previsto: 0, real: 0 };
+            if (!mano && !y.previsto && !y.real) return '';
+            return '<div class="aj5-per"><span>' + texto(c.nombre) + '</span><span class="aj5-fin">' + euros(y.previsto, { sinCent: true }) + ' · <small>' + euros(y.real, { sinCent: true }) + '</small>' +
+              (mano ? ' <button type="button" class="u-btn u-btn-texto" data-poner="' + texto(c.id) + '">Cambiar</button>' : '') + '</span></div>';
+          }).join('')) +
+          (x.id === pr.cat && pr.premios ? ap('Premios apuntados en Ligas', pr.premios + (pr.premios === 1 ? ' premio' : ' premios') + ', ' + pr.entregados + ' entregados',
+            M.compsTemp.map(function (c) { var y = pr.comps[c.ID]; return y ? fila(texto(c.NOMBRE_COMERCIAL || c.NOMBRE) + ' <small>' + y.premios + (y.premios === 1 ? ' premio' : ' premios') + '</small>', euros(y.coste, { sinCent: true })) : ''; }).join('') +
+            fila('<b>Lo que cuestan</b>', '<b class="' + (pr.pasa ? 'ec5-neg' : '') + '">' + euros(pr.coste, { sinCent: true }) + '</b>') + fila('Ya gastado en ' + texto(x.nombre), euros(pr.gastado, { sinCent: true })) +
+            '<p class="aj5-nota">Lo que cuesta cada premio se apunta en Ligas › Premios, sin IVA.' + (pr.sinCoste ? ' ' + pr.sinCoste + (pr.sinCoste === 1 ? ' premio aún no tiene' : ' premios aún no tienen') + ' coste.' : '') + '</p>') : '') +
+          (mano ? '' : '<p class="aj5-nota">Sale solo de los equipos y del calendario: se afina con los precios de Ajustes y los partidos de Temporada.</p>');
+      }
+      function htmlHistorico() {
+        var hs = historico(M.resultado, M.temps);
+        if (!hs.temporadas.length) return vacio('Aún no hay temporadas con movimientos', '');
+        var ts = hs.temporadas.slice(-6);
+        return '<p class="aj5-nota">Resultado sin IVA de cada temporada. Las de antes llegan con la migración de los movimientos antiguos.</p><div class="aj5-lista"><table class="u-tabla aj5-t ec5-t ec5-hist"><thead><tr><th></th>' +
+          ts.map(function (t) { return '<th class="num">' + texto(t.NOMBRE) + '</th>'; }).join('') + '</tr></thead><tbody>' +
+          hs.filas.map(function (f) { return '<tr><td>' + texto(f.nombre) + '</td>' + ts.map(function (t) { return '<td class="num">' + (f.v[t.ID] !== undefined ? euros(f.v[t.ID], { sinCent: true, sinEuro: true }) : '') + '</td>'; }).join('') + '</tr>'; }).join('') +
+          '<tr class="aj5-grp"><td>Resultado</td>' + ts.map(function (t) { return '<td class="num">' + euros(hs.resultado[t.ID], { sinCent: true, sinEuro: true }) + '</td>'; }).join('') + '</tr></tbody></table></div>';
+      }
+
+      /* ---------- Ligas ---------- */
+
+      function htmlLigas() {
+        var g = ligas(M.rent, S.temp);
+        var l = tabla([{ t: 'Liga' }, { t: 'Equipos', r: 1, m: 1 }, { t: 'Ingresos', r: 1, m: 1 }, { t: 'Jugarla cuesta', r: 1, m: 1 }, { t: 'Deja por equipo', r: 1 }, { t: '%', r: 1 }], g, function (r) {
+          return '<tr tabindex="0" data-sel="' + texto(r.ID_LIGA) + '"' + (S.sel === r.ID_LIGA ? ' aria-current="true"' : '') + '><td><b>' + texto(r.LIGA) + '</b><small>' + texto(r.DIA || '') + '</small></td>' +
+            '<td class="num">' + num(r.EQUIPOS) + '</td><td class="num">' + euros(r.INGRESOS, { sinCent: true }) + '</td><td class="num">' + euros(r._cuesta, { sinCent: true }) + '</td>' +
+            '<td class="num' + (r._peor || num(r.RESULTADO_EQUIPO) < 0 ? ' ec5-neg' : '') + '">' + euros(r.RESULTADO_EQUIPO, { sinCent: true }) + '</td><td class="num' + (r._peor ? ' ec5-neg' : '') + '">' + (r.MARGEN_PCT === '' || r.MARGEN_PCT == null ? '' : Math.round(num(r.MARGEN_PCT))) + '</td></tr>';
+        }, vacio('Aún no hay ligas en ' + M.temp.NOMBRE, ''));
+        var r = M.rent.filter(function (x) { return x.ID_LIGA === S.sel; })[0];
+        return '<p class="aj5-nota">Con el calendario entero: lo que acabará dejando cada liga. Lo que más deja por equipo, primero.</p>' + marco(l, r ? fichaLiga(r) : '');
+      }
+      function fichaLiga(r) {
+        return '<div class="aj5-fcab"><div><span class="aj5-cod">' + texto(r.COMPETICION + ' · ' + num(r.EQUIPOS) + ' equipos · ' + num(r.PARTIDOS) + ' partidos (' + num(r.JUGADOS) + ' jugados)') + '</span><h2>' + texto(r.LIGA) + '</h2></div></div>' +
+          ap('Lo que deja', '', fila('Ingresos', euros(r.INGRESOS)) + fila('Campos', gasto(r.CAMPOS)) +
+            (num(r.CAMPOS_COPA) ? fila('&nbsp;&nbsp;de ellos, de copas', euros(r.CAMPOS_COPA), 'ec5-suave') : '') +
+            fila('Árbitros', gasto(r.ARBITROS)) + fila('Gestión', gasto(r.GESTION)) +
+            fila('<b>Margen directo</b> · ' + euros(r.MARGEN_EQUIPO) + ' por equipo', '<b>' + euros(r.MARGEN) + '</b>') +
+            fila('Otros de la competición', gasto(r.OTROS)) + fila('Gastos generales', gasto(r.GENERALES)) +
+            fila('<b>Resultado</b> · ' + euros(r.RESULTADO_EQUIPO) + ' por equipo', '<b class="' + (num(r.RESULTADO) < 0 ? 'ec5-neg' : '') + '">' + euros(r.RESULTADO) + '</b>')) +
+          '<p class="aj5-nota">Los gastos comunes se reparten por equipos; los partidos de las copas incluidas, a la liga de origen de sus equipos.</p>';
+      }
+
+      /* ---------- ventanas ---------- */
+
+      function ventana(html, alAbrir) {
+        vent.innerHTML = html; vent.onclick = vent.onsubmit = vent.onchange = null;
+        velo.classList.add('abierto');
+        if (alAbrir) alAbrir();
+        var b = vent.querySelector('h2'); if (b) { b.setAttribute('tabindex', '-1'); b.focus(); }
+      }
+      function cerrar() { velo.classList.remove('abierto'); vent.innerHTML = ''; }
+      function campo(et, html, ayuda, id) { return '<label class="u-campo"' + (id ? ' id="' + id + '"' : '') + '><span class="u-etiqueta">' + et + '</span>' + html + (ayuda ? '<small class="aj5-ayuda">' + ayuda + '</small>' : '') + '</label>'; }
+      function inp(id, v, tipo, extra) { return '<input id="' + id + '" type="' + (tipo || 'text') + '" value="' + texto(v == null ? '' : v) + '"' + (extra || '') + '>'; }
+      function sel(id, ops, v, vac) { return '<select id="' + id + '">' + opciones(ops, v, vac) + '</select>'; }
+      function val(id) { var e = vent.querySelector('#' + id); return !e ? '' : e.type === 'checkbox' ? e.checked : String(e.value).trim(); }
+      function verError(t) { var e = vent.querySelector('.u-error'); e.textContent = t || ''; e.hidden = !t; }
+      function formulario(titulo, sub, cuerpoHtml, boton, guardar, alAbrir) {
+        ventana('<form novalidate><h2 id="ec-vt">' + texto(titulo) + '</h2>' + (sub ? '<p class="u-nota">' + texto(sub) + '</p>' : '') + '<div class="aj5-form">' + cuerpoHtml + '</div>' +
+          '<p class="u-error" role="alert" hidden></p><div class="n-botones"><button type="submit" class="u-btn u-btn-accion">' + texto(boton) + '</button><button type="button" class="u-btn" data-cerrar>Cancelar</button></div></form>', function () {
+          var f = vent.querySelector('form');
+          f.onsubmit = function (e) {
+            e.preventDefault();
+            var b = f.querySelector('[type=submit]'); b.disabled = true; verError('');
+            Promise.resolve().then(guardar).then(function (msg) { cerrar(); if (msg) ctx.aviso(msg); pintar(); }, function (err) { b.disabled = false; verError(limpio(err)); });
+          };
+          if (alAbrir) alAbrir();
+        });
+      }
+      function importeIn(id, v) { return inp(id, v, 'number', ' step="0.01" min="0" inputmode="decimal"'); }
+      function opcCuentas() { return M.cuentas.map(function (c) { return [c.ID, c.NOMBRE]; }); }
+      function banco() { var b = M.cuentas.filter(function (c) { return c.TIPO === 'Banco'; })[0]; return b ? b.ID : ''; }
+      function opcComps() { return M.compsTemp.map(function (c) { return [c.ID, c.NOMBRE_COMERCIAL || c.NOMBRE]; }).concat([['General', 'General (de ninguna)']]); }
+
+      /** Apuntar o editar un movimiento. El importe se escribe con IVA (lo que dice el papel); la base la calcula la base. */
+      function formMovimiento(m) {
+        var tipo = m ? m.TIPO : 'Gasto';
+        var recibidas = M.fac.filter(function (f) { return f.TIPO !== 'Emitida' && f.ESTADO !== 'Anulada'; }).map(function (f) { return [f.ID, f.NUMERO + ' · ' + ctr(f.ID_CONTRAPARTE) + (f.ESTADO === 'Pendiente' ? ' (por pagar)' : '')]; });
+        formulario(m ? 'Editar el movimiento' : 'Apuntar', m ? m.CONCEPTO : 'Temporada ' + M.temp.NOMBRE,
+          (m ? '' : '<div class="ec5-filtros" role="group" id="f-tipo">' + [['Ingreso', 'Ingreso'], ['Gasto', 'Gasto'], ['Interno', 'Entre cuentas']].map(function (o) {
+            return '<button type="button" class="u-btn' + (o[0] === tipo ? ' ec5-on' : '') + '" data-ftipo-m="' + o[0] + '">' + o[1] + '</button>'; }).join('') + '</div>') +
+          campo('Qué es', inp('f-concepto', m ? m.CONCEPTO : '', 'text', ' autocomplete="off"')) +
+          '<div class="aj5-dos">' + campo('Fecha', inp('f-fecha', m ? m.FECHA : hoy(), 'date')) + campo('Importe (lo que dice el papel)', importeIn('f-total', m ? conIva(m.BASE, m.TIPO_IVA) : '')) + '</div>' +
+          campo('IVA', sel('f-iva', IVAS, m ? m.TIPO_IVA : '21%'), '', 'f-iva-l') +
+          campo('Categoría', sel('f-cat', [], ''), '', 'f-cat-l') +
+          campo('Cuenta', sel('f-cuenta', opcCuentas(), m ? m.ID_CUENTA : banco()), '', 'f-cuenta-l') +
+          campo('A qué cuenta', sel('f-destino', opcCuentas(), m ? m.ID_CUENTA_DESTINO : banco(), '—'), '', 'f-destino-l') +
+          campo('Quién paga o cobra', sel('f-ctr', M.ctr.slice().sort(function (a, b) { return String(a.NOMBRE).localeCompare(String(b.NOMBRE), 'es'); }).map(function (c) { return [c.ID, c.NOMBRE]; })
+            .concat([['+', '+ Nuevo…']]), m ? m.ID_CONTRAPARTE : '', '—'), '', 'f-ctr-l') +
+          '<div class="aj5-dos" id="f-nuevo" hidden>' + campo('Nombre', inp('f-nuevo-nom', '')) + campo('Qué es', sel('f-nuevo-tipo', TIPOS_ALTA, 'Proveedor')) + '</div>' +
+          campo('Competición', sel('f-comp', opcComps(), m ? (m.ID_COMPETICION || 'General') : '', '—'), 'O «General», si no es de ninguna.', 'f-comp-l') +
+          campo('Factura o ticket', sel('f-fac', recibidas, m ? m.ID_FACTURA : '', 'Sin factura todavía'), '', 'f-fac-l') +
+          campo('Notas', inp('f-notas', m ? m.NOTAS : '')),
+          m ? 'Guardar' : 'Apuntar', function () {
+            var total = num(val('f-total')), iva = tipo === 'Interno' ? '0%' : val('f-iva');
+            if (isNaN(total) || total <= 0) throw new Error('Escribe el importe.');
+            var ctrv = val('f-ctr');
+            if (m) {
+              var c = { FECHA: val('f-fecha'), CONCEPTO: val('f-concepto'), BASE: sinIva(total, iva), TIPO_IVA: iva, ID_CUENTA: val('f-cuenta'), NOTAS: val('f-notas') };
+              if (tipo === 'Interno') c.ID_CUENTA_DESTINO = val('f-destino');
+              else Object.assign(c, { ID_CATEGORIA: val('f-cat'), ID_CONTRAPARTE: ctrv === '+' ? m.ID_CONTRAPARTE : ctrv, ID_COMPETICION: val('f-comp') === 'General' ? '' : val('f-comp'), ID_FACTURA: val('f-fac') });
+              return T.actualizar('MOVIMIENTOS', m.ID, c).then(function () { return T.refrescar(CUENTAS, true).catch(nada); }).then(function () { return 'Guardado'; });
+            }
+            var x = { tipo: tipo, fecha: val('f-fecha'), concepto: val('f-concepto'), total: total, tipo_iva: iva, cuenta: val('f-cuenta'), temporada: S.temp, notas: val('f-notas') };
+            if (tipo === 'Interno') x.destino = val('f-destino');
+            else {
+              x.categoria = val('f-cat'); x.competicion = val('f-comp'); x.factura = val('f-fac');
+              if (ctrv === '+') x.contraparte_nueva = { nombre: val('f-nuevo-nom'), tipo: val('f-nuevo-tipo') }; else x.contraparte = ctrv;
+            }
+            return llamar('economia_apuntar', { x: x }).then(function () { return 'Apuntado'; });
+          }, function () {
+            // La categoría se rehace solo al cambiar de tipo (las de ingreso o las de gasto), sin perder lo elegido.
+            var ver = function (rehacer) {
+              var interno = tipo === 'Interno', sc = vent.querySelector('#f-cat');
+              if (rehacer) { var antes = sc.value || (m ? m.ID_CATEGORIA : ''); sc.innerHTML = opciones(M.cats.filter(function (c) { return c.TIPO === tipo; }).map(function (c) { return [c.ID, c.NOMBRE]; }), antes, '—'); }
+              ['f-iva-l', 'f-cat-l', 'f-ctr-l', 'f-comp-l', 'f-fac-l'].forEach(function (id) { vent.querySelector('#' + id).hidden = interno; });
+              vent.querySelector('#f-destino-l').hidden = !interno;
+              vent.querySelector('#f-cuenta-l .u-etiqueta').textContent = interno ? 'De qué cuenta' : tipo === 'Ingreso' ? 'Entra en' : 'Sale de';
+              vent.querySelector('#f-nuevo').hidden = interno || val('f-ctr') !== '+';
+            };
+            vent.onclick = function (e) { var b = e.target.closest('[data-ftipo-m]'); if (b) { tipo = b.getAttribute('data-ftipo-m'); [].forEach.call(vent.querySelectorAll('[data-ftipo-m]'), function (y) { y.classList.toggle('ec5-on', y === b); }); ver(true); } };
+            vent.onchange = function (e) { if (e.target.id === 'f-ctr') ver(false); };
+            ver(true);
+          });
+      }
+      function formMotivo(titulo, sub, boton, fn) { formulario(titulo, sub, campo('Por qué', inp('f-motivo', '', 'text', ' autocomplete="off"')), boton, function () { return fn(val('f-motivo')); }); }
+      function formEmitir(ins) {
+        var p = M.pend.filter(function (x) { return x.QUE === 'Por emitir' && x.REF_ID === ins; })[0];
+        formulario('Emitir la factura', p ? p.NOMBRE + ' · ' + euros(p.TOTAL) : '',
+          '<p class="aj5-nota">Lleva el siguiente número de la serie. Los datos, los que dio el equipo al inscribirse: corrígelos aquí si hace falta; después de emitirla, ya no.</p>' +
+          campo('A nombre de', inp('f-nombre', '', 'text', ' placeholder="El de la inscripción"')) +
+          '<div class="aj5-dos">' + campo('NIF', inp('f-nif', '', 'text', ' placeholder="El de la inscripción"')) + campo('IVA', sel('f-iva', IVAS, '21%')) + '</div>' +
+          campo('Dirección', inp('f-dir', '', 'text', ' placeholder="La de la inscripción"')),
+          'Emitir', function () {
+            var x = { ref_tipo: 'Inscripción', ref_id: ins, tipo_iva: val('f-iva') };
+            if (val('f-nombre')) x.nombre = val('f-nombre'); if (val('f-nif')) x.nif = val('f-nif'); if (val('f-dir')) x.direccion = val('f-dir');
+            return llamar('economia_emitir', { x: x }).then(function (r) { S.tab = 'movimientos'; S.vista.movimientos = 'Facturas'; S.f.ftipo = 'Emitida'; S.sel = r && r.id || ''; return 'Emitida ' + (r && r.numero || ''); });
+          });
+      }
+      function formDevolver(f) {
+        formulario('Devolver dinero', f.NUMERO + ' · ' + (f.FISCAL_NOMBRE || ctr(f.ID_CONTRAPARTE)), '<p class="aj5-nota">Se hace la rectificativa y el gasto de la devolución a la vez.</p>' +
+          campo('Cuánto se devuelve (con IVA)', importeIn('f-total', '')) + campo('Por qué', inp('f-motivo', '')) + campo('Sale de', sel('f-cuenta', opcCuentas(), banco())),
+          'Devolver', function () { return llamar('economia_rectificar', { factura: f.ID, total: num(val('f-total')), motivo: val('f-motivo'), cuenta: val('f-cuenta') }).then(function (r) { return 'Hecha la ' + (r && r.numero || 'rectificativa'); }); });
+      }
+      function formRecibida(f) {
+        formulario(f ? 'El PDF de ' + f.NUMERO : 'Subir una recibida', f ? '' : 'Una factura o un ticket que os han dado.',
+          (f ? '' : '<div class="aj5-dos">' + campo('Qué es', sel('f-tipo', [['Recibida', 'Factura'], ['Ticket', 'Ticket']], 'Recibida')) + campo('Número', inp('f-num', '')) + '</div>' +
+            '<div class="aj5-dos">' + campo('Fecha', inp('f-fecha', hoy(), 'date')) + campo('Total (con IVA)', importeIn('f-total', '')) + '</div>' +
+            '<div class="aj5-dos">' + campo('IVA', sel('f-iva', IVAS, '21%')) + campo('De quién', sel('f-ctr', M.ctr.map(function (c) { return [c.ID, c.NOMBRE]; }), '', '—')) + '</div>') +
+          campo('Enlace al PDF', inp('f-url', f ? f.ARCHIVO_URL : '', 'url'), 'Por ahora, su enlace (Drive). Subirlo desde aquí llega con el almacén de archivos.'),
+          'Guardar', function () {
+            if (f) return T.actualizar('FACTURAS', f.ID, { ARCHIVO_URL: val('f-url') }).then(function () { return T.refrescar(CUENTAS, true).catch(nada); }).then(function () { return 'Guardado'; });
+            var total = num(val('f-total'));
+            if (isNaN(total)) throw new Error('Escribe el total.');
+            return T.crear('FACTURAS', { TIPO: val('f-tipo'), NUMERO: val('f-num'), FECHA: val('f-fecha'), ID_CONTRAPARTE: val('f-ctr'), BASE: sinIva(total, val('f-iva')), TIPO_IVA: val('f-iva'),
+              ARCHIVO_URL: val('f-url'), ESTADO: 'Pendiente' }).then(function () { return T.refrescar(CUENTAS, true).catch(nada); }).then(function () { return 'Guardada'; });
+          });
+      }
+      function formPagarStaff(x, de) {
+        formulario('Pagar a ' + x.APODO, de ? 'Se le deben ' + euros(de === 'Arbitraje' ? x.DEBE_ARBITRAJE : x.DEBE_GESTION) + ' de ' + de.toLowerCase() : '',
+          (de ? '' : campo('De qué', sel('f-de', ['Arbitraje', 'Gestión'], 'Arbitraje'))) +
+          '<div class="aj5-dos">' + campo('Importe', importeIn('f-imp', de ? (de === 'Arbitraje' ? x.DEBE_ARBITRAJE : x.DEBE_GESTION) : ''), 'Si es más, sale como adelanto.') + campo('Fecha', inp('f-fecha', hoy(), 'date')) + '</div>' +
+          campo('Sale de', sel('f-cuenta', opcCuentas(), banco())),
+          'Pagar', function () {
+            return llamar('economia_pagar_staff', { staff: x.ID_STAFF, de: de || val('f-de'), cuenta: val('f-cuenta'), importe: num(val('f-imp')), fecha: val('f-fecha') }).then(function () { return 'Pagado'; });
+          });
+      }
+      function formPoner(catId, compId) {
+        var p = T.filas('PRESUPUESTOS').filter(function (y) { return y.ID_TEMPORADA === S.temp && y.ID_CATEGORIA === catId && String(y.ID_COMPETICION || '') === compId; })[0];
+        formulario('Presupuesto de ' + cat(catId), (compId ? comp(compId) : 'General') + ' · ' + M.temp.NOMBRE, campo('Previsto (sin IVA)', importeIn('f-imp', p ? p.IMPORTE : '')),
+          'Guardar', function () {
+            var v = num(val('f-imp'));
+            var h = isNaN(v) || v === 0 ? (p ? T.borrar('PRESUPUESTOS', p.ID) : Promise.resolve())
+              : p ? T.actualizar('PRESUPUESTOS', p.ID, { IMPORTE: v }) : T.crear('PRESUPUESTOS', { ID_TEMPORADA: S.temp, ID_COMPETICION: compId, ID_CATEGORIA: catId, IMPORTE: v });
+            return h.then(function () { return T.refrescar(CUENTAS, true).catch(nada); }).then(function () { return 'Guardado'; });
+          });
+      }
+      function form303(x) {
+        formulario('El 303 de ' + x.TRIMESTRE, 'Lo que dice el modelo, para ver si cuadra con los movimientos.',
+          '<div class="aj5-dos">' + campo('Base', importeIn('f-b', x.BASE_303)) + campo('Devengado', importeIn('f-dv', x.DEVENGADO_303)) + '</div>' +
+          '<div class="aj5-dos">' + campo('Deducible', importeIn('f-dd', x.DEDUCIBLE_303)) + campo('Resultado', inp('f-r', x.RESULTADO_303, 'number', ' step="0.01" inputmode="decimal"')) + '</div>' +
+          '<div class="aj5-dos">' + campo('Compensado', importeIn('f-c', x.COMPENSADO_303)) + campo('A ingresar', inp('f-a', x.A_INGRESAR_303, 'number', ' step="0.01" inputmode="decimal"')) + '</div>' +
+          campo('De dónde sale', inp('f-fuente', x.FUENTE, 'text', ' placeholder="La gestoría, el borrador…"')) + campo('Enlace al 303', inp('f-doc', x.DOCUMENTOS, 'url')) + campo('Notas', inp('f-notas', x.NOTAS)),
+          'Guardar', function () {
+            var n = function (id) { var v = num(val(id)); return isNaN(v) ? '' : v; };
+            var c = { BASE_303: n('f-b'), DEVENGADO_303: n('f-dv'), DEDUCIBLE_303: n('f-dd'), RESULTADO_303: n('f-r'), COMPENSADO_303: n('f-c'), A_INGRESAR_303: n('f-a'),
+              FUENTE: val('f-fuente'), DOCUMENTOS: val('f-doc'), NOTAS: val('f-notas') };
+            var h = x.ID_IVA ? T.actualizar('IVA_TRIMESTRES', x.ID_IVA, c) : T.crear('IVA_TRIMESTRES', Object.assign({ INICIO: x.INICIO }, c));
+            return h.then(function () { return T.refrescar(['IVA_TRIMESTRES', 'ECONOMIA_IVA'], true).catch(nada); }).then(function () { return 'Guardado'; });
+          });
+      }
+      function formRepartir() {
+        ctx.llamar('economia_reparto', [{ temporada: S.temp }]).then(function (r) {
+          var l = (r && r.propuesta) || [];
+          formulario('Repartir beneficios', M.temp.NOMBRE + ' · beneficio ' + euros(r.beneficio) + ', ya repartido ' + euros(r.repartido) + ', queda ' + euros(r.queda),
+            (l.length ? l.map(function (p, i) { return campo(texto(p.nombre), importeIn('f-r-' + i, p.importe)); }).join('') : '<p class="aj5-nota">No hay socios con acceso: dalos de alta en Ajustes › Personas.</p>') +
+            campo('Sale de', sel('f-cuenta', opcCuentas(), banco())) + '<p class="aj5-nota">Un movimiento por socio, de esta temporada aunque se pague en la siguiente. No cuenta como gasto.</p>',
+            'Repartir', function () {
+              var rep = l.map(function (p, i) { return { nombre: p.nombre, importe: num(val('f-r-' + i)) }; }).filter(function (p) { return p.importe > 0; });
+              return llamar('economia_repartir', { temporada: S.temp, repartos: rep, cuenta: val('f-cuenta') }).then(function () { return 'Repartido'; });
+            });
+        }, function (e) { ctx.aviso(limpio(e)); });
+      }
+
+      /* ---------- eventos ---------- */
+
+      function ir(tab, v) { S.tab = tab; if (v) S.vista[tab] = v; S.sel = ''; guardarLocal('tab', tab); (tab === 'movimientos' || tab === 'caja' ? leerMovimientos() : Promise.resolve()).then(pintar, pintar); }
+      el.addEventListener('click', function (e) {
+        var t = e.target, b;
+        if (t.closest('[data-cerrar]') && velo.contains(t)) { cerrar(); return; }
+        if (t === velo) { cerrar(); return; }
+        if (velo.contains(t)) return;
+        if ((b = t.closest('[data-tab]'))) { ir(b.getAttribute('data-tab')); return; }
+        if ((b = t.closest('[data-vista]'))) { S.vista[S.tab] = b.getAttribute('data-vista'); S.sel = ''; pintar(); return; }
+        if (t.closest('#ec-mas')) { leerMovimientos().then(function () { formMovimiento(null); }); return; }
+        if ((b = t.closest('[data-ir]'))) { var p = b.getAttribute('data-ir').split('|'); ir(p[0], p[1]); return; }
+        if ((b = t.closest('[data-partida]'))) { var k = b.getAttribute('data-partida'); S.abiertas[k] = !S.abiertas[k]; pintar(); return; }
+        if ((b = t.closest('[data-cat]'))) { S.f = { categorias: [b.getAttribute('data-cat')], competicion: S.comp }; ir('movimientos', 'Movimientos'); return; }
+        if (t.closest('[data-quitar-desde]')) { S.f = {}; ir('resumen'); return; }
+        if ((b = t.closest('[data-ftipo]'))) { S.f.ftipo = b.getAttribute('data-ftipo'); S.sel = ''; pintar(); return; }
+        if ((b = t.closest('[data-pend]'))) { S.pend = b.getAttribute('data-pend'); pintar(); return; }
+        if ((b = t.closest('[data-sel-caja]'))) { S.tab = 'caja'; S.vista.caja = 'Cajas'; S.sel = b.getAttribute('data-sel-caja'); leerMovimientos().then(pintar, pintar); return; }
+        if ((b = t.closest('[data-sel-pres]'))) { S.sel = b.getAttribute('data-sel-pres'); pintar(); return; }
+        if ((b = t.closest('[data-ir-mov]'))) { var id = b.getAttribute('data-ir-mov'); S.f = {}; S.busca = ''; S.tab = 'movimientos'; S.vista.movimientos = 'Movimientos'; S.sel = id; leerMovimientos().then(pintar, pintar); return; }
+        if ((b = t.closest('[data-ir-fac]'))) { var f0 = M.ix.fac[b.getAttribute('data-ir-fac')]; S.tab = 'movimientos'; S.vista.movimientos = 'Facturas'; S.f.ftipo = f0 ? f0.TIPO : 'Emitida'; S.sel = f0 ? f0.ID : ''; pintar(); return; }
+        if ((b = t.closest('[data-emitir]'))) { formEmitir(b.getAttribute('data-emitir')); return; }
+        if ((b = t.closest('[data-pagar-fac]'))) {
+          var fp = M.ix.fac[b.getAttribute('data-pagar-fac')];
+          leerMovimientos().then(function () { formMovimiento(null); if (fp) { var s1 = vent.querySelector('#f-fac'); if (s1) s1.value = fp.ID; var tt = vent.querySelector('#f-total'); if (tt) tt.value = conIva(fp.BASE, fp.TIPO_IVA);
+            var cc = vent.querySelector('#f-ctr'); if (cc) cc.value = fp.ID_CONTRAPARTE; var co = vent.querySelector('#f-concepto'); if (co) co.value = (fp.TIPO === 'Ticket' ? 'Ticket ' : 'Factura ') + fp.NUMERO; } });
+          return;
+        }
+        if ((b = t.closest('[data-sel]'))) { S.sel = b.getAttribute('data-sel'); pintar(); if (window.innerWidth < 900) window.scrollTo(0, 0); return; }
+        if (t.closest('[data-volver]')) { S.sel = ''; pintar(); return; }
+        if (t.closest('[data-repartir]')) { formRepartir(); return; }
+        if ((b = t.closest('[data-preparar]'))) {
+          var tp = b.getAttribute('data-preparar');
+          llamar('economia_preparar_presupuesto', { temporada: tp }).then(function (r) { ctx.aviso(r && r.puestas ? 'Puestas ' + r.puestas + ' partidas' : 'Nada que poner: ya estaba todo'); pintar(); }, function (er) { ctx.aviso(limpio(er)); });
+          return;
+        }
+        if ((b = t.closest('[data-poner]'))) { formPoner(S.sel, b.getAttribute('data-poner')); return; }
+        // Lo de la ficha abierta.
+        var m = M.mov.filter(function (x) { return x.ID === S.sel; })[0], f = M.ix.fac[S.sel], s = M.saldos.filter(function (x) { return x.ID === S.sel; })[0];
+        var st = M.staff.filter(function (x) { return x.ID_STAFF === S.sel; })[0], iv = M.iva.filter(function (x) { return x.TRIMESTRE === S.sel; })[0];
+        if (t.closest('[data-editar]') && m) { formMovimiento(m); return; }
+        if (t.closest('[data-borrar]') && m) { formMotivo('¿Borrar ' + m.CONCEPTO + '?', 'Se queda, tachado, con su motivo, y no cuenta en nada. Se puede recuperar.', 'Borrar', function (mo) { return llamar('economia_borrar', { movimiento: m.ID, motivo: mo }).then(function () { return 'Borrado'; }); }); return; }
+        if (t.closest('[data-recuperar]') && m) { llamar('economia_recuperar', { movimiento: m.ID }).then(function () { ctx.aviso('Recuperado'); pintar(); }, function (er) { ctx.aviso(limpio(er)); }); return; }
+        if (t.closest('[data-anular]') && f) { formMotivo('¿Anular ' + f.NUMERO + '?', 'El número se queda (la serie no tiene huecos) y sus cobros vuelven a «por emitir».', 'Anular', function (mo) { return llamar('economia_anular', { factura: f.ID, motivo: mo }).then(function () { return 'Anulada'; }); }); return; }
+        if (t.closest('[data-devolver]') && f) { formDevolver(f); return; }
+        if (t.closest('[data-pdf]') && f) { formRecibida(f); return; }
+        if (t.closest('[data-recibida]')) { formRecibida(null); return; }
+        if (t.closest('[data-pasar]') && s) { llamar('economia_pasar', { cuenta: s.ID }).then(function () { ctx.aviso('Pasado al banco'); pintar(); }, function (er) { ctx.aviso(limpio(er)); }); return; }
+        if ((b = t.closest('[data-resolver]')) && s) { var como = b.getAttribute('data-resolver'); llamar('economia_resolver_caja', { cuenta: s.ID, como: como }).then(function () { ctx.aviso(como === 'perdido' ? 'Dado por perdido' : 'Pasado al banco'); pintar(); }, function (er) { ctx.aviso(limpio(er)); }); return; }
+        if ((b = t.closest('[data-pagar]')) && st) { formPagarStaff(st, b.getAttribute('data-pagar')); return; }
+        if (t.closest('[data-303]') && iv) { form303(iv); return; }
+      });
+      el.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter' && e.target.matches && e.target.matches('tr[data-sel], tr[data-partida], tr[data-cat]')) e.target.click();
+        if (e.key === 'Escape' && velo.classList.contains('abierto')) cerrar();
+      });
+      el.addEventListener('input', function (e) { if (e.target.id === 'ec-busca') { S.busca = e.target.value; var pos = e.target.selectionStart; pintar(); var b = $('ec-busca'); if (b) { b.focus(); try { b.setSelectionRange(pos, pos); } catch (x) {} } } });
+      el.addEventListener('change', function (e) {
+        var id = e.target.id;
+        if (id === 'ec-temp') { S.temp = e.target.value; S.sel = ''; S.comp = ''; leerMovimientos().then(pintar, pintar); return; }
+        if (id === 'ec-comp') { S.comp = e.target.value; pintar(); return; }
+        if (id === 'ec-f-cuenta') { S.f.cuenta = e.target.value; pintar(); return; }
+        if (id === 'ec-f-cat') { S.f.categoria = e.target.value; delete S.f.categorias; pintar(); return; }
+        if (id === 'ec-f-borrados') { S.f.borrados = e.target.checked; pintar(); }
+      });
+
+      var directo = ctx.enDirecto ? ctx.enDirecto(['movimientos', 'facturas'], function () { T.refrescar(CUENTAS, true).then(function () { if (!velo.classList.contains('abierto')) pintar(); }, nada); }) : null;
+      ctx.alCambiar(function (t) { if ((TABLAS.indexOf(t) >= 0 || t === 'MOVIMIENTOS' || t === 'STAFF_GANADO') && !velo.classList.contains('abierto')) pintar(); });
+      T.leer(TABLAS).then(function () { preparar(); return leerMovimientos(); }).then(pintar, function (e) { cuerpo.innerHTML = vacio('No se ha podido leer', limpio(e)); });
+      alCerrar = function () { if (directo) directo.cerrar(); };
+    },
+    cerrar: function () { if (alCerrar) alCerrar(); alCerrar = null; }
+  });
+})();
