@@ -824,6 +824,15 @@ body.sx-otra > *:not(.sx):not(#sx-panel):not(script):not(style):not(link):not(.v
 .u .pd-mform textarea { width: 100%; }
 .u .pd-mq { margin: 0; }
 .u .pd-mb { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--e2); }
+/* T0865 · La fila de Pedir a Utilo en el Perfil del marco (seccion.perfil): lleva a la pantalla y dice si Utilo ha contestado. */
+.u .pd-perfil { margin-top: var(--e3); }
+.u .pd-ir { display: flex; align-items: center; gap: var(--e3); min-height: 56px; padding: var(--e2) var(--e3); color: inherit; text-decoration: none;
+  background: var(--color-superficie); border: 1px solid var(--color-linea); border-radius: var(--radio); }
+@media (hover: hover) { .u .pd-ir:hover { border-color: var(--color-principal-oscuro); } }
+.u .pd-ir-t { flex: 1 1 auto; display: flex; flex-direction: column; }
+.u .pd-ir-t span { color: var(--color-suave); font-size: 13px; }
+.u .pd-punto { width: 8px; height: 8px; border-radius: 50%; background: var(--color-accion); flex: none; }
+.u .pd-flecha { color: var(--color-suave); font-size: 20px; line-height: 1; }
 .u .pd-r { margin-top: var(--e2); padding: var(--e2) var(--e3); border-radius: var(--radio); background: var(--color-bloque); font-size: 14px;
   white-space: pre-wrap; overflow-wrap: anywhere; }
 .u .pd-r b { display: block; font-size: 12px; color: var(--color-principal-oscuro); text-transform: uppercase; letter-spacing: .02em; }

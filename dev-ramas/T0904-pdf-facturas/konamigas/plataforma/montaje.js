@@ -294,6 +294,28 @@ window.NUCLEO_MONTAJE = {
     "ajustes_cerrar_campo",
     "ajustes_usos"
    ]
+  },
+  {
+   "id": "PEDIR",
+   "modulo": "pedirutilo",
+   "titulo": "Pedir a Utilo",
+   "icono": "<path d=\"M4 5h16v11H9l-5 4z\"/><path d=\"M8 9h8M8 12h5\"/>",
+   "web": "nucleo/secciones/pedir.js",
+   "version": "ced808caf9",
+   "perfiles": [
+    "socio"
+   ],
+   "config": {
+    "SERVIDOR": "pedir_utilo",
+    "AYUDA": "Cuéntanos qué necesitas con tus palabras. Lo revisamos y aquí verás qué hacemos y en qué punto está.",
+    "PRIVACIDAD": "No escribas contraseñas ni datos personales de las jugadoras."
+   },
+   "api": [],
+   "servidor": [
+    "pedir_utilo"
+   ],
+   "enPerfil": true,
+   "perfil": true
   }
  ],
  "entrar": [

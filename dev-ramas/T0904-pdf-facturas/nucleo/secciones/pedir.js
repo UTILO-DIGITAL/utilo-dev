@@ -13,6 +13,10 @@
  *   último es de Utilo), con captura; «Cambiar» lo que se pidió mientras nadie la ha atendido; y «Retirar» (ya no hace
  *   falta). Lo dice la base (puede: escribir, cambiar, retirar); el motor llama a pedirEscribir, pedirCambiar y pedirRetirar.
  * - config: AYUDA (texto de arriba). SUPABASE_URL, SUPABASE_CLAVE y CORREO_UTILO los usa el motor.
+ * - T0865 · Sin motor (Konamigas sobre Supabase): con config · SERVIDOR (pedir_utilo), cada acción va a esa función del
+ *   servidor con su «accion» (pedirEnviar, pedirListar…), que guarda la llave del negocio y manda a Utilo. Y, si la sección
+ *   lleva «perfil», perfil(el, ctx) pinta en el Perfil del marco una fila que la abre y dice si Utilo ha contestado o cuántas
+ *   hay en marcha (de la copia guardada y, por detrás, de Utilo).
  */
 (function () {
   'use strict';
@@ -41,8 +45,28 @@
     return ms.length ? ms[ms.length - 1].de === 'Utilo' : !!s.respuesta;
   }
 
+  /** T0865 · Cada acción, al motor (pedirEnviar…) o, sin motor, a la función del servidor de config · SERVIDOR. */
+  function llamar(ctx, fn, args) {
+    var srv = String((ctx.config || {}).SERVIDOR || '').trim();
+    if (!srv) return args ? ctx.llamar(fn, args) : ctx.llamar(fn);
+    var o = { accion: fn }, a = (args && args[0]) || {};
+    Object.keys(a).forEach(function (k) { o[k] = a[k]; });
+    if (fn === 'pedirEnviar' && !o.version) o.version = ctx.version || '';
+    return ctx.llamar(srv, [o]);
+  }
+  /** T0865 · Lo que dice la fila del Perfil: { texto, nuevo } (nuevo: Utilo ha contestado y le toca a quien pide). */
+  var CERRADAS = { 'Hecha': 1, 'No la haremos': 1, 'Retirada': 1 };
+  function resumen(L) {
+    L = L || [];
+    var contestadas = L.filter(function (s) { return s && !CERRADAS[s.estado] && contesta(s); }).length;
+    if (contestadas) return { texto: contestadas === 1 ? 'Utilo te ha contestado una' : 'Utilo te ha contestado ' + contestadas, nuevo: true };
+    var marcha = L.filter(function (s) { return s && (s.estado === 'Recibida' || s.estado === 'En marcha'); }).length;
+    if (marcha) return { texto: marcha === 1 ? 'Una en marcha' : marcha + ' en marcha', nuevo: false };
+    return { texto: 'Un cambio, un fallo o una duda', nuevo: false };
+  }
+
   function texto(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
-  var CLAVE = 'un_pedir_' + location.pathname;
+  var CLAVE = 'un_pedir_' + (typeof location !== 'undefined' ? location.pathname : '');
   function leerCopia() { try { return JSON.parse(localStorage.getItem(CLAVE) || 'null'); } catch (e) { return null; } }
   function guardarCopia(o) { try { localStorage.setItem(CLAVE, JSON.stringify(o)); } catch (e) {} }
 
@@ -67,7 +91,31 @@
     });
   }
 
+  // En node (las pruebas), solo lo que se calcula.
+  if (typeof window === 'undefined' || !window.UN) {
+    if (typeof module !== 'undefined') module.exports = { llamar: llamar, resumen: resumen, contesta: contesta };
+    return;
+  }
+
   window.UN.registrar('PEDIR', {
+    /** T0865 · La fila del Perfil del marco (seccion.perfil): lleva a la pantalla y dice lo que importa. */
+    perfil: function (el, ctx) {
+      el.classList.add('pd-perfil');
+      function pintar(L) {
+        var r = resumen(L);
+        el.innerHTML = '<a class="pd-ir" href="?s=' + encodeURIComponent(String(ctx.id || 'PEDIR').toLowerCase()) + '" data-sx="' + texto(ctx.id || 'PEDIR') + '">' +
+          '<span class="pd-ir-t"><b>' + texto(ctx.titulo || 'Pedir a Utilo') + '</b><span>' + texto(r.texto) + '</span></span>' +
+          (r.nuevo ? '<span class="pd-punto" aria-hidden="true"></span>' : '') + '<span aria-hidden="true" class="pd-flecha">›</span></a>';
+      }
+      var c = leerCopia();
+      pintar(c && c.solicitudes);
+      llamar(ctx, 'pedirListar').then(function (r) {
+        var L = (r && r.solicitudes) || [];
+        guardarCopia({ solicitudes: L, hora: (r && r.hora) || '' });
+        if (el.isConnected) pintar(L);
+      }, function () { /* sin Utilo, lo de la última vez: la pantalla dirá qué pasa */ });
+    },
+
     abrir: function (el, ctx) {
       var copia = leerCopia() || {};
       var L = copia.solicitudes || null, hora = copia.hora || '', pendientes = [], captura = null, n = 0;
@@ -89,7 +137,7 @@
         ' <div class="pd-captura" id="pd-captura">' +
         '  <label class="u-btn pd-elegir"><input type="file" id="pd-archivo" accept="image/*" class="u-oculto">Añadir una captura</label>' +
         '  <span class="u-nota">Opcional. También puedes pegarla en el texto.</span></div>' +
-        ' <p class="u-nota pd-priv">No escribas contraseñas ni datos personales de tus clientes.</p>' +
+        ' <p class="u-nota pd-priv">' + texto(ctx.config.PRIVACIDAD || 'No escribas contraseñas ni datos personales de tus clientes.') + '</p>' + // T0865: el de cada negocio
         ' <p class="u-error pd-msg" id="pd-msg" role="alert" hidden></p>' +
         ' <button type="button" class="u-btn u-btn-accion pd-enviar" id="pd-enviar">Enviar la petición a Utilo</button>' +
         '</section>' +
@@ -136,7 +184,7 @@
         pendientes.unshift(p);
         ta.value = ''; $('pd-cont').textContent = '0 / ' + MAX; $('pd-urg').checked = false; captura = null; pintarCaptura(); aviso('');
         pintar();
-        ctx.llamar('pedirEnviar', [o]).then(function (r) {
+        llamar(ctx, 'pedirEnviar', [o]).then(function (r) {
           pendientes = pendientes.filter(function (x) { return x !== p; });
           L = [r].concat((L || []).filter(function (s) { return s.id !== r.id; }));
           guardarCopia({ solicitudes: L, hora: hora });
@@ -219,7 +267,7 @@
           if (q === 'escribir' && capturaM) o.captura = { tipo: capturaM.tipo, datos: capturaM.datos };
         }
         enviando = id; pintar();
-        ctx.llamar(fn, [o]).then(function (r) {
+        llamar(ctx, fn, [o]).then(function (r) {
           enviando = ''; delete borrador[k]; abierto = { id: '', que: '' }; capturaM = null;
           if (r && r.id) L = (L || []).map(function (s) { return s.id === r.id ? r : s; });
           guardarCopia({ solicitudes: L, hora: hora });
@@ -242,7 +290,7 @@
       function cargar() {
         var b = $('pd-act');
         b.disabled = true; b.textContent = 'Actualizando…';
-        ctx.llamar('pedirListar').then(function (r) {
+        llamar(ctx, 'pedirListar').then(function (r) {
           if (!ctx.abierta()) return;
           b.disabled = false; b.textContent = 'Actualizar la lista';
           L = (r && r.solicitudes) || []; hora = (r && r.hora) || '';

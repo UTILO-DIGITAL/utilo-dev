@@ -420,11 +420,11 @@
   "T0904-pdf-facturas": {
    "tarea": "T0904",
    "titulo": "Sacar el PDF de las facturas emitidas",
-   "pr": null,
-   "commit": "4cf157c2",
-   "ultimo": "T0904: Pruebas de pantalla de las facturas (ver, mandar, emitir, IVA y ficha del equipo)",
+   "pr": 557,
+   "commit": "6a5aae31",
+   "ultimo": "T0904: Al día con main (T0865)",
    "quien": "Javi Canela",
-   "fecha": "2026-12-13T15:50:34.436Z",
+   "fecha": "2026-12-13T16:35:13.205Z",
    "toca": [
     "konamigas"
    ],
@@ -452,6 +452,7 @@
       "web/konamigas/secciones/temporada.js",
       "web/nucleo/acceso-supabase.js",
       "web/nucleo/nucleo.js",
+      "web/nucleo/secciones/pedir.js",
       "web/nucleo/supabase.js"
      ],
      "clave": "dev-konamigas-plataforma",
@@ -759,7 +760,8 @@
      "20261213100000_desempate_directo.sql",
      "20261213140000_hoy_premios.sql",
      "20261213150305_facturas_mandadas.sql",
-     "20261213150400_facturas_pdf.sql"
+     "20261213150400_facturas_pdf.sql",
+     "20261213160000_pedir_utilo.sql"
     ],
     "telas": [
      "20261105150000_latido.sql",
