@@ -790,6 +790,16 @@
       // Desde otra sección (?partido=PAR…) se abre la ficha de ese partido.
       var url = new URL(location.href), pedido = url.searchParams.get('partido') || '';
       if (pedido) { url.searchParams.delete('partido'); history.replaceState(history.state, '', url.pathname + url.search); }
+      // T0875 · Desde Hoy o desde el paso Cierre de Temporada (?pestana=premios&temporada=…&comp=…): Premios, lo que falta de esa
+      // temporada y, con comp, solo esa competición (con «Ver toda la temporada» para quitarlo).
+      if (url.searchParams.get('pestana') === 'premios') {
+        if (conPremios) {
+          S.tab = 'PREMIOS'; S.premiosTodos = false; S.premiosComp = url.searchParams.get('comp') || '';
+          if (url.searchParams.get('temporada')) F.temp = url.searchParams.get('temporada');
+        }
+        ['pestana', 'temporada', 'comp'].forEach(function (k) { url.searchParams.delete(k); });
+        history.replaceState(history.state, '', url.pathname + url.search);
+      }
 
       el.classList.add('kb', 'tb');
       el.innerHTML = '<div class="filtros tb-fil">' +
@@ -1277,10 +1287,15 @@
           '</div><div class="n-botones lg-pr-acc"><button type="button" class="u-btn u-btn-accion" data-premio-nuevo>Apuntar un premio</button></div></div>';
         if (!r.premios) return cab + '<p class="u-vacio">Todavía no hay premios en ' + texto(M.tempo.NOMBRE) + '. Apunta cada uno cuando se decida (Campeonas, Finalistas, Máxima goleadora…), eligiendo a qué ligas o fases va: sale uno en cada una.</p>';
         var grupos = premiosAgrupados(det, M.tempo.ID, pend, sinTildes(F.busca).trim());
+        // T0875 · Desde Hoy o Temporada, solo una competición, hasta «Ver toda la temporada».
+        var soloComp = S.premiosComp && det.filter(function (p) { return p.ID_COMPETICION === S.premiosComp && p.ID_TEMPORADA === M.tempo.ID; })[0];
+        if (soloComp) grupos = grupos.filter(function (g) { return g.comp === S.premiosComp; });
+        var solo = soloComp ? '<p class="u-nota lg-pr-solo">Solo ' + texto(soloComp.COMPETICION) + '. <button type="button" class="u-btn u-btn-texto" data-premios-comp>Ver toda la temporada</button></p>' : '';
         var chips = '<div class="lg-fila-chips" role="group" aria-label="Qué premios">' +
           [['', 'Lo que falta' + (falta ? ' (' + falta + ')' : '')], ['todos', 'Todos (' + r.premios + ')']].map(function (o) {
             return '<button type="button" data-premios-ver="' + o[0] + '" aria-pressed="' + ((o[0] === 'todos') === !pend) + '">' + o[1] + '</button>';
           }).join('') + '</div>';
+        chips += solo;
         if (!grupos.length) return cab + chips + '<p class="u-vacio">' + (F.busca ? 'Ningún premio con «' + texto(F.busca) + '».' : 'Todos los premios están entregados.') + '</p>';
         var compAnt = '';
         return cab + chips + '<div class="u-tabla-caja"><table class="u-tabla lg-pr"><thead><tr><th>Premio</th><th>Ganadora</th><th class="u-solo-ancho">Cómo está</th><th class="num">Coste</th></tr></thead>' +
@@ -2408,6 +2423,7 @@
         b = t.closest('[data-accion="ffquitar"]'); if (b) { quitarFaseFinal(b); return; }
         b = t.closest('[data-premio-nuevo]'); if (b) { formPremio(null, null); return; }
         b = t.closest('[data-premios-ver]'); if (b) { S.premiosTodos = !!b.getAttribute('data-premios-ver'); pintar(); return; }
+        b = t.closest('[data-premios-comp]'); if (b) { S.premiosComp = ''; pintar(); return; }
         b = t.closest('[data-premio]'); if (b) { fichaPremio(b.getAttribute('data-premio')); return; }
         b = t.closest('[data-ir-actas]'); if (b) { F.liga = '*'; F.mios = true; S.fecha = b.getAttribute('data-ir-actas'); pintar(); return; }
         b = t.closest('[data-p]'); if (b) ficha(b.getAttribute('data-p'));
