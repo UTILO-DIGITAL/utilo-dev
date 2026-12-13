@@ -423,10 +423,10 @@
    "tarea": "T0912",
    "titulo": "Cambiar el modelo de camiseta de una competición desde una fecha",
    "pr": 561,
-   "commit": "09d29b2e",
-   "ultimo": "T0912: Al día con main (T0904)",
+   "commit": "8367e4e1",
+   "ultimo": "T0912: Al día con main (T0967)",
    "quien": "Javi Canela",
-   "fecha": "2026-12-13T17:25:28.285Z",
+   "fecha": "2026-12-13T18:11:26.711Z",
    "toca": [
     "konamigas"
    ],
