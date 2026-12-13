@@ -1554,6 +1554,10 @@ html.gs-sin-scroll, html.gs-sin-scroll body { overflow: hidden !important; }
    cada uno para una cosa: verde va, naranja le falta algo, rojo no puede. */
 .u .tp-modo { flex: 0 0 auto; }
 .u .tp-despues { margin-top: var(--e2); }
+/* T0875 · El paso Cierre (los premios): gris si aún no hay nada que hacer, rojo con la competición acabada y algo sin entregar. */
+.u .aj5-paso.tp-nada { border-left-color: var(--estado-ni); } .u .aj5-paso.tp-nada .u-icono { color: var(--estado-ni); }
+.u .aj5-paso.tp-tarde { border-left-color: var(--color-error); color: var(--color-error); } .u .aj5-paso.tp-tarde .u-icono { color: var(--color-error); }
+.u .aj5-paso.tp-tarde b { color: var(--color-texto); }
 .u .tp-pest { display: flex; flex-wrap: wrap; margin: 0 0 var(--e3); border-bottom: 1px solid var(--color-linea); }
 .u .tp-pest button, .u .tp-cu-modo .u-pestanas button { min-height: 44px; background: none; border: 0; border-bottom: 2px solid transparent; padding: 0 var(--e3); font: inherit; cursor: pointer; }
 .u .tp-pest [aria-selected="true"], .u .tp-cu-modo [aria-selected="true"] { font-weight: 700; border-bottom-color: var(--color-accion); }

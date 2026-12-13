@@ -80,7 +80,7 @@ window.INS_TEXTOS.es = {
     laMia: 'Rellenar ahora la mía',
     errores: { largo: 'Tiene {N} caracteres: como mucho 20.', yaInscrito: 'Ya hay un equipo «{E}» inscrito en esta competición. Si es el vuestro, no hace falta volver a hacerlo; si no, elegid otro nombre.',
       nif: 'Revisa el NIF o CIF: de 8 a 12 letras y cifras.', capitana: 'Escribe su nombre y su apellido.', dias: 'Marca al menos un día.', anterior: 'Elige vuestro equipo de la lista o busca su nombre.', jugado: 'Elige sí o no.', nivel: 'Elige el nivel.' },
-    resumen: { competicion: 'Competición', otros: 'Equipo anterior', nuevas: 'Somos nuevas', buscan: 'Os faltan', factura: 'Factura', nombre: 'Nombre', capitana: 'Capitana', telefono: 'Teléfono', email: 'Email', nivel: 'Nivel', dias: 'Días', precio: 'Precio' }
+    resumen: { competicion: 'Competición', otros: 'Equipo anterior', nuevas: 'Somos nuevas', buscan: 'Os faltan', factura: 'Factura', nombre: 'Nombre', capitana: 'Capitana', telefono: 'Teléfono', email: 'Email', nivel: 'Nivel', dias: 'Días', confirmacion: 'Confirmación', confirmada: 'Confirmada', precio: 'Precio' }
   },
 
   jugadora: {
@@ -296,7 +296,7 @@ window.INS_TEXTOS.ca = {
     laMia: 'Omplir ara la meva',
     errores: { largo: 'Té {N} caràcters: com a màxim 20.', yaInscrito: "Ja hi ha un equip «{E}» inscrit en aquesta competició. Si és el vostre, no cal tornar-ho a fer; si no, trieu un altre nom.",
       nif: 'Revisa el NIF o CIF: de 8 a 12 lletres i xifres.', capitana: 'Escriu el seu nom i el seu cognom.', dias: 'Marca almenys un dia.', anterior: 'Tria el vostre equip de la llista o busca el seu nom.', jugado: 'Tria sí o no.', nivel: 'Tria el nivell.' },
-    resumen: { competicion: 'Competició', otros: 'Equip anterior', nuevas: 'Som noves', buscan: 'Us en falten', factura: 'Factura', nombre: 'Nom', capitana: 'Capitana', telefono: 'Telèfon', email: 'Email', nivel: 'Nivell', dias: 'Dies', precio: 'Preu' }
+    resumen: { competicion: 'Competició', otros: 'Equip anterior', nuevas: 'Som noves', buscan: 'Us en falten', factura: 'Factura', nombre: 'Nom', capitana: 'Capitana', telefono: 'Telèfon', email: 'Email', nivel: 'Nivell', dias: 'Dies', confirmacion: 'Confirmació', confirmada: 'Confirmada', precio: 'Preu' }
   },
 
   jugadora: {
@@ -511,7 +511,7 @@ window.INS_TEXTOS.en = {
     laMia: 'Fill in mine now',
     errores: { largo: 'It has {N} characters: 20 at most.', yaInscrito: 'There is already a team "{E}" registered in this competition. If it is yours, there is no need to do it again; if not, choose another name.',
       nif: 'Check the tax ID: 8 to 12 letters and digits.', capitana: 'Write her first and last name.', dias: 'Tick at least one day.', anterior: 'Choose your team from the list or search for its name.', jugado: 'Choose yes or no.', nivel: 'Choose the level.' },
-    resumen: { competicion: 'Competition', otros: 'Previous team', nuevas: "We're new", buscan: 'You need', factura: 'Invoice', nombre: 'Name', capitana: 'Captain', telefono: 'Phone', email: 'Email', nivel: 'Level', dias: 'Days', precio: 'Price' }
+    resumen: { competicion: 'Competition', otros: 'Previous team', nuevas: "We're new", buscan: 'You need', factura: 'Invoice', nombre: 'Name', capitana: 'Captain', telefono: 'Phone', email: 'Email', nivel: 'Level', dias: 'Days', confirmacion: 'Confirmation', confirmada: 'Done', precio: 'Price' }
   },
 
   jugadora: {

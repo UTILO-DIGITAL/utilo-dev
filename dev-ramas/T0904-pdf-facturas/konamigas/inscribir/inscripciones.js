@@ -352,7 +352,8 @@
     (fijos || []).forEach(function (n) { puesto[n] = true; });
     try { leido = JSON.parse(guardado(K) || 'null'); } catch (e) { leido = null; }
     function algoEscrito(o) { return Object.keys(o).some(function (n) { var x = f.querySelector('[name="' + n + '"]'); return x && (/^(text|tel|email|number)$/.test(x.type) || x.tagName === 'TEXTAREA'); }); }
-    function apuntar() { if (parado) return; var o = foto(); if (algoEscrito(o)) guardado(K, JSON.stringify(o)); }
+    // T0869 · Lo vaciado se queda vacío: sin nada escrito se borra el borrador (antes no se guardaba y volvía el de antes).
+    function apuntar() { if (parado) return; var o = foto(); if (algoEscrito(o)) guardado(K, JSON.stringify(o)); else guardado(K, null); }
     function foto() {
       var o = {};
       Array.prototype.forEach.call(f.elements, function (x) {
@@ -364,6 +365,10 @@
     }
     f.addEventListener('input', function () { clearTimeout(espera); espera = setTimeout(apuntar, 400); });
     f.addEventListener('change', apuntar);
+    // T0869 · Al salir o recargar antes de los 0,4 s, se guarda ya (si no, volvía lo de antes, «arina Ruiz»).
+    function ya() { if (espera) { clearTimeout(espera); espera = null; apuntar(); } }
+    if (typeof window.addEventListener === 'function') window.addEventListener('pagehide', ya);
+    if (typeof document.addEventListener === 'function') document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'hidden') ya(); });
     return {
       hay: !!(leido && Object.keys(leido).some(function (n) { return n !== 'ID_COMPETICION' && n !== 'TIENE' && n !== 'IDIOMA' && !/^PREFIJO_/.test(n); })),
       /** Pone lo guardado en los campos que hay ahora (se vuelve a llamar al pintar las partes que dependen de otras). */
@@ -737,6 +742,8 @@
           : [[t(R + 'nivel'), marcadas(f, 'NIVEL')[0] || '', true, 'NIVEL'], [t(R + 'dias'), marcadas(f, 'DISPONIBILIDAD').map(opcionTxt).join(', '), true, 'DISPONIBILIDAD']])
         .concat(marcadas(f, 'BUSCA_JUGADORAS')[0] === 'si' ? [[t(R + 'buscan'), valor(f, 'CUANTAS_BUSCA'), false, 'CUANTAS_BUSCA']] : [])
         .concat(marcadas(f, 'FACTURA')[0] === 'si' ? [[t(R + 'factura'), valor(f, 'FACTURA_NOMBRE') && valor(f, 'FACTURA_NIF') && valor(f, 'FACTURA_DIRECCION') && EMAIL.test(valor(f, 'FACTURA_EMAIL')) ? valor(f, 'FACTURA_NOMBRE') : '', true, 'FACTURA_NOMBRE']] : [])
+        // T0869 · La casilla de la capitana, como un dato más: hasta marcarla, la barra del móvil no dice «Todo listo».
+        .concat([[t(R + 'confirmacion'), marcadas(f, 'ACEPTA_CAPITANA').length ? t(R + 'confirmada') : '', true, 'ACEPTA_CAPITANA']])
         .concat([[t(R + 'precio'), c && c.precio ? precio(c.precio) : '', false]]));
     }
     f.addEventListener('change', function (ev) {

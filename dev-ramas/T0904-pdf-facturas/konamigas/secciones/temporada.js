@@ -12,6 +12,7 @@
  *   gestor y horarios (día, hora, campo y árbitro). Dos horarios en el mismo campo a la vez no los deja la base.
  * - Temporada nueva: «Traer la temporada anterior» (caso 1: competiciones, ligas con horarios, campos con su último precio,
  *   festivos y tarifas, con sus fechas un año después; se puede deshacer) o empezar de cero.
+ * - T0875 · Debajo de los pasos, «Cierre»: lo que falta de los premios de la competición (rojo si acabó), a Ligas › Premios.
  * Los cálculos (CALC) se prueban en node (herramientas/probar-configuracion.js). Estilos: los de Konamigas de estilos/base.css (.aj5-*).
  */
 (function () {
@@ -23,7 +24,9 @@
     'INSCRIPCIONES_EQUIPOS', 'PARTIDOS', 'TEMPORADA_NIVELES', 'TEMPORADA_CALENDARIOS_ANTERIORES', 'CONTACTOS_CAPITANAS', 'MODELOS_COMPETICION', 'CATALOGO',
     'COLORES', 'DISPONIBILIDAD_STAFF',
     // T0820 · la Kopa
-    'DIAS_COMPETICION'];
+    'DIAS_COMPETICION',
+    // T0875 · el paso Cierre: los premios de cada competición (solo los socios leen la vista)
+    'PREMIOS_DETALLE'];
   var CAMBIA = {
     ajustes_temporada_nueva: ['TEMPORADAS'],
     ajustes_traer_temporada: ['TEMPORADAS', 'COMPETICIONES', 'COMPETICIONES_ORIGEN', 'LIGAS', 'HUECOS', 'CAMPOS_TEMPORADA', 'CAMPOS_PRECIOS', 'CALENDARIO', 'TARIFAS'],
@@ -664,6 +667,28 @@
     };
   }
 
+  /**
+   * T0875 · El paso Cierre de una competición: sus premios (premios_detalle), con la maqueta aprobada por Javi el 13/12/2026
+   * (https://claude.ai/artifact/5FHrmwr1vcooBWZvQ3JYBA). { estado, texto }: 'nada' (gris: sin premios, o la competición
+   * sigue y aún no hay nada que entregar), 'falta' (ocre: la competición sigue y alguno ya tiene ganadora), 'tarde' (rojo:
+   * acabada y falta entregar o elegir alguno) u 'ok' (todos entregados). h: hoy, «aaaa-mm-dd».
+   */
+  function cierre(c, premios, h) {
+    var ps = (premios || []).filter(function (p) { return p.ID_COMPETICION === c.ID; });
+    var n = ps.length, ent = ps.filter(function (p) { return p.ESTADO === 'Entregado'; }).length;
+    var porEnt = ps.filter(function (p) { return p.ESTADO === 'Por entregar'; }).length, sinG = n - ent - porEnt;
+    var acabada = !!c.FECHA_FIN && String(c.FECHA_FIN).slice(0, 10) < h;
+    if (!n) return { estado: 'nada', texto: 'Sin premios apuntados' };
+    if (ent === n) return { estado: 'ok', texto: n === 1 ? 'Entregado' : n + ' entregados' };
+    if (acabada) {
+      var f = porEnt + sinG;
+      return { estado: 'tarde', texto: (f === 1 ? 'Falta 1' : 'Faltan ' + f) + ' de ' + pl(n, 'premio', 'premios') +
+        (porEnt && sinG ? ': ' + porEnt + ' por entregar y ' + sinG + ' sin ganadora' : porEnt ? ' por entregar' : ' sin ganadora') };
+    }
+    if (porEnt) return { estado: 'falta', texto: porEnt + ' por entregar de ' + pl(n, 'premio', 'premios') + (sinG ? '. Lo demás, cuando acabe' : '') };
+    return { estado: 'nada', texto: 'Cuando acabe: ' + pl(n, 'premio', 'premios') + (ent ? ', ' + pl(ent, 'entregado', 'entregados') : '') };
+  }
+
   /* ----- T0820 · la Kopa: grupos y eliminatoria en pocos días ----- */
 
   var POR_GRUPOS = ['Kopa di Mondo', 'Torneo']; // como kopa.por_grupos de la base
@@ -990,7 +1015,7 @@
     ideal: ideal, cuadra: cuadra, diasDe: diasDe, puedeDia: puedeDia, fuerza: fuerza, repartoDia: repartoDia, proponer: proponer, mejorOtra: mejorOtra,
     campoAbierto: campoAbierto, arbitroPuede: arbitroPuede, rondas: rondas, generar: generar, cuadroBloques: cuadroBloques, faseFinal: faseFinal, ladoFase: ladoFase, paraGuardar: paraGuardar, empezada: empezada, correoOk: correoOk,
     avisarLiga: avisarLiga, mensajeLiga: mensajeLiga, coloresLiga: coloresLiga, diasConPartidos: diasConPartidos, partidosPorDia: partidosPorDia,
-    estadoLiga: estadoLiga, enJuego: enJuego, cuadrante: cuadrante, pasosDespues: pasosDespues, diasComp: diasComp };
+    estadoLiga: estadoLiga, enJuego: enJuego, cuadrante: cuadrante, pasosDespues: pasosDespues, diasComp: diasComp, cierre: cierre };
   if (typeof module !== 'undefined' && module.exports) { module.exports = CALC; return; }
 
   /* ======================= pantalla ======================= */
@@ -1038,7 +1063,7 @@
           insc: T.filas('INSCRIPCIONES_EQUIPOS'), partidos: T.filas('PARTIDOS'), modComp: T.filas('MODELOS_COMPETICION'), catalogo: T.filas('CATALOGO'),
           colores: T.filas('COLORES'), dispStaff: T.filas('DISPONIBILIDAD_STAFF'), anteriores: indice(T.filas('TEMPORADA_CALENDARIOS_ANTERIORES'), 'ID_LIGA'),
           niveles: indice(T.filas('TEMPORADA_NIVELES'), 'ID_INSCRIPCION_EQUIPO'), capitanas: indice(T.filas('CONTACTOS_CAPITANAS'), 'ID_INSCRIPCION_EQUIPO'),
-          diasComp: T.filas('DIAS_COMPETICION') };
+          diasComp: T.filas('DIAS_COMPETICION'), premios: T.filas('PREMIOS_DETALLE') };
         M.ixCampos = indice(M.campos); M.ixIns = indice(M.ins); M.ixComp = indice(M.comps); M.ixStaff = indice(M.staff); M.ixLiga = indice(M.ligas); M.ixInsc = indice(M.insc);
         M.temp = M.temps.filter(function (t) { return t.ID === S.temp; })[0] || temporadaDe(M.temps, hoy());
         if (M.temp) S.temp = M.temp.ID;
@@ -1097,8 +1122,16 @@
             '<div class="aj5-pasos">' + paso('fechas', 'Fechas') + paso('ligas', p.ligas.grupos ? 'Grupos' : 'Ligas') + paso('campos', 'Campos', '?s=ajustes&pestana=instalaciones' + q) +
             paso('tarifas', 'Tarifas', '?s=ajustes&pestana=dinero' + q) + '</div>' +
             '<div class="aj5-pasos tp-despues">' + p2('inscribir', 'Inscribir') + p2('repartir', porGrupos(c) ? 'Sortear' : 'Repartir') + p2('avisar', 'Avisar') + p2('colores', 'Colores') +
-            p2('calendario', 'Calendario') + p2('enjuego', 'En juego') + '</div></section>';
+            p2('calendario', 'Calendario') + p2('enjuego', 'En juego') + '</div>' + pasoCierre(c) + '</section>';
         }).join('') + '</div><div class="n-botones aj5-pie"><button type="button" class="u-btn" data-comp-nueva>' + ICO_MAS + 'Añadir competición</button></div>';
+      }
+
+      /** T0875 · El paso Cierre, en su propia línea: lo que falta de los premios; lleva a Ligas › Premios de esa competición. */
+      function pasoCierre(c) {
+        var x = cierre(c, M.premios, hoy());
+        var href = '?s=ligas&pestana=premios&temporada=' + encodeURIComponent(c.ID_TEMPORADA) + '&comp=' + encodeURIComponent(c.ID);
+        return '<div class="aj5-pasos tp-despues"><a class="aj5-paso tp-cierre' + (x.estado === 'ok' ? ' ok' : ' tp-' + x.estado) + '" href="' + href + '" data-sx="LIGAS">' +
+          (x.estado === 'ok' ? ICO_OK : ICO_FALTA) + '<span><b>Cierre</b>' + texto(x.texto) + '</span></a></div>';
       }
 
       /* ---------- Fechas ---------- */

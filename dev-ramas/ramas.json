@@ -419,10 +419,10 @@
    "tarea": "T0904",
    "titulo": "Sacar el PDF de las facturas emitidas",
    "pr": null,
-   "commit": "bd605f9d",
-   "ultimo": "T0904: Sacar el PDF de las facturas emitidas",
+   "commit": "635c7bdb",
+   "ultimo": "T0904: Al día con main (T0875, T0869)",
    "quien": "Javi Canela",
-   "fecha": "2026-12-13T15:23:16.289Z",
+   "fecha": "2026-12-13T15:46:46.805Z",
    "toca": [
     "konamigas"
    ],
@@ -755,6 +755,7 @@
      "20261212220000_mi_area_de.sql",
      "20261213090000_ajustes_staff.sql",
      "20261213100000_desempate_directo.sql",
+     "20261213140000_hoy_premios.sql",
      "20261213150305_facturas_mandadas.sql",
      "20261213150400_facturas_pdf.sql"
     ],

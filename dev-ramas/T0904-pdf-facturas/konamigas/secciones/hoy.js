@@ -14,6 +14,9 @@
  *   (teléfono y talla, que cambia él).
  * - Las socias: «Ver lo que ve» otra persona, solo para mirar (su Hoy y su perfil, con una franja que no se pasa por alto). Se
  *   abre desde su ficha de Ajustes › Personas (?s=hoy&como=<persona>, T0863); en Hoy no hay lista para elegir (T0868).
+ * - T0875 · A las socias, los premios por entregar: una fila por competición («Kopa di Mondo 2026: 3 premios por entregar»),
+ *   roja en «Atrasado y de hoy» si la competición acabó («Acabó hace 14 días»); si sigue, en «Más adelante». Lleva a
+ *   Ligas › Premios de esa competición (maqueta aprobada por Javi el 13/12/2026, opción A).
  * Todo lo calcula la base (public.hoy, 20261207123317_hoy.sql); aquí solo se ordena y se pinta. Se pinta al momento con lo
  * guardado en este dispositivo y se pone al día por detrás. Prueba: herramientas/probar-hoy.js.
  */
@@ -35,7 +38,8 @@
     cobro_senal: ['señal sin pagar', 'señales sin pagar'], cobro_resto: ['inscripción por cobrar', 'inscripciones por cobrar'],
     cobro_camisetas: ['camiseta por cobrar', 'camisetas por cobrar'], cobro_sancion: ['sanción sin pagar', 'sanciones sin pagar'],
     cobro_de_mas: ['pago de más', 'pagos de más'], cobro_devolver: ['devolución pendiente', 'devoluciones pendientes'],
-    temporada: ['competición por preparar', 'competiciones por preparar']
+    temporada: ['competición por preparar', 'competiciones por preparar'],
+    premio: ['competición con premios por entregar', 'competiciones con premios por entregar'] // T0875
   };
   /** Adónde lleva un montón (la lista de su sección). */
   var LISTA = { EQUIPOS: { seccion: 'EQUIPOS', vista: 'cobros' } };
@@ -67,12 +71,24 @@
     var t;
     // T0864 · El paso de una competición: cuándo empieza.
     if (a.tipo === 'temporada') return { texto: d <= 0 ? 'Empieza hoy' : d === 1 ? 'Empieza mañana' : 'Empieza el ' + diaCorto(a.cuando), rojo: !!a.rojo };
+    // T0875 · Los premios de una competición: cuándo acabó (o acaba). Lo de hace más de dos meses, por su mes.
+    if (a.tipo === 'premio') return { texto: premioCuando(d, a.cuando, h), rojo: !!a.rojo };
     if (d < 0) t = vence ? (d === -1 ? 'Venció ayer' : 'Venció hace ' + (-d) + ' días') : (d === -1 ? 'Ayer' : 'Hace ' + (-d) + ' días');
     else if (d === 0) t = vence ? 'Vence hoy' : 'Hoy';
     else if (d === 1) t = vence ? 'Vence mañana' : 'Mañana';
     else t = (vence ? 'Vence el ' : 'El ') + diaCorto(a.cuando);
     if (a.hora && d >= 0) t += ', ' + hora(a.hora);
     return { texto: t, rojo: !!a.rojo };
+  }
+
+  /** «Acabó hace 14 días», «Acabó ayer», «Acabó en junio» (más de 60 días; con el año si es de otro), «Acaba hoy», «Acaba el lun 15/6». */
+  function premioCuando(d, iso, h) {
+    if (d > 0) return 'Acaba el ' + diaCorto(iso);
+    if (d === 0) return 'Acaba hoy';
+    if (d === -1) return 'Acabó ayer';
+    if (d >= -60) return 'Acabó hace ' + (-d) + ' días';
+    var a = deIso(iso), b = deIso(h);
+    return 'Acabó en ' + nombreMes(iso) + (a && b && a.getUTCFullYear() !== b.getUTCFullYear() && dias(iso, h) > 300 ? ' de ' + a.getUTCFullYear() : '');
   }
 
   /** Una fila de un aviso: { id, titulo, detalle, der, rojo, ir }. El importe va en el título si lo tiene. */
@@ -99,8 +115,9 @@
       var total = xs.reduce(function (s, a) { return s + (a.importe != null ? Number(a.importe) : 0); }, 0);
       var con = xs.some(function (a) { return a.importe != null; });
       var sec = (xs[0].ir || {}).seccion;
-      var ir = LISTA[sec] && /^cobro_/.test(t) ? LISTA[sec] : (sec ? { seccion: sec } : null);
-      var nombres = xs.slice(0, 2).map(function (a) { return a.detalle ? String(a.detalle).split(',')[0] : a.titulo; });
+      var ir = LISTA[sec] && /^cobro_/.test(t) ? LISTA[sec] : t === 'premio' ? { seccion: 'LIGAS', pestana: 'premios' } : (sec ? { seccion: sec } : null);
+      // T0875 · De los premios, el nombre de la competición (lo de antes de «:»); de lo demás, lo primero del detalle.
+      var nombres = xs.slice(0, 2).map(function (a) { return t === 'premio' ? String(a.titulo).split(':')[0] : a.detalle ? String(a.detalle).split(',')[0] : a.titulo; });
       juntas[ix[0]] = {
         id: 'monton:' + t + ':' + xs[0].grupo, tipo: t, monton: xs.length,
         titulo: mayus(plural(xs.length, nom[0], nom[1])) + (con ? ': ' + euros(total) : ''),
