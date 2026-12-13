@@ -10,14 +10,11 @@
      como «Yo» (Google) o como una persona de prueba de la iniciativa (personas_de_prueba de su Supabase de DEV y su código
      del buzón de pruebas, solo @ejemplo.com). Su manifest abarca dev-ramas/ entero: las páginas de las ramas se abren
      dentro de la app.
-     T0449 · Con una rama elegida, su tarea en el DAILY de verdad (ramas.json · daily: el Supabase de Utilo de producción,
-     con la sesión de la plataforma de Utilo en este sitio, o entrando con Google una vez) y «Pedir cambios» si está Para
-     revisar o Aprobada: pedir_cambios() de la base, el mismo camino que la ficha.
-     T0440 · Y «Aprobar» si está Para revisar: la función del servidor aprobar del DAILY (functions/v1/aprobar), la misma que la
-     ficha: mira su PR («Pruebas» ✅ y sin conflictos), la fusiona y la deja «Por publicar» (Aprobada). Al fusionarla, la
-     acción «DEV ramas» quita la rama de DEV sola.
+     T0449 · Con una rama elegida, su tarea y «Abrir la ficha» (ramas.json · daily · ficha): qué mirar, pedir cambios y
+     aprobar (T0440) se hacen en su ficha de la plataforma de Utilo. T0948: desde que DEV está en otro origen
+     (dev.utilo.digital), esta app no guarda ni lee la sesión del DAILY de producción.
      T0450 · «Verlo en DEV» de la ficha de una tarea: ?probar&tarea=T0xxx[&web=dev/plataforma/[&como=x@ejemplo.com]] elige
-     la rama de esa tarea, esa web y esa persona (sin «como», tú con Google) y entra ya. Con la tarea, su «Qué mirar».
+     la rama de esa tarea, esa web y esa persona (sin «como», tú con Google) y entra ya.
      T0456 · DEV cerrado: las personas de prueba y el buzón de pruebas solo se leen con la «llave», tu sesión de Google en
      el Supabase de DEV de esa iniciativa (una persona de verdad con rol). Se pide una vez por dispositivo en «Entrar como»
      y se guarda aparte («dev_llaves», por Supabase), también para el botón del buzón de pruebas de las páginas. -->
@@ -111,7 +108,6 @@
   .tarea .hecho { margin: 0; font-size: 14px; }
   .tarea .hecho a { color: inherit; font-weight: 600; }
   .tarea .aviso { padding: 10px 12px; }
-  .tarea .mirar { font-size: 15px; white-space: pre-line; overflow-wrap: anywhere; }
   button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visible { outline: 3px solid var(--texto); outline-offset: 2px; }
   header button:focus-visible { outline-color: #1C1C1C; }
 </style>
@@ -609,155 +605,25 @@
     return true;
   }
 
-  /* ---------- T0449 · la tarea de la rama en el DAILY de verdad: verla y pedir cambios ---------- */
+  /* ---------- T0449 · la tarea de la rama, en su ficha del DAILY de verdad ---------- */
 
-  var tareas = {};   // id → { cargando } | { t } | { entrar } | { error }, con borrador, enviando, hecho y fallo (lo de pedir cambios)
-  /** Dónde está el DAILY (ramas.json · daily, lo pone el selector): { url, clave, sesion, ficha } o null. */
-  function daily() { var d = datos && datos.daily; return d && d.url && d.clave && d.sesion ? d : null; }
-  /** La sesión del DAILY (la de la plataforma de Utilo en este sitio), renovada si hace falta; null si no hay. */
-  function sesionDaily() {
-    var d = daily(), s = null;
-    try { s = JSON.parse(leerLS(d.sesion) || 'null'); } catch (e) {}
-    return vigente(d, s).then(function (n) {
-      if (n && n !== s) ponerLS(d.sesion, JSON.stringify(n));
-      if (!n && s) ponerLS(d.sesion, null);
-      return n;
-    });
-  }
-  function alDaily(metodo, ruta, cuerpo) {
-    var d = daily();
-    return sesionDaily().then(function (s) {
-      if (!s) { var e = new Error('Entra en el DAILY.'); e.entrar = true; throw e; }
-      return fetch(d.url + '/rest/v1/' + ruta, { method: metodo, headers: { apikey: d.clave, Authorization: 'Bearer ' + s.access_token, 'Content-Type': 'application/json' },
-        body: cuerpo ? JSON.stringify(cuerpo) : undefined });
-    }).then(function (r) {
-      return r.json().catch(function () { return null; }).then(function (j) {
-        if (r.status === 401) { var e = new Error('Tu sesión del DAILY ya no vale: vuelve a entrar.'); e.entrar = true; throw e; }
-        if (!r.ok) throw new Error((j && (j.message || j.msg)) || 'El DAILY no responde (' + r.status + ').');
-        return j;
-      });
-    });
-  }
-  function leerTarea(id) {
-    // T0450: todo (también que_mirar, que el DAILY de producción tiene desde que se aplica su migración).
-    return alDaily('GET', 'tareas?id=eq.' + encodeURIComponent(id) + '&select=*').then(function (l) { return (l || [])[0] || null; });
-  }
-  function cargarTarea(id) {
-    var antes = tareas[id] || {};
-    tareas[id] = { cargando: true, borrador: antes.borrador || '' };
-    leerTarea(id).then(function (t) { tareas[id] = { t: t, borrador: tareas[id].borrador }; },
-      function (e) { tareas[id] = { entrar: !!e.entrar, error: e.entrar ? '' : e.message, borrador: tareas[id].borrador }; })
-      .then(function () { if (vista === 'probar') pintar(); });
-  }
-  /** Una función del servidor del DAILY (functions/v1/<nombre>) con la misma sesión. */
-  function alFuncion(nombre, cuerpo) {
-    var d = daily();
-    return sesionDaily().then(function (s) {
-      if (!s) { var e = new Error('Entra en el DAILY.'); e.entrar = true; throw e; }
-      return fetch(d.url + '/functions/v1/' + nombre, { method: 'POST', headers: { apikey: d.clave, Authorization: 'Bearer ' + s.access_token, 'Content-Type': 'application/json' },
-        body: JSON.stringify(cuerpo || {}) });
-    }).then(function (r) {
-      return r.json().catch(function () { return null; }).then(function (j) {
-        if (r.status === 401) { var e = new Error('Tu sesión del DAILY ya no vale: vuelve a entrar.'); e.entrar = true; throw e; }
-        if (!r.ok) throw new Error((j && (j.message || j.msg)) || 'El DAILY no responde (' + r.status + ').');
-        return j;
-      });
-    });
-  }
-  /** T0440 · Cómo está una PR, en una línea. */
-  function lineaPr(p) {
-    var como = p.estado === 'fusionada' ? 'ya fusionada' : p.estado === 'cerrada' ? 'cerrada sin fusionar' :
-      (p.pruebas === 'bien' ? '«Pruebas» ✅' : p.pruebas === 'mal' ? '«Pruebas» ❌' : p.pruebas === 'en marcha' ? '«Pruebas» sin acabar' : 'sin «Pruebas»') +
-      ' · ' + (p.conflictos === false ? 'sin conflictos' : p.conflictos ? 'con conflictos' : 'conflictos sin mirar');
-    return '<li><a href="' + texto(p.url) + '" target="_blank" rel="noopener">PR ' + texto(p.repo + ' #' + p.numero) + '</a> · ' + texto(como) + '</li>';
-  }
-  function htmlAprobar(t, st) {
-    var a = st.ap || {}, r = a.r || {}, prs = r.prs || [], id = texto(t.id);
-    var abiertas = prs.filter(function (p) { return p.estado === 'abierta'; }).length;
-    var lista = prs.length ? '<ul class="prs">' + prs.map(lineaPr).join('') + '</ul>' : '';
-    if (a.paso === 'no') return '<p class="aviso">' + ICONOS.aviso + '<span>Aún no se puede aprobar: ' + texto((r.motivos || []).join('; ')) + '.</span></p>' + lista +
-      '<button type="button" class="boton sec" data-aprobar="' + id + '">Volver a mirar</button>';
-    if (a.paso === 'confirmar' || a.paso === 'aprobando') {
-      var entrega = r.publicar === false;
-      return lista + '<p class="hecho">' + (abiertas ? (abiertas === 1 ? 'Se fusiona la PR' : 'Se fusionan las ' + abiertas + ' PR') + ' y ' : prs.length ? '' : 'No tiene PR: ') + texto(t.id) +
-        (entrega ? ' pasa a Entregada: no lleva nada que publicar.' : ' pasa a Por publicar.') + '</p><div class="botones">' +
-        '<button type="button" class="boton" data-aprobar-si="' + id + '"' + (a.paso === 'aprobando' ? ' disabled' : '') + '>' +
-        (a.paso === 'aprobando' ? (abiertas ? 'Fusionando…' : 'Aprobando…') : abiertas ? 'Aprobar y fusionar' : 'Aprobar') + '</button>' +
-        (a.paso === 'aprobando' ? '' : '<button type="button" class="boton sec" data-aprobar-no="' + id + '">Ahora no</button>') + '</div>';
-    }
-    return '<button type="button" class="boton" data-aprobar="' + id + '"' + (a.paso === 'mirando' ? ' disabled' : '') + '>' + (a.paso === 'mirando' ? 'Mirando la PR…' : 'Aprobar') + '</button>';
-  }
-  function aprobar(id, probar) {
-    var st = tareas[id] || {}, a = st.ap = { paso: probar ? 'mirando' : 'aprobando', r: (st.ap || {}).r };
-    st.fallo = ''; pintar();
-    return alFuncion('aprobar', { tarea: id, probar: !!probar }).then(function (r) {
-      if (st.ap !== a) return;
-      r = r || {};
-      if (probar) { st.ap = { paso: r.puede ? 'confirmar' : 'no', r: r }; return; }
-      return leerTarea(id).then(function (t) { tareas[id] = { t: t, aprobada: r, borrador: '' }; });
-    }, function (e) {
-      if (st.ap !== a) return;
-      var m = String(e.message || e), por = /^No se puede aprobar T\d+: (.*?)\.?$/.exec(m);
-      if (e.entrar) { tareas[id] = { entrar: true, borrador: st.borrador }; return; }
-      if (por) { st.ap = { paso: 'no', r: { prs: (a.r || {}).prs || [], motivos: por[1].split('; ') } }; return; }
-      st.ap = null; st.fallo = (probar ? 'No se ha podido mirar la PR: ' : 'No se ha aprobado: ') + m;
-    }).then(function () { if (vista === 'probar') pintar(); });
-  }
+  /* T0948 · La app DEV está en otro origen que producción (dev.utilo.digital) y no guarda ni lee la sesión del DAILY de
+     producción: lo que haga falta de la tarea (qué mirar, pedir cambios, aprobar) se hace en su ficha, en la plataforma de
+     Utilo, con su sesión de allí. Aquí, el enlace. ramas.json · daily: { ficha } (lo pone el selector). */
+  function daily() { var d = datos && datos.daily; return d && /^https:\/\//.test(String(d.ficha || '')) ? d : null; }
   function htmlTarea(id) {
-    if (!tareas[id]) cargarTarea(id);
-    var st = tareas[id], t = st.t, d = daily(), h = '';
-    if (st.cargando) h = '<span class="tt">' + texto(id) + '</span><span class="nota" style="padding:0">Leyendo el DAILY…</span>';
-    else if (st.entrar) h = '<span class="tt">' + texto(id) + '</span><span class="nota" style="padding:0">Para ver cómo está y pedir cambios, entra en el DAILY con tu Google (una vez en este dispositivo).</span>' +
-      '<button type="button" class="boton" data-daily-entrar="1">Entrar en el DAILY</button>';
-    else if (st.error) h = '<span class="tt">' + texto(id) + '</span><p class="aviso">' + ICONOS.aviso + '<span>' + texto(st.error) + '</span></p>';
-    else if (!t) h = '<span class="tt">' + texto(id) + '</span><span class="nota" style="padding:0">No está en el DAILY.</span>';
-    else {
-      var puede = t.estado === 'Para revisar' || t.estado === 'Aprobada';
-      h = '<span class="tt">' + texto(t.id + ' · ' + t.titulo) + '</span><span class="etiqueta">' + texto(t.estado === 'Aprobada' ? 'Por publicar' : t.estado) + (t.cambios_pedidos ? ' · con cambios pedidos sin coger' : '') + '</span>';
-      if (t.que_mirar) h += '<span class="etiqueta">Qué mirar</span><span class="mirar">' + texto(t.que_mirar) + '</span>';
-      if (st.aprobada) h += '<p class="hecho">' + texto(t.id) + ' aprobada' + (st.aprobada.fusionadas ? ' y ' + (st.aprobada.fusionadas === 1 ? 'su PR, fusionada' : 'sus PR, fusionadas') : '') +
-        (t.estado === 'Entregada' ? ': no lleva nada que publicar, queda Entregada.' : ': queda Por publicar.') +
-        (t.estado === 'Aprobada' && st.aprobada.comprobar === 'lanzada' ? ' Si ya está publicada, pasa a Entregada en un par de minutos.' : '') +
-        (st.aprobada.fusionadas ? ' La rama sale de DEV en un par de minutos.' : '') + '</p>';
-      if (t.estado === 'Para revisar') h += htmlAprobar(t, st);
-      if (st.hecho) h += '<p class="hecho">Cambios pedidos: ' + texto(t.id) + ' vuelve a ' + texto(t.estado === 'Esperando' ? 'esperar' : 'la cola') + '. ' +
-        (t.autonoma ? 'Es autónoma: <a href="' + texto(d.ficha + encodeURIComponent(t.id)) + '">«Que lo haga Claude»</a> en su ficha para que la rehaga.' : 'Quien la coja verá lo pedido lo primero.') + '</p>';
-      if (puede) h += '<label class="etiqueta" for="cambios-texto">¿Hay que cambiar algo?</label>' +
-        '<textarea id="cambios-texto" rows="3" placeholder="Qué hay que cambiar, tal cual…"' + (st.enviando ? ' disabled' : '') + '>' + texto(st.borrador || '') + '</textarea>' +
-        '<button type="button" class="boton" data-pedir-cambios="' + texto(t.id) + '"' + (st.enviando ? ' disabled' : '') + '>' + (st.enviando ? 'Enviando…' : 'Pedir cambios') + '</button>';
-      else if (!st.hecho && !st.aprobada) h += '<span class="nota" style="padding:0">Los cambios se piden cuando está Para revisar o Por publicar.</span>';
-      if (st.fallo) h += '<p class="aviso">' + ICONOS.aviso + '<span>' + texto(st.fallo) + '</span></p>';
-    }
-    return '<div><p class="titulo">La tarea de esta rama</p><div class="grupo tarea"><div class="bloque">' + h + '</div></div></div>';
+    var d = daily();
+    return '<div><p class="titulo">La tarea de esta rama</p><div class="grupo tarea"><div class="bloque"><span class="tt">' + texto(id) + '</span>' +
+      '<span class="nota" style="padding:0">Qué mirar, pedir cambios y aprobar, en su ficha del DAILY.</span>' +
+      '<a class="boton" href="' + texto(d.ficha + encodeURIComponent(id)) + '" target="_blank" rel="noopener">Abrir la ficha</a></div></div></div>';
   }
-  function pedirCambios(id) {
-    var st = tareas[id] || {}, txt = String(st.borrador || '').trim();
-    if (!txt) { st.fallo = 'Di qué hay que cambiar.'; pintar(); return Promise.resolve(); }
-    st.enviando = true; st.fallo = ''; pintar();
-    return alDaily('POST', 'rpc/pedir_cambios', { tarea: id, texto: txt }).then(function () {
-      return leerTarea(id).then(function (t) { tareas[id] = { t: t, hecho: true, borrador: '' }; });
-    }, function (e) {
-      st.enviando = false;
-      if (e.entrar) tareas[id] = { entrar: true, borrador: st.borrador };
-      else st.fallo = e.message;
-    }).then(function () { if (vista === 'probar') pintar(); });
-  }
-  /** Entrar en el DAILY con Google: de vuelta aquí (?probar), cambiar el código por la sesión (como acceso-supabase.js). */
+  /** T0456 · La vuelta de Google de la llave (?llave=…&code=…). */
   var CODIGO = (/[?&]code=([^&#]+)/.exec(location.search) || [])[1] || '';
   var LLAVE = (/[?&]llave=([^&#]+)/.exec(location.search) || [])[1] || '';   // T0456: la vuelta de Google es la llave de esa iniciativa
   function canjearCodigo() {
     if (LLAVE) return canjearLlave();
-    var d = daily(), v = null;
-    if (!CODIGO || !d) return Promise.resolve();
-    try { v = sessionStorage.getItem(d.sesion + '_verificador'); sessionStorage.removeItem(d.sesion + '_verificador'); } catch (e) {}
-    var codigo = decodeURIComponent(CODIGO);
-    CODIGO = '';
-    history.replaceState(null, '', location.pathname + '?probar');
-    if (!v) return Promise.resolve();
-    return auth(d, 'token?grant_type=pkce', { auth_code: codigo, code_verifier: v }).then(function (r) {
-      if (r.ok && r.j.access_token) { ponerLS(d.sesion, JSON.stringify(sesionDe(r.j))); tareas = {}; }
-      else aviso('No se ha podido entrar en el DAILY (' + ((r.j && (r.j.msg || r.j.error_description || r.j.message)) || r.status) + ').', true);
-    }, function () { aviso('No se ha podido entrar en el DAILY: sin conexión.', true); });
+    if (CODIGO) { CODIGO = ''; history.replaceState(null, '', location.pathname + '?probar'); }
+    return Promise.resolve();
   }
 
   /** T0456 · Entrar con Google en el Supabase de DEV de una iniciativa (la llave): de vuelta aquí, a «Entrar como». */
@@ -886,12 +752,7 @@
     if (b.hasAttribute('data-ini')) { elegir({ ini: b.getAttribute('data-ini') }); return atras(); }
     if (b.hasAttribute('data-rama')) { elegir({ carpeta: b.getAttribute('data-rama') }); return atras(); }
     if (b.hasAttribute('data-mas')) { verTodas = true; pintar(); return; }
-    if (b.hasAttribute('data-daily-entrar')) { var d = daily(); if (d) aGoogle(d, d.sesion, location.href.replace(/[?#].*$/, '') + '?probar'); return; }
     if (b.hasAttribute('data-llave-entrar')) { aLaLlave(eleccion().ini); return; }
-    if (b.hasAttribute('data-pedir-cambios')) { pedirCambios(b.getAttribute('data-pedir-cambios')); return; }
-    if (b.hasAttribute('data-aprobar')) { aprobar(b.getAttribute('data-aprobar'), true); return; }
-    if (b.hasAttribute('data-aprobar-si')) { aprobar(b.getAttribute('data-aprobar-si'), false); return; }
-    if (b.hasAttribute('data-aprobar-no')) { var sa = tareas[b.getAttribute('data-aprobar-no')]; if (sa) sa.ap = null; pintar(); return; }
     if (b.hasAttribute('data-local')) { var q = (hoja._locales || [])[+b.getAttribute('data-local')]; if (q) { elegir({ como: { tipo: 'local', id: q.id, nombre: q.nombre } }); atras(); } return; }
     if (b.hasAttribute('data-yo')) { elegir({ como: { tipo: 'yo' } }); return atras(); }
     if (b.hasAttribute('data-persona')) {
@@ -901,12 +762,11 @@
   });
   document.addEventListener('input', function (ev) {
     if (ev.target.id === 'buscar') { filtro = ev.target.value; pintar(); }
-    if (ev.target.id === 'cambios-texto') { var r = rama(eleccion().carpeta); if (r && tareas[r.tarea]) tareas[r.tarea].borrador = ev.target.value; }
   });
   btnAbrir.addEventListener('click', function () { abrir(eleccion()); });
   window.addEventListener('popstate', function () { vista = location.hash.slice(1) || 'probar'; filtro = ''; verTodas = false; pintar(); });
   // Al volver a la app (desde otra, o atrás desde una rama), la lista al día y lo que se haya renovado dentro.
-  window.addEventListener('pageshow', function (e) { if (e.persisted) { ocupado = false; tareas = {}; recogerSesion(); cargar(); } });
+  window.addEventListener('pageshow', function (e) { if (e.persisted) { ocupado = false; recogerSesion(); cargar(); } });
 
   function cargar() {
     return fetch('ramas.json?t=' + Date.now(), { cache: 'no-store' })

@@ -933,10 +933,13 @@
           Object.keys(r).map(function (k) { var c = col[k] || {}; return '<tr><td><span class="m" style="background:' + texto(c.COLOR_HEX || 'transparent') + '"></span>' + texto(c.NOMBRE || k) + '</td><td>' + texto(cod[k] || c.CODIGO || '') + '</td><td>' + texto(c.ESTAMPADO || '') + '</td>' +
             TALLAS.map(function (t) { return '<td class="n">' + (r[k][t] || '') + '</td>'; }).join('') + '<td class="n"><b>' + Object.keys(r[k]).reduce(function (s, t) { return s + r[k][t]; }, 0) + '</b></td></tr>'; }).join('') + '</table>' +
           '<h2>Detalle</h2><table><tr><th>Color</th><th>Dorsal</th><th>Talla</th><th class="n">Cantidad</th></tr>' + ls.map(function (l) { return '<tr><td>' + texto((col[l.ID_COLOR] || {}).NOMBRE || l.ID_COLOR) + '</td><td>' + texto(l.DORSAL || '') + '</td><td>' + texto(l.TALLA) + '</td><td class="n">' + n0(l.CANTIDAD) + '</td></tr>'; }).join('') + '</table>' +
-          '<button onclick="print()">Imprimir o guardar como PDF</button></body></html>';
+          '<button type="button" data-imprimir>Imprimir o guardar como PDF</button></body></html>';
         var w = window.open('', '_blank');
         if (!w) { ctx.aviso('El navegador ha bloqueado la ventana: deja que se abran ventanas de esta página.'); return; }
         w.document.write(html); w.document.close();
+        // T0948: la ventana hereda la CSP de la plataforma, que no deja onclick en línea.
+        var bi = w.document.querySelector('[data-imprimir]');
+        if (bi) bi.addEventListener('click', function () { w.print(); });
       }
 
       /* ---------- recuento ---------- */
