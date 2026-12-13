@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Tablas al momento · DEV</title>
+<link rel="icon" href="data:,">
+<!-- T0252: prueba de la capa de tablas (kanban4/tablas.js + TABLAS_API.gs de utilo-apps) contra la API de DEV.
+     Lee CAMISETAS del Excel nuevo de Konamigas, marca camisetas como entregadas con escritura optimista y mide.
+     Con ?simulado=1 no llama a nada: datos inventados y un motor de mentira (la vista previa del PR). -->
+<link rel="stylesheet" href="../konamigas/marca.css?v=bd7895524f">
+<link rel="stylesheet" href="../estilos/base.css?v=840566f36c">
+<style>
+  body.u { padding: 16px; max-width: 980px; margin: 0 auto; box-sizing: border-box; }
+  h1 { font: var(--peso-titulos, 700) 22px/1.2 var(--fuente-titulos); margin: 0 0 4px; }
+  .sub { color: var(--color-suave); margin: 0 0 16px; font-size: 14px; }
+  .barra { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 12px 0; }
+  .barra input { flex: 1 1 220px; min-width: 0; height: 44px; padding: 0 12px; border: 1px solid var(--color-borde-campo); border-radius: var(--radio-peq, 8px); font: inherit; background: var(--color-superficie); color: var(--color-texto); }
+  .cifras { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; margin: 12px 0; }
+  .cifra { background: var(--color-superficie); border: 1px solid var(--color-linea); border-radius: var(--radio, 12px); padding: 10px 12px; }
+  .cifra b { display: block; font: 700 24px/1.1 var(--fuente-titulos); font-variant-numeric: tabular-nums; }
+  .cifra span { color: var(--color-suave); font-size: 13px; }
+  .lista { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; }
+  .fila { display: flex; gap: 10px; align-items: center; background: var(--color-superficie); border: 1px solid var(--color-linea); border-radius: var(--radio-peq, 8px); padding: 8px 10px; }
+  .fila .dat { flex: 1; min-width: 0; }
+  .fila .id { font-weight: 700; font-variant-numeric: tabular-nums; }
+  .fila .mas { color: var(--color-suave); font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .chip { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 12px; font-weight: 700; background: var(--color-bloque); color: var(--color-texto); }
+  .chip.ok { background: color-mix(in srgb, var(--color-bien) 18%, var(--color-superficie)); color: var(--color-bien); }
+  .fila.pend { border-style: dashed; }
+  .fila.pend .chip::after { content: " · guardando"; font-weight: 400; }
+  .aviso { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); background: var(--color-texto); color: var(--color-superficie); padding: 10px 14px; border-radius: 10px; box-shadow: var(--sombra-flota); max-width: calc(100vw - 32px); z-index: 10; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; background: var(--color-superficie); }
+  th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--color-linea); vertical-align: top; }
+  td.n { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .tabla { overflow-x: auto; border: 1px solid var(--color-linea); border-radius: var(--radio-peq, 8px); }
+  h2 { font: 700 17px/1.2 var(--fuente-titulos); margin: 24px 0 8px; }
+  .nota { color: var(--color-suave); font-size: 13px; }
+  .sim { background: var(--color-destacado); color: var(--color-texto); padding: 6px 10px; border-radius: 8px; display: inline-block; font-size: 13px; font-weight: 700; margin-bottom: 8px; }
+</style>
+<script>
+  window.SIMULADO = /[?&]simulado=1/.test(location.search);
+  window.KANBAN = {
+    clave: 'dev', // la misma sesión de Google que la web de DEV (dev/index.html)
+    google: '405319382307-oido241fdeknsvv2mub9u9e6qh9tao6h.apps.googleusercontent.com',
+    proyecto: '405319382307',
+    clavePicker: 'AIzaSyAZXmBAdcHLu2mdYeljY_WMe5w6iVn6hLg',
+    api: 'https://script.google.com/macros/s/AKfycbzTSqp1wxl1p8kBnNbvla2cRWKXYoljik9553GJglqSozv6wBmSITwu0d7LTEo5DG0O/exec'
+  };
+</script>
+</head>
+<body class="u">
+<div id="sim"></div>
+<h1>Tablas al momento</h1>
+<p class="sub">DEV · T0252 · CAMISETAS del Excel nuevo de Konamigas. Marca una camiseta: la pantalla cambia al momento y el Excel se guarda por detrás.</p>
+
+<div class="barra">
+  <button class="u-btn u-btn-accion" id="abrir" type="button">Abrir CAMISETAS</button>
+  <button class="u-btn" id="olvidar" type="button">Olvidar la copia de este dispositivo</button>
+  <button class="u-btn" id="fallo" type="button">Probar un fallo</button>
+</div>
+
+<div class="cifras">
+  <div class="cifra"><b id="c-pantalla">—</b><span>abrir: pantalla lista</span></div>
+  <div class="cifra"><b id="c-motor">—</b><span>abrir: respuesta del motor</span></div>
+  <div class="cifra"><b id="c-clic">—</b><span>clic: pantalla cambiada</span></div>
+  <div class="cifra"><b id="c-guardado">—</b><span>clic: Excel guardado</span></div>
+</div>
+
+<div class="barra"><input id="q" type="search" placeholder="Buscar por ID de camiseta o de inscripción…" aria-label="Buscar"></div>
+<p class="nota" id="cuenta"></p>
+<ul class="lista" id="lista"></ul>
+
+<h2>Registro de clics</h2>
+<div class="tabla"><table><thead><tr><th>Camiseta</th><th>Cambio</th><th>Pantalla</th><th>Excel guardado</th><th>Resultado</th></tr></thead><tbody id="registro"></tbody></table></div>
+
+<h2>Medir en el servidor</h2>
+<p class="nota">Solo quien administra. Lee CAMISETAS sin nada guardado y de lo guardado, busca una fila por su ID, la marca Entregada, lo deshace (la fila y su LOG quedan como estaban) y lee como lo hace hoy el motor, con los mismos datos.</p>
+<div class="barra"><button class="u-btn" id="medir" type="button">Medir</button></div>
+<div class="tabla"><table><thead><tr><th>Paso</th><th>ms</th><th>Llamadas a Google</th><th>Detalle</th></tr></thead><tbody id="medida"></tbody></table></div>
+
+<script src="../kanban4/google.js?v=4fcdd3e153"></script>
+<script src="../kanban4/tablas.js?v=c1c9b2b274"></script>
+<script>
+(function () {
+  'use strict';
+  var C = window.KANBAN, TABLA = 'CAMISETAS';
+  function $(id) { return document.getElementById(id); }
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  function ms(t) { return t < 1 ? '< 1 ms' : t < 1000 ? Math.round(t) + ' ms' : (t / 1000).toFixed(1).replace('.', ',') + ' s'; }
+  function aviso(t) { var a = document.createElement('div'); a.className = 'aviso'; a.setAttribute('role', 'status'); a.textContent = t; document.body.appendChild(a); setTimeout(function () { a.remove(); }, 5000); }
+  function hoy() { var d = new Date(); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
+
+  /* ---------- motor: el de DEV o, con ?simulado=1, uno de mentira ---------- */
+  var llamar = function (fn, args) { return window.UG.seccion(C.api, { fn: fn, args: args }, 'kanban_dev'); };
+  if (window.SIMULADO) {
+    $('sim').innerHTML = '<span class="sim">Simulado: datos inventados y un motor de mentira (sin Google). Cada guardado tarda lo medido en DEV.</span>';
+    var estados = ['Por pedir', 'Pedida', 'Por preparar', 'Preparada', 'Entregada', 'No llegó', 'Defectuosa', 'Sin camiseta'];
+    var cols = ['ID', 'ID_INSCRIPCION_JUGADORA', 'ID_MODELO', 'ID_COLOR', 'TALLA', 'DORSAL', 'INCLUIDA', 'ID_PEDIDO', 'ESTADO', 'FECHA_ENTREGA', 'LOG'];
+    var filas = [], v = 1;
+    for (var i = 1; i <= 2111; i++) filas.push(['CMS' + ('00000' + i).slice(-6), 'IJU' + ('00000' + (i * 7)).slice(-6), 'MOD00' + (1 + i % 3), 'COL00' + (1 + i % 9), ['XS', 'S', 'M', 'L', 'XL'][i % 5], String(1 + i % 30), true, '', i % 4 ? 'Preparada' : 'Entregada', '', '']);
+    var espera = function (t) { return new Promise(function (ok) { setTimeout(ok, t); }); };
+    llamar = function (fn, args) {
+      if (fn === 'tablasLeer') return espera(1200).then(function () { var d = args[1] && args[1].desde && args[1].desde[TABLA]; return { tablas: { CAMISETAS: d === String(v) ? { v: String(v), igual: true } : { cols: cols, filas: filas.map(function (r) { return r.slice(); }), v: String(v), leido: Date.now() } } }; });
+      if (fn === 'tablasActualizar') return espera(1800).then(function () {
+        var c = args[2], f = filas.filter(function (r) { return r[0] === args[1]; })[0];
+        if (c.ESTADO && estados.indexOf(c.ESTADO) < 0) throw new Error('VALIDAR: ESTADO: «' + c.ESTADO + '» no está en la lista (' + estados.join(', ') + ').');
+        Object.keys(c).forEach(function (k) { f[cols.indexOf(k)] = c[k]; }); v++;
+        var o = {}; cols.forEach(function (k, j) { o[k] = f[j]; });
+        return { fila: o, cambios: Object.keys(c).length, v: String(v) };
+      });
+      if (fn === 'tablasMedir') return espera(500).then(function () { throw new Error('La medida solo se hace en DEV con los datos de verdad (sin ?simulado=1).'); });
+      return Promise.reject(new Error('Función no simulada: ' + fn));
+    };
+  }
+
+  var T = window.UT.crear({ llamar: llamar, clave: window.SIMULADO ? 'simulado' : 'dev-konamigas', aviso: aviso });
+  var clics = {}; // id → { t0, fila del registro }
+
+  /* ---------- pintar ---------- */
+  function pintar() {
+    var q = $('q').value.trim().toUpperCase(), todas = T.filas(TABLA);
+    var vistas = todas.filter(function (f) { return !q || String(f.ID).indexOf(q) >= 0 || String(f.ID_INSCRIPCION_JUGADORA).indexOf(q) >= 0; }).slice(0, 40);
+    $('cuenta').textContent = todas.length ? todas.length + ' camisetas' + (q ? ' · ' + vistas.length + (vistas.length === 40 ? '+' : '') + ' encontradas' : ' · se ven las 40 primeras') : '';
+    $('lista').innerHTML = vistas.map(function (f) {
+      var ent = f.ESTADO === 'Entregada';
+      return '<li class="fila' + (f._pendiente ? ' pend' : '') + '" data-id="' + esc(f.ID) + '"><div class="dat"><div class="id">' + esc(f.ID) + ' <span class="chip' + (ent ? ' ok' : '') + '">' + esc(f.ESTADO || 'Sin estado') + '</span></div>' +
+        '<div class="mas">' + esc([f.ID_INSCRIPCION_JUGADORA, f.TALLA && 'Talla ' + f.TALLA, f.DORSAL && 'Dorsal ' + f.DORSAL, f.FECHA_ENTREGA && 'Entregada el ' + f.FECHA_ENTREGA].filter(Boolean).join(' · ')) + '</div></div>' +
+        '<button class="u-btn' + (ent ? '' : ' u-btn-accion') + '" type="button">' + (ent ? 'Deshacer' : 'Entregada') + '</button></li>';
+    }).join('');
+  }
+  T.en('cambio', function (tabla, info) {
+    var c = info && clics[info.id];
+    if (c && info.optimista && !c.pantalla) { c.pantalla = performance.now() - c.t0; c.td[2].textContent = ms(c.pantalla); $('c-clic').textContent = ms(c.pantalla); }
+    pintar();
+  });
+
+  /* ---------- abrir ---------- */
+  $('abrir').onclick = function () {
+    var b = this; b.disabled = true;
+    var t0 = performance.now();
+    $('c-pantalla').textContent = '…'; $('c-motor').textContent = '…';
+    var fin = function (e) { if (e) aviso(e.message); b.disabled = false; };
+    // Con la copia del dispositivo se pinta sin esperar al motor; el motor contesta después (y solo manda la tabla si ha cambiado).
+    T.leer([TABLA], { local: true }).then(function (r) {
+      pintar();
+      $('c-pantalla').textContent = ms(performance.now() - t0);
+      var t1 = performance.now();
+      return T.refrescar([TABLA]).then(function (cambiadas) {
+        $('c-motor').textContent = ms(performance.now() - t1) + (cambiadas.length ? '' : ' (sin cambios)');
+      });
+    }).then(function () { fin(); }, fin);
+  };
+  $('olvidar').onclick = function () {
+    try { indexedDB.deleteDatabase('utilo_tablas'); } catch (e) {}
+    aviso('Copia de este dispositivo olvidada: recarga la página y pulsa «Abrir CAMISETAS».');
+  };
+  $('q').oninput = pintar;
+
+  /* ---------- marcar ---------- */
+  function marcar(id, cambios) {
+    var tr = document.createElement('tr');
+    tr.innerHTML = '<td>' + esc(id) + '</td><td>' + esc(Object.keys(cambios).map(function (k) { return k + ' = ' + (cambios[k] || '—'); }).join(', ')) + '</td><td class="n">…</td><td class="n">…</td><td>Guardando…</td>';
+    $('registro').insertBefore(tr, $('registro').firstChild);
+    var c = clics[id] = { t0: performance.now(), td: tr.children };
+    T.actualizar(TABLA, id, cambios).then(function () {
+      var t = performance.now() - c.t0; c.td[3].textContent = ms(t); c.td[4].textContent = 'Guardado'; $('c-guardado').textContent = ms(t);
+    }, function (e) {
+      c.td[3].textContent = ms(performance.now() - c.t0); c.td[4].textContent = 'Deshecho: ' + e.message.replace(/^[A-Z]+:\s*/, '');
+    }).then(function () { if (clics[id] === c) delete clics[id]; });
+  }
+  $('lista').onclick = function (e) {
+    var b = e.target.closest('button'), li = e.target.closest('[data-id]');
+    if (!b || !li) return;
+    var f = T.fila(TABLA, li.getAttribute('data-id'));
+    if (!f) return;
+    marcar(f.ID, f.ESTADO === 'Entregada' ? { ESTADO: 'Preparada', FECHA_ENTREGA: '' } : { ESTADO: 'Entregada', FECHA_ENTREGA: hoy() });
+  };
+  $('fallo').onclick = function () {
+    var f = T.filas(TABLA)[0];
+    if (!f) { aviso('Abre antes CAMISETAS.'); return; }
+    marcar(f.ID, { ESTADO: 'Entregadísima' }); // no está en la lista del YAML: el motor dice que no y se deshace
+  };
+
+  /* ---------- medir en el servidor ---------- */
+  $('medir').onclick = function () {
+    var b = this; b.disabled = true; b.textContent = 'Midiendo…';
+    $('medida').innerHTML = '';
+    var t0 = performance.now();
+    llamar('tablasMedir', [{ tabla: TABLA, viejo: ['CAMISETAS', 'INSCRIPCIONES_JUGADORAS'] }]).then(function (r) {
+      var pasos = r.pasos || r;
+      $('medida').innerHTML = pasos.map(function (p) { return '<tr><td>' + esc(p.paso) + '</td><td class="n">' + esc(p.ms) + '</td><td>' + esc(p.llamadas) + '</td><td>' + esc(p.detalle) + '</td></tr>'; }).join('') +
+        '<tr><td><b>Toda la medida, desde el navegador</b></td><td class="n">' + Math.round(performance.now() - t0) + '</td><td></td><td></td></tr>';
+      window.MEDIDA = r;
+    }, function (e) { aviso(e.message); }).then(function () { b.disabled = false; b.textContent = 'Medir'; });
+  };
+})();
+</script>
+</body>
+</html>
