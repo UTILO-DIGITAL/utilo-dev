@@ -4,10 +4,10 @@
    "tarea": "",
    "titulo": "Lo fusionado (aún no publicado)",
    "pr": null,
-   "commit": "53f4c2d7",
-   "ultimo": "Merge pull request #551 from UTILO-DIGITAL/T0948-separar-sesiones-dev",
+   "commit": "0eb22bca",
+   "ultimo": "Merge pull request #552 from UTILO-DIGITAL/T0908-staff-ajustes",
    "quien": "",
-   "fecha": "2026-12-13T09:55:33.091Z",
+   "fecha": "2026-12-13T14:10:38.677Z",
    "toca": [],
    "comun": false,
    "paginas": [
@@ -336,6 +336,7 @@
      "20261212120000_asistencia.sql",
      "20261212210000_cron_limpiar.sql",
      "20261212220000_mi_area_de.sql",
+     "20261213090000_ajustes_staff.sql",
      "20261213100000_desempate_directo.sql"
     ],
     "telas": [
