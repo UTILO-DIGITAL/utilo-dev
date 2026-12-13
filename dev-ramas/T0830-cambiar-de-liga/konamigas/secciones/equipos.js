@@ -1273,7 +1273,7 @@
        */
       function formCambiarLiga(e) {
         var V = { liga: '', con: '', vista: null, pide: 0 };
-        ventana('<form novalidate><h2 id="eq-vt">Cambiar de liga a ' + texto(e.NOMBRE) + '</h2><p class="u-nota">Ahora en ' + texto(e.LIGA || '') + '</p>' +
+        ventana('<form novalidate><h2 id="eq-vt">Cambiar de liga a ' + texto(e.NOMBRE) + '</h2><p class="u-nota" id="cl-ahora">Ahora en ' + texto(e.LIGA || '') + '</p>' +
           '<div class="aj5-form" id="cl-cuerpo"><div class="kz-centro" role="status"><div class="u-carga"></div></div></div>' + pie('Cambiar de liga') + '</form>', function () {
           var f = vent.querySelector('form'), btn = f.querySelector('[type=submit]'), cuerpo = vent.querySelector('#cl-cuerpo');
           btn.disabled = true;
@@ -1322,6 +1322,7 @@
           };
           pedir(false).then(function (b) {
             V.base = b;
+            var ahora = vent.querySelector('#cl-ahora'); if (ahora && b.origen) ahora.textContent = 'Ahora en ' + b.origen;
             pintarCuerpo();
           }, function (er) { cuerpo.innerHTML = ''; verError(limpio(er)); });
         });
