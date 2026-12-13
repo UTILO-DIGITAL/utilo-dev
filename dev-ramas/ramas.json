@@ -3119,9 +3119,9 @@
    ]
   },
   "telas": {
-   "rama": "T0958-disco-utilo-dev",
-   "commit": "11334457",
-   "fecha": "2026-12-12T20:28:31.589Z",
+   "rama": "main y las ramas abiertas",
+   "commit": "666468de",
+   "fecha": "2026-12-13T18:25:54.842Z",
    "migraciones": [
     "20261105150000_latido.sql",
     "20261105170000_acceso.sql",
