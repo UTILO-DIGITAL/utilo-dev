@@ -578,6 +578,26 @@
     "20261212184030_maqueta.sql",
     "20261212210000_cron_limpiar.sql"
    ]
+  },
+  "telas": {
+   "rama": "T0958-disco-utilo-dev",
+   "commit": "11334457",
+   "fecha": "2026-12-12T20:28:31.589Z",
+   "migraciones": [
+    "20261105150000_latido.sql",
+    "20261105170000_acceso.sql",
+    "20261107175900_correos.sql",
+    "20261111190000_personas_de_prueba.sql",
+    "20261111210000_dev_cerrado.sql",
+    "20261111220000_correo_enviar.sql",
+    "20261210104839_esquema.sql",
+    "20261210110000_roles.sql",
+    "20261210111000_reglas.sql",
+    "20261211100100_sin_contrasenas.sql",
+    "20261211170000_codigos_con_limite.sql",
+    "20261211200000_fotos.sql",
+    "20261212210000_cron_limpiar.sql"
+   ]
   }
  },
  "huecos": {},
