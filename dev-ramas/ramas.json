@@ -834,9 +834,9 @@
  },
  "bases": {
   "konamigas": {
-   "rama": "T0908-staff-ajustes",
-   "commit": "dfd43f09",
-   "fecha": "2026-12-13T12:41:46.287Z",
+   "rama": "T0875-premios-en-hoy",
+   "commit": "6371f6b0",
+   "fecha": "2026-12-13T15:20:21.146Z",
    "migraciones": [
     "20261105150000_latido.sql",
     "20261105170000_acceso.sql",
@@ -929,7 +929,8 @@
     "20261212210000_cron_limpiar.sql",
     "20261212220000_mi_area_de.sql",
     "20261213090000_ajustes_staff.sql",
-    "20261213100000_desempate_directo.sql"
+    "20261213100000_desempate_directo.sql",
+    "20261213140000_hoy_premios.sql"
    ]
   },
   "utilo": {
