@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover"><!-- T0224: pantalla completa (zona segura del iPhone) y sin zoom; el mismo que kanban4/app.js · VIEWPORT -->
+<title>Kanban DEV</title>
+<!-- T0190: web de DEV de UTILO_CORE 4.0 (entrar con Google). Llama a la implementación de DEV de utilo-apps
+     (dev/subir.js la actualiza en cada subida). Los datos son los de ejemplo del Sheet DEV, nunca de un cliente. -->
+<script>
+  // T0149: ?marca=konamigas prueba DEV con la marca de Konamigas (se recuerda en este dispositivo); ?marca=utilo vuelve a la de Utilo.
+  (function () {
+    var q = new URLSearchParams(location.search).get('marca'), m = q;
+    try { if (q) localStorage.setItem('dev_marca', q); m = localStorage.getItem('dev_marca'); } catch (e) {}
+    window.DEV_MARCA = /^(utilo|konamigas)$/.test(m || '') ? m : 'utilo';
+    document.write('<link rel="stylesheet" href="../' + window.DEV_MARCA + '/marca.css?v=47"><link rel="stylesheet" href="../estilos/base.css?v=9f79932082">');
+  })();
+</script>
+<script>
+  window.KANBAN = {
+    clave: 'dev',
+    marca: window.DEV_MARCA, // T0149
+    nombreApp: 'Kanban DEV',
+    color: '#0E8A7A',
+    google: '405319382307-oido241fdeknsvv2mub9u9e6qh9tao6h.apps.googleusercontent.com',
+    proyecto: '405319382307', // T0201: número del proyecto «Utilo web» (ventana para conectar el Excel)
+    clavePicker: 'AIzaSyAZXmBAdcHLu2mdYeljY_WMe5w6iVn6hLg', // T0201: clave de API de esa ventana (no es secreta; se limita a la web en Google Cloud)
+    api: 'https://script.google.com/macros/s/AKfycbzTSqp1wxl1p8kBnNbvla2cRWKXYoljik9553GJglqSozv6wBmSITwu0d7LTEo5DG0O/exec'
+  };
+</script>
+</head>
+<body class="u">
+<div class="kz"><div class="kz-caja kz-centro" role="status"><div class="u-carga"></div><p>Cargando…</p></div></div>
+<script src="../kanban4/google.js?v=4fcdd3e153"></script>
+<script src="../kanban4/app.js?v=3e1191b1c0"></script>
+</body>
+</html>

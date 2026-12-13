@@ -1,0 +1,65 @@
+/*
+ * Marca de Konamigas en pantalla · T0149
+ * Variables de MARCA_Konamigas (06_CLIENTES/Konamigas) y de su ficha de estilo («Su estilo» de su ficha de cliente).
+ * Es el único sitio con los colores de Konamigas: las vistas solo usan var(--…). Cambiar aquí cambia todas.
+ * Orden de carga: marca.css → ../estilos/base.css → ../estilos/kanban.css
+ * Versión clara (decidido en T0149): fondo blanco, azul marino en cabeceras y texto, rosa solo en el botón de acción
+ * y lima solo sobre el azul. Titulares en Montserrat (Riking no tiene versión web), textos en Poppins (la alternativa
+ * web de Azo Sans) y Permanent Marker para una palabra por pantalla.
+ */
+@import url('https://fonts.googleapis.com/css2?family=Montserrat:wght@700;800&family=Poppins:wght@400;600;700;800&family=Permanent+Marker&display=swap');
+
+:root {
+  /* Paleta de MARCA_Konamigas */
+  --color-fondo: #FAFBFE;            /* blanco con un punto de azul · fondo general (T0679) */
+  --color-principal: #020252;        /* azul marino · cabeceras, barra y titulares */
+  --color-principal-oscuro: #020252; /* azul marino · enlaces, etiquetas y botones con contorno */
+  --color-accion: #FF1B8C;           /* rosa · solo el botón principal */
+  --color-accion-texto: #D6006F;     /* rosa oscuro · el rosa cuando es texto (la etiqueta del campo activo, T0848): 5:1 sobre el fondo; el rosa de acción no llega (3,5:1) */
+  --color-destacado: #EAFF59;        /* lima · solo sobre el azul (pestaña elegida, cifra clave, palabra pintada) */
+  --color-bloque: #FFE8F3;           /* rosa al 10 % sobre blanco · bloques y etiquetas suaves */
+  --color-texto: #020252;            /* azul marino · texto corrido */
+  --color-sobre-principal: #FFFFFF;  /* texto sobre el azul */
+  --color-sobre-accion: #020252;     /* texto sobre el rosa: azul marino (blanco sobre rosa no llega, 3,6:1) */
+  --color-superficie: #FFFFFF;       /* tarjetas y campos */
+  --color-tarjeta: #F3F6FC;          /* azul muy claro · fondo de las tarjetas de Gestión y Economía, para que se separen del blanco (T0237) */
+  --color-tarjeta-cab: #E4EBF8;      /* azul claro · cabeceras de tarjeta, cifras y etiquetas suaves de Gestión y Economía (en vez del rosa, que parecía un error) */
+
+  /* Letras */
+  --fuente-titulos: 'Montserrat', 'Poppins', sans-serif;
+  --fuente-texto: 'Poppins', sans-serif;
+  --fuente-destacar: 'Permanent Marker', 'Montserrat', cursive; /* una palabra por pantalla, como pintada */
+  --peso-titulos: 800;
+
+  /* Forma: esquinas poco redondeadas, 6 px (estilo.esquinas de MARCA_Konamigas; 2 px se veía demasiado duro) */
+  --radio: 6px;
+  --radio-peq: 3px;
+
+  /* Indicador de carga y cabeceras de estado: cuadrados macizos, como una insignia, en lugar del anillo con punto de Utilo */
+  --radio-punto: 1px;
+  --hueco-punto: 0px;
+
+  /* T0835 (opción B de la maqueta del menú, criterio de T0834): el menú del ordenador, relleno de su azul marino con letra
+     clara, para que se reconozca Konamigas (antes, T0679, azul muy claro); la sección abierta, un marino más claro con su
+     icono en lima (el lima va siempre sobre el azul). El número de Hoy, en blanco con la cifra en marino. En el móvil no
+     cambia nada: la barra de abajo sigue clara (nucleo-2.css). El nombre de la app, en Montserrat gruesa y pequeña, en
+     blanco y con su logo delante. Botón principal en semi-negrita. */
+  --color-menu: #020252;
+  --color-sobre-menu: #D3D6EC;
+  --color-linea-menu: #1C1C6A;
+  --color-menu-elegido: #1E1E78;
+  --color-sobre-menu-elegido: #FFFFFF;
+  --color-icono-menu: #EAFF59;
+  --color-contador-menu: #FFFFFF;
+  --color-sobre-contador-menu: #020252;
+  --tam-marca: 17px;
+  --peso-accion: 600;
+}
+
+/* T0835 · El logo de Konamigas delante de su nombre, en el menú del ordenador (al plegarlo se va con el nombre). Con «body»
+   delante, porque las hojas del núcleo se cargan después y, a igual peso, ganarían. */
+@media (min-width: 700px) {
+  body .sx.u-sx .sx-marca { display: flex; align-items: center; gap: 10px; color: #FFFFFF; }
+  body .sx.u-sx .sx-marca::before { content: ''; flex: none; width: 28px; height: 28px; border-radius: var(--radio);
+    background: url('icono-192.png') center / cover no-repeat; }
+}
