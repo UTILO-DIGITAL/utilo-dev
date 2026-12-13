@@ -1,0 +1,937 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Utilo DEV</title>
+<!-- T0441 · T0446: la app «Utilo DEV». En utilo-web/dev-ramas/ (lo pone ahí herramientas/dev-ramas.js selector, desde main).
+     Al abrirla, vuelve donde se dejó (la página de una rama, ya dentro). «Probar en DEV» (?probar, o la línea DEV de abajo
+     de cada página, dev-ramas/marco.js): Iniciativa → Rama → Web → Entrar como; «Abrir» entra ya, sin pantalla de entrar:
+     como «Yo» (Google) o como una persona de prueba de la iniciativa (personas_de_prueba de su Supabase de DEV y su código
+     del buzón de pruebas, solo @ejemplo.com). Su manifest abarca dev-ramas/ entero: las páginas de las ramas se abren
+     dentro de la app.
+     T0449 · Con una rama elegida, su tarea en el DAILY de verdad (ramas.json · daily: el Supabase de Utilo de producción,
+     con la sesión de la plataforma de Utilo en este sitio, o entrando con Google una vez) y «Pedir cambios» si está Para
+     revisar o Aprobada: pedir_cambios() de la base, el mismo camino que la ficha.
+     T0440 · Y «Aprobar» si está Para revisar: la función del servidor aprobar del DAILY (functions/v1/aprobar), la misma que la
+     ficha: mira su PR («Pruebas» ✅ y sin conflictos), la fusiona y la deja «Por publicar» (Aprobada). Al fusionarla, la
+     acción «DEV ramas» quita la rama de DEV sola.
+     T0450 · «Verlo en DEV» de la ficha de una tarea: ?probar&tarea=T0xxx[&web=dev/plataforma/[&como=x@ejemplo.com]] elige
+     la rama de esa tarea, esa web y esa persona (sin «como», tú con Google) y entra ya. Con la tarea, su «Qué mirar».
+     T0456 · DEV cerrado: las personas de prueba y el buzón de pruebas solo se leen con la «llave», tu sesión de Google en
+     el Supabase de DEV de esa iniciativa (una persona de verdad con rol). Se pide una vez por dispositivo en «Entrar como»
+     y se guarda aparte («dev_llaves», por Supabase), también para el botón del buzón de pruebas de las páginas. -->
+<link rel="icon" href="icono-192.png?v=1">
+<link rel="manifest" href="manifest.webmanifest?v=2">
+<link rel="apple-touch-icon" href="icono-180.png?v=1">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Utilo DEV">
+<meta name="theme-color" content="#F5C518">
+<style>
+  :root { --amarillo: #F5C518; --fondo: #F4F3EF; --caja: #FFFFFF; --texto: #1C1C1C; --suave: #5C5A55; --linea: #E6E3DC;
+    --separa: #EEECE6; --marca: #FFF6D6; --boton: #1C1C1C; --boton-texto: #FFFFFF; --aviso: #7A4A00; --aviso-fondo: #FFF0D6;
+    --flecha: #8A877F; }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) { --fondo: #1A1915; --caja: #262520; --texto: #F2F0EA; --suave: #B5B1A6; --linea: #3A3830;
+      --separa: #312F28; --marca: #3A3218; --boton: #F2F0EA; --boton-texto: #1A1915; --aviso: #FFC27A; --aviso-fondo: #3A2A10; --flecha: #8F8B80; }
+  }
+  :root[data-theme="dark"] { --fondo: #1A1915; --caja: #262520; --texto: #F2F0EA; --suave: #B5B1A6; --linea: #3A3830;
+    --separa: #312F28; --marca: #3A3218; --boton: #F2F0EA; --boton-texto: #1A1915; --aviso: #FFC27A; --aviso-fondo: #3A2A10; --flecha: #8F8B80; }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; background: var(--amarillo); }
+  /* El borde amarillo, como en las páginas de las ramas (marco.js): la hoja va dentro, con las esquinas redondeadas. */
+  body { margin: 0; min-height: 100vh; min-height: 100dvh; background: var(--amarillo); color: var(--texto);
+    font: 16px/1.4 system-ui, -apple-system, sans-serif; padding: 0 6px calc(env(safe-area-inset-bottom, 0px) + 6px); display: flex; flex-direction: column; }
+  .hoja { flex: 1; min-width: 0; background: var(--fondo); border-radius: 16px; display: flex; flex-direction: column; }
+  /* La cabecera, sobre el amarillo (fuera de la hoja) y sin ir pegada arriba: desde iOS 26 la franja de la hora toma el color
+     de lo que va fijo o pegado arriba, y difumina lo que queda debajo; así toma el amarillo y difumina amarillo sobre amarillo. */
+  header { color: #1C1C1C; padding: calc(env(safe-area-inset-top, 0px) + 6px) 4px 6px; display: flex; align-items: center; gap: 4px; min-height: 56px; }
+  header h1 { margin: 0; font-size: 17px; flex: 1; display: flex; flex-direction: column; }
+  header h1 small { font-size: 13px; font-weight: 400; color: #5F4B00; }
+  header.centro h1 { text-align: center; }
+  .icono { width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; background: transparent; border: 0;
+    color: inherit; padding: 0; border-radius: 12px; cursor: pointer; flex: none; }
+  .icono svg { stroke: currentColor; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+  .hueco { width: 44px; flex: none; }
+  main { flex: 1; padding: 12px 12px 16px; width: 100%; max-width: 560px; margin: 0 auto; display: flex; flex-direction: column; gap: 16px; }
+  .grupo { background: var(--caja); border: 1px solid var(--linea); border-radius: 14px; overflow: hidden; }
+  .fila { display: flex; align-items: center; gap: 12px; width: 100%; padding: 12px 14px; min-height: 56px; background: transparent; border: 0;
+    border-top: 1px solid var(--separa); color: var(--texto); font: inherit; text-align: left; cursor: pointer; text-decoration: none; }
+  .grupo > .fila:first-child, .grupo > .bloque:first-child { border-top: 0; }
+  .fila .que { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+  .fila .que span { overflow-wrap: anywhere; }
+  .etiqueta { font-size: 13px; color: var(--suave); }
+  .valor { font-size: 16px; font-weight: 600; }
+  .fila svg { stroke: var(--flecha); fill: none; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+  .fila.elegida { background: var(--marca); }
+  .fila.elegida svg { stroke: var(--texto); }
+  .fila .nombre { font-size: 15px; font-weight: 600; }
+  .fila .dato { font-size: 13px; color: var(--suave); }
+  .fila .falta { font-size: 13px; color: var(--aviso); }
+  .bloque { padding: 12px 14px 14px; border-top: 1px solid var(--separa); display: flex; flex-direction: column; gap: 8px; }
+  .chips { display: flex; gap: 6px; flex-wrap: wrap; }
+  .chip { padding: 8px 14px; min-height: 40px; border-radius: 999px; border: 1px solid var(--linea); background: var(--caja); color: var(--texto);
+    font: 500 14px/1.2 system-ui, -apple-system, sans-serif; cursor: pointer; }
+  .chip[aria-pressed="true"] { background: var(--boton); color: var(--boton-texto); border-color: var(--boton); font-weight: 600; }
+  .aviso { display: flex; gap: 10px; align-items: flex-start; padding: 12px 14px; border-radius: 12px; background: var(--aviso-fondo); color: var(--aviso);
+    font-size: 14px; line-height: 1.4; margin: 0; }
+  .aviso a { color: inherit; font-weight: 600; }
+  .aviso code { font-size: 13px; white-space: nowrap; }
+  .titulo { font-size: 12px; font-weight: 700; color: var(--suave); text-transform: uppercase; letter-spacing: .05em; padding: 0 4px; margin: 0 0 6px; }
+  .nota { margin: 0; padding: 0 4px; font-size: 13px; color: var(--suave); line-height: 1.4; }
+  .vacio { text-align: center; color: var(--suave); padding: 32px 8px; margin: 0; }
+  .reciente { display: block; width: 100%; padding: 12px 14px; min-height: 48px; border-radius: 12px; background: var(--caja); border: 1px solid var(--linea);
+    color: var(--texto); font: 14px/1.35 system-ui, -apple-system, sans-serif; text-align: left; cursor: pointer; margin: 0 0 8px; overflow-wrap: anywhere; }
+  .buscar { display: flex; align-items: center; gap: 8px; background: var(--caja); border: 1px solid var(--linea); border-radius: 12px; padding: 0 12px; height: 44px; }
+  .buscar svg { stroke: var(--suave); fill: none; stroke-width: 2.2; stroke-linecap: round; flex: none; }
+  .buscar input { border: 0; outline: 0; flex: 1; min-width: 0; font: 16px system-ui, -apple-system, sans-serif; background: transparent; color: var(--texto); }
+  .mas { background: transparent; border: 0; color: var(--suave); font: 14px system-ui, -apple-system, sans-serif; text-align: left; padding: 8px 4px; cursor: pointer; min-height: 44px; }
+  .avatar { width: 32px; height: 32px; border-radius: 50%; background: var(--boton); color: var(--boton-texto); display: flex; align-items: center;
+    justify-content: center; font-size: 13px; font-weight: 700; flex: none; }
+  footer { position: sticky; bottom: 0; padding: 10px 12px 12px; background: var(--fondo); border-radius: 0 0 16px 16px; }
+  footer > div { max-width: 560px; margin: 0 auto; display: flex; flex-direction: column; gap: 8px; }
+  .abrir { display: block; width: 100%; padding: 15px; min-height: 52px; border-radius: 14px; border: 0; background: var(--boton); color: var(--boton-texto);
+    font: 600 16px system-ui, -apple-system, sans-serif; cursor: pointer; }
+  .abrir:disabled { opacity: .55; cursor: default; }
+  .estado { margin: 0; font-size: 14px; color: var(--suave); text-align: center; }
+  .estado:empty { display: none; }
+  .estado.error { color: var(--aviso); }
+  /* T0449 · La tarea de la rama y pedir cambios */
+  .tarea .tt { font-size: 15px; font-weight: 600; overflow-wrap: anywhere; }
+  .tarea textarea { width: 100%; min-height: 84px; padding: 10px 12px; border: 1px solid var(--linea); border-radius: 10px; background: var(--fondo);
+    color: var(--texto); font: 16px/1.4 system-ui, -apple-system, sans-serif; resize: vertical; }
+  .tarea .boton { align-self: flex-start; padding: 10px 16px; min-height: 44px; border-radius: 12px; border: 0; background: var(--boton); color: var(--boton-texto);
+    font: 600 15px system-ui, -apple-system, sans-serif; cursor: pointer; }
+  .tarea .boton:disabled { opacity: .55; cursor: default; }
+  .tarea .botones { display: flex; flex-wrap: wrap; gap: 8px; }
+  .tarea .boton.sec { background: transparent; color: var(--texto); border: 1px solid var(--linea); }
+  .tarea .prs { margin: 0; padding-left: 1.2em; font-size: 14px; }
+  .tarea .prs a { color: inherit; }
+  .tarea .hecho { margin: 0; font-size: 14px; }
+  .tarea .hecho a { color: inherit; font-weight: 600; }
+  .tarea .aviso { padding: 10px 12px; }
+  .tarea .mirar { font-size: 15px; white-space: pre-line; overflow-wrap: anywhere; }
+  button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visible { outline: 3px solid var(--texto); outline-offset: 2px; }
+  header button:focus-visible { outline-color: #1C1C1C; }
+</style>
+</head>
+<body>
+<header id="cab"></header>
+<div class="hoja">
+  <main id="hoja"><p class="vacio">Cargando…</p></main>
+  <footer id="pie" hidden><div><p class="estado" id="estado" role="status"></p><button type="button" class="abrir" id="abrir">Abrir</button></div></footer>
+</div>
+<script>
+(function () {
+  'use strict';
+  var CLAVE = 'dev_app';                 // lo que recuerda la app en este dispositivo (lo comparte con marco.js)
+  var NOMBRES = { utilo: 'Utilo', konamigas: 'Konamigas' };
+  var VERSION = '__SELECTOR__';          // la pone dev-ramas.js selector; ramas.json dice la publicada
+  var ACCION = 'https://github.com/UTILO-DIGITAL/utilo-apps/actions/workflows/supabase.yml';
+  var PROBAR = /[?&]probar\b/.test(location.search); // se ha venido a elegir (la línea DEV): no se vuelve sola a la última
+  /** T0450 · Lo que pide el enlace «Verlo en DEV»: { tarea, web, como } o null. */
+  function pedido(q) {
+    var p = new URLSearchParams(q || '');
+    var tarea = (/^T\d{4}$/.exec(p.get('tarea') || '') || [])[0];
+    return tarea ? { tarea: tarea, web: p.get('web') || '', como: String(p.get('como') || '').toLowerCase() } : null;
+  }
+  var PEDIDO = pedido(location.search);
+  var hoja = document.getElementById('hoja'), cab = document.getElementById('cab'), pie = document.getElementById('pie');
+  var estado = document.getElementById('estado'), btnAbrir = document.getElementById('abrir');
+  var datos = null, vista = 'probar', filtro = '', verTodas = false, ocupado = false, primera = true;
+  var personas = {};                     // iniciativa → { lista } | { error } | { cargando }
+  var ICONOS = {
+    cerrar: '<svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" stroke-width="2.2"><path d="M6 6l12 12M18 6L6 18"/></svg>',
+    volver: '<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" stroke-width="2.4"><path d="M15 6l-6 6 6 6"/></svg>',
+    ir: '<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg>',
+    si: '<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" stroke-width="2.6"><path d="M5 12l5 5 9-10"/></svg>',
+    lupa: '<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>',
+    aviso: '<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="flex:none;margin-top:1px"><path d="M12 9v4M12 17h.01"/><path d="M10.3 3.9L1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/></svg>'
+  };
+
+  /* ---------- lo guardado ---------- */
+
+  function texto(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return '&#' + c.charCodeAt(0) + ';'; }); }
+  function leerLS(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+  function ponerLS(k, v) { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) {} }
+  function leer() { try { return JSON.parse(leerLS(CLAVE) || 'null') || {}; } catch (e) { return {}; } }
+  function guardar(E) { ponerLS(CLAVE, JSON.stringify(E)); }
+  function nombre(ini) { return NOMBRES[ini] || (ini ? ini.charAt(0).toUpperCase() + ini.slice(1) : ''); }
+  function ahora() { return Math.floor(Date.now() / 1000); }
+  function quienDe(x) { return x && x.como && x.como.tipo === 'prueba' ? x.como.correo : x && x.como && x.como.tipo === 'local' ? 'local:' + x.como.id : 'yo'; }
+  /** T0654 · Una página sin Supabase (el ejemplo de Telas): se abre tal cual y «Entrar como» son sus propias personas. */
+  function esLocal(p) { return !!(p && p.local); }
+  function comoLocal(p, id) { var q = ((p && p.personas) || []).filter(function (y) { return y.id === id; })[0]; return q ? { tipo: 'local', id: q.id, nombre: q.nombre } : null; }
+
+  /** «hace 5 min», «hace 3 h», «ayer», «hace 4 días». */
+  function hace(iso) {
+    var s = (Date.now() - new Date(iso).getTime()) / 1000;
+    if (!(s >= 0)) return '';
+    if (s < 90) return 'ahora mismo';
+    if (s < 3600) return 'hace ' + Math.round(s / 60) + ' min';
+    if (s < 86400) return 'hace ' + Math.round(s / 3600) + ' h';
+    var d = Math.round(s / 86400);
+    return d === 1 ? 'ayer' : 'hace ' + d + ' días';
+  }
+
+  /* ---------- las ramas y sus páginas (ramas.json) ---------- */
+
+  function rama(c) { return (datos.ramas || {})[c] || null; }
+  /** T0655 · «main»: el de utilo-apps o el de un proyecto suelto (casa-abuela.main: «principal», lo fusionado en su repositorio). */
+  function esMain(c) { var r = rama(c); return c === 'main' || !!(r && r.principal); }
+  /** El main que tiene páginas de esa iniciativa (el de utilo-apps o el de su proyecto suelto), o ''. */
+  function mainDe(ini) {
+    if (rama('main') && paginasDe(rama('main'), ini).length) return 'main';
+    return Object.keys(datos.ramas || {}).filter(function (c) { return c !== 'main' && esMain(c) && paginasDe(rama(c), ini).length; }).sort()[0] || '';
+  }
+  function paginasDe(r, ini) { return ((r && r.paginas) || []).filter(function (p) { return p.iniciativa === ini; }); }
+  /** Las páginas de esa iniciativa que cambia la rama (dev-ramas.js · cambia); en main, todas. */
+  function cambiadas(r, ini) { return paginasDe(r, ini).filter(function (p) { return p.cambia !== false; }); }
+  function toca(r, ini) {
+    var ps = paginasDe(r, ini);
+    if (ps.length && ps[0].cambia !== undefined) return cambiadas(r, ini).length > 0;
+    return (r.toca || []).indexOf(ini) >= 0 || !!r.comun; // subidas antes de «cambia»
+  }
+  function iniciativas() {
+    var vistas = {};
+    Object.keys(datos.ramas || {}).forEach(function (c) { (datos.ramas[c].paginas || []).forEach(function (p) { if (p.iniciativa) vistas[p.iniciativa] = 1; }); });
+    // T0654: Utilo, la primera; las demás, por su nombre (salen solas: las dice cada página).
+    return Object.keys(vistas).sort(function (a, b) { return (a === 'utilo' ? -1 : 0) - (b === 'utilo' ? -1 : 0) || nombre(a).localeCompare(nombre(b), 'es'); });
+  }
+  function ramasDe(ini) {
+    var rs = datos.ramas || {};
+    var todas = Object.keys(rs).filter(function (c) { return !esMain(c) && paginasDe(rs[c], ini).length; })
+      .sort(function (a, b) { return String(rs[b].fecha).localeCompare(String(rs[a].fecha)); });
+    return { suyas: todas.filter(function (c) { return toca(rs[c], ini); }), otras: todas.filter(function (c) { return !toca(rs[c], ini); }) };
+  }
+  /** Las webs que se ofrecen: las que cambia la rama; en main, o en una rama que no cambia esa iniciativa, todas. */
+  function webs(c, ini) {
+    var r = rama(c);
+    if (!r) return [];
+    var ps = esMain(c) ? paginasDe(r, ini) : cambiadas(r, ini);
+    return ps.length ? ps : paginasDe(r, ini);
+  }
+  function nombreRama(c) { var r = rama(c); return esMain(c) ? 'main' : r ? (r.tarea ? r.tarea + ' · ' : '') + (r.titulo || c) : c; }
+
+  /** Lo que la rama trae de la base frente a lo que tiene cargado el Supabase de DEV de esa iniciativa. */
+  function base(c, ini) {
+    var r = rama(c), suyas = r && (r.migraciones || {})[ini], b = (datos.bases || {})[ini];
+    if (!suyas || !b || !b.migraciones) return null;
+    var faltan = suyas.filter(function (m) { return b.migraciones.indexOf(m) < 0; });
+    return faltan.length ? { cargada: b.rama === c ? 'una versión anterior de esta rama' : 'la de ' + (b.rama || 'otra rama') } : null;
+  }
+
+  /**
+   * T0695 · El motor de Apps Script de DEV al que llama esa web (si llama a uno): el hueco de la rama o, sin hueco, DEV-1 con
+   * lo que tenga. → { id, suyo, quien: la rama que lo tiene, cuando } o null.
+   */
+  function motor(c, p) {
+    if (!p || !p.motor) return null;
+    var hs = datos.huecos || {}, id = Object.keys(hs).filter(function (k) { return (hs[k] || {}).carpeta === c; })[0];
+    if (id) return { id: id, suyo: true, cuando: [hs[id].subido, hs[id].quien].filter(Boolean).join(' · ') };
+    var d1 = hs['DEV-1'];
+    return { id: 'DEV-1', suyo: false, quien: d1 ? d1.rama : '' };
+  }
+  function htmlMotor(c, p, ini) {
+    var m = motor(c, p);
+    if (!m) return '';
+    if (m.suyo) return '<p class="nota">Motor de DEV: <b>' + texto(m.id) + '</b>, con lo de esta rama' + (m.cuando ? ' (' + texto(m.cuando) + ')' : '') + '.</p>';
+    if (esMain(c)) return '<p class="nota">Motor de DEV: <b>DEV-1</b>, ' + (m.quien ? 'con ' + texto(m.quien) : 'sin ninguna rama') + '.</p>';
+    return '<p class="aviso">' + ICONOS.aviso + '<span>Esta rama no tiene motor en DEV: la web usa DEV-1, ' + (m.quien ? 'con ' + texto(m.quien) : 'sin ninguna rama') + '. ' +
+      'Para el suyo, en su carpeta: <code>npm run dev -- ' + texto(ini) + '</code>.</span></p>';
+  }
+
+  /* ---------- la elección ---------- */
+
+  /** La elección de ahora, completa y válida con lo que hay en ramas.json (lo que falta: lo de antes o lo primero). */
+  function eleccion() {
+    var E = leer(), x = Object.assign({}, E.eleccion || {});
+    var inis = iniciativas();
+    if (inis.indexOf(x.ini) < 0) x.ini = inis[0] || '';
+    if (!x.carpeta || !rama(x.carpeta) || !paginasDe(rama(x.carpeta), x.ini).length) {
+      x.carpeta = mainDe(x.ini) || (ramasDe(x.ini).suyas[0] || '');
+    }
+    var ws = webs(x.carpeta, x.ini);
+    if (!ws.some(function (p) { return p.ruta === x.ruta; })) x.ruta = ws[0] ? ws[0].ruta : '';
+    if (!x.como || (x.como.tipo === 'prueba' && x.como.ini !== x.ini)) x.como = ((E.comoDe || {})[x.ini]) || { tipo: 'yo' };
+    // T0654: en una página sin Supabase, una de sus personas (o la primera); en una con Supabase, nunca una de esas.
+    var p = ws.filter(function (w) { return w.ruta === x.ruta; })[0];
+    if (esLocal(p)) x.como = (x.como.tipo === 'local' && comoLocal(p, x.como.id)) || comoLocal(p, ((E.localDe || {})[p.ruta]) || '') ||
+      (p.personas && p.personas[0] ? comoLocal(p, p.personas[0].id) : { tipo: 'local', id: '', nombre: '' });
+    else if (x.como.tipo === 'local') x.como = ((E.comoDe || {})[x.ini]) || { tipo: 'yo' };
+    return x;
+  }
+  /** Cambia una parte de la elección; lo que depende de ella vuelve a lo de antes o a lo primero. */
+  function elegir(cambio) {
+    var E = leer(), antes = eleccion(), x = Object.assign({}, antes, cambio);
+    if (cambio.ini && cambio.ini !== antes.ini) { delete x.carpeta; delete x.ruta; delete x.como; }
+    if (cambio.carpeta && cambio.carpeta !== antes.carpeta && !cambio.ruta) {
+      // La misma web si la nueva rama la tiene; si no, la primera que cambia.
+      if (!webs(cambio.carpeta, x.ini).some(function (p) { return p.ruta === antes.ruta; })) delete x.ruta;
+    }
+    if (cambio.como && cambio.como.tipo === 'local') { E.localDe = E.localDe || {}; E.localDe[x.ruta] = cambio.como.id; }
+    else if (cambio.como) { E.comoDe = E.comoDe || {}; E.comoDe[x.ini] = cambio.como; }
+    E.eleccion = x;
+    guardar(E);
+  }
+  function pagina(x) { return webs(x.carpeta, x.ini).filter(function (p) { return p.ruta === x.ruta; })[0] || null; }
+  function quienTexto(x, p) { return p && p.publica ? 'sin entrar' : esLocal(p) ? (x.como && x.como.nombre) || 'tal cual' : x.como && x.como.tipo === 'prueba' ? (x.como.nombre || x.como.correo) + (x.como.rol ? ' · ' + x.como.rol : '') : 'Yo'; }
+  function recienteTexto(x) {
+    var p = pagina(x);
+    return [nombre(x.ini), p ? p.nombre : x.ruta, esMain(x.carpeta) ? 'main' : (rama(x.carpeta) || {}).tarea || x.carpeta, quienTexto(x, p)].join(' · ');
+  }
+
+  /* ---------- las personas de prueba (personas_de_prueba de su Supabase de DEV) ---------- */
+
+  function supabaseDe(ini) {
+    var ps = [];
+    Object.keys(datos.ramas || {}).forEach(function (c) { ps = ps.concat(paginasDe(datos.ramas[c], ini)); });
+    var p = ps.filter(function (x) { return x.supabase && x.supabase.url; })[0];
+    return p ? p.supabase : null;
+  }
+  function perfilesDe(ini) {
+    var ps = [];
+    Object.keys(datos.ramas || {}).forEach(function (c) { ps = ps.concat(paginasDe(datos.ramas[c], ini)); });
+    var p = ps.filter(function (x) { return x.perfiles && x.perfiles.length; })[0];
+    return (p && p.perfiles) || [];
+  }
+  /** Un rol para leer: «Capitana», «Responsable · KONAMIGAS». */
+  function rolTexto(r) { return (r.nombre || r.rol) + (r.ambito && r.ambito !== 'todo' && r.ambito_id ? ' · ' + r.ambito_id : ''); }
+  /** Su rol más alto (en el orden de los perfiles de la iniciativa), para la línea DEV. */
+  function rolAlto(p, ini) {
+    var orden = perfilesDe(ini), pos = function (r) { var i = orden.indexOf(r.rol); return i < 0 ? 98 : i; };
+    var r = (p.roles || []).slice().sort(function (a, b) { return pos(a) - pos(b); })[0];
+    return r ? rolesTexto({ roles: p.roles.filter(function (x) { return x.rol === r.rol; }) }) : 'Sin roles';
+  }
+  /** Sus roles, agrupados: «Árbitro · 4 partidos», «Gestor · 2 ligas y 1 partido», «Capitana · IE00001», «Admin». */
+  var AMBITOS = { partido: ['partido', 'partidos'], liga: ['liga', 'ligas'], equipo: ['equipo', 'equipos'], inscripcion_equipo: ['equipo', 'equipos'],
+    jugadora: ['ficha', 'fichas'], iniciativa: ['iniciativa', 'iniciativas'] };
+  function rolesTexto(p) {
+    if (!p.roles || !p.roles.length) return 'Sin roles';
+    var por = {}, orden = [];
+    p.roles.forEach(function (r) {
+      var n = r.nombre || r.rol;
+      if (!por[n]) { por[n] = []; orden.push(n); }
+      if (r.ambito && r.ambito !== 'todo' && r.ambito_id) por[n].push(r);
+    });
+    return orden.map(function (n) {
+      var rs = por[n];
+      if (!rs.length) return n;
+      if (rs.length === 1) return n + ' · ' + rs[0].ambito_id;
+      var cuenta = {}, tipos = [];
+      rs.forEach(function (r) { if (!cuenta[r.ambito]) { cuenta[r.ambito] = 0; tipos.push(r.ambito); } cuenta[r.ambito]++; });
+      var partes = tipos.map(function (t) { var w = AMBITOS[t] || ['ámbito', 'ámbitos']; return cuenta[t] + ' ' + w[cuenta[t] === 1 ? 0 : 1]; });
+      return n + ' · ' + (partes.length > 1 ? partes.slice(0, -1).join(', ') + ' y ' + partes[partes.length - 1] : partes[0]);
+    }).join(', ');
+  }
+  function cargarPersonas(ini) {
+    if (personas[ini]) return; // una vez; si falló, se vuelve a pedir al volver a entrar en «Entrar como» (ir)
+    var sb = supabaseDe(ini);
+    if (!sb) { personas[ini] = { error: 'Esta iniciativa no tiene Supabase de DEV.' }; return; }
+    personas[ini] = { cargando: true };
+    conLlave(sb, 'personas_de_prueba', {})
+      .then(function (r) {
+        if (r.entrar) { personas[ini] = { entrar: true, motivo: r.motivo || '' }; if (vista === 'como') pintar(); return; }
+        if (!r.ok || !Array.isArray(r.j)) {
+          var sinFuncion = r.j && (r.j.code === 'PGRST202' || /personas_de_prueba/.test(r.j.message || ''));
+          personas[ini] = { error: sinFuncion ? 'La base de ' + nombre(ini) + ' en DEV aún no sabe dar sus personas de prueba: cárgala con la acción «Supabase» en DEV.'
+            : 'La base de ' + nombre(ini) + ' en DEV no tiene personas de prueba.' };
+        } else {
+          var orden = perfilesDe(ini);
+          var alto = function (p) { return Math.min.apply(null, (p.roles || []).map(function (r) { var i = orden.indexOf(r.rol); return i < 0 ? 98 : i; }).concat([99])); };
+          personas[ini] = { lista: r.j.slice().sort(function (a, b) { return alto(a) - alto(b) || String(a.nombre).localeCompare(String(b.nombre)); }) };
+        }
+        if (vista === 'como') pintar();
+      }, function () { personas[ini] = { error: 'Sin conexión con el Supabase de DEV de ' + nombre(ini) + '.' }; if (vista === 'como') pintar(); });
+  }
+
+  /* ---------- entrar y abrir ---------- */
+
+  function auth(sb, ruta, cuerpo) {
+    return fetch(sb.url + '/auth/v1/' + ruta, { method: 'POST', headers: { apikey: sb.clave, 'Content-Type': 'application/json' }, body: JSON.stringify(cuerpo || {}) })
+      .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { return { ok: r.ok, status: r.status, j: j }; }); });
+  }
+  /** Como la guarda nucleo/acceso-supabase.js. */
+  function sesionDe(j, antes) {
+    return { access_token: j.access_token, refresh_token: j.refresh_token || (antes && antes.refresh_token) || '',
+      expires_at: j.expires_at || ahora() + (Number(j.expires_in) || 3600), correo: String((j.user && j.user.email) || (antes && antes.correo) || '').toLowerCase() };
+  }
+  function esperar(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+
+  /** Una sesión guardada que aún vale (renovada si hace falta), o null. T0847: aunque no haya caducado, se pregunta a Auth
+   *  si su usuario sigue ahí. Cada recarga de DEV borra los usuarios de @ejemplo.com (y la de cada noche, todos): su token
+   *  sigue firmado hasta una hora, pero ya no es de nadie y la plataforma decía «no tiene acceso». Si Auth dice que no, se
+   *  renueva (tampoco podrá) y se pide un código nuevo; si no contesta, se sigue con la guardada. */
+  function vigente(sb, s) {
+    if (!s || !s.refresh_token) return Promise.resolve(null);
+    var renovar = function () {
+      return auth(sb, 'token?grant_type=refresh_token', { refresh_token: s.refresh_token })
+        .then(function (r) { return r.ok && r.j.access_token ? sesionDe(r.j, s) : null; }, function () { return null; });
+    };
+    if (!(s.access_token && s.expires_at - 120 > ahora())) return renovar();
+    return fetch(sb.url + '/auth/v1/user', { headers: { apikey: sb.clave, Authorization: 'Bearer ' + s.access_token } })
+      .then(function (r) { return r.status === 401 || r.status === 403 || r.status === 404 ? renovar() : s; }, function () { return s; });
+  }
+
+  /* ---------- T0456 · la llave: tu Google en el Supabase de DEV de cada iniciativa ---------- */
+
+  var LLAVES = 'dev_llaves';             // url del Supabase → sesión (la comparte con el buzón de pruebas de las páginas)
+  function llaves() { try { return JSON.parse(leerLS(LLAVES) || 'null') || {}; } catch (e) { return {}; } }
+  function ponerLlave(sb, s) { var L = llaves(); if (s) L[sb.url] = s; else delete L[sb.url]; ponerLS(LLAVES, JSON.stringify(L)); }
+  /** La llave de ese Supabase, renovada si hace falta, o null. */
+  function llave(sb) {
+    var s = llaves()[sb.url] || null;
+    return vigente(sb, s).then(function (n) { if (n !== s) ponerLlave(sb, n); return n; });
+  }
+  /** Una función de la base con la llave: { ok, j } o { entrar, motivo } si no hay llave o la base no la acepta (no es
+   *  una persona de verdad con rol en ese DEV, o ha caducado): entonces se quita, para volver a entrar con Google. */
+  function conLlave(sb, fn, cuerpo) {
+    return llave(sb).then(function (s) {
+      if (!s) return { entrar: true };
+      return fetch(sb.url + '/rest/v1/rpc/' + fn, { method: 'POST', headers: { apikey: sb.clave, Authorization: 'Bearer ' + s.access_token, 'Content-Type': 'application/json' },
+        body: JSON.stringify(cuerpo || {}) })
+        .then(function (r) { return r.json().catch(function () { return null; }).then(function (j) { return { ok: r.ok, status: r.status, j: j }; }); })
+        .then(function (r) {
+          if (r.status === 401 || (!r.ok && /Entra primero con tu Google/.test((r.j && r.j.message) || ''))) {
+            ponerLlave(sb, null);
+            return { entrar: true, motivo: r.status === 401 ? 'Tu sesión de Google en DEV ha caducado: vuelve a entrar.'
+              : (s.correo || 'Tu Google') + ' no es una persona con rol en DEV: entra con otra cuenta o pide un rol.' };
+          }
+          return r;
+        });
+    });
+  }
+
+  /** Una persona de prueba: se pide su código, se lee del buzón de pruebas (con la llave) y se cambia por su sesión. */
+  function entrarDePrueba(sb, correo, ini) {
+    var desde = Date.now() - 60000; // con margen: el reloj del móvil y el de la base no van igual
+    var vueltas = 0;
+    function leerBuzon() {
+      return conLlave(sb, 'buzon_de_pruebas', { correo: correo })
+        .then(function (b) {
+          if (b.entrar) throw new Error((b.motivo ? b.motivo + ' ' : '') + 'Para entrar como una persona de prueba, entra antes con tu Google en «Entrar como».');
+          if (!b.ok || !Array.isArray(b.j)) throw new Error('La base de ' + nombre(ini) + ' en DEV no tiene buzón de pruebas.');
+          var c = b.j.filter(function (m) { return new Date(m.creado).getTime() >= desde; })
+            .map(function (m) { return (/(\d{6,10})/.exec(String(m.asunto || '') + ' ' + String(m.texto || '')) || [])[1]; }).filter(Boolean)[0];
+          if (c) return c;
+          if (++vueltas >= 8) throw new Error('El código de ' + correo + ' no llega al buzón de pruebas: al Supabase de DEV de ' + nombre(ini) + ' le falta el hook «Send Email» (docs/SUPABASE.md).');
+          return esperar(600).then(leerBuzon);
+        });
+    }
+    return llave(sb).then(function (s) {
+      if (!s) throw new Error('Para entrar como una persona de prueba, entra antes con tu Google en «Entrar como» (una vez en este dispositivo).');
+      return auth(sb, 'otp', { email: correo, create_user: true });
+    }).then(function (r) {
+      if (!r.ok) {
+        if (r.status === 429 || /rate|seconds/i.test(JSON.stringify(r.j || {}))) throw new Error('Supabase no deja pedir otro código tan seguido para ' + correo + ': espera un minuto y vuelve a abrir.');
+        throw new Error('Supabase no da el código de ' + correo + ' (' + ((r.j && (r.j.msg || r.j.message)) || r.status) + ').');
+      }
+      return leerBuzon();
+    }).then(function (codigo) {
+      return auth(sb, 'verify', { type: 'email', email: correo, token: codigo });
+    }).then(function (r) {
+      if (!r.ok || !r.j.access_token) throw new Error('Supabase no deja entrar como ' + correo + ' (' + (r.j.msg || r.j.message || 'sin sesión') + ').');
+      return sesionDe(r.j);
+    });
+  }
+
+  function b64url(bytes) { var s = ''; for (var i = 0; i < bytes.length; i++) s += String.fromCharCode(bytes[i]); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); }
+
+  /** «Yo» sin sesión guardada: a Google por Supabase Auth, de vuelta en la página, que cambia el código por la sesión
+   *  (nucleo/acceso-supabase.js · alVolver, con el verificador que se deja aquí, en esta misma pestaña). */
+  function aGoogle(sb, K, url) {
+    var a = new Uint8Array(48); crypto.getRandomValues(a);
+    var v = b64url(a);
+    try { sessionStorage.setItem(K + '_verificador', v); } catch (e) {}
+    return crypto.subtle.digest('SHA-256', new TextEncoder().encode(v)).then(function (h) {
+      location.assign(sb.url + '/auth/v1/authorize?provider=google&redirect_to=' + encodeURIComponent(url) + '&code_challenge=' + b64url(new Uint8Array(h)) + '&code_challenge_method=s256');
+      return new Promise(function () {});
+    });
+  }
+
+  /** La sesión que tiene ahora la página que se abrió la última vez → la de esa persona (dentro se renueva sola). */
+  function recogerSesion() {
+    var E = leer(), a = E.actual;
+    if (!a || !a.clave || a.publica) return;
+    var s = null;
+    try { s = JSON.parse(leerLS('sb_' + a.clave + '_dev') || 'null'); } catch (e) {}
+    var quien = quienDe(a);
+    if (!s || !s.refresh_token || (quien !== 'yo' && s.correo !== quien) || (quien === 'yo' && /@ejemplo\.com$/.test(s.correo || ''))) return;
+    E.sesiones = E.sesiones || {};
+    (E.sesiones[a.ini] = E.sesiones[a.ini] || {})[quien] = s;
+    guardar(E);
+  }
+
+  function abrir(x) {
+    if (ocupado) return;
+    var r = rama(x.carpeta), p = pagina(x);
+    if (!r || !p) { aviso('Esa web ya no está en esa rama.', true); return; }
+    var url = new URL(encodeURIComponent(x.carpeta) + '/' + p.ruta, location.href).href;
+    var quien = quienDe(x), sello = function (y) { return [y.ini, y.carpeta, y.ruta, quienDe(y)].join('|'); };
+    /** Lo que se abre: para la línea DEV (marco.js), los recientes y volver aquí al abrir la app. */
+    function apuntar() {
+      var E = leer();
+      E.eleccion = x;
+      E.actual = Object.assign({}, x, { clave: p.clave || '', publica: !!p.publica, tarea: r.tarea || '', titulo: esMain(x.carpeta) ? '' : r.titulo || '' },
+        esLocal(p) ? { local: true, personas: p.personas || [] } : {});
+      E.recientes = [x].concat((E.recientes || []).filter(function (y) { return sello(y) !== sello(x); })).slice(0, 5);
+      E.ultima = new URL(url).pathname;
+      guardar(E);
+    }
+    if (esLocal(p)) { if (x.como && x.como.tipo === 'local' && x.como.id) url += '#' + encodeURIComponent(x.como.id); apuntar(); location.assign(url); return; }
+    if (p.publica || !p.clave || !p.supabase) { apuntar(); location.assign(url); return; }
+    var sb = p.supabase, K = 'sb_' + p.clave + '_dev';
+    var antes = null;
+    try { antes = JSON.parse(leerLS(K) || 'null'); } catch (e) {}
+    // «Yo» ya entrado en esa página con Google (antes de T0446, o desde dentro): vale.
+    var s0 = ((leer().sesiones || {})[x.ini] || {})[quien] || (quien === 'yo' && antes && antes.correo && !/@ejemplo\.com$/.test(antes.correo) ? antes : null);
+    ocupado = true; btnAbrir.disabled = true;
+    aviso(quien === 'yo' ? 'Entrando…' : 'Entrando como ' + (x.como.nombre || quien) + '…');
+    vigente(sb, s0).then(function (s) {
+      if (s) return s;
+      if (quien === 'yo') {
+        ponerLS(K, null); ponerLS('nucleo_' + p.clave, null);
+        apuntar();
+        return aGoogle(sb, K, url);
+      }
+      return entrarDePrueba(sb, quien, x.ini);
+    }).then(function (s) {
+      var E = leer();
+      E.sesiones = E.sesiones || {};
+      (E.sesiones[x.ini] = E.sesiones[x.ini] || {})[quien] = s;
+      guardar(E);
+      // Otra persona que la que había en esa página: fuera lo que la página recordaba de la anterior (su menú y su nombre).
+      if (!antes || antes.correo !== s.correo) ponerLS('nucleo_' + p.clave, null);
+      ponerLS(K, JSON.stringify(s));
+      apuntar();
+      location.assign(url);
+    }).catch(function (e) {
+      ocupado = false; btnAbrir.disabled = false;
+      aviso(e && e.message ? e.message : 'No se ha podido entrar.', true);
+    });
+  }
+
+  function aviso(t, error) { estado.textContent = t || ''; estado.className = 'estado' + (error ? ' error' : ''); }
+
+  /* ---------- pintar ---------- */
+
+  function cabecera(titulo, sub, atras) {
+    if (atras) {
+      cab.innerHTML = '<button type="button" class="icono" data-atras="1" aria-label="Volver">' + ICONOS.volver + '</button><h1>' + texto(titulo) + (sub ? '<small>' + texto(sub) + '</small>' : '') + '</h1>';
+    } else {
+      cab.innerHTML = (leer().ultima ? '<button type="button" class="icono" data-cerrar="1" aria-label="Cerrar y volver a la app">' + ICONOS.cerrar + '</button>' : '<span class="hueco"></span>') +
+        '<h1>' + texto(titulo) + '</h1><span class="hueco"></span>';
+    }
+    cab.className = atras ? '' : 'centro';
+  }
+  function fila(etq, val, ir) {
+    return '<button type="button" class="fila" data-ir="' + ir + '"><span class="que"><span class="etiqueta">' + texto(etq) + '</span><span class="valor">' + texto(val) + '</span>' +
+      '</span>' + ICONOS.ir + '</button>';
+  }
+  function buscador(ph) {
+    return '<label class="buscar">' + ICONOS.lupa + '<input type="search" id="buscar" aria-label="' + texto(ph) + '" placeholder="' + texto(ph) + '" value="' + texto(filtro) + '" autocomplete="off"></label>';
+  }
+  function coincide() {
+    var f = filtro.trim().toLowerCase(), todo = [].slice.call(arguments).join(' ').toLowerCase();
+    return !f || f.split(/\s+/).every(function (w) { return todo.indexOf(w) >= 0; });
+  }
+
+  function pintarProbar() {
+    var x = eleccion(), p = pagina(x), r = rama(x.carpeta);
+    cabecera('Probar en DEV');
+    if (!x.ini) { hoja.innerHTML = '<p class="vacio">No hay ninguna rama subida. Se suben solas al hacer push a una rama T0xxx.</p>'; pie.hidden = true; return; }
+    pie.hidden = false;
+    btnAbrir.disabled = ocupado || !p;
+    var ws = webs(x.carpeta, x.ini);
+    var h = '<div class="grupo">' + fila('Iniciativa', nombre(x.ini), 'iniciativa') + fila('Rama', x.carpeta ? nombreRama(x.carpeta) : 'Elige una rama', 'rama');
+    if (r) {
+      h += '<div class="bloque"><span class="etiqueta">' + (esMain(x.carpeta) ? 'Web' : 'Web · las que cambia esta rama') + '</span><span class="chips">' +
+        ws.map(function (w) { return '<button type="button" class="chip" data-web="' + texto(w.ruta) + '" aria-pressed="' + (w.ruta === x.ruta) + '">' + texto(w.nombre) + '</button>'; }).join('') + '</span></div>';
+    }
+    if (p && p.publica) h += '<div class="bloque"><span class="etiqueta">Entrar como</span><span class="valor" style="font-weight:500;font-size:15px">Nadie: es la consulta pública, sin entrar</span></div>';
+    else if (esLocal(p) && !(p.personas || []).length) h += '<div class="bloque"><span class="etiqueta">Entrar como</span><span class="valor" style="font-weight:500;font-size:15px">' +
+      (p.motor ? 'Con tu Google: Excel de prueba' : 'Tal cual: datos de ejemplo, sin Google ni Supabase') + '</span></div>'; // T0695
+    else if (p) h += fila('Entrar como', quienTexto(x, p), 'como');
+    h += '</div>';
+    var b = r && base(x.carpeta, x.ini);
+    if (b) h += '<p class="aviso">' + ICONOS.aviso + '<span>Esta rama cambia la base de ' + texto(nombre(x.ini)) + ' y DEV tiene ' + texto(b.cargada) + '. ' +
+      '<a href="' + ACCION + '" target="_blank" rel="noopener">Cargar la de esta rama</a> con la acción «Supabase» en DEV, rama ' + texto(x.carpeta) + '.</span></p>';
+    if (r) h += htmlMotor(x.carpeta, p, x.ini); // T0695
+    if (r && !esMain(x.carpeta) && r.tarea && daily()) h += htmlTarea(r.tarea);
+    var rec = (leer().recientes || []).filter(function (y) { return rama(y.carpeta) && pagina(y); });
+    if (rec.length) h += '<div><p class="titulo">Recientes</p>' + rec.map(function (y, i) { return '<button type="button" class="reciente" data-reciente="' + i + '">' + texto(recienteTexto(y)) + '</button>'; }).join('') + '</div>';
+    hoja.innerHTML = h;
+    hoja._recientes = rec;
+  }
+
+  /* ---------- T0450 · «Verlo en DEV»: la rama de una tarea, su web y su persona, y entrar ya ---------- */
+
+  /** La rama subida de esa tarea (la más reciente, si hay varias), o ''. */
+  function ramaDeTarea(id) {
+    var rs = datos.ramas || {};
+    // T0655 · Una tarea puede tener rama en utilo-apps y en un proyecto suelto: primero la que cambia alguna web.
+    var cambia = function (c) { return (rs[c].paginas || []).some(function (p) { return p.cambia !== false; }) ? 1 : 0; };
+    return Object.keys(rs).filter(function (c) { return !esMain(c) && rs[c].tarea === id; })
+      .sort(function (a, b) { return cambia(b) - cambia(a) || String(rs[b].fecha).localeCompare(String(rs[a].fecha)); })[0] || '';
+  }
+  /** La elección que pide el enlace, o { error }. */
+  function eleccionPedida(P) {
+    var c = ramaDeTarea(P.tarea), r = c && rama(c);
+    if (!r) return { error: P.tarea + ' ya no tiene su rama en DEV: o aún no se ha subido (un minuto tras el push) o ya se ha fusionado.' };
+    var ps = r.paginas || [];
+    var p = P.web ? ps.filter(function (x) { return x.ruta === P.web; })[0] : ps.filter(function (x) { return x.cambia !== false; })[0] || ps[0];
+    if (!p) return { error: 'La rama de ' + P.tarea + ' no tiene ' + (P.web ? 'la web ' + P.web : 'ninguna web') + ' en DEV.' };
+    var x = { ini: p.iniciativa, carpeta: c, ruta: p.ruta };
+    if (esLocal(p)) {
+      x.como = P.como ? comoLocal(p, P.como) : null;
+      if (P.como && !x.como) return { error: 'La web ' + p.nombre + ' no tiene a «' + P.como + '». Tiene: ' + ((p.personas || []).map(function (q) { return q.id; }).join(', ') || 'nadie') + '.' };
+      if (!x.como) delete x.como;
+    } else if (P.como) x.como = { tipo: 'prueba', ini: p.iniciativa, correo: P.como, nombre: '', rol: '' };
+    else if (P.web) x.como = { tipo: 'yo' };
+    return { x: x, publica: !!p.publica };
+  }
+  /** Si se ha venido con un enlace «Verlo en DEV», elige lo pedido y entra; true si se ocupa él de la pantalla. */
+  function verPedido() {
+    var P = PEDIDO;
+    if (!P) return false;
+    PEDIDO = null;
+    history.replaceState(null, '', location.pathname + '?probar');
+    var e = eleccionPedida(P);
+    if (e.error) { pintar(); aviso(e.error, true); return true; }
+    elegir({ ini: e.x.ini }); // cambiar de iniciativa deja la rama y la persona como estaban: primero ella, después lo demás
+    elegir(e.x.como ? { carpeta: e.x.carpeta, ruta: e.x.ruta, como: e.x.como } : { carpeta: e.x.carpeta, ruta: e.x.ruta });
+    var x = eleccion();
+    pintar();
+    // Si la base de DEV no tiene lo de esta rama, se queda en la hoja con el aviso (cargarla) en vez de entrar.
+    if (base(x.carpeta, x.ini)) { aviso('La base de DEV no tiene aún lo de esta rama: cárgala antes de mirarla.', true); return true; }
+    abrir(x);
+    return true;
+  }
+
+  /* ---------- T0449 · la tarea de la rama en el DAILY de verdad: verla y pedir cambios ---------- */
+
+  var tareas = {};   // id → { cargando } | { t } | { entrar } | { error }, con borrador, enviando, hecho y fallo (lo de pedir cambios)
+  /** Dónde está el DAILY (ramas.json · daily, lo pone el selector): { url, clave, sesion, ficha } o null. */
+  function daily() { var d = datos && datos.daily; return d && d.url && d.clave && d.sesion ? d : null; }
+  /** La sesión del DAILY (la de la plataforma de Utilo en este sitio), renovada si hace falta; null si no hay. */
+  function sesionDaily() {
+    var d = daily(), s = null;
+    try { s = JSON.parse(leerLS(d.sesion) || 'null'); } catch (e) {}
+    return vigente(d, s).then(function (n) {
+      if (n && n !== s) ponerLS(d.sesion, JSON.stringify(n));
+      if (!n && s) ponerLS(d.sesion, null);
+      return n;
+    });
+  }
+  function alDaily(metodo, ruta, cuerpo) {
+    var d = daily();
+    return sesionDaily().then(function (s) {
+      if (!s) { var e = new Error('Entra en el DAILY.'); e.entrar = true; throw e; }
+      return fetch(d.url + '/rest/v1/' + ruta, { method: metodo, headers: { apikey: d.clave, Authorization: 'Bearer ' + s.access_token, 'Content-Type': 'application/json' },
+        body: cuerpo ? JSON.stringify(cuerpo) : undefined });
+    }).then(function (r) {
+      return r.json().catch(function () { return null; }).then(function (j) {
+        if (r.status === 401) { var e = new Error('Tu sesión del DAILY ya no vale: vuelve a entrar.'); e.entrar = true; throw e; }
+        if (!r.ok) throw new Error((j && (j.message || j.msg)) || 'El DAILY no responde (' + r.status + ').');
+        return j;
+      });
+    });
+  }
+  function leerTarea(id) {
+    // T0450: todo (también que_mirar, que el DAILY de producción tiene desde que se aplica su migración).
+    return alDaily('GET', 'tareas?id=eq.' + encodeURIComponent(id) + '&select=*').then(function (l) { return (l || [])[0] || null; });
+  }
+  function cargarTarea(id) {
+    var antes = tareas[id] || {};
+    tareas[id] = { cargando: true, borrador: antes.borrador || '' };
+    leerTarea(id).then(function (t) { tareas[id] = { t: t, borrador: tareas[id].borrador }; },
+      function (e) { tareas[id] = { entrar: !!e.entrar, error: e.entrar ? '' : e.message, borrador: tareas[id].borrador }; })
+      .then(function () { if (vista === 'probar') pintar(); });
+  }
+  /** Una función del servidor del DAILY (functions/v1/<nombre>) con la misma sesión. */
+  function alFuncion(nombre, cuerpo) {
+    var d = daily();
+    return sesionDaily().then(function (s) {
+      if (!s) { var e = new Error('Entra en el DAILY.'); e.entrar = true; throw e; }
+      return fetch(d.url + '/functions/v1/' + nombre, { method: 'POST', headers: { apikey: d.clave, Authorization: 'Bearer ' + s.access_token, 'Content-Type': 'application/json' },
+        body: JSON.stringify(cuerpo || {}) });
+    }).then(function (r) {
+      return r.json().catch(function () { return null; }).then(function (j) {
+        if (r.status === 401) { var e = new Error('Tu sesión del DAILY ya no vale: vuelve a entrar.'); e.entrar = true; throw e; }
+        if (!r.ok) throw new Error((j && (j.message || j.msg)) || 'El DAILY no responde (' + r.status + ').');
+        return j;
+      });
+    });
+  }
+  /** T0440 · Cómo está una PR, en una línea. */
+  function lineaPr(p) {
+    var como = p.estado === 'fusionada' ? 'ya fusionada' : p.estado === 'cerrada' ? 'cerrada sin fusionar' :
+      (p.pruebas === 'bien' ? '«Pruebas» ✅' : p.pruebas === 'mal' ? '«Pruebas» ❌' : p.pruebas === 'en marcha' ? '«Pruebas» sin acabar' : 'sin «Pruebas»') +
+      ' · ' + (p.conflictos === false ? 'sin conflictos' : p.conflictos ? 'con conflictos' : 'conflictos sin mirar');
+    return '<li><a href="' + texto(p.url) + '" target="_blank" rel="noopener">PR ' + texto(p.repo + ' #' + p.numero) + '</a> · ' + texto(como) + '</li>';
+  }
+  function htmlAprobar(t, st) {
+    var a = st.ap || {}, r = a.r || {}, prs = r.prs || [], id = texto(t.id);
+    var abiertas = prs.filter(function (p) { return p.estado === 'abierta'; }).length;
+    var lista = prs.length ? '<ul class="prs">' + prs.map(lineaPr).join('') + '</ul>' : '';
+    if (a.paso === 'no') return '<p class="aviso">' + ICONOS.aviso + '<span>Aún no se puede aprobar: ' + texto((r.motivos || []).join('; ')) + '.</span></p>' + lista +
+      '<button type="button" class="boton sec" data-aprobar="' + id + '">Volver a mirar</button>';
+    if (a.paso === 'confirmar' || a.paso === 'aprobando') {
+      var entrega = r.publicar === false;
+      return lista + '<p class="hecho">' + (abiertas ? (abiertas === 1 ? 'Se fusiona la PR' : 'Se fusionan las ' + abiertas + ' PR') + ' y ' : prs.length ? '' : 'No tiene PR: ') + texto(t.id) +
+        (entrega ? ' pasa a Entregada: no lleva nada que publicar.' : ' pasa a Por publicar.') + '</p><div class="botones">' +
+        '<button type="button" class="boton" data-aprobar-si="' + id + '"' + (a.paso === 'aprobando' ? ' disabled' : '') + '>' +
+        (a.paso === 'aprobando' ? (abiertas ? 'Fusionando…' : 'Aprobando…') : abiertas ? 'Aprobar y fusionar' : 'Aprobar') + '</button>' +
+        (a.paso === 'aprobando' ? '' : '<button type="button" class="boton sec" data-aprobar-no="' + id + '">Ahora no</button>') + '</div>';
+    }
+    return '<button type="button" class="boton" data-aprobar="' + id + '"' + (a.paso === 'mirando' ? ' disabled' : '') + '>' + (a.paso === 'mirando' ? 'Mirando la PR…' : 'Aprobar') + '</button>';
+  }
+  function aprobar(id, probar) {
+    var st = tareas[id] || {}, a = st.ap = { paso: probar ? 'mirando' : 'aprobando', r: (st.ap || {}).r };
+    st.fallo = ''; pintar();
+    return alFuncion('aprobar', { tarea: id, probar: !!probar }).then(function (r) {
+      if (st.ap !== a) return;
+      r = r || {};
+      if (probar) { st.ap = { paso: r.puede ? 'confirmar' : 'no', r: r }; return; }
+      return leerTarea(id).then(function (t) { tareas[id] = { t: t, aprobada: r, borrador: '' }; });
+    }, function (e) {
+      if (st.ap !== a) return;
+      var m = String(e.message || e), por = /^No se puede aprobar T\d+: (.*?)\.?$/.exec(m);
+      if (e.entrar) { tareas[id] = { entrar: true, borrador: st.borrador }; return; }
+      if (por) { st.ap = { paso: 'no', r: { prs: (a.r || {}).prs || [], motivos: por[1].split('; ') } }; return; }
+      st.ap = null; st.fallo = (probar ? 'No se ha podido mirar la PR: ' : 'No se ha aprobado: ') + m;
+    }).then(function () { if (vista === 'probar') pintar(); });
+  }
+  function htmlTarea(id) {
+    if (!tareas[id]) cargarTarea(id);
+    var st = tareas[id], t = st.t, d = daily(), h = '';
+    if (st.cargando) h = '<span class="tt">' + texto(id) + '</span><span class="nota" style="padding:0">Leyendo el DAILY…</span>';
+    else if (st.entrar) h = '<span class="tt">' + texto(id) + '</span><span class="nota" style="padding:0">Para ver cómo está y pedir cambios, entra en el DAILY con tu Google (una vez en este dispositivo).</span>' +
+      '<button type="button" class="boton" data-daily-entrar="1">Entrar en el DAILY</button>';
+    else if (st.error) h = '<span class="tt">' + texto(id) + '</span><p class="aviso">' + ICONOS.aviso + '<span>' + texto(st.error) + '</span></p>';
+    else if (!t) h = '<span class="tt">' + texto(id) + '</span><span class="nota" style="padding:0">No está en el DAILY.</span>';
+    else {
+      var puede = t.estado === 'Para revisar' || t.estado === 'Aprobada';
+      h = '<span class="tt">' + texto(t.id + ' · ' + t.titulo) + '</span><span class="etiqueta">' + texto(t.estado === 'Aprobada' ? 'Por publicar' : t.estado) + (t.cambios_pedidos ? ' · con cambios pedidos sin coger' : '') + '</span>';
+      if (t.que_mirar) h += '<span class="etiqueta">Qué mirar</span><span class="mirar">' + texto(t.que_mirar) + '</span>';
+      if (st.aprobada) h += '<p class="hecho">' + texto(t.id) + ' aprobada' + (st.aprobada.fusionadas ? ' y ' + (st.aprobada.fusionadas === 1 ? 'su PR, fusionada' : 'sus PR, fusionadas') : '') +
+        (t.estado === 'Entregada' ? ': no lleva nada que publicar, queda Entregada.' : ': queda Por publicar.') +
+        (t.estado === 'Aprobada' && st.aprobada.comprobar === 'lanzada' ? ' Si ya está publicada, pasa a Entregada en un par de minutos.' : '') +
+        (st.aprobada.fusionadas ? ' La rama sale de DEV en un par de minutos.' : '') + '</p>';
+      if (t.estado === 'Para revisar') h += htmlAprobar(t, st);
+      if (st.hecho) h += '<p class="hecho">Cambios pedidos: ' + texto(t.id) + ' vuelve a ' + texto(t.estado === 'Esperando' ? 'esperar' : 'la cola') + '. ' +
+        (t.autonoma ? 'Es autónoma: <a href="' + texto(d.ficha + encodeURIComponent(t.id)) + '">«Que lo haga Claude»</a> en su ficha para que la rehaga.' : 'Quien la coja verá lo pedido lo primero.') + '</p>';
+      if (puede) h += '<label class="etiqueta" for="cambios-texto">¿Hay que cambiar algo?</label>' +
+        '<textarea id="cambios-texto" rows="3" placeholder="Qué hay que cambiar, tal cual…"' + (st.enviando ? ' disabled' : '') + '>' + texto(st.borrador || '') + '</textarea>' +
+        '<button type="button" class="boton" data-pedir-cambios="' + texto(t.id) + '"' + (st.enviando ? ' disabled' : '') + '>' + (st.enviando ? 'Enviando…' : 'Pedir cambios') + '</button>';
+      else if (!st.hecho && !st.aprobada) h += '<span class="nota" style="padding:0">Los cambios se piden cuando está Para revisar o Por publicar.</span>';
+      if (st.fallo) h += '<p class="aviso">' + ICONOS.aviso + '<span>' + texto(st.fallo) + '</span></p>';
+    }
+    return '<div><p class="titulo">La tarea de esta rama</p><div class="grupo tarea"><div class="bloque">' + h + '</div></div></div>';
+  }
+  function pedirCambios(id) {
+    var st = tareas[id] || {}, txt = String(st.borrador || '').trim();
+    if (!txt) { st.fallo = 'Di qué hay que cambiar.'; pintar(); return Promise.resolve(); }
+    st.enviando = true; st.fallo = ''; pintar();
+    return alDaily('POST', 'rpc/pedir_cambios', { tarea: id, texto: txt }).then(function () {
+      return leerTarea(id).then(function (t) { tareas[id] = { t: t, hecho: true, borrador: '' }; });
+    }, function (e) {
+      st.enviando = false;
+      if (e.entrar) tareas[id] = { entrar: true, borrador: st.borrador };
+      else st.fallo = e.message;
+    }).then(function () { if (vista === 'probar') pintar(); });
+  }
+  /** Entrar en el DAILY con Google: de vuelta aquí (?probar), cambiar el código por la sesión (como acceso-supabase.js). */
+  var CODIGO = (/[?&]code=([^&#]+)/.exec(location.search) || [])[1] || '';
+  var LLAVE = (/[?&]llave=([^&#]+)/.exec(location.search) || [])[1] || '';   // T0456: la vuelta de Google es la llave de esa iniciativa
+  function canjearCodigo() {
+    if (LLAVE) return canjearLlave();
+    var d = daily(), v = null;
+    if (!CODIGO || !d) return Promise.resolve();
+    try { v = sessionStorage.getItem(d.sesion + '_verificador'); sessionStorage.removeItem(d.sesion + '_verificador'); } catch (e) {}
+    var codigo = decodeURIComponent(CODIGO);
+    CODIGO = '';
+    history.replaceState(null, '', location.pathname + '?probar');
+    if (!v) return Promise.resolve();
+    return auth(d, 'token?grant_type=pkce', { auth_code: codigo, code_verifier: v }).then(function (r) {
+      if (r.ok && r.j.access_token) { ponerLS(d.sesion, JSON.stringify(sesionDe(r.j))); tareas = {}; }
+      else aviso('No se ha podido entrar en el DAILY (' + ((r.j && (r.j.msg || r.j.error_description || r.j.message)) || r.status) + ').', true);
+    }, function () { aviso('No se ha podido entrar en el DAILY: sin conexión.', true); });
+  }
+
+  /** T0456 · Entrar con Google en el Supabase de DEV de una iniciativa (la llave): de vuelta aquí, a «Entrar como». */
+  function aLaLlave(ini) {
+    var sb = supabaseDe(ini);
+    if (sb) aGoogle(sb, 'dev_llave', location.href.replace(/[?#].*$/, '') + '?probar&llave=' + encodeURIComponent(ini));
+  }
+  function canjearLlave() {
+    var ini = decodeURIComponent(LLAVE), sb = supabaseDe(ini), v = null, codigo = decodeURIComponent(CODIGO);
+    LLAVE = ''; CODIGO = '';
+    try { v = sessionStorage.getItem('dev_llave_verificador'); sessionStorage.removeItem('dev_llave_verificador'); } catch (e) {}
+    history.replaceState(null, '', location.pathname + '?probar');
+    if (!sb || !codigo || !v) return Promise.resolve();
+    return auth(sb, 'token?grant_type=pkce', { auth_code: codigo, code_verifier: v }).then(function (r) {
+      if (!r.ok || !r.j.access_token) { aviso('No se ha podido entrar con Google en DEV de ' + nombre(ini) + ' (' + ((r.j && (r.j.msg || r.j.error_description || r.j.message)) || r.status) + ').', true); return; }
+      ponerLlave(sb, sesionDe(r.j));
+      delete personas[ini];
+      if (eleccion().ini !== ini) elegir({ ini: ini });
+      ir('como');
+    }, function () { aviso('No se ha podido entrar con Google: sin conexión.', true); });
+  }
+
+  function pintarIniciativa() {
+    var x = eleccion(), todas = iniciativas();
+    cabecera('Iniciativa', '', true);
+    pie.hidden = true;
+    var inis = todas.filter(function (i) { return coincide(nombre(i), i); });
+    hoja.innerHTML = (todas.length > 6 ? buscador('Buscar iniciativa') : '') + (inis.length ? '<div class="grupo">' + inis.map(function (i) {
+      var n = ramasDe(i).suyas.length, el = i === x.ini;
+      return '<button type="button" class="fila' + (el ? ' elegida' : '') + '" data-ini="' + texto(i) + '"><span class="que"><span class="nombre">' + texto(nombre(i)) + '</span>' +
+        '<span class="dato">' + (n ? n + (n === 1 ? ' rama abierta' : ' ramas abiertas') + ' y main' : 'Solo main') + '</span></span>' + (el ? ICONOS.si : '') + '</button>';
+    }).join('') + '</div>' : '<p class="nota">Ninguna con ese nombre.</p>');
+  }
+
+  function filaRama(c, x, todas) {
+    var r = rama(c), ws = todas ? paginasDe(r, x.ini) : webs(c, x.ini), el = c === x.carpeta;
+    var dato = c === 'main' ? 'Lo fusionado, aún sin publicar · todas las webs' : esMain(c) ? 'Lo fusionado · con datos inventados'
+      : [r.tarea, hace(r.fecha), ws.map(function (w) { return w.nombre; }).join(', '), r.quien && r.quien !== 'Javi Canela' ? r.quien : ''].filter(Boolean).join(' · ');
+    var falta = !esMain(c) && base(c, x.ini) ? '<span class="falta">Necesita cargar su base</span>' : '';
+    return '<button type="button" class="fila' + (el ? ' elegida' : '') + '" data-rama="' + texto(c) + '"><span class="que"><span class="nombre">' +
+      texto(esMain(c) ? 'main' : r.titulo || c) + '</span><span class="dato">' + texto(dato) + '</span>' + falta + '</span>' + (el ? ICONOS.si : '') + '</button>';
+  }
+  function pintarRama() {
+    var x = eleccion();
+    cabecera('Rama', nombre(x.ini), true);
+    pie.hidden = true;
+    var rs = ramasDe(x.ini), ok = function (c) { var r = rama(c); return coincide(c, r.tarea, r.titulo); };
+    var h = buscador('Buscar tarea o T0…');
+    var m = mainDe(x.ini);
+    if (m && ok(m)) h += '<div class="grupo">' + filaRama(m, x, true) + '</div>';
+    var suyas = rs.suyas.filter(ok), otras = rs.otras.filter(ok);
+    h += '<div><p class="titulo">Ramas abiertas</p>' + (suyas.length ? '<div class="grupo">' + suyas.map(function (c) { return filaRama(c, x); }).join('') + '</div>'
+      : '<p class="nota">' + (filtro ? 'Ninguna con eso.' : 'Ninguna rama abierta cambia ' + texto(nombre(x.ini)) + '.') + '</p>') + '</div>';
+    if (otras.length) {
+      h += verTodas || filtro ? '<div><p class="titulo">No cambian ' + texto(nombre(x.ini)) + '</p><div class="grupo">' + otras.map(function (c) { return filaRama(c, x, true); }).join('') + '</div></div>'
+        : '<button type="button" class="mas" data-mas="1">Ver ' + otras.length + (otras.length === 1 ? ' rama más que no cambia ' : ' ramas más que no cambian ') + texto(nombre(x.ini)) + '</button>';
+    }
+    hoja.innerHTML = h;
+  }
+
+  /** T0654 · Las personas de una página sin Supabase: las suyas, sin Google ni código. */
+  function pintarComoLocal(x, p) {
+    var l = (p.personas || []).filter(function (q) { return coincide(q.nombre, q.id); });
+    hoja._locales = l;
+    hoja.innerHTML = ((p.personas || []).length > 6 ? buscador('Buscar persona') : '') + '<div><p class="titulo">Personas · ' + texto(p.nombre) + '</p>' +
+      (l.length ? '<div class="grupo">' + l.map(function (q, i) {
+        var el = x.como && x.como.id === q.id;
+        return '<button type="button" class="fila' + (el ? ' elegida' : '') + '" data-local="' + i + '"><span class="que"><span class="nombre">' + texto(q.nombre) + '</span></span>' + (el ? ICONOS.si : '') + '</button>';
+      }).join('') + '</div>' : '<p class="nota">Nadie con eso.</p>') +
+      '</div><p class="nota">' + (p.repo
+        // T0655 · Un proyecto suelto: datos inventados que se guardan en el dispositivo, nunca los de verdad.
+        ? 'Datos inventados, nunca los de verdad: lo que se cambia se queda solo en este dispositivo. Dentro se puede cambiar de persona con su propio selector.'
+        : 'Esta web no usa Google ni Supabase: son sus datos de ejemplo, y lo que se cambia se pierde al recargar. Dentro se puede cambiar de persona con su propio selector.') + '</p>';
+  }
+  function pintarComo() {
+    var x = eleccion(), yo = quienDe(x) === 'yo', pl = pagina(x);
+    if (esLocal(pl)) { cabecera('Entrar como', nombre(x.ini), true); pie.hidden = true; return pintarComoLocal(x, pl); }
+    cabecera('Entrar como', nombre(x.ini), true);
+    pie.hidden = true;
+    cargarPersonas(x.ini);
+    var P = personas[x.ini] || {};
+    var h = buscador('Buscar persona o rol') + '<div class="grupo"><button type="button" class="fila' + (yo ? ' elegida' : '') + '" data-yo="1"><span class="avatar" aria-hidden="true">Yo</span>' +
+      '<span class="que"><span class="nombre">Yo</span><span class="dato">Con Google · tus roles de verdad en DEV</span></span>' + (yo ? ICONOS.si : '') + '</button></div>';
+    h += '<div><p class="titulo">Personas de prueba · ' + texto(nombre(x.ini)) + '</p>';
+    hoja._personas = [];
+    if (P.cargando) h += '<p class="nota">Cargando…</p>';
+    else if (P.entrar) h += '<div class="grupo tarea"><div class="bloque">' + (P.motivo ? '<p class="aviso">' + ICONOS.aviso + '<span>' + texto(P.motivo) + '</span></p>' : '') +
+      '<span class="nota" style="padding:0">DEV está cerrado: para ver las personas de prueba y entrar como ellas, entra antes con tu Google (una vez en este dispositivo).</span>' +
+      '<button type="button" class="boton" data-llave-entrar="1">Entrar con Google</button></div></div>';
+    else if (P.error) h += '<p class="aviso">' + ICONOS.aviso + '<span>' + texto(P.error) + '</span></p>';
+    else {
+      var l = (P.lista || []).filter(function (p) { return coincide(p.nombre, p.correo, rolesTexto(p)); });
+      h += l.length ? '<div class="grupo">' + l.map(function (p, i) {
+        var el = !yo && x.como.correo === p.correo;
+        return '<button type="button" class="fila' + (el ? ' elegida' : '') + '" data-persona="' + i + '"><span class="que"><span class="nombre">' + texto(p.nombre) + '</span>' +
+          '<span class="dato">' + texto(rolesTexto(p)) + '</span></span>' + (el ? ICONOS.si : '') + '</button>';
+      }).join('') + '</div>' : '<p class="nota">' + (filtro ? 'Nadie con eso.' : 'Esta iniciativa no tiene personas de prueba.') + '</p>';
+      hoja._personas = l;
+    }
+    h += '</div><p class="nota">Las personas y sus roles salen de los datos de prueba de cada iniciativa (solo correos @ejemplo.com). Se entra sin escribir el código: la app lo lee del buzón de pruebas de DEV, con tu Google.</p>';
+    hoja.innerHTML = h;
+  }
+
+  function pintar() {
+    if (!datos) return;
+    var foco = document.activeElement && document.activeElement.id === 'buscar';
+    ({ iniciativa: pintarIniciativa, rama: pintarRama, como: pintarComo }[vista] || pintarProbar)();
+    if (foco) { var i = document.getElementById('buscar'); if (i) { i.focus(); i.setSelectionRange(i.value.length, i.value.length); } }
+  }
+  /** A una lista (iniciativa, rama, como): con su paso en el historial, para que «atrás» del móvil vuelva a la hoja. */
+  function ir(v) {
+    if (v === 'como') { var ini = eleccion().ini; if (personas[ini] && (personas[ini].error || personas[ini].entrar)) delete personas[ini]; }
+    vista = v; filtro = ''; verTodas = false; aviso(''); history.pushState({ v: v }, '', location.pathname + location.search + '#' + v); window.scrollTo(0, 0); pintar(); }
+  function atras() { if (vista !== 'probar') history.back(); }
+
+  /* ---------- eventos ---------- */
+
+  document.addEventListener('click', function (ev) {
+    var b = ev.target.closest('button');
+    if (!b) return;
+    if (b.hasAttribute('data-cerrar')) { var u = leer().ultima; if (u) location.assign(u); return; }
+    if (b.hasAttribute('data-atras')) return atras();
+    if (b.getAttribute('data-ir')) return ir(b.getAttribute('data-ir'));
+    if (b.hasAttribute('data-web')) { elegir({ ruta: b.getAttribute('data-web') }); pintar(); return; }
+    if (b.hasAttribute('data-reciente')) { var y = hoja._recientes[+b.getAttribute('data-reciente')]; if (y) abrir(y); return; }
+    if (b.hasAttribute('data-ini')) { elegir({ ini: b.getAttribute('data-ini') }); return atras(); }
+    if (b.hasAttribute('data-rama')) { elegir({ carpeta: b.getAttribute('data-rama') }); return atras(); }
+    if (b.hasAttribute('data-mas')) { verTodas = true; pintar(); return; }
+    if (b.hasAttribute('data-daily-entrar')) { var d = daily(); if (d) aGoogle(d, d.sesion, location.href.replace(/[?#].*$/, '') + '?probar'); return; }
+    if (b.hasAttribute('data-llave-entrar')) { aLaLlave(eleccion().ini); return; }
+    if (b.hasAttribute('data-pedir-cambios')) { pedirCambios(b.getAttribute('data-pedir-cambios')); return; }
+    if (b.hasAttribute('data-aprobar')) { aprobar(b.getAttribute('data-aprobar'), true); return; }
+    if (b.hasAttribute('data-aprobar-si')) { aprobar(b.getAttribute('data-aprobar-si'), false); return; }
+    if (b.hasAttribute('data-aprobar-no')) { var sa = tareas[b.getAttribute('data-aprobar-no')]; if (sa) sa.ap = null; pintar(); return; }
+    if (b.hasAttribute('data-local')) { var q = (hoja._locales || [])[+b.getAttribute('data-local')]; if (q) { elegir({ como: { tipo: 'local', id: q.id, nombre: q.nombre } }); atras(); } return; }
+    if (b.hasAttribute('data-yo')) { elegir({ como: { tipo: 'yo' } }); return atras(); }
+    if (b.hasAttribute('data-persona')) {
+      var p = hoja._personas[+b.getAttribute('data-persona')];
+      if (p) { elegir({ como: { tipo: 'prueba', ini: eleccion().ini, correo: p.correo, nombre: p.nombre, rol: rolAlto(p, eleccion().ini) } }); atras(); }
+    }
+  });
+  document.addEventListener('input', function (ev) {
+    if (ev.target.id === 'buscar') { filtro = ev.target.value; pintar(); }
+    if (ev.target.id === 'cambios-texto') { var r = rama(eleccion().carpeta); if (r && tareas[r.tarea]) tareas[r.tarea].borrador = ev.target.value; }
+  });
+  btnAbrir.addEventListener('click', function () { abrir(eleccion()); });
+  window.addEventListener('popstate', function () { vista = location.hash.slice(1) || 'probar'; filtro = ''; verTodas = false; pintar(); });
+  // Al volver a la app (desde otra, o atrás desde una rama), la lista al día y lo que se haya renovado dentro.
+  window.addEventListener('pageshow', function (e) { if (e.persisted) { ocupado = false; tareas = {}; recogerSesion(); cargar(); } });
+
+  function cargar() {
+    return fetch('ramas.json?t=' + Date.now(), { cache: 'no-store' })
+      .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+      .then(function (j) {
+        // El móvil guarda la página 10 minutos: si hay una app más nueva, se carga con otra dirección (no la guardada).
+        if (j.selector && j.selector !== VERSION && VERSION.indexOf('__') && location.search.indexOf('v=' + j.selector) < 0) {
+          var q = location.search.replace(/([?&])v=[^&]*&?/, '$1').replace(/[?&]$/, ''); // con lo que pedía el enlace (T0450)
+          location.replace(location.pathname + (q ? q + '&' : '?') + 'v=' + j.selector);
+          return;
+        }
+        datos = { ramas: j.ramas || {}, bases: j.bases || {}, huecos: j.huecos || {}, daily: j.daily || null };
+        // Al abrir la app: vuelve donde se dejó (la página de una rama que sigue subida), salvo si se ha venido a elegir.
+        var u = leer().ultima, c = u && (/\/dev-ramas\/([^/]+)\//.exec(u) || [])[1];
+        if (primera && !PROBAR && c && u.indexOf(location.pathname) === 0 && rama(decodeURIComponent(c))) { location.replace(u); return; }
+        primera = false;
+        return canjearCodigo().then(function () { if (!verPedido()) pintar(); });
+      })
+      .catch(function () { cabecera('Probar en DEV'); hoja.innerHTML = '<p class="vacio">No se puede leer la lista de ramas. Comprueba la conexión y vuelve a abrir la app.</p>'; });
+  }
+
+  recogerSesion();
+  if (location.hash) history.replaceState(null, '', location.pathname + location.search); // al recargar, a la hoja principal
+  cargar();
+})();
+</script>
+</body>
+</html>
