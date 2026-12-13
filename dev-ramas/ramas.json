@@ -846,10 +846,10 @@
    "tarea": "T0906",
    "titulo": "Dar de baja a una jugadora de un equipo y su camiseta nueva al cambiarla",
    "pr": 563,
-   "commit": "c6e4a62f",
-   "ultimo": "T0906: Al día con main (T0904)",
+   "commit": "8f620514",
+   "ultimo": "T0906: A-06 acepta «Les falta algo» en los dos equipos de Ana",
    "quien": "Javi Canela",
-   "fecha": "2026-12-13T17:33:47.725Z",
+   "fecha": "2026-12-13T17:47:20.230Z",
    "toca": [
     "konamigas"
    ],
