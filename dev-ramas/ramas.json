@@ -833,8 +833,8 @@
  "bases": {
   "konamigas": {
    "rama": "T0908-staff-ajustes",
-   "commit": "efbf83c7",
-   "fecha": "2026-12-13T09:24:24.166Z",
+   "commit": "02169277",
+   "fecha": "2026-12-13T10:03:45.190Z",
    "migraciones": [
     "20261105150000_latido.sql",
     "20261105170000_acceso.sql",
