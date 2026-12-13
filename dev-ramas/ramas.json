@@ -841,9 +841,9 @@
  },
  "bases": {
   "konamigas": {
-   "rama": "T0865-pedir-utilo-perfil",
-   "commit": "642d98d2",
-   "fecha": "2026-12-13T15:38:14.603Z",
+   "rama": "T0904-pdf-facturas",
+   "commit": "6a5aae31",
+   "fecha": "2026-12-13T16:43:17.093Z",
    "migraciones": [
     "20261105150000_latido.sql",
     "20261105170000_acceso.sql",
