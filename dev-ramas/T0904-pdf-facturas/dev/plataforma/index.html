@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Utilo DEV</title>
+<link rel="icon" href="data:,">
+<meta name="dev-ramas" content="Plataforma"><!-- T0441: su nombre en el selector de la app DEV -->
+<!-- T0432: para probar los avisos al móvil en DEV, se añade a la pantalla de inicio del iPhone como «Utilo DEV» (en iOS, los
+     avisos solo llegan así). El service worker es sw.js de esta carpeta, igual que el de utilo/plataforma/. -->
+<link rel="manifest" href="manifest.webmanifest?v=1">
+<link rel="apple-touch-icon" href="../../utilo/icono-180.png?v=2">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Utilo DEV">
+<!-- T0386: web de DEV de la plataforma de Utilo sobre Supabase (la de producción es utilo/plataforma/). En utilo-web/dev-rama/
+     va al Supabase de DEV (utilo-dev, con la copia del DAILY de verdad) con el montaje de la rama (utilo/plataforma/montaje.js).
+     Entrar con Google pide que esta dirección esté en Authentication › URL Configuration › Redirect URLs de utilo-dev.
+     No la carga ninguna página de producción. -->
+<!-- T0430: SIN apple-mobile-web-app-status-bar-style. Desde iOS 26.1, con black-translucent iOS pinta su propio degradado
+     sobre la franja de la hora (no se quita desde la página) y da a la app instalada una ventana más corta que la pantalla,
+     y la barra de secciones quedaba por encima del borde con un hueco debajo. Sin la etiqueta, la página empieza debajo de la
+     hora, la ventana mide lo que se ve y la franja toma el color de fondo del body (verde).
+     Probado en el iPhone de Javi (iOS 27.2). iOS la lee al añadir la app: hay que quitarla y volver a añadirla. -->
+<meta name="theme-color" content="#0E8A7A">
+<link rel="stylesheet" href="../../utilo/marca.css?v=d471c7429c">
+<link rel="stylesheet" href="../../estilos/nucleo.css?v=869ca2ca40">
+<link rel="stylesheet" href="../../estilos/nucleo-2.css?v=49218d37f8">
+<!-- T0386: como una aplicación: deslizar el dedo de lado no lleva a la página de atrás (en el iPhone, eso solo instalada) -->
+<style>html, body { overscroll-behavior-x: none; }
+  html { overscroll-behavior-y: none; }
+  /* La franja de la hora del iPhone (app instalada) toma el COLOR de fondo del body (background-color), no sus degradados: el
+     body, que es el que se desplaza en el móvil, es verde y lleva el crema pintado en su mitad de abajo (que tapa el hueco
+     entre el contenido y la barra de abajo); #sx-panel tapa con el crema lo demás. Con el verde pintado arriba sobre un body
+     crema, la franja salía crema fundiéndose con el verde (T0430b). Solo con la app abierta (u-con-barra, T0429): en la
+     pantalla de entrar no hay nada que lo tape y saldría media pantalla verde. */
+  @media (max-width: 899px) { body.u.u-con-barra { background: linear-gradient(var(--color-fondo), var(--color-fondo)) bottom / 100% 50% no-repeat, #0E8A7A; } }
+  #sx-panel { min-height: 100%; box-sizing: border-box; background: var(--color-fondo); }
+</style>
+<script>
+  window.KANBAN = {
+    clave: 'dev-plataforma',
+    marca: 'utilo',
+    nombreApp: 'Utilo DEV',
+    supabase: true
+  };
+</script>
+</head>
+<body class="u">
+<div class="kz"><div class="kz-caja kz-centro" role="status"><div class="u-carga"></div><p>Cargando…</p></div></div>
+<script src="../../utilo/plataforma/montaje.js?v=6df7a67947"></script>
+<script src="../../kanban4/tablas.js?v=c1c9b2b274"></script>
+<script src="../../nucleo/supabase.js?v=29c607483b"></script>
+<script src="../../nucleo/acceso-supabase.js?v=8774330b53"></script>
+<script src="../../nucleo/nucleo.js?v=bb06f82e6c"></script>
+</body>
+</html>
