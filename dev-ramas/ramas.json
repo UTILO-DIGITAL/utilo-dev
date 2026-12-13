@@ -1687,10 +1687,10 @@
    "tarea": "T0830",
    "titulo": "Cambiar de liga a un equipo a mitad de temporada",
    "pr": 564,
-   "commit": "73a0a9af",
-   "ultimo": "T0830: Al día con main",
+   "commit": "3ce75d11",
+   "ultimo": "T0830: ligas.cambios sin claves ajenas, para que la recarga de DEV pueda vaciar public",
    "quien": "Javi Canela",
-   "fecha": "2026-12-13T17:33:57.899Z",
+   "fecha": "2026-12-13T17:38:29.143Z",
    "toca": [
     "konamigas"
    ],
