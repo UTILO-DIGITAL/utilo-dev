@@ -417,5 +417,9 @@
   }
  },
  "bases": {},
- "huecos": {}
+ "huecos": {},
+ "daily": {
+  "ficha": "https://utilo-digital.github.io/utilo-web/utilo/plataforma/?s=tablero&t="
+ },
+ "selector": "0ae9ca6862"
 }
