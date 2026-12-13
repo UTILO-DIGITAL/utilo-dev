@@ -96,8 +96,10 @@
     history.replaceState(null, '', limpia);
     var v = null;
     try { v = sessionStorage.getItem(KV); sessionStorage.removeItem(KV); } catch (e) {}
+    // T0948 (F37): el motivo de Google solo se enseña si esta pestaña de verdad ha ido a Google (tiene su verificador). Un
+    // enlace con ?error_description= de cualquiera no pone su texto como aviso en la pantalla de entrar: se limpia y nada más.
+    if (!v) return error ? Promise.resolve(false) : Promise.reject(accesoError('ACCESO: la vuelta de Google no es de esta pestaña: vuelve a entrar.'));
     if (error) return Promise.reject(accesoError('ACCESO: ' + String(error).replace(/\+/g, ' ')));
-    if (!v) return Promise.reject(accesoError('ACCESO: la vuelta de Google no es de esta pestaña: vuelve a entrar.'));
     return auth('token?grant_type=pkce', { auth_code: codigo, code_verifier: v }).then(function (r) {
       if (!r.ok || !r.j.access_token) throw accesoError('ACCESO: Supabase no da la entrada (' + (r.j.msg || r.j.error_description || r.j.message || 'sin sesión') + ').');
       guardar(sesionDe(r.j));
@@ -419,7 +421,14 @@
     llamar: llamar,
     seccion: function (api, cuerpo, clave) {
       return llamar(api, cuerpo).catch(function (e) {
-        if (e.acceso) { borrar(); try { localStorage.removeItem(clave); } catch (x) {} location.reload(); }
+        if (e.acceso) {
+          // T0948 (F44): al cerrar por ACCESO, la copia de las tablas de esa persona tampoco se queda en el dispositivo.
+          var yo = '';
+          try { yo = (JSON.parse(localStorage.getItem(clave) || 'null') || {}).correo || (leer() || {}).correo || ''; } catch (x) {}
+          borrar(); try { localStorage.removeItem(clave); } catch (x) {}
+          var recargar = function () { location.reload(); };
+          (yo && window.UT && window.UT.olvidar ? window.UT.olvidar(C.clave || 'negocio', yo) : Promise.resolve()).then(recargar, recargar);
+        }
         throw new Error(String(e.message || 'Error').replace(/^(SECCION|ACCESO):\s*/, ''));
       });
     },

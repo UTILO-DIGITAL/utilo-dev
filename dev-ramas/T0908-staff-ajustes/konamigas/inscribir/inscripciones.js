@@ -1953,6 +1953,8 @@
   llamar('inscripcionesDatos').then(function (d) { datos = d; if (Number(d && d.edad_minima) > 0) EDAD_MIN = Number(d.edad_minima); pintar(); }).catch(function (e) {
     var m = String((e && e.message) || '');
     raiz.innerHTML = '<p class="ins-aviso">' + esc(/^PUBLICO: esta página todavía no está abierta/.test(m) ? t('general.noAbierta') : mensaje(e)) + '</p>' +
-      '<button class="ins-boton secundario" type="button" onclick="location.reload()">' + esc(t('general.reintentar')) + '</button>';
+      '<button class="ins-boton secundario" type="button" data-recargar>' + esc(t('general.reintentar')) + '</button>';
+    var r = raiz.querySelector('[data-recargar]'); // T0948: sin onclick en línea (la CSP de la página no lo deja)
+    if (r) r.addEventListener('click', function () { location.reload(); });
   });
 })();

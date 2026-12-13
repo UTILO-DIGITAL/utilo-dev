@@ -337,7 +337,7 @@
   var ANTES_DE_EMPEZAR = ['Esperando', 'En cola', 'Necesita tu respuesta', 'Bloqueada', 'Aplazada'];
 
   /* ---------- T0450 · Dónde se comprueba y «Verlo en DEV» ---------- */
-  var APP_DEV = 'https://utilo-digital.github.io/utilo-web/dev-ramas/';
+  var APP_DEV = 'https://dev.utilo.digital/dev-ramas/';
   /** Dónde lo miras, dicho para quien revisa (T0450, Javi: se lee, no se elige; lo decide Claude con las reglas). */
   var COMPROBAR = { Nada: 'no hace falta: basta la PR en verde', DEV: 'en DEV, antes de aprobar', 'Producción': 'tras publicar' };
   /** Con qué estados sale el bloque «Qué mirar» (T0450, Javi: en curso aún no hay nada que mirar): en revisión y, tras

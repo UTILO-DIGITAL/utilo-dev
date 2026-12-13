@@ -417,10 +417,10 @@
    "tarea": "T0908",
    "titulo": "Dar de alta al staff sin teléfono y contar su nivel como se le paga",
    "pr": 552,
-   "commit": "02169277",
-   "ultimo": "T0908: Al día con main (T0913)",
+   "commit": "dfd43f09",
+   "ultimo": "T0908: Al día con main (T0948)",
    "quien": "Javi Canela",
-   "fecha": "2026-12-13T09:57:51.801Z",
+   "fecha": "2026-12-13T12:34:04.192Z",
    "toca": [
     "konamigas"
    ],

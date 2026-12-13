@@ -188,7 +188,10 @@
   function pantalla(html) { document.body.className = 'u'; document.body.innerHTML = '<div class="kz">' + html + '</div>'; }
   function cargando(msg) { pantalla('<div class="kz-caja kz-centro" role="status"><div class="u-carga"></div><p>' + texto(msg || 'Cargando…') + '</p></div>'); }
   function falloPantalla(msg) {
-    pantalla('<div class="kz-caja"><p>' + texto(msg) + '</p><button type="button" class="u-btn" onclick="location.reload()">Volver a intentarlo</button></div>');
+    // T0948: sin onclick en línea (la CSP de la página no lo deja).
+    pantalla('<div class="kz-caja"><p>' + texto(msg) + '</p><button type="button" class="u-btn" data-n-recargar>Volver a intentarlo</button></div>');
+    var r = document.querySelector('[data-n-recargar]');
+    if (r) r.addEventListener('click', function () { location.reload(); });
   }
 
   /** Entrar con Google: el motor dice el nombre del negocio y si tiene sesión larga (T0209); después, «entrar». */
