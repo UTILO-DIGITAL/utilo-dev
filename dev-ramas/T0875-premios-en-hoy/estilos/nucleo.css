@@ -1,0 +1,829 @@
+/*
+ * Hoja de estilos del núcleo 5.0, primera parte · T0150 · PROTOCOLO DISEÑO UTILO 1.1 · T0744 (antes, el principio de base.css)
+ * Vale para todas las marcas: los colores, las letras y el radio salen de las variables de
+ * [negocio]/marca.css, que se carga antes. Aquí no hay ningún color de marca escrito a mano.
+ * Excepción del protocolo: los colores de estado del kanban (y los de cliente y error, que también
+ * son funcionales) son iguales para todos y van aquí con su HEX.
+ * Todo va dentro de .u (la clase del <body>), para no tocar páginas que aún no usan esta hoja.
+ *
+ * T0744 · base.css (304 KB) se partió en tres, en el orden en que estaba: nucleo.css (variables, piezas, marco, Perfil,
+ * Economía, Ajustes y Pedir), konamigas.css (las secciones propias de Konamigas) y nucleo-2.css (lo que venía después:
+ * Listado, lo de cada sección nueva y el rediseño de T0679). Las páginas que no son de Konamigas cargan nucleo.css y
+ * nucleo-2.css; base.css las junta a las tres, en ese orden, para las de Konamigas y los kanban 4.x: así en ellas cada
+ * regla sigue ganando o perdiendo como antes. Lo nuevo va al final de nucleo-2.css (como antes, al final de base.css);
+ * lo de una sección de Konamigas, en konamigas.css.
+ */
+
+:root {
+  /* Estados del kanban: funcionales, iguales para todas las marcas. Texto blanco > 4,5:1. */
+  --estado-bl: #B42318;   /* Bloqueada */
+  --estado-ni: #5F6663;   /* No iniciada */
+  --estado-ec: #1F5FA8;   /* En curso */
+  --estado-pr: #9A5208;   /* Pendiente de revisión */
+  --estado-co: #2F6B47;   /* Completada */
+  --estado-x:  #5F6663;   /* Sin estado conocido */
+  /* Color de cada cliente en el kanban (franja y etiqueta), funcional. */
+  --cliente-1: #6A4FC4; --cliente-2: #2366B3; --cliente-3: #B23A6B; --cliente-4: #3F7420;
+  --cliente-5: #96520F; --cliente-6: #8A4469; --cliente-7: #3949AB; --cliente-8: #6D4C41;
+  --color-error: #B42318;
+  /* T0149: dinero a favor (Economía): funcional, el mismo verde que Completada. */
+  --color-bien: #2F6B47;
+  /* T0740: el texto sobre un color de estado lleno (avisos, números, «Borrar»): blanco; en oscuro, tinta (base.css, abajo). */
+  --sobre-estado: #FFFFFF;
+
+  /* Tonos derivados de la marca (sin HEX nuevos) */
+  --color-linea: color-mix(in srgb, var(--color-texto) 14%, var(--color-fondo));
+  --color-borde-campo: color-mix(in srgb, var(--color-texto) 55%, var(--color-fondo));
+  --color-suave: color-mix(in srgb, var(--color-texto) 78%, var(--color-fondo));
+  --color-velo: color-mix(in srgb, var(--color-texto) 55%, transparent);
+  --sombra-flota: 0 6px 20px color-mix(in srgb, var(--color-texto) 22%, transparent);
+
+  /* T0149: forma del indicador de carga y de las cabeceras de estado del kanban. Por defecto, el anillo con punto de Utilo
+     (radio 50 % y hueco de 3 px); otra marca las cambia en su marca.css. Van como valor de reserva en cada regla (var(--x, …))
+     porque marca.css se carga antes que esta hoja. */
+
+  /* Espacios en múltiplos de 4 */
+  --e1: 4px; --e2: 8px; --e3: 12px; --e4: 16px; --e5: 24px; --e6: 32px; --e7: 48px;
+
+  /* T0224: alto de la barra de secciones del móvil sin la zona segura (56 px de botón + 1 px de borde) */
+  --alto-barra: 57px;
+  /* T0225: ancho del menú lateral del ordenador (desde 900 px) */
+  --ancho-menu: 232px;
+  --ancho-menu-plegado: 68px;
+}
+
+/* T0610: lo que una marca puede cambiar en su marca.css y no tiene por qué. Va en :where(:root), que no pesa nada: así
+ * gana el :root de marca.css aunque se cargue antes. Los valores de aquí son los de siempre, para las marcas que no los ponen. */
+:where(:root) {
+  /* Avisos de fecha: vencido (ya pasó) y pendiente (vence pronto), con su fondo claro para la cabecera de un grupo. */
+  --color-vencido: var(--color-error);
+  --color-vencido-fondo: color-mix(in srgb, var(--color-error) 9%, #FFFFFF);
+  --color-pendiente: var(--estado-pr);
+  --color-pendiente-fondo: color-mix(in srgb, var(--estado-pr) 9%, #FFFFFF);
+  /* Menú del ordenador: el principal oscuro con su texto claro; una marca de menú claro pone aquí su fondo, su texto y una línea. */
+  --color-menu: var(--color-principal-oscuro);
+  --color-sobre-menu: var(--color-sobre-principal);
+  --color-linea-menu: transparent;
+  /* Nombre de la app (al entrar y en el menú): la letra de los titulares; una marca con letra de firma la cambia. */
+  --fuente-marca: var(--fuente-titulos);
+  --peso-marca: var(--peso-titulos);
+}
+
+/* ---------- Página ---------- */
+.u, .u * { box-sizing: border-box; }
+body.u { margin: 0; background: var(--color-fondo); color: var(--color-texto);
+  font: 400 15px/1.45 var(--fuente-texto); -webkit-text-size-adjust: var(--letra-sistema, 100%); text-size-adjust: var(--letra-sistema, 100%);
+  /* T0224: sin zoom con doble toque (el pellizco lo quita kanban4/app.js) y nada bajo el notch con el móvil en horizontal */
+  touch-action: manipulation; padding-left: env(safe-area-inset-left, 0px); padding-right: env(safe-area-inset-right, 0px); }
+.u h1, .u h2, .u h3 { font-family: var(--fuente-titulos); font-weight: var(--peso-titulos); line-height: 1.2; margin: 0; }
+.u a { color: var(--color-principal-oscuro); }
+.u :focus-visible { outline: 3px solid var(--color-principal-oscuro); outline-offset: 2px; }
+.u .u-cifra, .u table td.num { font-variant-numeric: tabular-nums; }
+.u .u-oculto { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* ---------- Botones: uno solo de acción por pantalla; los demás, con contorno ---------- */
+.u .u-btn { display: inline-flex; align-items: center; justify-content: center; gap: var(--e2);
+  min-height: 44px; padding: 0 var(--e4); border-radius: var(--radio); cursor: pointer; text-decoration: none;
+  font: 700 15px/1.2 var(--fuente-texto); background: transparent; color: var(--color-principal-oscuro);
+  border: 1.5px solid var(--color-principal-oscuro); }
+.u .u-btn:disabled { opacity: .55; cursor: default; }
+/* Texto blanco sobre coral solo grande y en negrita (protocolo, apartado 7) */
+.u .u-btn-accion { background: var(--color-accion); color: var(--color-sobre-accion); border-color: var(--color-accion);
+  font-size: 19px; padding: 0 var(--e5); }
+.u .u-btn-claro { background: var(--color-fondo); color: var(--color-principal-oscuro); border-color: var(--color-fondo); }
+.u .u-btn-texto { border-color: transparent; padding: 0 var(--e2); text-decoration: underline; }
+.u .u-btn-icono { width: 44px; padding: 0; }
+.u .u-btn svg, .u .u-icono { width: 20px; height: 20px; flex: none; stroke: currentColor; fill: none;
+  stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
+
+/* ---------- Campos ---------- */
+.u .u-campo { display: flex; flex-direction: column; gap: var(--e1); min-width: 0; }
+.u .u-etiqueta { font: 700 12px/1.3 var(--fuente-texto); color: var(--color-principal-oscuro); text-transform: uppercase; letter-spacing: .02em; }
+.u input:not([type=checkbox]):not([type=radio]), .u select, .u textarea {
+  font: 600 15px/1.3 var(--fuente-texto); color: var(--color-texto); background: var(--color-superficie);
+  border: 1.5px solid var(--color-borde-campo); border-radius: var(--radio); padding: 0 var(--e3);
+  min-height: 44px; max-width: 100%; min-width: 0; }
+.u textarea { padding: var(--e2) var(--e3); font-weight: 400; line-height: 1.45; resize: vertical; }
+.u input::placeholder, .u textarea::placeholder { color: var(--color-suave); font-weight: 400; }
+.u input[type=checkbox], .u input[type=radio] { width: 20px; height: 20px; margin: 0; accent-color: var(--color-principal-oscuro); }
+@media (hover: none) { .u input:not([type=checkbox]):not([type=radio]), .u select, .u textarea { font-size: 16px; } }
+
+/* ---------- Etiquetas pequeñas ---------- */
+.u .u-chip { display: inline-flex; align-items: center; gap: var(--e1); padding: 1px var(--e2); border-radius: var(--radio-peq);
+  background: var(--color-bloque); color: var(--color-texto); font: 700 12px/1.6 var(--fuente-texto); white-space: nowrap; }
+
+/* ---------- Tablas (T0225): datos que se comparan, en el ordenador. En el móvil, cada sección pinta su lista ----------
+ * Cabecera fija al bajar, filas separadas por una línea, cifras a la derecha con números de ancho fijo.
+ * Una fila que abre su ficha lleva tabindex="0" y se marca al pasar el ratón. */
+.u .u-tabla { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 14px; background: var(--color-superficie);
+  border: 1px solid var(--color-linea); border-radius: var(--radio); }
+.u .u-tabla th:first-child { border-top-left-radius: var(--radio); } .u .u-tabla th:last-child { border-top-right-radius: var(--radio); }
+.u .u-tabla th { position: sticky; top: var(--tope, 0px); z-index: 1; text-align: left; vertical-align: bottom; padding: var(--e2) var(--e3);
+  background: var(--color-superficie); border-bottom: 1px solid var(--color-borde-campo);
+  font: 700 12px/1.3 var(--fuente-texto); color: var(--color-principal-oscuro); text-transform: uppercase; letter-spacing: .02em; white-space: nowrap; }
+.u .u-tabla td { padding: var(--e2) var(--e3); border-bottom: 1px solid var(--color-linea); vertical-align: top; }
+.u .u-tabla tr:last-child td { border-bottom: 0; }
+.u .u-tabla .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.u .u-tabla td.u-tabla-t { font-weight: 700; }
+.u .u-tabla td.u-tabla-s { color: var(--color-suave); }
+.u .u-tabla tr[tabindex] { cursor: pointer; }
+@media (hover: hover) { .u .u-tabla tr[tabindex]:hover td { background: color-mix(in srgb, var(--color-bloque) 60%, var(--color-superficie)); } }
+.u .u-tabla tr[tabindex]:focus-visible { outline: 3px solid var(--color-principal-oscuro); outline-offset: -3px; }
+
+/* ---------- Bloques, avisos y pantallas vacías ---------- */
+.u .u-bloque { background: var(--color-bloque); border-radius: var(--radio); padding: var(--e3) var(--e4); }
+.u .u-nota { font-size: 13px; color: var(--color-suave); }
+.u .u-error { color: var(--color-error); font-weight: 700; }
+.u .u-vacio { color: var(--color-suave); padding: var(--e3) 0; }
+.u .u-aviso { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(var(--e5) + env(safe-area-inset-bottom, 0px));
+  z-index: 70; max-width: calc(100% - var(--e6)); padding: var(--e3) var(--e4); border-radius: var(--radio);
+  background: var(--color-texto); color: var(--color-fondo); font: 600 15px/1.4 var(--fuente-texto); box-shadow: var(--sombra-flota); }
+
+/* ---------- Ventanas (lo único que flota lleva sombra) ---------- */
+.u .u-velo { position: fixed; inset: var(--tope, 0px) 0 0; z-index: 60; background: var(--color-velo); display: none;
+  align-items: flex-start; justify-content: center; overflow-y: auto; padding: 6vh var(--e3); }
+.u .u-velo.abierto { display: flex; }
+.u .u-ventana { background: var(--color-fondo); color: var(--color-texto); border-radius: var(--radio);
+  width: 100%; max-width: 560px; box-shadow: var(--sombra-flota); overflow: hidden; }
+@media (max-width: 640px) { .u .u-velo { padding: 0; } .u .u-ventana { border-radius: 0; min-height: 100%; max-width: none; } }
+
+/* ---------- Indicador de carga: el anillo con punto de la marca ---------- */
+.u .u-carga { position: relative; width: 36px; height: 36px; margin: 0 auto; border-radius: var(--radio-punto, 50%);
+  border: 4px solid var(--color-principal); }
+.u .u-carga::after { content: ""; position: absolute; left: 50%; top: 50%; width: 10px; height: 10px; margin: -5px 0 0 -5px;
+  border-radius: var(--radio-punto, 50%); background: var(--color-accion); animation: u-punto 1.2s ease-in-out infinite; }
+@keyframes u-punto { 50% { transform: scale(.4); opacity: .4; } }
+
+/* ---------- Pantallas de carga y de acceso (kanban web) ---------- */
+.u .kz { min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: var(--e4); }
+.u .kz-caja { width: 100%; max-width: 360px; display: flex; flex-direction: column; gap: var(--e4); }
+.u .kz-caja.kz-centro { text-align: center; }
+.u .kz-marca { font: var(--peso-marca) 34px/1 var(--fuente-marca); color: var(--color-principal); margin: 0 0 var(--e2); }
+.u .kz-caja h1 { font-size: 30px; color: var(--color-principal-oscuro); margin-bottom: var(--e2); }
+.u .kz-caja label { display: flex; flex-direction: column; gap: var(--e1); font: 700 12px/1.3 var(--fuente-texto);
+  color: var(--color-principal-oscuro); text-transform: uppercase; letter-spacing: .02em; }
+.u .kz-caja select, .u .kz-caja input { width: 100%; font-size: 16px; }
+.u .kz-caja input[type=password] { letter-spacing: .4em; text-align: center; font-variant-numeric: tabular-nums; }
+.u .kz-caja button { width: 100%; }
+.u .kz-aviso { min-height: 1.3em; margin: 0; color: var(--color-error); font-weight: 700; font-size: 14px; }
+.u .kz-ayuda { margin: 0; font-size: 14px; color: var(--color-suave); }
+.u .kz-caja p { margin: 0; }
+/* T0391 · Entrar con un código al correo, y «Tus correos» del Perfil */
+.u .kz-form { display: flex; flex-direction: column; gap: var(--e3); }
+.u .kz-codigo { letter-spacing: .4em; text-align: center; font-variant-numeric: tabular-nums; font-size: 22px !important; }
+.u .kz-o { text-align: center; color: var(--color-suave); font-size: 14px; }
+.u .kz-otros { display: flex; gap: var(--e2); }
+.u .kz-otros button { flex: 1 1 0; font-size: 14px; }
+.u .kz-buzon { padding: var(--e3); border: 1px dashed var(--color-linea); border-radius: 8px; font-size: 14px; display: flex; flex-direction: column; gap: var(--e2); overflow-wrap: anywhere; }
+.u .n-perfil-secc { margin: 0 0 var(--e4); } /* T0823: los bloques que las secciones con «perfil» pintan en el Perfil del marco */
+.u .n-correos { margin-top: var(--e5); padding-top: var(--e4); border-top: 1px solid var(--color-linea); display: flex; flex-direction: column; gap: var(--e3); }
+.u .n-correos h3 { margin: 0; font-size: 16px; }
+.u .n-correos .u-nota { margin: 0; }
+.u .n-correos-lista { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--e2); }
+.u .n-correos-lista li { display: flex; align-items: center; flex-wrap: wrap; gap: var(--e1) var(--e3); min-width: 0; }
+.u .n-correos-lista li > span:first-child { font-weight: 700; overflow-wrap: anywhere; min-width: 0; }
+.u .n-correos-lista li > button { margin-left: auto; }
+.u .n-correos label { display: flex; flex-direction: column; gap: var(--e1); font: 700 12px/1.3 var(--fuente-texto); color: var(--color-principal-oscuro); }
+.u .n-correos input { width: 100%; font-size: 16px; }
+/* T0432 · Avisos al móvil, en el Perfil del marco (como Tus correos) */
+.u .n-avisos { margin-top: var(--e5); padding-top: var(--e4); border-top: 1px solid var(--color-linea); display: flex; flex-direction: column; gap: var(--e3); }
+.u .n-avisos h3 { margin: 0; font-size: 16px; }
+.u .n-avisos h4 { margin: var(--e2) 0 0; font-size: 14px; }
+.u .n-avisos .u-nota, .u .n-avisos .kz-aviso { margin: 0; }
+.u .n-avisos .kz-aviso:empty { display: none; }
+.u .n-avisos-lista { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--e2); }
+.u .n-avisos-lista li { display: flex; flex-direction: column; min-width: 0; }
+.u .n-avisos-lista li > span:first-child { font-weight: 700; overflow-wrap: anywhere; }
+
+/* ---------- Barra de secciones: abajo en el móvil, menú a la izquierda en el ordenador (T0225) ----------
+ * T0224: los botones quedan por encima de la zona segura (barra de inicio y esquinas del iPhone); el fondo de la barra
+ * sí llega hasta abajo. Necesita viewport-fit=cover en el viewport: sin él, iOS da 0 en env(safe-area-inset-*). */
+.u .sx, .sx.u-sx { position: fixed; left: 0; right: 0; bottom: 0; z-index: 45; background: var(--color-fondo);
+  border-top: 1px solid var(--color-linea);
+  padding: 0 env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
+  font-family: var(--fuente-texto); }
+.sx.u-sx .sx-in { display: flex; align-items: stretch; max-width: 640px; margin: 0 auto; }
+.sx.u-sx a { flex: 1 1 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+  min-height: 56px; padding: var(--e1) 2px; text-decoration: none; color: var(--color-suave); font: 700 12px/1.2 var(--fuente-texto);
+  border-top: 3px solid transparent; }
+.sx.u-sx a[aria-current=page] { color: var(--color-principal-oscuro); border-top-color: var(--color-principal); }
+.sx.u-sx a:focus-visible { outline: 3px solid var(--color-principal-oscuro); outline-offset: -3px; }
+.sx.u-sx svg { width: 22px; height: 22px; stroke: currentColor; fill: none; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
+/* T0218: el contador de Nuevas de la Bandeja va en su sección de la barra (lo mueve BANDEJA_WEB del motor). T0752: y el de
+   cualquier sección: sin esto, el número de Hoy salía sobre el botón del centro de la barra (Historial en Telas). */
+.sx.u-sx a { position: relative; }
+.sx.u-sx a .bj-n { position: absolute; top: 4px; left: calc(50% + 6px); min-width: 18px; margin: 0; padding: 0 5px; font-size: 11px; line-height: 18px; }
+body.u-con-barra { padding-bottom: calc(var(--alto-barra) + var(--e1) + env(safe-area-inset-bottom, 0px)) !important; }
+/* T0629: en el móvil, como mucho 5 botones abajo. Con más secciones, «Más» (.sx-mas) abre las demás (.sx-resto) en una lista
+   encima de la barra; marcado (.sx-dentro) si la sección abierta está dentro. Los nombres van en una línea.
+   T0723: la barra de abajo, hasta 699 px; desde 700 (el iPad con dos apps a la vez), el menú de la izquierda, plegado. */
+@media (max-width: 699px) {
+  .sx.u-sx a, .sx.u-sx .sx-mas { min-width: 0; }
+  .sx.u-sx a > span, .sx.u-sx .sx-mas > span:not(.bj-n) { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .sx.u-sx .sx-mas { flex: 1 1 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; position: relative;
+    min-height: 56px; padding: var(--e1) 2px; border: 0; border-top: 3px solid transparent; background: transparent; color: var(--color-suave);
+    font: 700 12px/1.2 var(--fuente-texto); cursor: pointer; }
+  .sx.u-sx .sx-mas.sx-dentro, .sx.u-sx .sx-mas[aria-expanded=true] { color: var(--color-principal-oscuro); }
+  .sx.u-sx .sx-mas.sx-dentro { border-top-color: var(--color-principal); }
+  .sx.u-sx .sx-mas:focus-visible { outline: 3px solid var(--color-principal-oscuro); outline-offset: -3px; }
+  .sx.u-sx .sx-mas svg { fill: currentColor; stroke: none; }
+  .sx.u-sx .sx-mas .bj-n { position: absolute; top: 4px; left: calc(50% + 6px); min-width: 18px; margin: 0; padding: 0 5px; font-size: 11px; line-height: 18px; }
+  .sx.u-sx .sx-resto { display: none; position: absolute; left: 0; right: 0; bottom: 100%; max-height: calc(100vh - var(--alto-barra) - 96px); overflow-y: auto;
+    padding: var(--e2) env(safe-area-inset-right, 0px) var(--e2) env(safe-area-inset-left, 0px); background: var(--color-fondo);
+    border-top: 1px solid var(--color-linea); box-shadow: 0 -8px 24px rgba(0, 0, 0, .12); }
+  .sx.u-sx.sx-abierto .sx-resto { display: block; }
+  .sx.u-sx .sx-resto a { flex-direction: row; justify-content: flex-start; gap: var(--e3); max-width: 640px; min-height: 48px; margin: 0 auto;
+    padding: 0 var(--e4); border-top: 0; border-left: 3px solid transparent; font-size: 15px; color: var(--color-texto); }
+  .sx.u-sx .sx-resto a[aria-current=page] { color: var(--color-principal-oscuro); border-left-color: var(--color-principal); background: var(--color-bloque); }
+  .sx.u-sx .sx-resto a .bj-n { position: static; margin-left: auto; }
+}
+@media (min-width: 700px) { .sx.u-sx .sx-resto { display: contents; } .sx.u-sx .sx-mas { display: none; } }
+/* T0723: se desplaza la página (html), no el body (T0224 lo hacía al revés). Así, como en una app de Apple, tocar arriba
+   (sobre la hora) sube hasta arriba y Safari esconde sus barras al bajar. La barra va fija y por encima de la zona segura. */
+/* T0225: el nombre de la app y quién ha entrado solo salen en el menú del ordenador */
+.sx.u-sx .sx-marca, .sx.u-sx .sx-quien { display: none; }
+/* T0225: en el ordenador, menú fijo a la izquierda, como una web. El contenido empieza a su derecha y usa todo el ancho.
+ * El menú es la única pieza de color de la marca: --color-menu (por defecto el principal oscuro) a toda la altura (el texto claro sobre él pasa de 4,5:1
+ * en las dos marcas); las cabeceras de las secciones pasan a fondo claro (kanban.css y cada módulo de sección).
+ * La sección abierta, con --color-menu-elegido (por defecto el fondo de la página; una marca lo cambia en su marca.css).
+ * Perfil, abajo del todo, con el nombre de quien ha entrado.
+ * T0723: desde 700 px; entre 700 y 1199 (iPad en vertical o con dos apps, portátil de 1024), siempre plegado (abajo). */
+@media (min-width: 700px) {
+  .u .sx, .sx.u-sx { top: 0; right: auto; bottom: 0; width: var(--ancho-menu); border-top: 0; padding: 0; overflow-y: auto;
+    background: var(--color-menu); color: var(--color-sobre-menu); border-right: 1px solid var(--color-linea-menu); }
+  .sx.u-sx .sx-in { flex-direction: column; align-items: stretch; gap: var(--e1); max-width: none; min-height: 100%; margin: 0;
+    padding: var(--e4) var(--e3) var(--e4); }
+  .sx.u-sx .sx-marca { display: block; padding: var(--e1) var(--e3) var(--e5); font: var(--peso-marca) 20px/1.2 var(--fuente-marca);
+    color: var(--color-sobre-menu); }
+  .sx.u-sx a { flex: 0 0 auto; flex-direction: row; justify-content: flex-start; gap: var(--e3); min-height: 44px; padding: 0 var(--e3);
+    border-top: 0; border-radius: var(--radio); font-size: 15px; color: var(--color-sobre-menu); }
+  @media (hover: hover) { .sx.u-sx a:hover, .sx.u-sx .sx-plegar:hover { background: color-mix(in srgb, var(--color-sobre-menu) 14%, var(--color-menu)); } }
+  .sx.u-sx a[aria-current=page] { background: var(--color-menu-elegido, var(--color-fondo)); color: var(--color-sobre-menu-elegido, var(--color-principal-oscuro)); }
+  .sx.u-sx a:focus-visible, .sx.u-sx .sx-plegar:focus-visible { outline: 3px solid var(--color-sobre-menu); outline-offset: 2px; }
+  .sx.u-sx a[data-sx=PERFIL] { margin-top: auto; padding-top: var(--e2); padding-bottom: var(--e2); }
+  .sx.u-sx a[data-sx=PERFIL] > span { display: flex; flex-direction: column; min-width: 0; }
+  .sx.u-sx .sx-quien { display: block; font-weight: 400; font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .sx.u-sx svg { width: 20px; height: 20px; }
+  .sx.u-sx a .bj-n, .sx.u-sx a .bj-n.hay { position: static; margin-left: auto; font-size: 12px; line-height: 1.7;
+    background: var(--color-sobre-menu); color: var(--color-menu); }
+  .sx.u-sx a[aria-current=page] .bj-n { background: var(--color-sobre-menu-elegido, var(--color-principal-oscuro)); color: var(--color-menu-elegido, var(--color-fondo)); }
+  body.u-con-barra { padding-bottom: 0 !important; padding-left: var(--ancho-menu); --medio-menu: calc(var(--ancho-menu) / 2); }
+  /* Lo que flota centrado (avisos) se centra en el contenido, no en la ventana */
+  body.u-con-barra .u-aviso, body.u-con-barra #alta-aviso, body.u-con-barra #estado-aviso { left: calc(50% + var(--medio-menu)); }
+  /* Plegar el menú: arriba, junto al nombre de la app */
+  .sx.u-sx .sx-cab { display: flex; align-items: center; gap: var(--e2); padding: 0 0 var(--e5) var(--e3); }
+  .sx.u-sx .sx-marca { flex: 1 1 auto; min-width: 0; padding: 0; }
+  .sx.u-sx .sx-plegar { display: inline-flex; flex: none; align-items: center; justify-content: center; width: 44px; height: 44px; padding: 0;
+    border: 0; border-radius: var(--radio); background: transparent; color: var(--color-sobre-menu); cursor: pointer; }
+  .sx.u-sx, body.u-con-barra { transition: width .18s, padding-left .18s; }
+  /* Plegado: una franja con los iconos; el nombre de cada sección sale al pasar el ratón (title) */
+  body.u-menu-plegado { --ancho-menu: var(--ancho-menu-plegado); }
+  body.u-menu-plegado .sx.u-sx .sx-in { padding-left: var(--e2); padding-right: var(--e2); }
+  body.u-menu-plegado .sx.u-sx .sx-cab { padding-left: 0; justify-content: center; }
+  body.u-menu-plegado .sx.u-sx .sx-marca { display: none; }
+  body.u-menu-plegado .sx.u-sx .sx-plegar svg { transform: rotate(180deg); }
+  body.u-menu-plegado .sx.u-sx a { justify-content: center; padding: 0; position: relative; }
+  body.u-menu-plegado .sx.u-sx a > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  body.u-menu-plegado .sx.u-sx a .bj-n { position: absolute; top: 2px; right: 2px; margin: 0; min-width: 18px; padding: 0 4px; font-size: 11px; line-height: 18px;
+    width: auto; height: auto; overflow: visible; clip: auto; } /* T0412: el número del menú sigue a la vista con el menú plegado (la regla de arriba esconde los textos) */
+}
+.sx.u-sx .sx-plegar, .sx.u-sx .sx-cab { display: none; }
+@media (min-width: 700px) { .sx.u-sx .sx-cab { display: flex; } .sx.u-sx .sx-plegar { display: inline-flex; } }
+/* T0723 · Entre 700 y 1199 px el menú va plegado, sin el botón de desplegarlo: deja sitio a la lista y a la ficha. Las mismas
+   reglas que el plegado de arriba. */
+@media (min-width: 700px) and (max-width: 1199px) {
+  body.u-con-barra { --ancho-menu: var(--ancho-menu-plegado); }
+  body.u-con-barra .sx.u-sx .sx-plegar { display: none; }
+  body.u-con-barra .sx.u-sx .sx-in { padding-left: var(--e2); padding-right: var(--e2); }
+  body.u-con-barra .sx.u-sx .sx-cab { padding-left: 0; justify-content: center; }
+  body.u-con-barra .sx.u-sx .sx-marca { display: none; }
+  body.u-con-barra .sx.u-sx a { justify-content: center; padding: 0; position: relative; }
+  body.u-con-barra .sx.u-sx a > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  body.u-con-barra .sx.u-sx a .bj-n { position: absolute; top: 2px; right: 2px; margin: 0; min-width: 18px; padding: 0 4px; font-size: 11px; line-height: 18px;
+    width: auto; height: auto; overflow: visible; clip: auto; }
+  body.u-con-barra .sx.u-sx .sx-buscar { justify-content: center; padding: 0; }
+  body.u-con-barra .sx.u-sx .sx-buscar span, body.u-con-barra .sx.u-sx .sx-buscar kbd { display: none; }
+}
+
+/* ---------- Cabecera de sección ---------- */
+.u .u-cab { background: var(--color-principal); color: var(--color-sobre-principal); padding: var(--e4) var(--e4) var(--e3); }
+.u .u-cab h1 { font-size: 24px; }
+/* T0225: junto al menú del ordenador, la cabecera va sobre el fondo de la página (el color de la marca es el menú) */
+@media (min-width: 700px) {
+  body.u-con-barra .u-cab { background: var(--color-fondo); color: var(--color-texto); border-bottom: 1px solid var(--color-linea);
+    padding-left: var(--e5); padding-right: var(--e5); }
+  body.u-con-barra .u-cab h1 { color: var(--color-principal-oscuro); }
+  body.u-con-barra .u-main { padding-left: var(--e5); padding-right: var(--e5); }
+}
+.u .u-main { padding: var(--e5) var(--e4); max-width: 640px; }
+
+/* ---------- Perfil ---------- */
+.u .u-perfil-quien { display: flex; align-items: baseline; flex-wrap: wrap; gap: var(--e1) var(--e3); padding-bottom: var(--e4);
+  border-bottom: 1px solid var(--color-linea); }
+.u .u-perfil-quien strong { font: var(--peso-titulos) 22px/1.2 var(--fuente-titulos); }
+.u .u-perfil-quien span { color: var(--color-suave); }
+.u .u-perfil dl { margin: var(--e4) 0; display: grid; grid-template-columns: max-content 1fr; gap: var(--e2) var(--e4); }
+.u .u-perfil dt { font: 700 12px/1.6 var(--fuente-texto); color: var(--color-principal-oscuro); text-transform: uppercase; }
+.u .u-perfil dd { margin: 0; }
+
+/* ---------- Movimiento: solo para explicar un cambio; nada si el móvil pide reducirlo ---------- */
+@media (prefers-reduced-motion: reduce) {
+  .u *, .u *::before, .u *::after { animation: none !important; transition: none !important; }
+}
+
+/* ---------- Con barra de secciones abajo: lo que flota sube por encima ---------- */
+.u .u-perfil .u-nota { margin-top: var(--e3); }
+@media (max-width: 699px) {
+  /* T0749: el aviso de la sesión de Google caducada (kanban4/google.js) y los avisos de abajo, por encima de la barra */
+  body.u-con-barra .ug-clic { bottom: calc(var(--alto-barra) + var(--e3) + env(safe-area-inset-bottom, 0px)) !important; }
+  body.u-con-barra #alta-btn { bottom: calc(72px + env(safe-area-inset-bottom, 0px)) !important; }
+  body.u-con-barra #alta-aviso, body.u-con-barra #estado-aviso { bottom: calc(136px + env(safe-area-inset-bottom, 0px)) !important; }
+}
+/* Al abrir otra sección se oculta el tablero (las ventanas de versión y de peticiones siguen disponibles) */
+/* T0208: la ventana de Google para elegir archivos (.picker-dialog) también se ve dentro de una sección. */
+body.sx-otra > *:not(.sx):not(#sx-panel):not(script):not(style):not(link):not(.ver-velo):not(.sol-velo):not(.picker-dialog):not(.picker-dialog-bg) { display: none !important; }
+
+/* ---------- Marco del núcleo 5.0 (T0253, nucleo/nucleo.js) ----------
+ * Usa la barra de secciones, la cabecera (.u-cab) y Perfil de arriba. Aquí solo lo suyo: quién ha entrado en la cabecera
+ * (en el móvil; en el ordenador ya sale en el menú), el ancho del contenido y piezas comunes que usan las secciones. */
+.u .n-cab { display: flex; align-items: center; gap: var(--e3); }
+.u .n-cab h1 { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
+.u .n-quien { flex: none; max-width: 45%; min-height: 44px; display: flex; flex-direction: column; align-items: flex-end; justify-content: center;
+  color: inherit; text-decoration: none; font: 700 14px/1.25 var(--fuente-texto); text-align: right; }
+.u .n-quien span, .u .n-quien small { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.u .n-quien small { font-weight: 400; font-size: 13px; }
+@media (min-width: 900px) { .u .n-quien { display: none; } .u.n-perfil-arriba .n-quien { display: flex; } } /* T0415: sin Perfil en el menú, el nombre lleva a él */
+/* T0270 · Todas las secciones usan el ancho que deja el menú, con un tope para pantallas muy grandes (en el móvil no llega).
+ * Ninguna sección lo quita por su cuenta: la que tiene sitio lo reparte en columnas o rejillas, no estirándose. */
+.u .n-main { max-width: 1600px; }
+.u .n-main > .kz-centro { padding: var(--e6) 0; text-align: center; }
+.u .n-ayuda { margin: 0 0 var(--e4); }
+.u .n-grupo { font-size: 17px; margin: var(--e5) 0 var(--e2); color: var(--color-principal-oscuro); }
+.u .n-grupo:first-child { margin-top: 0; }
+.u .n-grupo .u-cifra { font-family: var(--fuente-texto); font-weight: 400; color: var(--color-suave); }
+.u .n-ventana { padding: var(--e5) var(--e4); display: flex; flex-direction: column; gap: var(--e4); }
+/* T0415 · El Perfil en una ventana (perfilEnMenu: false): título y ✕ arriba. */
+.u .n-perfil-cab { display: flex; align-items: center; justify-content: space-between; gap: var(--e3); }
+.u .n-perfil-x { flex: none; width: 44px; height: 44px; display: inline-flex; align-items: center; justify-content: center; padding: 0; cursor: pointer;
+  border: 1.5px solid var(--color-borde-campo); border-radius: var(--radio); background: transparent; color: var(--color-texto); }
+.u .n-perfil-x svg { width: 20px; height: 20px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; }
+.u .n-perfil-ventana .u-perfil-quien { padding-bottom: var(--e2); }
+.u .n-ventana h2 { font-size: 20px; }
+.u .n-ventana textarea { width: 100%; }
+.u .n-botones { display: flex; flex-wrap: wrap; gap: var(--e2); }
+/* T0639 · El aviso del proyecto (nucleo.aviso): una línea arriba del panel, en todas las secciones; no se queda fija. */
+.u .n-aviso-app { display: flex; align-items: flex-start; gap: var(--e2); margin: 0; padding: var(--e2) var(--e4);
+  background: var(--color-pendiente-fondo); color: var(--color-texto); border-bottom: 1px solid var(--color-linea); font-size: 14px; line-height: 1.35; }
+.u .n-aviso-app svg { flex: none; width: 18px; height: 18px; margin-top: 1px; fill: none; stroke: var(--color-pendiente); stroke-width: 2; stroke-linecap: round; }
+.u .n-aviso-app span { min-width: 0; overflow-wrap: anywhere; }
+@media (min-width: 900px) { .u .n-aviso-app { padding-left: var(--e5); padding-right: var(--e5); } }
+/* T0273 · Viendo como otra persona: la franja de arriba, siempre a la vista, también con una ventana abierta (va por encima
+ * de los velos, y --tope, su alto, baja lo que se queda fijo arriba: cabeceras de tabla, barras y ventanas), y la lista de
+ * la ventana para elegir a quién. */
+.u .n-como { position: sticky; top: 0; z-index: 65; display: flex; align-items: center; gap: var(--e3);
+  padding: var(--e2) var(--e4); background: var(--color-destacado); color: var(--color-texto); border-bottom: 1px solid var(--color-linea); }
+.u .n-como p { margin: 0; flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; line-height: 1.3; }
+.u .n-como small { display: block; font-size: 13px; }
+@media (max-width: 599px) { .u .n-como small { display: none; } .u .n-como .u-btn { padding: 0 var(--e3); } }
+/* Dentro de una ventana (su propia zona de desplazamiento) lo fijo arriba va arriba del todo. */
+.u .u-velo > *, .u .gs-velo > *, .u #alta-velo > *, .u .ver-velo > *, .u .sol-velo > *, .u .fv-velo > * { --tope: 0px; }
+.u .n-como .u-btn { flex: none; color: var(--color-texto); border-color: var(--color-texto); }
+@media (min-width: 900px) { .u .n-como { padding-left: var(--e5); padding-right: var(--e5); } }
+.u .n-como-lista { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--color-linea); max-height: 50vh; overflow-y: auto; }
+.u .n-como-lista button { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; width: 100%; min-height: 44px;
+  padding: var(--e2) var(--e1); border: 0; border-bottom: 1px solid var(--color-linea); background: transparent; color: var(--color-texto);
+  font: 400 15px/1.3 var(--fuente-texto); text-align: left; cursor: pointer; }
+@media (hover: hover) { .u .n-como-lista button:hover { background: var(--color-bloque); } }
+.u .n-como-lista button:disabled { opacity: .55; cursor: default; }
+.u .n-como-lista span { font-size: 13px; color: var(--color-suave); overflow-wrap: anywhere; }
+/* T0283 · Versión y novedades (bloque de Perfil y su ventana). */
+.u .n-nuevo { display: inline-block; margin-left: var(--e1); padding: 0 6px; border-radius: 999px; background: var(--color-accion);
+  color: var(--color-sobre-accion); font: 600 12px/1.6 var(--fuente-texto); vertical-align: middle; }
+.u .n-versiones { list-style: none; margin: 0; padding: 0; }
+.u .n-versiones > li { padding: var(--e3) 0; border-top: 1px solid var(--color-linea); }
+.u .n-versiones > li:first-child { border-top: 0; padding-top: 0; }
+.u .n-versiones h3 { margin: 0 0 var(--e1); font-size: 16px; }
+.u .n-versiones h3 small { font: 400 13px/1 var(--fuente-texto); color: var(--color-suave); margin-left: var(--e1); }
+.u .n-versiones ul { margin: 0; padding-left: 1.2em; }
+.u .n-versiones ul li + li { margin-top: var(--e1); }
+.u .n-versiones .u-nota { margin: 0; }
+/* Una lista partida en varias tablas (por grupos) con las mismas columnas en todas: la primera, fija. */
+.u .n-tabla-2 { table-layout: fixed; }
+.u .n-tabla-2 th:first-child { width: 42%; }
+.u .n-tabla-2 td { overflow-wrap: anywhere; }
+@media (min-width: 640px) { .u .n-tabla-2 th:first-child { width: 30%; } }
+
+/* ---------- Piezas del núcleo para listas (T0259) ----------
+ * .n-estado: el estado de una tarea como texto con un cuadradito de su color (colores funcionales de arriba).
+ * .n-lista: una tabla que en el móvil (menos de 640 px) se lee como lista: cada fila, un bloque; la primera columna en
+ *   negrita y las demás seguidas, cada una con su título delante (data-t). */
+.u .n-estado { display: inline-flex; align-items: center; gap: var(--e1); white-space: nowrap; font-weight: 600; }
+.u .n-estado::before { content: ''; flex: none; width: 10px; height: 10px; border-radius: var(--radio-peq); background: var(--estado, var(--estado-x)); }
+.u .n-e-ni { --estado: var(--estado-ni); } .u .n-e-ec { --estado: var(--estado-ec); } .u .n-e-bl { --estado: var(--estado-bl); }
+.u .n-e-pr { --estado: var(--estado-pr); } .u .n-e-co { --estado: var(--estado-co); } .u .n-e-x { --estado: var(--estado-x); }
+.u .n-lista tfoot td { font-weight: 700; border-top: 1px solid var(--color-borde-campo); border-bottom: 0; }
+@media (max-width: 639px) {
+  .u .n-lista, .u .n-lista tbody, .u .n-lista tfoot, .u .n-lista tr { display: block; }
+  .u .n-lista thead { display: none; }
+  .u .n-lista tr { padding: var(--e2) var(--e3); border-bottom: 1px solid var(--color-linea); }
+  .u .n-lista tbody tr:last-child { border-bottom: 0; }
+  .u .n-lista td { display: inline; padding: 0; border: 0; }
+  .u .n-lista td:first-child { display: block; margin-bottom: var(--e1); }
+  .u .n-lista td + td:not(:empty)::after { content: '  ·  '; white-space: pre; color: var(--color-suave); }
+  .u .n-lista td:last-child::after { content: none !important; }
+  .u .n-lista td.num { text-align: left; }
+  .u .n-lista tfoot tr { border-top: 1px solid var(--color-borde-campo); }
+  .u .n-lista tfoot td { border: 0; }
+  .u .n-lista tfoot td.num::before { content: none; }
+}
+
+/* ---------- Perfil del núcleo (T0259, nucleo/secciones/perfil.js) ---------- */
+.u .pf { display: flex; flex-direction: column; gap: var(--e5); }
+.u .pf .u-perfil-quien { padding-bottom: var(--e3); }
+/* T0270 · Dos columnas en el ordenador: lo tuyo (tareas y bloques) a la izquierda y tu cuenta, lo que va dentro y la versión
+ * a la derecha, más estrecha. En el móvil y en una ventana estrecha, una debajo de la otra. */
+.u .pf-cols, .u .pf-col { display: flex; flex-direction: column; gap: var(--e5); min-width: 0; }
+@media (min-width: 1200px) {
+  .u .pf-cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(300px, 380px); align-items: start; gap: var(--e6); }
+  .u .pf-lado { padding-left: var(--e5); border-left: 1px solid var(--color-linea); }
+  /* T0752 · Sin nada a la izquierda (sin tareas ni bloques), una columna, del ancho de la de la derecha y algo más. */
+  .u .pf-cols.pf-una { display: flex; max-width: 560px; }
+  .u .pf-una .pf-lado { padding-left: 0; border-left: 0; }
+}
+.u .pf-bloque .n-grupo { margin: 0 0 var(--e2); }
+.u .pf-resumen { display: flex; flex-wrap: wrap; gap: var(--e1) var(--e4); margin-bottom: var(--e3); font-size: 14px; }
+.u .pf-vencida { color: var(--color-vencido); font-weight: 700; }
+.u .pf-fecha { white-space: nowrap; }
+.u .pf-carga { display: flex; flex-direction: column; align-items: center; gap: var(--e3); padding: var(--e6) 0; }
+.u .pf .u-perfil dl { margin-top: 0; }
+.u .pf-hora { margin: 0; }
+.u .pf-cifras { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: var(--e2); margin: 0 0 var(--e3); }
+.u .pf-cifras > div { display: flex; flex-direction: column; gap: 2px; min-width: 0; padding: var(--e2) var(--e3); border-radius: var(--radio); background: var(--color-tarjeta, var(--color-bloque)); }
+.u .pf-cifras b { font: var(--peso-titulos) 22px/1.1 var(--fuente-titulos); color: var(--color-principal-oscuro); overflow-wrap: anywhere; }
+.u .pf-cifras span { font-size: 12px; color: var(--color-suave); }
+.u .pf-cifras .pf-destacar { box-shadow: inset 0 0 0 2px var(--color-accion); }
+.u .pf-cifras .pf-destacar b { color: var(--color-texto); }
+@media (max-width: 639px) { .u .pf-cifras { grid-template-columns: 1fr 1fr; } .u .pf-cifras > div:last-child:nth-child(odd) { grid-column: 1 / -1; } }
+.u .pf-accion { margin-top: var(--e3); }
+.u .pf-cab { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--e2) var(--e3); margin: 0 0 var(--e2); }
+.u .pf-cab .n-grupo { margin: 0; }
+.u .pf-ver { display: flex; align-items: center; gap: var(--e2); font-size: 13px; color: var(--color-suave); min-width: 0; }
+.u .pf-ver select { min-width: 0; max-width: 100%; }
+.u .pf-detalle { margin-top: var(--e3); border-top: 1px solid var(--color-linea); padding-top: var(--e2); }
+.u .pf-detalle > summary { cursor: pointer; padding: var(--e2) 0; font-weight: 700; color: var(--color-principal-oscuro); min-height: 44px; display: flex; align-items: center; gap: var(--e2); }
+.u .pf-detalle[open] > summary { margin-bottom: var(--e2); }
+.u .pf-detalle > summary { list-style: none; }
+.u .pf-detalle > summary::-webkit-details-marker { display: none; }
+.u .pf-detalle > summary::before { content: ""; flex: none; width: 8px; height: 8px; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: rotate(-45deg); transition: transform .15s; }
+.u .pf-detalle[open] > summary::before { transform: rotate(45deg); }
+.u .pf-marca { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 12px; font-weight: 700; background: var(--color-bloque); color: var(--color-texto); white-space: nowrap; }
+.u .pf-marca[data-m="pagado"] { background: var(--color-bien); color: var(--sobre-estado); }
+.u .pf-marca[data-m="por"], .u .pf-marca[data-m="falta"] { box-shadow: inset 0 0 0 2px var(--color-accion); background: transparent; }
+/* T0269: cabecera de cada grupo de filas de un bloque (Próximos, Jugados), el enlace a todas tus tareas y los botones de
+ * las secciones que van dentro de Perfil (Pedir a Utilo). */
+.u .n-lista tbody tr.pf-grupo th { position: static; padding: var(--e2) var(--e3); border-radius: 0; font-size: 13px; text-align: left;
+  color: var(--color-principal-oscuro); background: var(--color-bloque); border-bottom: 1px solid var(--color-linea); }
+.u .n-lista tbody tr.pf-grupo th .u-cifra { font-weight: 400; color: var(--color-suave); }
+.u .n-lista tbody tr.pf-fila-abre td:first-child::before { content: ""; display: inline-block; width: 6px; height: 6px; margin: 0 var(--e2) 2px 0;
+  border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: rotate(-45deg); transition: transform .15s; }
+.u .n-lista tbody tr.pf-fila-abre[aria-expanded="true"] td:first-child::before { transform: rotate(45deg); }
+.u .n-lista tbody tr.pf-fila-abre[aria-expanded="true"] td { border-bottom: 0; }
+.u .n-lista tbody tr.pf-fila-detalle td { background: var(--color-bloque); }
+.u .pf-dl { display: grid; grid-template-columns: max-content 1fr; gap: var(--e1) var(--e3); margin: 0; font-size: 14px; }
+.u .pf-dl dt { font-size: 12px; font-weight: 700; color: var(--color-suave); padding-top: 2px; }
+.u .pf-dl dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
+@media (prefers-reduced-motion: reduce) { .u .n-lista tbody tr.pf-fila-abre td:first-child::before { transition: none; } }
+/* T0277: una fila que lleva a otra sección (un partido a su ficha en Ligas): se toca entera; el enlace, en la primera columna. */
+.u .n-lista tbody tr.pf-fila-ir { cursor: pointer; }
+@media (hover: hover) { .u .n-lista tbody tr.pf-fila-ir:hover td { background: var(--color-bloque); } }
+.u .n-lista tbody tr.pf-fila-ir td:first-child a { color: inherit; font-weight: 700; text-decoration: none; }
+.u .n-lista tbody tr.pf-fila-ir td:first-child a::after { content: " ›"; color: var(--color-suave); }
+.u .pf-ir { margin: var(--e2) 0 0; font-size: 14px; }
+.u .pf-et { display: none; }
+.u .pf-ver-todas { margin: var(--e3) 0 0; }
+.u .pf-ver-todas a { display: inline-flex; align-items: center; min-height: 44px; font-weight: 700; color: var(--color-principal-oscuro); }
+.u .pf-dentro .u-btn { display: inline-flex; align-items: center; gap: var(--e2); }
+.u .pf-dentro .u-btn svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+@media (max-width: 639px) {
+  /* En el móvil, las celdas vacías no salen y el «·» va delante de cada dato (no detrás), para que no quede uno suelto al final. */
+  .u .pf-bloque .n-lista td.pf-vacia { display: none; }
+  .u .pf-bloque .n-lista tbody td::after { content: none; }
+  .u .pf-bloque .n-lista tbody td:nth-child(n+3):not(.pf-vacia)::before { content: '  ·  '; white-space: pre; color: var(--color-suave); }
+  .u .pf-bloque .n-lista tfoot td:empty { display: none; }
+  .u .pf-bloque .n-lista tfoot td::after { content: none; }
+  .u .pf-bloque .n-lista tbody tr.pf-grupo { padding: 0; }
+  .u .pf-bloque .n-lista tbody tr.pf-fila-detalle td { display: block; padding: var(--e2) 0 0; background: transparent; }
+  .u .pf-bloque .n-lista tbody tr.pf-fila-detalle { background: var(--color-bloque); }
+  .u .pf-bloque .n-lista tbody tr.pf-fila-detalle[hidden] { display: none; }
+  .u .pf-bloque .pf-et { display: inline; color: var(--color-suave); }
+  .u .pf-bloque .n-lista tfoot td.num { display: block; }
+  .u .pf-bloque .n-lista tfoot td.num::before { content: attr(data-t) " "; font-weight: 400; color: var(--color-suave); }
+  .u .pf-bloque .n-lista tbody tr.pf-grupo th { display: block; }
+}
+
+/* ---------- Piezas de las secciones del núcleo (T0257) ----------
+ * Pestañas de una sección, filtros encima de una lista, formulario en dos columnas en la ventana, una cifra mala
+ * (en negativo, pasada de presupuesto) y la fila de total de una tabla. Solo variables. */
+.u .u-pestanas { display: flex; gap: var(--e1); overflow-x: auto; border-bottom: 1px solid var(--color-linea); scrollbar-width: none; }
+.u .u-pestanas::-webkit-scrollbar { display: none; }
+/* T0644 · Si no caben, la pestaña activa se trae a la vista (nucleo.js) y el borde que sigue se difumina: se ve que hay más. */
+.u .u-pestanas.u-mas-dcha { -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 40px), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 40px), transparent); }
+.u .u-pestanas.u-mas-izda { -webkit-mask-image: linear-gradient(to left, #000 calc(100% - 40px), transparent); mask-image: linear-gradient(to left, #000 calc(100% - 40px), transparent); }
+.u .u-pestanas.u-mas-izda.u-mas-dcha { -webkit-mask-image: linear-gradient(to right, transparent, #000 40px, #000 calc(100% - 40px), transparent); mask-image: linear-gradient(to right, transparent, #000 40px, #000 calc(100% - 40px), transparent); }
+.u .u-pestanas button { flex: none; min-height: 44px; padding: 0 var(--e3); border: 0; border-bottom: 3px solid transparent; background: none;
+  color: var(--color-suave); font: 700 14px/1.2 var(--fuente-texto); cursor: pointer; }
+.u .u-pestanas button[aria-selected=true] { color: var(--color-principal-oscuro); border-bottom-color: var(--color-principal); }
+.u .u-filtros { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--e2) var(--e3); margin: 0 0 var(--e3); }
+.u .u-filtros .u-campo { flex: 1 1 140px; max-width: 240px; }
+.u .u-filtros .u-campo:first-child { flex-basis: 200px; max-width: none; }
+.u .u-check { display: inline-flex; align-items: center; gap: var(--e2); min-height: 44px; font-size: 14px; cursor: pointer; }
+.u .u-campos { display: grid; grid-template-columns: 1fr; gap: var(--e3); }
+.u .u-campos .u-campo > input, .u .u-campos .u-campo > select, .u .u-campos .u-campo > textarea { width: 100%; }
+.u .u-campos [hidden] { display: none; }
+.u .u-campos > .u-nota { margin: calc(var(--e2) * -1) 0 0; }
+@media (min-width: 640px) { .u .u-campos { grid-template-columns: 1fr 1fr; } .u .u-campos .u-ancho { grid-column: 1 / -1; } }
+.u .u-mal { color: var(--color-error); font-weight: 700; }
+.u .u-tabla td.u-tabla-t .u-nota { font-weight: 400; }
+/* Una tabla que no cabe en el móvil se desplaza en su caja, nunca la página. Columnas solo para pantallas anchas. */
+.u .u-tabla-caja { max-width: 100%; overflow-x: auto; margin: 0 0 var(--e2); }
+/* T0297: la caja hace scroll de lado, así que la cabecera fija se queda dentro de ella: con la franja de «Ver como» (--tope)
+ * bajaba su alto dentro de la caja y tapaba la primera fila. T0396: igual con la cabecera fija de la sección en el móvil
+ * (--alto-cab, T0752). */
+.u .u-tabla-caja { --tope: 0px; --alto-cab: 0px; }
+.u .u-tabla-caja > .u-tabla { margin: 0; }
+@media (max-width: 639px) { .u .u-solo-ancho { display: none; } }
+@media (min-width: 640px) { .u .u-solo-movil { display: none; } }
+.u .u-tabla tr.u-tabla-total td, .u .u-tabla tr.eco-total td { font-weight: 700; border-top: 1px solid var(--color-borde-campo); }
+
+/* Economía (nucleo/secciones/economia.js): periodo y pestañas arriba; título de bloque con su botón al lado. */
+.u .eco-barra { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--e3) var(--e4); margin: 0 0 var(--e4); }
+.u .eco-barra .eco-per { flex: 0 1 220px; }
+.u .eco-barra .u-pestanas { flex: 1 1 320px; min-width: 0; }
+/* T0336: en el móvil, las pestañas de Economía no caben en una línea: van en dos, sin esconder ninguna. */
+/* T0644: un solo patrón de pestañas en toda la app: una línea que se desliza de lado (Economía ya no baja a dos). */
+@media (max-width: 639px) { .u .eco-barra .u-pestanas button { padding: 0 var(--e2); } }
+.u .eco-cab { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--e2) var(--e3); margin: 0 0 var(--e3); }
+.u .eco-cab .n-grupo, .u .eco-cab .u-nota { margin: 0; }
+.u .eco-tabla { margin: 0 0 var(--e2); }
+.u .eco-tabla td.num { width: 1%; }
+.u .eco-anulada { text-decoration: line-through; color: var(--color-suave); }
+.u .u-tabla-caja + .u-btn { margin-top: var(--e2); }
+
+/* Economía 1.1 (T0272): el aspecto de la Economía 4.1 publicada. Tres cifras clave en tarjeta (la de Beneficio, en el
+ * color principal, con el periodo en la letra de destacar), barras de lo real frente a lo previsto, desplegables, la
+ * ficha de un movimiento, el interruptor Entra / Sale / Entre cuentas y el botón de añadir, que flota. Solo variables. */
+.u .eco-cont { padding-bottom: 72px; }
+.u .eco-kpis { display: grid; grid-template-columns: 1fr 1fr; gap: var(--e2); margin: 0 0 var(--e2); }
+.u .eco-kpi { min-width: 0; padding: var(--e3) var(--e4); border-radius: var(--radio); background: var(--color-tarjeta-cab, var(--color-bloque)); }
+.u .eco-kpi.eco-grande { grid-column: 1 / -1; background: var(--color-principal); color: var(--color-sobre-principal); }
+.u .eco-kpi b { display: block; font: 600 13px/1.3 var(--fuente-texto); color: var(--color-suave); }
+.u .eco-fbarra .li-nueva { margin-left: auto; } /* T0646: Filtrar y Añadir, como en el Listado */
+/* T0644 · Movimientos: sitio abajo para que «Añadir movimiento» (flotante) no tape la última fila. */
+.u .eco-con-fab { padding-bottom: 88px; }
+.u .eco-kpi.eco-grande b { color: inherit; }
+.u .eco-pint { font: 400 18px/1 var(--fuente-destacar, var(--fuente-titulos)); text-transform: none; letter-spacing: 0; color: var(--color-destacado, inherit); margin-left: var(--e1); }
+.u .eco-val { display: block; margin-top: var(--e1); font: var(--peso-titulos) 22px/1.2 var(--fuente-titulos); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.u .eco-grande .eco-val { font-size: 30px; color: var(--color-destacado, inherit); }
+.u .eco-sub { display: block; margin-top: var(--e1); font-size: 13px; }
+@media (min-width: 640px) { .u .eco-kpis { grid-template-columns: 1.4fr 1fr 1fr; } .u .eco-kpi.eco-grande { grid-column: auto; } }
+/* T0628 · Ventas: las cifras se tocan y abren de dónde salen; los pasos de una venta. */
+.u button.eco-kpi { display: block; width: 100%; border: 0; text-align: left; font: inherit; color: inherit; cursor: pointer; }
+.u button.eco-kpi[aria-expanded=true] { outline: 2px solid var(--color-principal); outline-offset: 2px; } @media (hover: hover) { .u button.eco-kpi:hover { outline: 2px solid var(--color-principal); outline-offset: 2px; } }
+.u .eco-ver { display: block; margin-top: var(--e2); font-size: 13px; font-weight: 700; text-decoration: underline; }
+.u .eco-des { padding: var(--e3) var(--e4); margin: 0 0 var(--e4); }
+.u .eco-des-cab { display: flex; justify-content: space-between; align-items: center; gap: var(--e2); }
+.u .eco-des-cab .n-grupo { margin: 0; }
+.u .eco-paso { display: block; font-size: 13px; color: var(--color-suave); font-weight: 400; }
+.u .eco-paso b { color: var(--color-texto); font-weight: 600; }
+.u .eco-pasos { list-style: none; margin: 0 0 var(--e4); padding: 0; }
+.u .eco-pasos li { display: flex; justify-content: space-between; gap: var(--e2); padding: var(--e2) 0; border-bottom: 1px solid var(--color-linea); }
+.u .eco-pasos li::before { content: "·"; width: 18px; flex: none; }
+.u .eco-pasos li.eco-ya::before { content: "✓"; color: var(--color-principal); font-weight: 700; }
+.u .eco-pasos li:not(.eco-ya) { color: var(--color-suave); }
+.u .eco-pasos li > span:first-of-type { flex: 1; }
+/* T0739 · Lo que lleva un pedido: cada tela con sus metros y su taller, y a la derecha cómo va su envío. */
+.u .eco-lvs { list-style: none; margin: 0 0 var(--e1); padding: 0; border-top: 1px solid var(--color-linea); }
+.u .eco-lv { display: flex; width: 100%; align-items: center; justify-content: space-between; gap: var(--e3); padding: var(--e2) 0; min-height: 44px;
+  border: 0; border-bottom: 1px solid var(--color-linea); background: none; font: inherit; color: inherit; text-align: left; cursor: pointer; }
+@media (hover: hover) { .u .eco-lv:hover { background: color-mix(in srgb, var(--color-texto) 4%, var(--color-fondo)); } }
+.u .eco-lv-t { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.u .eco-lv-t b { font-weight: 600; overflow-wrap: anywhere; }
+.u .eco-lv-e { flex: none; max-width: 45%; text-align: right; font-size: 14px; overflow-wrap: anywhere; }
+.u .eco-lv-por { color: var(--color-suave); }
+/* T0270 · En una pantalla ancha, las cifras pequeñas (IVA, sin factura, pendientes) van al lado de las grandes, a su altura. */
+@media (min-width: 1400px) {
+  .u .eco-arriba { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: var(--e2); margin: 0 0 var(--e3); }
+  .u .eco-arriba .eco-kpis, .u .eco-arriba .eco-mini { margin: 0; }
+}
+.u .eco-mini { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--e2); margin: 0 0 var(--e3); }
+.u .eco-mini > button { min-height: 44px; padding: var(--e2); border: 0; border-radius: var(--radio); background: var(--color-tarjeta-cab, var(--color-bloque));
+  color: inherit; font: inherit; text-align: center; cursor: pointer; }
+.u .eco-mini strong { display: block; font: var(--peso-titulos) 18px/1.2 var(--fuente-titulos); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.u .eco-mini small { font-size: 12px; font-weight: 600; color: var(--color-suave); }
+.u .eco-bien { color: var(--color-bien); }
+.u .eco-barra-p { height: 8px; margin-top: var(--e2); overflow: hidden; border-radius: var(--radio-peq); background: var(--color-linea); }
+.u .eco-barra-p i { display: block; height: 100%; background: var(--color-principal); }
+.u .eco-barra-p i.eco-pasado { background: var(--color-error); }
+.u .eco-card { margin: 0 0 var(--e3); padding: 0 var(--e4); border: 1px solid var(--color-linea); border-radius: var(--radio); background: var(--color-tarjeta, var(--color-superficie)); }
+.u .eco-grupo + .eco-grupo { border-top: 1px solid var(--color-linea); }
+.u .eco-gb, .u .eco-linea { display: block; width: 100%; padding: var(--e3) 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.u .eco-gl { display: flex; justify-content: space-between; align-items: baseline; gap: var(--e2); }
+.u .eco-gl b { font-size: 15px; font-weight: 700; min-width: 0; }
+.u .eco-num { font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; text-align: right; }
+.u .eco-gs { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 var(--e2); margin-top: var(--e1); font-size: 13px; color: var(--color-suave); }
+.u .eco-gs b { font-weight: 700; }
+.u .eco-flecha { display: inline-block; width: 14px; color: var(--color-suave); transition: transform .15s; }
+.u [aria-expanded=true] .eco-flecha, .u details[open] > summary .eco-flecha { transform: rotate(90deg); }
+.u .eco-lineas { padding: 0 0 var(--e2) var(--e4); }
+.u .eco-linea { padding: var(--e2) 0; border-top: 1px solid var(--color-linea); }
+.u .eco-linea .eco-gl b { font-size: 14px; font-weight: 600; }
+.u .eco-linea .eco-barra-p { height: 4px; margin-top: var(--e1); }
+.u .eco-linea .eco-gs { font-size: 12px; }
+.u .eco-ir { color: var(--color-principal-oscuro); font-weight: 700; }
+.u .eco-desp > summary { display: flex; justify-content: space-between; align-items: center; gap: var(--e2); min-height: 44px; padding: var(--e2) 0; list-style: none; cursor: pointer; }
+.u .eco-desp > summary::-webkit-details-marker { display: none; }
+.u .eco-desp > summary .u-nota { margin: 0; white-space: nowrap; }
+.u .eco-desp[open] { padding-bottom: var(--e3); }
+.u .eco-rf { display: flex; justify-content: space-between; gap: var(--e2); padding: var(--e2) 0; border-top: 1px solid var(--color-linea); font-size: 14px; }
+.u .eco-rf > span:last-child { font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.u .eco-rf small { display: block; font-size: 12px; font-weight: 400; color: var(--color-suave); }
+.u .eco-rf-sub { padding: var(--e1) 0 var(--e1) var(--e4); border-top: 0; font-size: 13px; color: var(--color-suave); }
+.u .eco-rf-sub > span:last-child { font-weight: 400; }
+.u .eco-rf-tot { font-weight: 700; }
+.u .eco-bloques { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0 var(--e5); align-items: start; }
+@media (min-width: 1100px) { .u .eco-bloques { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.u .eco-aviso { margin: 0 0 var(--e2); padding: var(--e3); border: 1px solid var(--color-linea); border-left: 4px solid var(--color-error); border-radius: var(--radio); background: var(--color-superficie); }
+.u .eco-aviso.eco-amb { border-left-color: var(--estado-pr); }
+.u .eco-aviso p { margin: var(--e1) 0 0; font-size: 14px; }
+.u .eco-volver { margin: 0 0 var(--e2); }
+.u .eco-filtro-des .u-campo:first-child { flex: 0 1 280px; }
+/* Ficha de un movimiento */
+.u .eco-dimp { margin: 0 0 var(--e2); font: var(--peso-titulos) 30px/1.2 var(--fuente-titulos); font-variant-numeric: tabular-nums; }
+.u .eco-dl { margin: 0 0 var(--e3); border-top: 1px solid var(--color-linea); }
+.u .eco-df { display: flex; justify-content: space-between; gap: var(--e3); padding: var(--e2) 0; border-bottom: 1px solid var(--color-linea); font-size: 14px; }
+.u .eco-df > span:first-child { flex: none; color: var(--color-suave); }
+.u .eco-df > span:last-child { text-align: right; font-weight: 600; overflow-wrap: anywhere; }
+.u .eco-df .u-btn-texto { min-height: 0; padding: 0; }
+.u .eco-hist > summary { display: flex; align-items: center; min-height: 44px; color: var(--color-principal-oscuro); font-weight: 700; font-size: 14px; cursor: pointer; }
+.u .eco-hist pre { margin: 0; padding: var(--e2) var(--e3); border-radius: var(--radio-peq); background: var(--color-bloque); color: var(--color-suave);
+  font: 400 13px/1.45 var(--fuente-texto); white-space: pre-wrap; }
+/* Entra / Sale / Entre cuentas, como en la 4.1 */
+.u .eco-sw { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--e1); margin: 0 0 var(--e3); padding: var(--e1); border-radius: var(--radio); background: var(--color-bloque); }
+.u .eco-sw button { min-height: 44px; padding: 0 var(--e1); border: 1px solid transparent; border-radius: var(--radio-peq); background: transparent; color: var(--color-suave);
+  font: 700 14px/1.2 var(--fuente-texto); cursor: pointer; }
+.u .eco-sw button[aria-pressed=true] { border-color: var(--color-linea); background: var(--color-superficie); color: var(--color-texto); }
+.u .eco-sw button[aria-pressed=true][data-tipo=Ingreso] { color: var(--color-bien); }
+.u .eco-sw button[aria-pressed=true][data-tipo=Gasto] { color: var(--color-error); }
+/* T0733 · Para tu gestoría: el trimestre (1T…4T) y el año en una fila; las retenciones y los botones, debajo de las cifras */
+.u .eco-trim-barra { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--e2) var(--e3); margin: 0 0 var(--e3); }
+.u .eco-trim { grid-template-columns: repeat(4, minmax(0, 1fr)); flex: 0 1 360px; margin: 0; }
+.u .eco-trim-ano { flex: 0 0 120px; }
+.u .eco-gest-ret { margin: 0 0 var(--e2); font-size: 15px; }
+.u .eco-gest-bot { margin: var(--e2) 0 var(--e1); }
+.u .u-campo input.eco-imp { font-size: 22px; font-weight: 700; text-align: right; font-variant-numeric: tabular-nums; }
+.u .eco-opc { font-weight: 400; text-transform: none; letter-spacing: 0; color: var(--color-suave); }
+/* T0689 · Con o sin IVA: un botón de texto debajo del importe (la casilla va escondida) */
+.u .eco-iva-sw { margin-top: calc(-1 * var(--e2)); }
+.u .eco-iva-sw .u-btn-texto { min-height: 36px; padding: 0; }
+/* T0689 · La foto del ticket: un botón grande con borde de rayas; elegida, su miniatura con «Cambiar» y «Quitar» */
+.u .eco-foto-b { display: flex; flex-direction: column; align-items: center; gap: 2px; width: 100%; min-height: 88px; padding: var(--e3); border: 1.5px dashed var(--color-linea);
+  border-radius: var(--radio); background: var(--color-superficie); color: var(--color-texto); font: inherit; cursor: pointer; }
+@media (hover: hover) { .u .eco-foto-b:hover { background: var(--color-bloque); } }
+.u .eco-foto-b:focus-visible { outline: 3px solid var(--color-principal-oscuro); outline-offset: 2px; }
+.u .eco-foto-ic { color: var(--color-accion, var(--color-principal)); }
+.u .eco-foto-ok { display: flex; align-items: center; gap: var(--e2); flex-wrap: wrap; padding: var(--e2); border: 1px solid var(--color-linea); border-radius: var(--radio); background: var(--color-superficie); }
+.u .eco-foto-ok img { width: 56px; height: 72px; object-fit: cover; border-radius: var(--radio-peq); border: 1px solid var(--color-linea); }
+.u .eco-foto-n { display: flex; flex-direction: column; flex: 1; min-width: 0; }
+.u .eco-foto-ok .u-btn-texto { min-height: 36px; }
+/* T0689 · De qué pedido es la factura: una opción por pedido, que se toca entera */
+.u .eco-elige { display: flex; flex-direction: column; gap: var(--e2); margin: 0 0 var(--e3); }
+.u .eco-elige-o { display: flex; align-items: flex-start; gap: var(--e2); padding: var(--e2) var(--e3); border: 1px solid var(--color-linea); border-radius: var(--radio);
+  background: var(--color-superficie); cursor: pointer; }
+.u .eco-elige-o > span { display: flex; flex-direction: column; min-width: 0; }
+.u .eco-elige-o input { margin-top: 3px; accent-color: var(--color-accion, var(--color-principal)); }
+.u .eco-elige-o:has(input:checked) { border-color: var(--color-principal-oscuro); }
+.u .eco-elige-sin { border-style: dashed; color: var(--color-suave); }
+/* T0689 · La factura ya hecha: el número grande, a quién y cuánto, y su PDF */
+.u .eco-hecha { text-align: center; padding: var(--e3) 0 0; }
+.u .eco-hecha-ic { display: inline-grid; place-items: center; width: 48px; height: 48px; margin: 0 0 var(--e2); border-radius: 50%; background: var(--color-bloque); color: var(--color-bien); font-size: 24px; font-weight: 700; }
+.u .eco-hecha h2 { margin: 0 0 var(--e1); }
+.u .eco-hecha-b { justify-content: center; }
+@media (max-width: 600px) { .u .eco-hecha-b { flex-direction: column; align-items: stretch; } .u .eco-hecha-b .u-btn { justify-content: center; } }
+
+/* T0292 · Ajustes: las tablas de cada bloque y las acciones, como botones grandes; las hijas dentro de la ficha. */
+.u .aj-bloque { margin: 0 0 var(--e4); }
+.u .aj-lista { display: grid; gap: var(--e2); grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); margin: 0 0 var(--e3); }
+.u .aj-tabla { display: flex; flex-direction: column; align-items: flex-start; gap: var(--e1); min-height: 56px; padding: var(--e3) var(--e4);
+  border: 1px solid var(--color-linea); border-radius: var(--radio); background: var(--color-superficie); color: var(--color-texto); font: inherit; text-align: left; cursor: pointer; }
+@media (hover: hover) { .u .aj-tabla:hover { background: var(--color-bloque); } }
+.u .aj-tabla:focus-visible { outline: 3px solid var(--color-principal-oscuro); outline-offset: 2px; }
+.u .aj-tabla strong { font-size: 15px; }
+.u .aj-tabla .u-cifra { font-weight: 400; color: var(--color-suave); }
+.u .aj-tabla small { color: var(--color-suave); font-size: 13px; }
+.u .aj-accion { border-style: dashed; border-color: var(--color-borde-campo); }
+.u .aj-hija { margin: var(--e4) 0; }
+.u .aj-color { display: inline-block; width: 14px; height: 14px; margin-right: 6px; vertical-align: -2px; border: 1px solid var(--color-borde-campo); border-radius: 50%; }
+/* T0292 · Ajustes: la vista de una tabla, lo recién hecho, el inicio, las notas y «Volver»; y las ventanas del núcleo (T0255:
+ * el foco del título, lo escondido y los grupos). Estaban entre lo de Konamigas: konamigas.css lleva una copia de cada una en
+ * su sitio, para que en base.css sigan en el mismo orden (si se cambia una, se cambian las dos: probar-estilos.js lo mira). */
+.u .aj-hija > .u-btn { margin-top: var(--e2); }
+.u .aj-modos { margin: 0 0 var(--e3); }
+.u .aj-recien { margin: 0 0 var(--e3); padding: var(--e2) var(--e3); border-radius: var(--radio-peq); background: color-mix(in srgb, var(--color-bien) 12%, var(--color-superficie)); font-weight: 700; font-size: 14px; }
+.u .aj-inicio { margin: var(--e3) 0 var(--e5); }
+.u .aj-notas { display: block; max-width: 60ch; margin-top: 2px; white-space: normal; }
+.u .aj-volver { display: inline-flex; width: auto; justify-content: flex-start; min-height: 0; padding: 0; margin: 0 0 var(--e2); }
+.u .n-ventana [hidden] { display: none; }
+.u .n-ventana h2[tabindex="-1"]:focus { outline: none; }
+.u .n-ventana .n-grupo { margin-top: var(--e4); }
+.u .n-ventana .u-campo > input[type=search] + select { margin-top: var(--e2); }
+
+/* Presupuesto de una categoría: la recomendación en su bloque, con su botón; importes alineados a la derecha */
+.u .eco-rec { display: flex; flex-direction: column; align-items: flex-start; gap: var(--e2); }
+.u .eco-rec .u-nota { margin: 0; }
+.u .eco-rec .eco-dl { align-self: stretch; margin: 0; }
+.u #p-lista input { text-align: right; font-variant-numeric: tabular-nums; }
+/* Abrir una factura en Drive (enlace que se abre en otra pestaña) */
+.u .eco-drive { white-space: nowrap; } /* T0726 (R56): como los enlaces del Listado (li-enl), sin negrita ni flecha */
+/* T0627 · Las líneas de una factura emitida (FACTURA_LINEAS): qué se vende y su detalle, a lo ancho; debajo, la
+   cantidad, la unidad, el precio, «IVA incl.» (su precio ya lleva el IVA), el importe y quitar. */
+.u .eco-lin { display: grid; grid-template-columns: 4.5em 3.2em minmax(5em, 1fr) auto auto auto; gap: var(--e2); align-items: center; padding: var(--e2) 0 var(--e3); border-bottom: 1px solid var(--color-linea); }
+.u .eco-lin input { min-width: 0; }
+.u .eco-lin-c { grid-column: 1 / -1; font-weight: 600; }
+.u .eco-lin-d { grid-column: 1 / -1; }
+.u .eco-lin-iva { display: flex; align-items: center; gap: var(--e1); font-size: 13px; white-space: nowrap; cursor: pointer; }
+.u .eco-lin-t { text-align: right; font-weight: 600; white-space: nowrap; font-size: 14px; min-width: 6.5em; }
+.u .eco-lin-x { min-height: 0; padding: 0 var(--e1); }
+.u .eco-calculada input { background: var(--color-bloque); }
+@media (max-width: 640px) {
+  .u .eco-lin { grid-template-columns: 4.5em 3.2em minmax(0, 1fr) auto; }
+  .u .eco-lin-t { grid-column: 1 / 3; text-align: left; }
+}
+/* T0627 · La vista previa de una factura: flotante, encima de todo, con la hoja (que lleva la marca BORRADOR) a la vista. */
+.u .eco-previa { position: fixed; inset: 0; z-index: 1000; background: rgba(0, 0, 0, .55); display: flex; align-items: center; justify-content: center; padding: var(--e3); }
+.u .eco-previa-caja { background: var(--color-superficie); border-radius: var(--radio); width: min(860px, 100%); height: min(94vh, 1180px); display: flex; flex-direction: column; overflow: hidden; box-shadow: 0 10px 40px rgba(0, 0, 0, .3); }
+.u .eco-previa-cab { display: flex; justify-content: space-between; align-items: center; gap: var(--e3); padding: var(--e2) var(--e3); border-bottom: 1px solid var(--color-linea); }
+.u .eco-previa-hoja { flex: 1; background: #e8e5df; overflow: auto; display: flex; justify-content: center; }
+.u .eco-previa-hoja { align-items: flex-start; }
+.u .eco-previa-hoja iframe { border: 0; width: 794px; height: 1123px; flex: none; background: #fff; margin: var(--e2) 0; box-shadow: 0 2px 12px rgba(0, 0, 0, .15); }
+.u .eco-falta { color: var(--color-vencido); font-weight: 600; }
+/* T0627 · El total de la factura a la vista mientras se hace: base, IVA y el total en grande. */
+.u .eco-tot { margin-top: var(--e2); border: 1px solid var(--color-linea); border-radius: var(--radio); overflow: hidden; color: var(--color-texto); font-size: 15px; }
+.u .eco-tot > div { display: flex; justify-content: space-between; gap: var(--e3); padding: var(--e2) var(--e3); }
+.u .eco-tot > div > span:last-child { font-variant-numeric: tabular-nums; }
+.u .eco-tot .eco-tot-total { background: var(--color-principal); color: var(--color-sobre-principal); font-size: 19px; font-weight: 700; }
+/* T0627 · El número de una factura emitida, que pone la app: como texto, sin caja (no parece que se pueda escribir). */
+.u .eco-numero input:disabled { border-color: transparent; background: transparent; padding-left: 0; opacity: 1; color: var(--color-texto); -webkit-text-fill-color: var(--color-texto); font-weight: 600; box-shadow: none; }
+.u .eco-numero input:disabled::placeholder { color: var(--color-suave); -webkit-text-fill-color: var(--color-suave); font-weight: 400; font-style: italic; }
+/* Añadir movimiento: lo único que flota en la sección, abajo a la derecha, encima de la barra de secciones del móvil */
+.u .eco-fab { position: fixed; right: var(--e4); bottom: calc(var(--e4) + env(safe-area-inset-bottom, 0px)); z-index: 44; min-height: 52px; padding: 0 var(--e5);
+  border: 0; border-radius: var(--radio); background: var(--color-accion); color: var(--color-sobre-accion); font: 800 17px/1 var(--fuente-texto); box-shadow: var(--sombra-flota); cursor: pointer; }
+@media (max-width: 699px) { body.u-con-barra .eco-fab { bottom: calc(var(--alto-barra) + var(--e3) + env(safe-area-inset-bottom, 0px)); } }
+
+/* ---------- Pedir a Utilo (T0262, nucleo/secciones/pedir.js) ----------
+ * Formulario y, al lado en el ordenador (debajo en el móvil), lo que ha pedido el negocio. Lista con líneas, no tarjetas.
+ * El estado de cada petición lleva el color del estado del kanban equivalente (funcional). */
+.u .pd { display: grid; gap: var(--e6); }
+@media (min-width: 900px) { .u .pd { grid-template-columns: minmax(320px, 400px) 1fr; align-items: start; } }
+.u .pd-h { font-size: 20px; color: var(--color-principal-oscuro); margin-bottom: var(--e2); }
+.u .pd-form { display: flex; flex-direction: column; gap: var(--e3); }
+.u .pd-form .n-ayuda { margin: 0; }
+.u .pd-tipos { border: 0; margin: 0; padding: 0; display: grid; gap: var(--e2); }
+.u .pd-tipos legend { padding: 0; margin-bottom: var(--e2); }
+.u .pd-tipo { display: flex; align-items: center; gap: var(--e3); min-height: 44px; padding: var(--e2) var(--e3); cursor: pointer;
+  border: 1.5px solid var(--color-linea); border-radius: var(--radio); background: var(--color-superficie); }
+.u .pd-tipo:has(input:checked) { border-color: var(--color-principal-oscuro); }
+.u .pd-tipo span { display: flex; flex-direction: column; }
+.u .pd-tipo small { color: var(--color-suave); font-size: 13px; }
+.u .pd-form textarea { width: 100%; min-height: 120px; }
+.u .pd-fila { display: flex; align-items: center; justify-content: space-between; gap: var(--e3); }
+.u .pd-urg { display: flex; align-items: center; gap: var(--e2); min-height: 44px; font-weight: 700; cursor: pointer; }
+.u .pd-cont { font-variant-numeric: tabular-nums; }
+.u .pd-captura { display: flex; align-items: center; flex-wrap: wrap; gap: var(--e3); }
+.u .pd-elegir { cursor: pointer; }
+.u .pd-mini { width: 96px; height: 72px; object-fit: cover; border: 1px solid var(--color-linea); border-radius: var(--radio); }
+.u .pd-priv, .u .pd-msg { margin: 0; }
+.u .pd-enviar { width: 100%; }
+.u .pd-lcab { display: flex; align-items: center; flex-wrap: wrap; gap: var(--e2) var(--e3); margin-bottom: var(--e2); }
+.u .pd-lcab .pd-h { margin: 0; flex: 1 1 auto; }
+.u .pd-ul { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--color-linea); }
+.u .pd-s { padding: var(--e3) 0; border-bottom: 1px solid var(--color-linea); }
+.u .pd-enviando { color: var(--color-suave); }
+.u .pd-top { display: flex; flex-wrap: wrap; align-items: center; gap: var(--e1) var(--e2); font-size: 14px; }
+.u .pd-e { display: inline-block; padding: 0 var(--e2); border-radius: var(--radio-peq); font: 700 12px/1.6 var(--fuente-texto); color: var(--color-superficie); }
+.u .pd-e-ni { background: var(--estado-ni); } .u .pd-e-ec { background: var(--estado-ec); } .u .pd-e-co { background: var(--estado-co); }
+.u .pd-e-pr { background: var(--estado-pr); } .u .pd-e-x { background: var(--estado-x); }
+.u .pd-f { margin-left: auto; color: var(--color-suave); font-variant-numeric: tabular-nums; }
+.u .pd-txt { margin: var(--e2) 0 var(--e1); white-space: pre-wrap; overflow-wrap: anywhere; }
+.u .pd-m { overflow-wrap: anywhere; }
+/* T0427 · La conversación de una petición y lo que el cliente puede hacer con ella. */
+.u .pd-r-cli { background: transparent; border: 1px dashed var(--color-linea); }
+.u .pd-rf { font-weight: 400; color: var(--color-suave); font-variant-numeric: tabular-nums; }
+.u .pd-acc { display: flex; flex-wrap: wrap; gap: var(--e2); margin-top: var(--e2); }
+.u .pd-retirar { border-color: transparent; text-decoration: underline; }
+.u .pd-mform { display: flex; flex-direction: column; gap: var(--e2); margin-top: var(--e2); padding: var(--e3); border: 1px solid var(--color-linea); border-radius: var(--radio); }
+.u .pd-mform textarea { width: 100%; }
+.u .pd-mq { margin: 0; }
+.u .pd-mb { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--e2); }
+.u .pd-r { margin-top: var(--e2); padding: var(--e2) var(--e3); border-radius: var(--radio); background: var(--color-bloque); font-size: 14px;
+  white-space: pre-wrap; overflow-wrap: anywhere; }
+.u .pd-r b { display: block; font-size: 12px; color: var(--color-principal-oscuro); text-transform: uppercase; letter-spacing: .02em; }
