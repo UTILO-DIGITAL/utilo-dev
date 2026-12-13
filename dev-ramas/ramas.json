@@ -419,10 +419,10 @@
    "tarea": "T0904",
    "titulo": "Sacar el PDF de las facturas emitidas",
    "pr": null,
-   "commit": "635c7bdb",
-   "ultimo": "T0904: Al día con main (T0875, T0869)",
+   "commit": "4cf157c2",
+   "ultimo": "T0904: Pruebas de pantalla de las facturas (ver, mandar, emitir, IVA y ficha del equipo)",
    "quien": "Javi Canela",
-   "fecha": "2026-12-13T15:46:46.805Z",
+   "fecha": "2026-12-13T15:50:34.436Z",
    "toca": [
     "konamigas"
    ],
