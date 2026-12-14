@@ -45,6 +45,8 @@
     cobros_anular: ['COBROS_EQUIPOS', 'COBROS_PENDIENTES', 'COBROS_LISTA', 'ECONOMIA_SALDOS', 'EQUIPOS_LISTA', 'LIGAS_RESUMEN_EQUIPOS'],
     cobros_de_mas: ['COBROS_EQUIPOS', 'COBROS_PENDIENTES', 'COBROS_LISTA', 'EQUIPOS_LISTA'], cobros_senal_baja: ['COBROS_EQUIPOS', 'COBROS_PENDIENTES'],
     cobros_devolver: ['COBROS_EQUIPOS', 'COBROS_PENDIENTES', 'COBROS_LISTA', 'ECONOMIA_SALDOS'], cobros_confirmar_sin_senal: ['COBROS_EQUIPOS', 'COBROS_PENDIENTES', 'EQUIPOS_LISTA'],
+    ligas_cambiar_liga: ['EQUIPOS_LISTA', 'EQUIPOS_AVISOS', 'LIGAS_RESUMEN_EQUIPOS', 'JUGADORAS_LISTA'],
+    ligas_deshacer_cambio: ['EQUIPOS_LISTA', 'EQUIPOS_AVISOS', 'LIGAS_RESUMEN_EQUIPOS', 'JUGADORAS_LISTA'],
     cobros_mensaje: [], cobros_enviar: ['COBROS_EQUIPOS'], cobros_facturar: ['COBROS_EQUIPOS', 'COBROS_LISTA'], factura: [],
     cobros_descuento: ['COBROS_DESCUENTOS', 'COBROS_EQUIPOS', 'COBROS_PENDIENTES', 'EQUIPOS_LISTA', 'LIGAS_RESUMEN_EQUIPOS'],
     cobros_descuento_quitar: ['COBROS_DESCUENTOS', 'COBROS_EQUIPOS', 'COBROS_PENDIENTES', 'EQUIPOS_LISTA', 'LIGAS_RESUMEN_EQUIPOS']
@@ -476,7 +478,76 @@
     return s.charAt(0).toUpperCase() + s.slice(1);
   }
 
-  var CALC = { menos: menos, euros: euros, motivoEquipo: motivoEquipo, detalleRevision: detalleRevision, temporadaDe: temporadaDe, esBaja: esBaja, activos: activos, pospuestos: pospuestos, avisosEquipo: avisosEquipo, avisosJugadora: avisosJugadora,
+  /* ---------- T0830 · cambiar de liga ---------- */
+
+  /** «Lunes: Oro» → «Oro»; sin dos puntos, tal cual. */
+  function ligaCorta(n) { var m = /:\s*(.+)$/.exec(String(n || '')); return m ? m[1] : String(n || ''); }
+  function puestoTxt(c, n) {
+    var ord = ['', 'Primera', 'Segunda', 'Tercera', 'Cuarta', 'Quinta', 'Sexta', 'Séptima', 'Octava', 'Novena', 'Décima'];
+    var p = Number(c.puesto), pts = plural(Number(c.pts) || 0, 'punto', 'puntos');
+    return (p === n ? 'Última' : ord[p] || p + 'ª') + ': ' + pts + ' en ' + plural(Number(c.pj) || 0, 'partido', 'partidos');
+  }
+  /** Lo de dentro de la ventana: la liga, con quién (si es par) y qué va a pasar (v: lo que dice la base; null si aún no). */
+  function cambioHtml(b, liga, v, tx) {
+    if (!b) return '<div class="kz-centro" role="status"><div class="u-carga"></div></div>';
+    var html = '';
+    if (b.cambio) {
+      html += '<div class="aj5-toca"><span><b>Viene de ' + tx(b.cambio.de) + '</b>Desde el ' + tx(b.cambio.desde) + (b.cambio.por ? ', por ' + tx(b.cambio.por) : '') +
+        '. Lo jugado allí no cuenta.' + (b.cambio.deshacer ? ' Se puede deshacer hasta ese partido.' : '') + '</span>' +
+        (b.cambio.deshacer ? '<div class="n-botones eq5-arreglo"><button type="button" class="u-btn" data-cl-deshacer>Deshacer el cambio</button></div>' : '') + '</div>';
+    }
+    var ligas = b.ligas || [];
+    if (!ligas.length) return html + '<p class="aj5-nota">No hay otra liga de su competición con jornadas por jugar.</p>';
+    html += '<label class="u-campo"><span class="u-etiqueta">Liga nueva</span><select id="cl-liga"><option value="">Elige la liga</option>' + ligas.map(function (l) {
+      return '<option value="' + tx(l.id) + '"' + (l.id === liga ? ' selected' : '') + '>' + tx(l.nombre) + ' (' + plural(l.equipos, 'equipo', 'equipos') + ')</option>';
+    }).join('') + '</select><small class="aj5-ayuda">Las ligas en juego de su competición. Las de su día, primero.</small></label>';
+    if (!v) return html + '<div id="cl-pasa"></div>';
+    if (v.desde) html += '<p class="aj5-nota">Desde el ' + tx(v.desde) + ': la próxima jornada sin jugar.</p>';
+    var cand = v.candidatos || [], n = Math.max.apply(null, cand.map(function (c) { return Number(c.puesto) || 0; }).concat(0)), con = v.con ? v.con.id : '';
+    if (v.modo === 'cambio') {
+      var dos = cand.slice(0, 2), otro = dos.every(function (c) { return c.id !== con; });
+      html += '<fieldset class="u-campo"><legend class="u-etiqueta">Se cambia con</legend><div class="eq5-radios" role="radiogroup">' + dos.map(function (c) {
+        return '<label class="eq5-radio"><input type="radio" name="cl-con" value="' + tx(c.id) + '"' + (c.id === con ? ' checked' : '') + '><span>' + tx(c.nombre) + '<small>' + tx(puestoTxt(c, n)) + '</small></span></label>';
+      }).join('') + (cand.length > 2 ? '<label class="eq5-radio"><input type="radio" name="cl-con" value=""' + (otro ? ' checked' : '') + '><span>Otro equipo de ' + tx(ligaCorta(v.destino)) +
+        '<select id="cl-otro"><option value="">Elige</option>' + cand.slice(2).map(function (c) {
+          return '<option value="' + tx(c.id) + '"' + (c.id === con ? ' selected' : '') + '>' + tx(c.nombre) + ' (' + tx(puestoTxt(c, n).toLowerCase()) + ')</option>';
+        }).join('') + '</select></span></label>' : '') + '</div><small class="aj5-ayuda">' + tx(v.destino) + ' tiene ' + plural(v.equipos_destino, 'equipo', 'equipos') +
+        ': para no rehacer su calendario, una baja a ' + tx(ligaCorta(v.origen)) + '.</small></fieldset>';
+    }
+    return html + '<div id="cl-pasa">' + quePasaHtml(v, tx) + '</div>';
+  }
+  /** «Qué va a pasar» en filas: lo que hará la base, dicho antes de confirmar. */
+  function quePasaHtml(v, tx) {
+    var eq = v.equipo, d = ligaCorta(v.destino), o = ligaCorta(v.origen), filas = [];
+    var horas = function (l) { return (l || []).join(' y '); };
+    var difHoras = (v.horas_antes || []).join() !== (v.horas_nuevas || []).join() && (v.horas_antes || []).length;
+    if (v.modo === 'cambio') {
+      filas.push([eq + ' juega en ' + d + ' los ' + plural(v.partidos, 'partido', 'partidos') + ' de ' + v.con.nombre,
+        (v.proximo ? 'El primero, el ' + v.proximo + '.' : '') + (difHoras ? ' A otra hora que en ' + o + ' (' + horas(v.horas_antes) + ').' : '')]);
+      filas.push([v.con.nombre + ' juega en ' + o + ' los ' + plural(v.partidos_con, 'partido', 'partidos') + ' de ' + eq, v.proximo_con ? 'El primero, el ' + v.proximo_con + '.' : '']);
+      filas.push(['Sus partidos jugados dejan de contar', (v.dejan ? 'Los ' + v.dejan + ' de ' + eq + ' en ' + o : 'Ninguno de ' + eq) + ' y ' +
+        (v.dejan_con ? 'los ' + v.dejan_con + ' de ' + v.con.nombre + ' en ' + d : 'ninguno de ' + v.con.nombre) + '. Los goles siguen en Goleadoras.']);
+    } else {
+      filas.push([eq + ' juega en ' + d + ' contra el equipo que descansa', plural(v.partidos, 'partido', 'partidos') + ', uno por jornada, en un hueco libre de la liga.' +
+        (v.proximo ? ' El primero, el ' + v.proximo + '.' : '')]);
+      if (v.quitados) filas.push(['En ' + o + ', sus ' + plural(v.quitados, 'partido por jugar sale', 'partidos por jugar salen') + ' del calendario', 'Sus rivales descansan esas jornadas, como en una baja.']);
+      filas.push(['Sus partidos jugados dejan de contar', (v.dejan ? 'Los ' + v.dejan + ' de ' + eq + ' en ' + o + ', también para sus rivales' : 'No había jugado ninguno') + '. Los goles siguen en Goleadoras.']);
+    }
+    (v.aplazados || []).forEach(function (a) {
+      filas.push(['El aplazado ' + (a.equipo !== eq ? 'de ' + a.equipo + ' ' : '') + 'con ' + a.rival + ' no se recupera', 'Era del ' + fechaCorta(a.fecha) + (a.recupera ? ' y se iba a jugar el ' + fechaCorta(a.recupera) : '') + ': se anula, sin culpable.']);
+    });
+    (v.colores || []).forEach(function (c) {
+      filas.push(['En ' + (c.equipo === eq ? d : o) + ', ' + c.rival + ' viste del mismo color que ' + c.equipo, 'Cuando se enfrenten (' + fechaCorta(c.fecha) + '), una juega con petos. Díselo al árbitro.']);
+    });
+    filas.push(['Se avisa por correo', 'A las capitanas ' + (v.modo === 'cambio' ? 'de los dos equipos' : 'del equipo') + ' y a los gestores de las dos ligas.']);
+    filas.push(['El dinero no cambia', 'Es la misma competición y la misma inscripción.']);
+    return '<section class="aj5-ap"><h3>Qué va a pasar</h3>' + filas.map(function (f) {
+      return '<div class="aj5-per"><span><b>' + tx(f[0]) + '</b>' + (f[1] ? '<small>' + tx(f[1]) + '</small>' : '') + '</span></div>';
+    }).join('') + '</section>';
+  }
+  function fechaCorta(iso) { var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(iso || '')); return m ? Number(m[3]) + '/' + m[2] : String(iso || ''); }
+
+  var CALC = { ligaCorta: ligaCorta, cambioHtml: cambioHtml, quePasaHtml: quePasaHtml, menos: menos, euros: euros, motivoEquipo: motivoEquipo, detalleRevision: detalleRevision, temporadaDe: temporadaDe, esBaja: esBaja, activos: activos, pospuestos: pospuestos, avisosEquipo: avisosEquipo, avisosJugadora: avisosJugadora,
     motivos: motivos, motivoTexto: motivoTexto, opcionesPosponer: opcionesPosponer, proximoPartido: proximoPartido, partidosPorJugar: partidosPorJugar,
     jugadorasTxt: jugadorasTxt, debeTxt: debeTxt, pideEquipo: pideEquipo, lineaEquipo: lineaEquipo, filtrarEquipos: filtrarEquipos, gruposEquipos: gruposEquipos,
     ligasPorDia: ligasPorDia, edad: edad, tapar: tapar, telefono: telefono, whatsapp: whatsapp, casaJugadora: casaJugadora, filtrarJugadoras: filtrarJugadoras,
@@ -810,6 +881,7 @@
           pospuestosHtml(posp) +
           (SOCIO ? '' : '<p class="aj5-nota">Sin datos personales ni pagos: eso lo llevan las socias.</p>') +
           (SOCIO ? '<div class="n-botones aj5-pie">' + (num(e.DEBE) > 0 ? '' : '<button type="button" class="u-btn u-btn-texto" data-ir-cobros="' + texto(e.ID) + '">Sus cobros</button>') +
+            (!baja && e.ID_LIGA ? '<button type="button" class="u-btn u-btn-texto" data-cambiar-liga="' + texto(e.ID) + '">Cambiar de liga</button>' : '') +
             (!baja ? '<button type="button" class="u-btn u-btn-texto" data-baja="' + texto(e.ID) + '">Dar de baja</button>' : '') + '</div>' : '');
       }
 
@@ -1297,6 +1369,85 @@
             });
         });
       }
+      /**
+       * T0830 · Cambiar de liga a mitad de temporada (caso 23; maqueta https://claude.ai/artifact/9CEuTsxqbmvBCY9vm2wGTm). Se
+       * elige la liga y, si es par, con quién se cambia (la última, de entrada); la base dice qué va a pasar
+       * (ligas_cambiar_liga sin «hacer») y, con el botón, lo hace. Al acabar, «Deshacer» unos segundos; después, desde aquí
+       * mismo hasta el primer partido movido. Solo las socias.
+       */
+      function formCambiarLiga(e) {
+        var V = { liga: '', con: '', vista: null, pide: 0 };
+        ventana('<form novalidate><h2 id="eq-vt">Cambiar de liga a ' + texto(e.NOMBRE) + '</h2><p class="u-nota" id="cl-ahora">Ahora en ' + texto(e.LIGA || '') + '</p>' +
+          '<div class="aj5-form" id="cl-cuerpo"><div class="kz-centro" role="status"><div class="u-carga"></div></div></div>' + pie('Cambiar de liga') + '</form>', function () {
+          var f = vent.querySelector('form'), btn = f.querySelector('[type=submit]'), cuerpo = vent.querySelector('#cl-cuerpo');
+          btn.disabled = true;
+          function pedir(hacer) {
+            return ctx.llamar('ligas_cambiar_liga', [{ equipo: e.ID, liga: V.liga || null, con: V.con || null, hacer: !!hacer }]);
+          }
+          function previa() {
+            var n = ++V.pide, zona = vent.querySelector('#cl-pasa');
+            btn.disabled = true; verError('');
+            if (zona) zona.innerHTML = '<div class="kz-centro" role="status"><div class="u-carga"></div></div>';
+            pedir(false).then(function (v) {
+              if (n !== V.pide) return;
+              V.vista = v; V.con = v.con ? v.con.id : '';
+              pintarCuerpo();
+              btn.textContent = 'Cambiar ' + e.NOMBRE + ' a ' + CALC.ligaCorta(v.destino);
+              btn.disabled = false;
+            }, function (er) {
+              if (n !== V.pide) return;
+              V.vista = null; pintarCuerpo(); verError(limpio(er));
+            });
+          }
+          function pintarCuerpo() {
+            var b = V.base, v = V.vista;
+            cuerpo.innerHTML = CALC.cambioHtml(b, V.liga, v, texto);
+          }
+          cuerpo.onchange = function (ev) {
+            var t = ev.target;
+            if (t.id === 'cl-liga') { V.liga = t.value; V.con = ''; V.vista = null; if (V.liga) previa(); else { pintarCuerpo(); btn.disabled = true; } }
+            else if (t.name === 'cl-con' || t.id === 'cl-otro') { V.con = t.value; if (V.con) previa(); else btn.disabled = true; }
+          };
+          cuerpo.onclick = function (ev) {
+            if (!ev.target.closest('[data-cl-deshacer]')) return;
+            ev.preventDefault();
+            deshacerCambio(e, true);
+          };
+          f.onsubmit = function (ev) {
+            ev.preventDefault();
+            if (!V.vista) return;
+            btn.disabled = true; verError('');
+            pedir(true).then(function (r) {
+              cerrar();
+              T.refrescar(CAMBIA.ligas_cambiar_liga, true).catch(nada).then(pintar);
+              PARTIDOS = null;
+              avisoDeshacerCambio(e, e.NOMBRE + ', a ' + r.destino);
+            }, function (er) { btn.disabled = false; verError(limpio(er)); });
+          };
+          pedir(false).then(function (b) {
+            V.base = b;
+            var ahora = vent.querySelector('#cl-ahora'); if (ahora && b.origen) ahora.textContent = 'Ahora en ' + b.origen;
+            pintarCuerpo();
+          }, function (er) { cuerpo.innerHTML = ''; verError(limpio(er)); });
+        });
+      }
+      function deshacerCambio(e, enVentana) {
+        return ctx.llamar('ligas_deshacer_cambio', [{ equipo: e.ID }]).then(function (r) {
+          if (enVentana) cerrar();
+          PARTIDOS = null;
+          T.refrescar(CAMBIA.ligas_deshacer_cambio, true).catch(nada).then(pintar);
+          ctx.aviso('Deshecho: ' + e.NOMBRE + ' sigue en ' + r.liga);
+        }, function (er) { if (enVentana) verError(limpio(er)); else ctx.aviso(limpio(er)); });
+      }
+      function avisoDeshacerCambio(e, t) {
+        var d = el.querySelector('.cm-deshacer');
+        if (!d) { d = document.createElement('div'); d.className = 'cm-deshacer'; d.setAttribute('role', 'status'); el.appendChild(d); }
+        d.innerHTML = '<span>' + texto(t) + '</span><button type="button" class="u-btn u-btn-texto">Deshacer</button>';
+        d.hidden = false;
+        clearTimeout(tDeshacer);
+        tDeshacer = setTimeout(function () { d.hidden = true; }, 15000);
+        d.querySelector('button').onclick = function (ev) { ev.stopPropagation(); clearTimeout(tDeshacer); d.hidden = true; deshacerCambio(e, false); };
+      }
       function formColocar(id) {
         var b = M.buscan.filter(function (x) { return x.ID === id; })[0];
         if (!b) return;
@@ -1738,6 +1889,7 @@
         if ((b = t.closest('[data-editar]'))) { var e1 = M.ixEq[b.getAttribute('data-editar')]; if (e1) formEditar(e1); return; }
         if ((b = t.closest('[data-capitana]'))) { var e2 = M.ixEq[b.getAttribute('data-capitana')]; if (e2) formCapitana(e2); return; }
         if ((b = t.closest('[data-baja]'))) { var e3 = M.ixEq[b.getAttribute('data-baja')]; if (e3) formBaja(e3); return; }
+        if ((b = t.closest('[data-cambiar-liga]'))) { var e4 = M.ixEq[b.getAttribute('data-cambiar-liga')]; if (e4) formCambiarLiga(e4); return; }
         if ((b = t.closest('[data-editar-j]'))) { formJugadora(b.getAttribute('data-editar-j')); return; }
         if ((b = t.closest('[data-dorsal]'))) { formDorsal(b.getAttribute('data-dorsal')); return; }
         if ((b = t.closest('[data-cambiar]'))) { formCambiar(b.getAttribute('data-cambiar')); return; }
