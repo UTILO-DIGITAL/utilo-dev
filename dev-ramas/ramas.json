@@ -1695,10 +1695,10 @@
    "tarea": "T0970",
    "titulo": "Poner el IBAN de Konamigas en las facturas",
    "pr": 568,
-   "commit": "aae42cf7",
-   "ultimo": "T0970: Poner el IBAN de Konamigas en las facturas",
+   "commit": "ff1e7253",
+   "ultimo": "T0970: Al día con main (T0978, T0977, T0975, T0974, T0971, T0831)",
    "quien": "Javi Canela",
-   "fecha": "2026-12-14T06:03:55.625Z",
+   "fecha": "2026-12-14T17:05:37.945Z",
    "toca": [
     "konamigas"
    ],
