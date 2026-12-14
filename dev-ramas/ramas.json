@@ -3804,9 +3804,9 @@
  },
  "bases": {
   "konamigas": {
-   "rama": "T0970-iban-konamigas",
-   "commit": "ff1e7253",
-   "fecha": "2026-12-14T16:48:20.742Z",
+   "rama": "T0831-cambio-de-hora",
+   "commit": "9e863d14",
+   "fecha": "2026-12-14T16:55:29.818Z",
    "migraciones": [
     "20261105150000_latido.sql",
     "20261105170000_acceso.sql",
