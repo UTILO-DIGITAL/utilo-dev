@@ -573,6 +573,31 @@ body.ver-entregas .filtros, body.ver-entregas #tablero, body.ver-entregas .bj { 
 .u .bloque .fcambios { color: var(--estado-pr); }
 .u .fpedir .lab { font: 700 12px/1.3 var(--fuente-texto); color: var(--color-principal-oscuro); text-transform: uppercase; }
 .u .card .x.tb-cambios { color: var(--estado-pr); font-weight: 700; }
+/* T0933 · Revisar más tarde: en la ficha, la salida discreta, el día con atajos y, mientras espera, cuándo vuelve; en la
+   columna Para revisar, «Más tarde» abajo y plegado, con sus tarjetas apagadas (sin transparencia: el texto se sigue leyendo) */
+.u .fluego-cerrado { padding-top: 0; padding-bottom: 0; border: 0; background: none; }
+.u .fluego h3 { margin: 0 0 var(--e2); }
+.u .fluego .u-nota { margin: 0 0 var(--e2); }
+.u .fluego .lab { display: block; margin: var(--e3) 0 var(--e2); font: 700 12px/1.3 var(--fuente-texto); color: var(--color-principal-oscuro); text-transform: uppercase; }
+.u .fluego input[type=date], .u .fluego input[type=text] { width: 100%; min-height: 44px; padding: var(--e2) var(--e3); border: 1.5px solid var(--color-borde-campo);
+  border-radius: var(--radio); background: var(--color-superficie); color: var(--color-texto); font: 16px/1.3 var(--fuente-texto); box-sizing: border-box; }
+.u .fluego input + .u-nota { margin-top: var(--e1); }
+.u .fluego .fcl-b { margin-top: var(--e5); }
+.u .fluego-dias { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--e2); }
+.u .fluego-dia { min-height: 44px; padding: var(--e1) var(--e3); border: 1.5px solid var(--color-borde-campo); border-radius: var(--radio); background: var(--color-superficie);
+  color: var(--color-texto); font: 700 14px/1.3 var(--fuente-texto); text-align: left; cursor: pointer; }
+.u .fluego-dia small { display: block; font-weight: 400; font-size: 13px; color: var(--color-suave); }
+.u .fluego-dia[aria-pressed=true] { border-color: var(--color-principal); box-shadow: inset 0 0 0 1px var(--color-principal); }
+.u .fluego-espera { border-left: 4px solid var(--estado-pr); }
+.u .fluego-espera .fluego-cuando { margin: 0 0 var(--e1); font-size: 16px; }
+.u .fluego-espera .fcl-b { margin-top: var(--e3); }
+.u .card .x.tb-vuelve { color: var(--estado-pr); font-weight: 700; }
+.u .card.tb-tarde { background: var(--color-fondo); border-left-color: var(--color-borde-campo); }
+.u .tb-luego { margin-top: var(--e2); border-top: 1px solid var(--color-linea); padding-top: var(--e1); }
+.u .tb-luego-h { display: flex; align-items: center; gap: var(--e2); width: 100%; min-height: 44px; padding: 0 var(--e1); border: 0; background: none;
+  color: var(--color-suave); font: 700 13px/1.3 var(--fuente-texto); cursor: pointer; text-align: left; }
+.u .tb-luego-h .n { font-variant-numeric: tabular-nums; }
+.u .pm-vuelve { background: var(--color-bloque); color: var(--color-texto); }
 .u .pm-orden { align-self: center; font-size: 13px; color: var(--color-suave); }
 .u .bloque .fx-lista, .u .bloque .fx-pasos { margin: 0 0 var(--e2); padding-left: 22px; }
 .u .bloque .fx-lista li, .u .bloque .fx-pasos li { margin: 0 0 var(--e1); }

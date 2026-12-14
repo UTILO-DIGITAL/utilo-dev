@@ -16,7 +16,7 @@ window.NUCLEO_MONTAJE = {
    "titulo": "Para mí",
    "icono": "<path d=\"M4 13h4l2 3h4l2-3h4\"/><path d=\"M6.5 5h11L20 13v6H4v-6z\"/>",
    "web": "utilo/secciones/parami.js",
-   "version": "23a7a78b94",
+   "version": "db1c096aa0",
    "perfiles": "todos",
    "config": {},
    "api": [
@@ -32,7 +32,7 @@ window.NUCLEO_MONTAJE = {
    "titulo": "Tareas",
    "icono": "<rect x=\"3\" y=\"4\" width=\"5\" height=\"16\" rx=\"1\"/><rect x=\"10\" y=\"4\" width=\"5\" height=\"11\" rx=\"1\"/><rect x=\"17\" y=\"4\" width=\"4\" height=\"7\" rx=\"1\"/>",
    "web": "utilo/secciones/tablero.js",
-   "version": "12fcad0584",
+   "version": "fad4b262f5",
    "perfiles": "todos",
    "config": {
     "VISTA": "ocho",
@@ -44,7 +44,8 @@ window.NUCLEO_MONTAJE = {
     "personas_gestion",
     "ordenar_tareas",
     "responder",
-    "pedir_cambios"
+    "pedir_cambios",
+    "revisar_luego"
    ],
    "servidor": [
     "lanzar_autonomo",
@@ -57,7 +58,7 @@ window.NUCLEO_MONTAJE = {
    "titulo": "Entregas",
    "icono": "<path d=\"M3 7l9-4 9 4-9 4-9-4z\"/><path d=\"M3 7v10l9 4 9-4V7\"/><path d=\"M12 11v10\"/>",
    "web": "utilo/secciones/entregas.js",
-   "version": "2510ad0636",
+   "version": "1963536a8c",
    "perfiles": "todos",
    "config": {
     "VISTA": "Mapa",
@@ -76,7 +77,7 @@ window.NUCLEO_MONTAJE = {
    "titulo": "Bandeja",
    "icono": "<rect x=\"3\" y=\"5\" width=\"18\" height=\"14\" rx=\"2\"/><path d=\"M3 7l9 6 9-6\"/>",
    "web": "utilo/secciones/bandeja.js",
-   "version": "d881611e63",
+   "version": "60e9215265",
    "perfiles": [
     "admin",
     "responsable",
@@ -109,7 +110,7 @@ window.NUCLEO_MONTAJE = {
    "titulo": "Uso",
    "icono": "<path d=\"M4 20V10\"/><path d=\"M10 20V4\"/><path d=\"M16 20v-7\"/><path d=\"M22 20H2\"/>",
    "web": "utilo/secciones/uso.js",
-   "version": "56c5ca0220",
+   "version": "8250289372",
    "perfiles": [
     "admin",
     "responsable"
@@ -471,6 +472,14 @@ window.NUCLEO_MONTAJE = {
      {
       "nombre": "REVISAR_EL",
       "tipo": "fecha"
+     },
+     {
+      "nombre": "REVISAR_LUEGO",
+      "tipo": "fecha"
+     },
+     {
+      "nombre": "REVISAR_LUEGO_POR",
+      "tipo": "texto"
      },
      {
       "nombre": "MOTIVO_BLOQUEO",
@@ -958,6 +967,14 @@ window.NUCLEO_MONTAJE = {
      {
       "nombre": "REVISAR_EL",
       "tipo": "fecha"
+     },
+     {
+      "nombre": "REVISAR_LUEGO",
+      "tipo": "fecha"
+     },
+     {
+      "nombre": "REVISAR_LUEGO_POR",
+      "tipo": "texto"
      },
      {
       "nombre": "MOTIVO_BLOQUEO",
