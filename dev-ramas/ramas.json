@@ -847,10 +847,10 @@
    "tarea": "T0830",
    "titulo": "Cambiar de liga a un equipo a mitad de temporada",
    "pr": 564,
-   "commit": "6cc1e1a7",
-   "ultimo": "T0830: La clasificación sin los partidos de quien cambió de liga, sin hacerla lenta (K-05)",
+   "commit": "345f069c",
+   "ultimo": "T0830: Al día con main (T0831, T0906)",
    "quien": "Javi Canela",
-   "fecha": "2026-12-13T18:21:20.606Z",
+   "fecha": "2026-12-14T06:33:56.655Z",
    "toca": [
     "konamigas"
    ],
@@ -1189,6 +1189,7 @@
      "20261213150400_facturas_pdf.sql",
      "20261213160000_pedir_utilo.sql",
      "20261213180000_cambio_de_liga.sql",
+     "20261213181300_equipos_bajas.sql",
      "20261213190000_cambio_de_liga_rapida.sql"
     ],
     "telas": [
