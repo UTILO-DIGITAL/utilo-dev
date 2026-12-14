@@ -3914,9 +3914,9 @@
    ]
   },
   "utilo": {
-   "rama": "T0957-maquetas-para-ver",
-   "commit": "620fc6fd",
-   "fecha": "2026-12-12T20:47:43.500Z",
+   "rama": "T0933-revisar-mas-tarde",
+   "commit": "69b976d0",
+   "fecha": "2026-12-14T17:10:44.644Z",
    "migraciones": [
     "20261105150000_latido.sql",
     "20261105170000_acceso.sql",
@@ -3972,7 +3972,9 @@
     "20261211170000_codigos_con_limite.sql",
     "20261212184029_maqueta_tablas.sql",
     "20261212184030_maqueta.sql",
-    "20261212210000_cron_limpiar.sql"
+    "20261212210000_cron_limpiar.sql",
+    "20261214060027_revisar_luego_tablas.sql",
+    "20261214060028_revisar_luego.sql"
    ]
   },
   "telas": {
