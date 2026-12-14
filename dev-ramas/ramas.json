@@ -3385,10 +3385,10 @@
    "tarea": "T0977",
    "titulo": "Arreglar el runner del Mac para encenderlo",
    "pr": 575,
-   "commit": "088dccd8",
-   "ultimo": "T0977: Arreglar el runner del Mac para encenderlo",
+   "commit": "f067b10f",
+   "ultimo": "T0977: Avisar en el trabajo cuando el disco del Mac está casi lleno",
    "quien": "Javi Canela",
-   "fecha": "2026-12-14T12:28:01.926Z",
+   "fecha": "2026-12-14T13:28:57.614Z",
    "toca": [],
    "comun": false,
    "paginas": [
