@@ -424,10 +424,10 @@
    "tarea": "T0912",
    "titulo": "Cambiar el modelo de camiseta de una competición desde una fecha",
    "pr": 561,
-   "commit": "8367e4e1",
-   "ultimo": "T0912: Al día con main (T0967)",
+   "commit": "092d695a",
+   "ultimo": "T0912: La prueba de recuperar partidos, en un lunes sin descanso ni partidos (fallaba el 14/12 por Navidad)",
    "quien": "Javi Canela",
-   "fecha": "2026-12-13T18:11:26.711Z",
+   "fecha": "2026-12-14T06:37:19.936Z",
    "toca": [
     "konamigas"
    ],
@@ -766,7 +766,8 @@
      "20261213150400_facturas_pdf.sql",
      "20261213160000_pedir_utilo.sql",
      "20261213170045_modelo_desde_tablas.sql",
-     "20261213170100_modelo_desde.sql"
+     "20261213170100_modelo_desde.sql",
+     "20261213181300_equipos_bajas.sql"
     ],
     "telas": [
      "20261105150000_latido.sql",

@@ -13,7 +13,9 @@
  *   fotos y notas. «Editar» aparte; el reloj abre quién cambió qué (T0814). Dar de baja dice antes lo que pasará (T0340).
  * - Jugadoras: lista con «Piden algo» arriba y sus filtros (equipo, sin Xporty, sin guardar en Contactos, personalizada); la
  *   ficha con sus equipos y dorsales, su camiseta, datos (tapado el documento), lo que aceptó, casillas, fotos («No es
- *   ella») y notas internas. Cambiar el dorsal o de equipo (caso 31), unir dos fichas (caso 12) y corregir sus datos (53).
+ *   ella») y notas internas. Cambiar el dorsal o de equipo (caso 31, con «Lo que pasará»: su camiseta nueva, si entra en el
+ *   pack o cuánto se cobra, T0906), darla de baja de un equipo (T0906, con «Deshacer»), unir dos fichas (caso 12) y
+ *   corregir sus datos (53).
  * - Fotos sin vincular (una a una; subir en tanda: se vinculan solas por el nombre del archivo), Buscan equipo (colocar, con
  *   los mensajes de WhatsApp ya escritos) y Por revisar (casos 11, 51 y 52).
  * El gestor ve solo los equipos de sus ligas, en lectura, sin casillas, fotos, notas, datos personales ni el desglose del
@@ -33,7 +35,9 @@
     equipos_aviso: ['EQUIPOS_AVISOS', 'EQUIPOS_LISTA'], equipos_aviso_deshacer: ['EQUIPOS_AVISOS', 'EQUIPOS_LISTA'],
     equipos_casilla: ['EQUIPOS_LISTA', 'JUGADORAS_LISTA'], equipos_editar: ['EQUIPOS_LISTA', 'EQUIPOS_AVISOS', 'LIGAS_RESUMEN_EQUIPOS', 'JUGADORAS_LISTA'],
     equipos_jugadora: ['JUGADORAS_LISTA', 'EQUIPOS_AVISOS', 'EQUIPOS_LISTA'], equipos_dorsal: ['JUGADORAS_LISTA', 'EQUIPOS_AVISOS'],
-    equipos_cambiar: ['JUGADORAS_LISTA', 'EQUIPOS_LISTA', 'EQUIPOS_AVISOS', 'LIGAS_RESUMEN_EQUIPOS'],
+    equipos_cambiar: ['JUGADORAS_LISTA', 'EQUIPOS_LISTA', 'EQUIPOS_AVISOS', 'LIGAS_RESUMEN_EQUIPOS'], equipos_cambiar_previo: [],
+    equipos_baja_jugadora: ['JUGADORAS_LISTA', 'EQUIPOS_LISTA', 'EQUIPOS_AVISOS', 'LIGAS_RESUMEN_EQUIPOS'],
+    equipos_baja_deshacer: ['JUGADORAS_LISTA', 'EQUIPOS_LISTA', 'EQUIPOS_AVISOS', 'LIGAS_RESUMEN_EQUIPOS'],
     equipos_unir: ['JUGADORAS_LISTA', 'EQUIPOS_AVISOS', 'FOTOS', 'EQUIPOS_LISTA'], equipos_revision: ['POR_REVISAR', 'EQUIPOS_LISTA', 'JUGADORAS_LISTA', 'EQUIPOS_AVISOS'],
     equipos_colocar: ['BUSCAN_EQUIPO'], equipos_ya_no_busca: ['BUSCAN_EQUIPO', 'JUGADORAS_LISTA'],
     equipos_fotos_subidas: ['FOTOS', 'FOTOS_SIN_VINCULAR', 'EQUIPOS_LISTA', 'JUGADORAS_LISTA'], equipos_foto: ['FOTOS', 'FOTOS_SIN_VINCULAR', 'EQUIPOS_LISTA', 'JUGADORAS_LISTA'],
@@ -834,20 +838,23 @@
         var avs = avisosJugadora(M.act, j), posp = avisosJugadora(pospuestos(M.avisos, h), j);
         var ed = edad(j.FECHA_NACIMIENTO, h);
         var fotos = fotosDe(M.fotos, { jugadora: j.ID_JUGADORA });
-        var cami = SOCIO && j.CAMISETA_ESTADO ? (ctx.secciones || []).some(function (s) { return s.id === 'CAMISETAS'; }) && j.ID_CAMISETA
-          ? '<a class="aj5-per eq5-ir" href="?s=camisetas&ficha=' + encodeURIComponent(j.ID_CAMISETA) + '" data-sx="CAMISETAS"><span>' + texto(camisetaTxt(j)) + '</span><span class="aj5-fin eq5-pr">' + texto(j.CAMISETA_ESTADO) + ' ' + ICO.flecha + '</span></a>'
-          : '<div class="aj5-per"><span>' + texto(camisetaTxt(j)) + '</span><span class="aj5-fin eq5-pr">' + texto(j.CAMISETA_ESTADO) + '</span></div>' : '';
+        // T0906 · Las camisetas ya en su mano de los equipos que ha dejado: a recuperar (Camisetas).
+        // Su camiseta de ahora: la del equipo en que está (si se abre la fila de un equipo que dejó, la del de ahora).
+        var viejas = SOCIO ? suyas.filter(function (x) { return esBajaJ(x) && /^(Preparada|Entregada|No aparece)$/.test(String(x.CAMISETA_ESTADO || '')); }) : [];
+        var jc = esBajaJ(j) ? suyas.filter(function (x) { return !esBajaJ(x); })[0] || null : j;
+        var cami = SOCIO && jc && jc.CAMISETA_ESTADO ? (ctx.secciones || []).some(function (s) { return s.id === 'CAMISETAS'; }) && jc.ID_CAMISETA
+          ? '<a class="aj5-per eq5-ir" href="?s=camisetas&ficha=' + encodeURIComponent(jc.ID_CAMISETA) + '" data-sx="CAMISETAS"><span>' + texto(camisetaTxt(jc)) + '</span><span class="aj5-fin eq5-pr">' + texto(jc.CAMISETA_ESTADO) + ' ' + ICO.flecha + '</span></a>'
+          : '<div class="aj5-per"><span>' + texto(camisetaTxt(jc)) + '</span><span class="aj5-fin eq5-pr">' + texto(jc.CAMISETA_ESTADO) + '</span></div>' : '';
         return '<div class="aj5-fcab"><div><span class="aj5-cod">' + texto(j.ID_JUGADORA || j.ID) + '</span><h2>' + texto(j.NOMBRE) + '</h2>' + (si(j.BUSCA_EQUIPO) ? pill('Busca equipo', 'ni') : '') + '</div>' +
             // T0959 · «Ver su área»: lo que ve ella, para mirar (solo socias; la base tampoco deja a nadie más).
             '<span class="n-botones eq5-fbot">' + (j.ID_JUGADORA && SOCIO ? '<button type="button" class="u-btn" data-ver-area="' + texto(j.ID_JUGADORA) + '" data-nombre="' + texto(j.NOMBRE) + '">Ver su área</button>' : '') +
             (j.ID_JUGADORA ? '<button type="button" class="u-btn" data-historial="jugadoras:' + texto(j.ID_JUGADORA) + '" aria-label="Quién cambió qué">' + ICO.historial + '</button>' : '') +
             (j.ID_JUGADORA ? '<button type="button" class="u-btn" data-editar-j="' + texto(j.ID_JUGADORA) + '">' + ICO.lapiz + 'Editar</button>' : '') + '</span></div>' +
           avs.map(function (a, i) { return avisoHtml(a, i === 0); }).join('') +
-          (suyas.length ? ap('Equipos', '', suyas.map(function (x) {
-            return '<div class="aj5-per"><span>' + texto((x.EQUIPO || '') + (x.DORSAL ? ', dorsal ' + x.DORSAL : '')) + '<small>' + texto([x.LIGA, x.DESDE ? 'desde ' + fecha(x.DESDE, true) : ''].filter(String).join(', ')) + '</small></span>' +
-              '<span class="aj5-fin"><button type="button" class="u-btn u-btn-texto" data-dorsal="' + texto(x.ID) + '">Dorsal</button><button type="button" class="u-btn u-btn-texto" data-cambiar="' + texto(x.ID) + '">Cambiar de equipo</button></span></div>';
+          (suyas.length ? ap('Equipos', '', equiposDe(suyas)) : '') +
+          (cami || viejas.length ? ap('Camiseta', '', (cami || '') + viejas.map(function (x) {
+            return '<div class="aj5-per aj5-baja"><span>' + texto(camisetaTxt(x)) + '<small>' + texto('De ' + (x.EQUIPO || 'su equipo de antes')) + '</small></span><span class="aj5-fin">' + pill('A recuperar', 'pr') + '</span></div>';
           }).join('')) : '') +
-          (cami ? ap('Camiseta', '', cami) : '') +
           ap('Datos', 'solo socias', dl([
             ['Nacimiento', j.FECHA_NACIMIENTO ? texto(fecha(j.FECHA_NACIMIENTO) + (ed != null ? ', ' + ed + ' años' : '')) : ''],
             [texto(j.TIPO_DOCUMENTO || 'Documento'), j.NUM_DOCUMENTO ? '<button type="button" class="eq5-doc" data-doc>' + texto(S.verDoc ? j.NUM_DOCUMENTO : tapar(j.NUM_DOCUMENTO)) + '</button>' : ''],
@@ -863,6 +870,18 @@
             (j.ID_JUGADORA ? '<button type="button" class="eq5-foto eq5-foto-mas" data-subir-j="' + texto(j.ID_JUGADORA) + '" aria-label="Subir una foto">' + ICO.camara + '</button>' : '') + '</div>') +
           (j.NOTAS ? ap('Notas internas', '', '<p class="eq5-nota">' + texto(j.NOTAS) + '</p>') : '') +
           pospuestosHtml(posp);
+      }
+      function esBajaJ(x) { return String(x && x.ESTADO || '') === 'Baja'; }
+      /** T0906 · Sus equipos: los de ahora con Dorsal, Cambiar de equipo y Dar de baja (en rojo, la última); los que ha dejado, en gris. */
+      function equiposDe(suyas) {
+        return suyas.slice().sort(function (a, b) { return esBajaJ(a) - esBajaJ(b) || String(b.DESDE || '').localeCompare(String(a.DESDE || '')); }).map(function (x) {
+          if (esBajaJ(x)) return '<div class="aj5-per aj5-baja"><span>' + texto(x.EQUIPO || '') + ' ' + pill('Baja', 'x') + '<small>' + texto([x.LIGA, 'lo jugado allí se queda'].filter(Boolean).join(', ')) + '</small></span></div>';
+          var e = M.ixEq[x.ID_INSCRIPCION_EQUIPO] || {};
+          return '<div class="aj5-per eq5-jeq"><span>' + texto((x.EQUIPO || '') + (x.DORSAL ? ', dorsal ' + x.DORSAL : '')) + (e.ID_CAPITANA && e.ID_CAPITANA === x.ID_JUGADORA ? ' <small class="eq5-peq">capitana</small>' : '') +
+            '<small>' + texto([x.LIGA, x.DESDE ? 'desde ' + fecha(x.DESDE, true) : ''].filter(String).join(', ')) + '</small></span>' +
+            '<span class="aj5-fin"><button type="button" class="u-btn u-btn-texto" data-dorsal="' + texto(x.ID) + '">Dorsal</button><button type="button" class="u-btn u-btn-texto" data-cambiar="' + texto(x.ID) + '">Cambiar de equipo</button>' +
+            '<span class="eq5-sep" aria-hidden="true"></span><button type="button" class="u-btn u-btn-texto eq5-rojo" data-baja-j="' + texto(x.ID) + '">Dar de baja</button></span></div>';
+        }).join('');
       }
       function camisetaTxt(j) { var e = M.ixEq[j.ID_INSCRIPCION_EQUIPO]; return [e && e.COLOR, j.DORSAL, j.TALLA ? 'talla ' + j.TALLA : ''].filter(function (x) { return x !== '' && x != null; }).join(', ') || 'Su camiseta'; }
 
@@ -1075,6 +1094,10 @@
       /** Lo que sale bien, abajo unos segundos con «Deshacer» (la maqueta, piezas): vuelve a avisar ya. */
       var tDeshacer = 0;
       function deshacerAviso(t, clave) {
+        deshacer(t, function () { return llamar('equipos_aviso_deshacer', { clave: clave }).then(function () { return 'Deshecho: vuelve a avisar'; }); });
+      }
+      /** Abajo unos segundos con «Deshacer»: al pulsarlo, hace(), que devuelve lo que se dice al acabar. */
+      function deshacer(t, hace) {
         var d = el.querySelector('.cm-deshacer');
         if (!d) { d = document.createElement('div'); d.className = 'cm-deshacer'; d.setAttribute('role', 'status'); el.appendChild(d); }
         d.innerHTML = '<span>' + texto(t) + '</span><button type="button" class="u-btn u-btn-texto" data-deshacer-aviso>Deshacer</button>';
@@ -1083,7 +1106,7 @@
         tDeshacer = setTimeout(function () { d.hidden = true; }, 15000);
         d.querySelector('button').onclick = function (ev) {
           ev.stopPropagation(); clearTimeout(tDeshacer); d.hidden = true;
-          llamar('equipos_aviso_deshacer', { clave: clave }).then(function () { ctx.aviso('Deshecho: vuelve a avisar'); pintar(); }, function (er) { ctx.aviso(limpio(er)); });
+          Promise.resolve().then(hace).then(function (msg) { ctx.aviso(msg || 'Deshecho'); pintar(); }, function (er) { ctx.aviso(limpio(er)); });
         };
       }
       function formPosponer(a) {
@@ -1154,14 +1177,95 @@
       function formCambiar(ij) {
         var j = M.jug.filter(function (x) { return x.ID === ij; })[0];
         if (!j) return;
+        var e0 = M.ixEq[j.ID_INSCRIPCION_EQUIPO] || {};
+        if (e0.ID_CAPITANA && e0.ID_CAPITANA === j.ID_JUGADORA) { esCapitana(j, 'cambiarla de equipo'); return; }
         var otros = M.equipos.filter(function (e) { return !esBaja(e) && e.ID !== j.ID_INSCRIPCION_EQUIPO; }).sort(ordenLiga);
-        formulario('Cambiar a ' + j.NOMBRE + ' de equipo', 'Ahora en ' + (j.EQUIPO || 'su equipo') + '. Lo jugado se queda allí; la camiseta del equipo nuevo, en Camisetas.',
+        formulario('Cambiar a ' + j.NOMBRE + ' de equipo', 'Ahora en ' + (j.EQUIPO || 'su equipo') + (j.DORSAL ? ', con el ' + j.DORSAL : '') + '. Lo jugado allí se queda.',
           campo('Equipo nuevo', sel('f-eq', otros.map(function (e) { return [e.ID, e.NOMBRE + (e.LIGA ? ' (' + e.LIGA + ')' : '')]; }), '', 'Elige')) +
-          '<div class="aj5-dos">' + campo('Desde', inp('f-desde', hoy(), 'date')) + campo('Dorsal', inp('f-dorsal', j.DORSAL, 'text', ' inputmode="numeric" maxlength="3"'), 'Si está libre en el equipo nuevo.') + '</div>',
+          '<div class="aj5-dos">' + campo('Desde', inp('f-desde', hoy(), 'date')) + campo('Dorsal', inp('f-dorsal', j.DORSAL, 'text', ' inputmode="numeric" maxlength="2" autocomplete="off"'), '<span id="eq-dor-ayuda">Elige antes el equipo.</span>') + '</div>' +
+          '<section class="eq5-pasara" id="eq-pasara" aria-live="polite" hidden></section>',
           'Cambiar de equipo', function () {
             if (!val('f-eq')) throw new Error('Elige el equipo nuevo.');
-            return llamar('equipos_cambiar', { ij: ij, ie_nuevo: val('f-eq'), desde: val('f-desde') || hoy(), dorsal: val('f-dorsal') || null }).then(function () { S.sel = ''; return 'Cambiada de equipo'; });
+            return llamar('equipos_cambiar', { ij: ij, ie_nuevo: val('f-eq'), desde: val('f-desde') || hoy(), dorsal: val('f-dorsal') || null }).then(function () {
+              S.sel = ''; return j.NOMBRE + ', en ' + ((M.ixEq[val('f-eq')] || {}).NOMBRE || 'su equipo nuevo');
+            });
+          }, function () {
+            var t = 0, n = 0;
+            function mirar() {
+              clearTimeout(t);
+              t = setTimeout(function () {
+                var ie = val('f-eq'), yo = ++n;
+                if (!ie) { pasara(null); return; }
+                ctx.llamar('equipos_cambiar_previo', [{ ij: ij, ie_nuevo: ie, dorsal: val('f-dorsal') || null }]).then(function (r) { if (yo === n) pasara(r || {}); }, function (er) { if (yo === n) verError(limpio(er)); });
+              }, 250);
+            }
+            function pasara(r) {
+              var caja = vent.querySelector('#eq-pasara'), ay = vent.querySelector('#eq-dor-ayuda'), b = vent.querySelector('[type=submit]');
+              if (!caja) return;
+              if (!r) { caja.hidden = true; ay.textContent = 'Elige antes el equipo.'; return; }
+              var libres = (r.libres || []).join(', ');
+              ay.innerHTML = r.ocupado ? '<span class="eq5-mal">El ' + texto(r.dorsal) + ' ya lo lleva ' + texto(r.ocupado) + '.</span> Libres: ' + texto(libres || 'ninguno del pack')
+                : libres ? 'Libres: ' + texto(libres) + '…' : '';
+              b.disabled = !!r.ocupado;
+              if (r.ocupado) { caja.hidden = true; return; }
+              var eq = M.ixEq[val('f-eq')] || {}, l = [];
+              l.push(['Sale de ' + (j.EQUIPO || 'su equipo') + (j.DORSAL ? ' y queda libre el ' + j.DORSAL : ''), '']);
+              if (r.camiseta_vieja === 'recuperar') l.push(['Su camiseta de ahora, que ya tiene, pasa a «A recuperar» en Camisetas', 'Si la devuelve, se da a otra.']);
+              else if (r.camiseta_vieja === 'pedida') l.push(['Su camiseta de ahora va en un pedido: queda para otra de ' + (j.EQUIPO || 'su equipo') + ' que encaje', '']);
+              else if (r.camiseta_vieja === 'quitada') l.push(['Su camiseta de ahora, aún sin pedir, se quita', '']);
+              var nueva = [r.color ? String(r.color).toLowerCase() : '', r.dorsal, r.talla ? 'talla ' + r.talla : ''].filter(Boolean).join(', ');
+              if (r.falta === 'color') l.push(['En ' + (eq.NOMBRE || 'el equipo nuevo') + ' aún no han elegido color', 'Su camiseta se crea sola cuando lo elijan.']);
+              else if (r.falta === 'modelo') l.push(['Su competición aún no tiene modelo de camiseta', 'Su camiseta se crea cuando lo tenga (Camisetas).']);
+              else if (r.falta === 'talla') l.push(['No sabemos su talla', 'Su camiseta se crea cuando se sepa.']);
+              else if (!r.dorsal) l.push(['Sin dorsal, su camiseta ' + (r.color ? String(r.color).toLowerCase() : '') + ' será personalizada', 'Ponle un dorsal del pack para que entre.']);
+              else if (r.incluida) l.push(['Se crea su camiseta <b>' + texto(nueva) + '</b>, por pedir', 'Entra en el pack: no se cobra.', true]);
+              else l.push(['Se crea su camiseta <b>' + texto(nueva) + '</b>, por pedir', 'En su pack, el ' + r.dorsal + ' no va con la talla ' + (r.talla || '') + ': es personalizada.', true]);
+              if (r.precio != null) l.push(['<span class="eq5-mal">' + texto(eq.NOMBRE || 'El equipo') + ' debe <b>' + texto(euros(r.precio)) + '</b> más</span>', 'Con IVA. Sube lo que le queda por pagar.', true]);
+              caja.innerHTML = '<h3>Lo que pasará</h3>' + l.map(function (x) { return '<div class="aj5-per"><span>' + (x[2] ? x[0] : texto(x[0])) + (x[1] ? '<small>' + texto(x[1]) + '</small>' : '') + '</span></div>'; }).join('') +
+                (r.sugerido ? '<p class="aj5-nota">Con el ' + texto(r.sugerido) + ' entraría en el pack. <button type="button" class="u-btn u-btn-texto" data-poner-dorsal="' + texto(r.sugerido) + '">Ponerle el ' + texto(r.sugerido) + '</button></p>' : '');
+              caja.hidden = false;
+            }
+            vent.onchange = function (ev) { if (ev.target.id === 'f-eq') mirar(); };
+            vent.oninput = function (ev) { if (ev.target.id === 'f-dorsal') mirar(); };
+            vent.onclick = function (ev) {
+              var p = ev.target.closest('[data-poner-dorsal]');
+              if (p) { ev.preventDefault(); vent.querySelector('#f-dorsal').value = p.getAttribute('data-poner-dorsal'); mirar(); }
+            };
           });
+      }
+      /** T0906 · La capitana no se cambia ni se da de baja: antes, otra capitana (es quien recibe los avisos del equipo). */
+      function esCapitana(j, que) {
+        var e = M.ixEq[j.ID_INSCRIPCION_EQUIPO] || {};
+        ventana('<h2 id="eq-vt">' + texto(j.NOMBRE + ' es la capitana de ' + (e.NOMBRE || 'su equipo')) + '</h2><p class="u-nota">' + texto('Para ' + que + ', pon antes otra capitana: es quien recibe los avisos del equipo.') + '</p>' +
+          '<div class="n-botones"><button type="button" class="u-btn u-btn-accion" data-capitana="' + texto(e.ID || '') + '">Poner otra capitana</button><button type="button" class="u-btn" data-cerrar>Cancelar</button></div>');
+      }
+      /** T0906 · Dar de baja a una jugadora de un equipo: dice antes qué pasa con su dorsal y su camiseta; después, «Deshacer». */
+      function formBajaJugadora(ij) {
+        var j = M.jug.filter(function (x) { return x.ID === ij; })[0];
+        if (!j) return;
+        var e = M.ixEq[j.ID_INSCRIPCION_EQUIPO] || {};
+        if (e.ID_CAPITANA && e.ID_CAPITANA === j.ID_JUGADORA) { esCapitana(j, 'darla de baja'); return; }
+        var c = String(j.CAMISETA_ESTADO || ''), equipo = j.EQUIPO || e.NOMBRE || 'su equipo';
+        var cami = /^(Preparada|Entregada|No aparece)$/.test(c) ? 'Su camiseta, que ya tiene, pasa a «A recuperar» en Camisetas' + (si(j.PERSONALIZADA) ? ' y se le sigue cobrando al equipo (ya está hecha).' : '.')
+          : c === 'Por pedir' ? 'Su camiseta, aún sin pedir, se quita.'
+          : c && c !== 'Sin camiseta' ? 'Su camiseta va en un pedido: queda para otra de ' + equipo + ' que encaje.' : '';
+        ventana('<form novalidate><h2 id="eq-vt">' + texto('¿Dar de baja a ' + j.NOMBRE + ' de ' + equipo + '?') + '</h2>' +
+          '<p class="eq5-texto">' + texto((j.DORSAL ? 'Deja libre el ' + j.DORSAL + '. ' : '') + (cami ? cami + ' ' : '') + 'Lo jugado se queda y su ficha sigue en Jugadoras.') + '</p>' +
+          '<p class="u-error" role="alert" hidden></p><div class="n-botones"><button type="button" class="u-btn" data-cerrar>Cancelar</button><button type="submit" class="u-btn eq5-btn-baja">Dar de baja</button></div></form>', function () {
+          var f = vent.querySelector('form');
+          f.onsubmit = function (ev) {
+            ev.preventDefault();
+            var b = f.querySelector('[type=submit]'); b.disabled = true; verError('');
+            llamar('equipos_baja_jugadora', { ij: ij }).then(function (r) {
+              cerrar(); pintar();
+              deshacer(j.NOMBRE + ', de baja de ' + equipo, function () {
+                return llamar('equipos_baja_deshacer', { ij: ij, dorsal: (r && r.dorsal) || null, estado: (r && r.estado) || 'Activa' }).then(function (x) {
+                  return 'Deshecho: ' + j.NOMBRE + ' vuelve a ' + equipo + (j.DORSAL && !(x && x.dorsal) ? ', sin dorsal (el ' + j.DORSAL + ' ya lo lleva otra)' : '');
+                });
+              });
+            }, function (err) { b.disabled = false; verError(limpio(err)); });
+          };
+        });
       }
       function formUnir(id) {
         var j = M.jug.filter(function (x) { return x.ID_JUGADORA === id; })[0];
@@ -1637,6 +1741,7 @@
         if ((b = t.closest('[data-editar-j]'))) { formJugadora(b.getAttribute('data-editar-j')); return; }
         if ((b = t.closest('[data-dorsal]'))) { formDorsal(b.getAttribute('data-dorsal')); return; }
         if ((b = t.closest('[data-cambiar]'))) { formCambiar(b.getAttribute('data-cambiar')); return; }
+        if ((b = t.closest('[data-baja-j]'))) { formBajaJugadora(b.getAttribute('data-baja-j')); return; }
         if ((b = t.closest('[data-unir]'))) { formUnir(b.getAttribute('data-unir')); return; }
         if ((b = t.closest('[data-historial]'))) { verHistorial(b.getAttribute('data-historial')); return; }
         if ((b = t.closest('[data-colocar]'))) { formColocar(b.getAttribute('data-colocar')); return; }
