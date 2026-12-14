@@ -853,10 +853,10 @@
    "tarea": "T0970",
    "titulo": "Poner el IBAN de Konamigas en las facturas",
    "pr": 568,
-   "commit": "422da145",
-   "ultimo": "T0970: Al día con main (T0912, T0872)",
+   "commit": "1213f77c",
+   "ultimo": "T0970: Al día con main (T0830)",
    "quien": "Javi Canela",
-   "fecha": "2026-12-14T17:29:01.419Z",
+   "fecha": "2026-12-14T18:02:41.412Z",
    "toca": [
     "konamigas"
    ],
@@ -1196,7 +1196,9 @@
      "20261213160000_pedir_utilo.sql",
      "20261213170045_modelo_desde_tablas.sql",
      "20261213170100_modelo_desde.sql",
+     "20261213180000_cambio_de_liga.sql",
      "20261213181300_equipos_bajas.sql",
+     "20261213190000_cambio_de_liga_rapida.sql",
      "20261214090000_iban_konamigas.sql"
     ],
     "telas": [
