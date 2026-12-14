@@ -1488,6 +1488,20 @@ html.gs-sin-scroll, html.gs-sin-scroll body { overflow: hidden !important; }
 .u .eq5-casilla small { margin-left: auto; color: var(--color-suave); font-size: 12px; white-space: nowrap; }
 .u .eq5-dor { flex: none; min-width: 2ch; font-weight: 700; text-align: right; }
 .u .eq5-peq { display: inline !important; color: var(--color-suave); font-size: 12px; }
+/* T0906 · Bajas y cambios de jugadora: en su ficha, cada equipo con sus acciones debajo y «Dar de baja» en rojo, la última;
+   la ventana de dar de baja con su botón rojo (lo que no tiene vuelta atrás) y «Lo que pasará» al cambiar de equipo. */
+.u .eq5-jeq { flex-wrap: wrap; }
+.u .eq5-jeq > .aj5-fin { flex: 1 0 100%; justify-content: flex-start; margin: 0 0 0 calc(-1 * var(--e2)); gap: 0; }
+.u .eq5-sep { width: 1px; height: 20px; background: var(--color-linea); margin: 0 var(--e1, 4px); }
+.u .eq5-rojo { color: var(--color-error); }
+.u .eq5-btn-baja { background: var(--color-error); border-color: var(--color-error); color: var(--color-superficie); font-weight: 600; }
+.u .eq5-texto { margin: 0 0 var(--e4); font-size: 14px; }
+.u .eq5-mal { color: var(--color-error); }
+.u .eq5-pasara { border-top: 1px solid var(--color-linea); padding-top: var(--e3); margin-top: var(--e2); }
+.u .eq5-pasara[hidden] { display: none; }
+.u .eq5-pasara h3 { font-size: 14px; margin: 0 0 var(--e1, 4px); }
+.u .eq5-pasara .aj5-per { padding-left: 0; padding-right: 0; min-height: 0; border-top: 0; }
+.u .eq5-pasara .aj5-nota .u-btn-texto { min-height: 0; padding: 0; text-decoration: underline; }
 .u .eq5-mas-j { color: var(--color-suave); }
 .u .eq5-fotos { display: flex; flex-wrap: wrap; gap: var(--e2); padding: var(--e2) var(--e3); }
 .u .eq5-foto { position: relative; width: 64px; height: 64px; flex: none; border: 0; border-radius: var(--radio); background: var(--color-tarjeta-cab) center / cover no-repeat; cursor: pointer; padding: 0; }
