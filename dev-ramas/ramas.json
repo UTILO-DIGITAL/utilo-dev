@@ -3385,10 +3385,10 @@
    "tarea": "T0974",
    "titulo": "Gastar menos en GitHub Actions sin perder pruebas",
    "pr": 573,
-   "commit": "ff76e016",
-   "ultimo": "T0974: Gastar menos en GitHub Actions sin perder pruebas",
+   "commit": "d06ba6a0",
+   "ultimo": "Merge remote-tracking branch 'origin/main' into T0974-actions-menos",
    "quien": "Javi Canela",
-   "fecha": "2026-12-14T08:47:09.055Z",
+   "fecha": "2026-12-14T09:35:57.635Z",
    "toca": [],
    "comun": false,
    "paginas": [
