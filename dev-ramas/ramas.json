@@ -1272,10 +1272,10 @@
    "tarea": "T0831",
    "titulo": "Proponer un cambio de hora cuando un equipo no puede y avisar a las capitanas",
    "pr": 565,
-   "commit": "4a7c1e5a",
-   "ultimo": "T0831: La prueba de recuperar de Ligas ya no cae en el descanso de Navidad según el día",
+   "commit": "7f86cb8d",
+   "ultimo": "T0831: Sin el arreglo de la prueba de recuperar (lo trae T0971, PR #570)",
    "quien": "Javi Canela",
-   "fecha": "2026-12-14T05:58:16.344Z",
+   "fecha": "2026-12-14T06:39:49.446Z",
    "toca": [
     "konamigas"
    ],
