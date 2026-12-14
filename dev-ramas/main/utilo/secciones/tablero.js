@@ -224,6 +224,25 @@
     var f = new Date(+m[1], +m[2] - 1, +m[3]), h = new Date(); h.setHours(0, 0, 0, 0);
     return Math.round((f - h) / 864e5);
   }
+  var DIAS_CORTOS = 'do,lu,ma,mi,ju,vi,sá'.split(','), DIAS_LARGOS = 'domingo,lunes,martes,miércoles,jueves,viernes,sábado'.split(',');
+  /** T0933 · aaaa-mm-dd de hoy + n días. */
+  function enDias(n) { var d = new Date(); d.setHours(12, 0, 0, 0); d.setDate(d.getDate() + n); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
+  /** T0933 · «lu 21/12» (corto) o «lunes 21/12» de aaaa-mm-dd. */
+  function diaSemana(s, largo) {
+    var m = /^(\d{4})-(\d\d)-(\d\d)/.exec(String(s || ''));
+    if (!m) return '';
+    return (largo ? DIAS_LARGOS : DIAS_CORTOS)[new Date(+m[1], +m[2] - 1, +m[3]).getDay()] + ' ' + m[3] + '/' + m[2];
+  }
+  /** T0933 · Revisar más tarde: si una Para revisar espera a un día que aún no ha llegado (no cuenta para los topes). */
+  function esLuego(t) { return t.ESTADO === 'Para revisar' && dias(t.REVISAR_LUEGO) > 0; }
+  /** T0933 · Los atajos del día: mañana, el lunes que viene y dentro de una semana (sin repetir), y otro día. */
+  function atajosLuego() {
+    var hoy = new Date(), dl = (8 - hoy.getDay()) % 7 || 7;   // días hasta el lunes que viene
+    if (dl === 1) dl = 8;                                   // si mañana es lunes, el de la semana que viene
+    var xs = [{ txt: 'Mañana', el: enDias(1) }, { txt: 'El lunes que viene', el: enDias(dl) }];
+    if (dl !== 7) xs.push({ txt: 'En una semana', el: enDias(7) });
+    return xs;
+  }
   function hoyISO() { var d = new Date(); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
   function lineas(s) { return String(s || '').split('\n').map(function (l) { return l.replace(/\s+$/, ''); }).filter(function (l) { return l.trim(); }); }
 
@@ -686,6 +705,9 @@
         if (col.estados.length > 1) x.push('<div class="x"><b>' + texto(nom(t.ESTADO)) + '</b></div>');
         if (t.ESTADO === 'Necesita tu respuesta' && t.PREGUNTA) x.push('<div class="x">Pregunta: ' + texto(t.PREGUNTA) + '</div>');
         if (t.ESTADO === 'Aplazada' && t.REVISAR_EL) x.push('<div class="x">Se vuelve a mirar el ' + fechaEs(t.REVISAR_EL) + '</div>');
+        // T0933: Revisar más tarde: cuándo vuelve, o que vuelve hoy.
+        if (esLuego(t)) x.push('<div class="x">Vuelve el ' + texto(diaSemana(t.REVISAR_LUEGO)) + '</div>');
+        else if (t.ESTADO === 'Para revisar' && dias(t.REVISAR_LUEGO) === 0) x.push('<div class="x tb-vuelve">Vuelve hoy</div>');
         // T0449: con cambios pedidos que nadie ha cogido todavía.
         if (t.CAMBIOS_PEDIDOS && (t.ESTADO === 'En cola' || t.ESTADO === 'Esperando')) x.push('<div class="x tb-cambios">Cambios pedidos</div>');
         if (CERRADOS.indexOf(t.ESTADO) >= 0) { if (t.FECHA_CIERRE) x.push('<div class="x">Cerrada el ' + fechaEs(t.FECHA_CIERRE) + '</div>'); }
@@ -697,7 +719,7 @@
         var pasos = PASOS[t.ESTADO] || [], puede = id && !SOLO_LEE && !t._pendiente && pasos.length;
         var mover = TACTIL && puede ? '<div class="mover"><span>Estado</span><select data-mover="' + texto(id) + '" aria-label="Estado de ' + texto(id) + '">' +
           [t.ESTADO].concat(pasos).map(function (e) { return '<option value="' + texto(e) + '"' + (e === t.ESTADO ? ' selected' : '') + '>' + texto(nom(e)) + '</option>'; }).join('') + '</select></div>' : '';
-        return '<div class="card ' + cls(t.ESTADO) + '-b' + (t._pendiente ? ' guardando' : '') + '"' + (puede && !TACTIL ? ' draggable="true"' : '') + ' data-id="' + texto(id) + '">' +
+        return '<div class="card ' + cls(t.ESTADO) + '-b' + (t._pendiente ? ' guardando' : '') + (esLuego(t) ? ' tb-tarde' : '') + '"' + (puede && !TACTIL ? ' draggable="true"' : '') + ' data-id="' + texto(id) + '">' +
           '<a class="card-link" href="?s=' + texto(ctx.id.toLowerCase()) + '&amp;t=' + encodeURIComponent(id) + '" data-abrir="' + texto(id) + '">' +
           '<div class="top"><span class="id">' + (id ? texto(id) : 'Creando…') + (t.AUTONOMA ? ICO_AUTO : '') /* también en las cerradas: si no, con el filtro de autónomas no se ve en ninguna (Javi) */ + '</span>' +
           (t.ENTREGA_CORTA ? '<span class="u-chip" title="Entrega">' + texto(t.ENTREGA_CORTA) + '</span>' : '') + (t._pendiente ? '<span class="u-chip">Guardando</span>' : '') + '</div>' +
@@ -710,23 +732,30 @@
         if (!todas.length) { tab.innerHTML = '<p class="u-vacio kb-vacio">No ves ninguna tarea todavía. Si esperabas ver alguna, pide que te den un rol en su iniciativa.</p>'; return; }
         var lista = todas.filter(pasa);
         tab.innerHTML = VISTAS[F.vista].cols.map(function (c) {
-          var ts = ordenar(lista.filter(function (t) { return c.estados.indexOf(t.ESTADO) >= 0; }), CERRADOS.indexOf(c.id) >= 0);
+          var ts0 = ordenar(lista.filter(function (t) { return c.estados.indexOf(t.ESTADO) >= 0; }), CERRADOS.indexOf(c.id) >= 0);
+          // T0933 · Las que se revisarán más tarde, abajo y plegadas en «Más tarde»: la cuenta es lo que toca mirar ya.
+          var ts = ts0.filter(function (t) { return !esLuego(t); }), tarde = ts0.filter(esLuego);
+          var htmlTarde = !tarde.length ? '' : '<div class="tb-luego"><button type="button" class="tb-luego-h" data-luego-col aria-expanded="' + (LUEGO_VER ? 'true' : 'false') + '">' +
+            'Más tarde <span class="n">' + tarde.length + '</span><span class="fl"></span></button>' +
+            (LUEGO_VER ? tarde.map(function (t) { return tarjeta(t, c); }).join('') : '') + '</div>';
           var pl = !!PL[c.id] && !F.busca;
           return '<section class="col' + (pl ? ' plegada' : '') + '" data-est="' + texto(c.id) + '">' +
             '<h2 class="' + cls(c.estados[0], c) + ' ch" title="' + texto(queEs(c)) + '" role="button" tabindex="0" aria-expanded="' + (pl ? 'false' : 'true') + '" data-plegar="' + texto(c.id) + '">' + texto(c.titulo) +
             '<span class="n">' + ts.length + '</span><span class="fl"></span></h2>' +
-            '<div class="lista">' + (!ts.length ? '<div class="vacio">Ninguna tarea con estos filtros.</div>'
+            '<div class="lista">' + (!ts.length ? (tarde.length ? '' : '<div class="vacio">Ninguna tarea con estos filtros.</div>')
               // T0466: Por publicar, agrupadas por los botones que les faltan.
               : c.estados.length === 1 && c.estados[0] === 'Aprobada' ? gruposPorPublicar(ts).map(function (g) {
                 return '<div class="tb-pp" title="' + texto(g.nota) + '"><b>' + texto(g.titulo) + '</b><span>' + texto(g.nota) + '</span></div>' +
                   g.ts.map(function (t) { return tarjeta(t, c); }).join('');
               }).join('')
-              : ts.map(function (t) { return tarjeta(t, c); }).join('')) + '</div></section>';
+              : ts.map(function (t) { return tarjeta(t, c); }).join('')) + htmlTarde + '</div></section>';
         }).join('');
       }
 
       function plegar(c) { if (PL[c]) delete PL[c]; else PL[c] = 1; guardarLocal(CLAVE + '_pl', PL); pintarTablero(); }
+      var LUEGO_VER = false;   // T0933: «Más tarde» de Para revisar, plegado al abrir
       tab.addEventListener('click', function (e) {
+        if (e.target.closest('[data-luego-col]')) { LUEGO_VER = !LUEGO_VER; pintarTablero(); return; }
         var h = e.target.closest('[data-plegar]');
         if (h) { plegar(h.getAttribute('data-plegar')); return; }
         var a = e.target.closest('[data-abrir]');
@@ -1375,6 +1404,51 @@
         }
         return '<div class="bloque fcl fap' + (a.paso === 'no' ? ' fcl-off' : '') + '">' + h + '</div>';
       }
+      /**
+       * T0933 · Revisar más tarde: quien la revisa (o lleva la iniciativa, como Pedir cambios) la deja para un día con
+       * revisar_luego() de la base. Sigue en Para revisar, sin ronda ni En curso, y hasta ese día no cuenta para los topes
+       * (Para mí, el agente). Abierto: el día con atajos y un porqué opcional; mientras espera, cuándo vuelve, «Revisarla ya»
+       * y «Cambiar el día».
+       */
+      var luego = {};   // por tarea: { abierto, el, otro, por, enviando }
+      function puedeLuego(t) { return t.ESTADO === 'Para revisar' && puedePedirCambios(t); }
+      function htmlLuego(t) {
+        var id = String(t.ID), l = luego[id] || {}, puede = puedeLuego(t), manana = enDias(1);
+        var bot = function (txt, attr, c) { return '<button type="button" class="u-btn ' + (c || '') + '" ' + attr + (l.enviando ? ' disabled' : '') + '>' + texto(txt) + '</button>'; };
+        if (esLuego(t) && !l.abierto) {
+          return '<div class="bloque fluego fluego-espera"><p class="fluego-cuando"><b>Vuelve el ' + texto(diaSemana(t.REVISAR_LUEGO, true)) + '</b></p>' +
+            '<p class="u-nota">' + (t.REVISAR_LUEGO_POR ? texto(t.REVISAR_LUEGO_POR) + '. ' : '') + 'Sigue en Para revisar, pero hasta ese día no cuenta para lo que tienes por revisar.</p>' +
+            (puede ? '<div class="fcl-b">' + bot(l.enviando ? 'Guardando…' : 'Revisarla ya', 'data-luego-ya') + bot('Cambiar el día', 'data-luego-abrir') + '</div>' : '') + '</div>';
+        }
+        if (!puede) return '';
+        if (!l.abierto) return '<div class="bloque fluego fluego-cerrado"><div class="fcl-b">' + bot('Revisar más tarde', 'data-luego-abrir', 'u-btn-texto') + '</div></div>';
+        var el = l.el || '';
+        var chips = atajosLuego().map(function (a) {
+          return '<button type="button" class="fluego-dia" data-luego-dia="' + a.el + '" aria-pressed="' + (!l.otro && l.el === a.el ? 'true' : 'false') + '">' + texto(a.txt) + '<small>' + texto(diaSemana(a.el)) + '</small></button>';
+        }).join('') + '<button type="button" class="fluego-dia" data-luego-otro aria-pressed="' + (l.otro ? 'true' : 'false') + '">Otro día<small>calendario</small></button>';
+        return '<div class="bloque fluego fluego-abierto"><h3>Revisar más tarde</h3>' +
+          '<p class="u-nota">Sigue en Para revisar, pero no cuenta para lo que tienes por revisar hasta ese día. No es una ronda: no pide cambios.</p>' +
+          '<p class="lab" id="tb-luego-l">¿Cuándo la miras?</p><div class="fluego-dias" role="group" aria-labelledby="tb-luego-l">' + chips + '</div>' +
+          (l.otro ? '<label class="lab" for="tb-luego-fecha">El día</label><input type="date" id="tb-luego-fecha" min="' + manana + '" value="' + texto(el) + '">' +
+            '<p class="u-nota">A partir de mañana.</p>' : '') +
+          '<label class="lab" for="tb-luego-por">Por qué (opcional)</label><input type="text" id="tb-luego-por" maxlength="200" value="' + texto(l.por || '') + '">' +
+          '<p class="u-nota">Va a la bitácora y sale el día que vuelve.</p>' +
+          '<div class="fcl-b">' + bot(l.enviando ? 'Guardando…' : el ? 'Dejarla para el ' + diaSemana(el) : 'Elige el día', 'data-luego-si' + (el ? '' : ' disabled')) +
+            bot('Cancelar', 'data-luego-no', 'u-btn-texto') + '</div></div>';
+      }
+      function dejarLuego(id, el) {
+        var l = luego[id] = Object.assign(luego[id] || {}, { enviando: true });
+        pintarFicha();
+        return ctx.llamar('revisar_luego', [{ tarea: id, el: el || null, por: el ? (String(l.por || '').trim() || null) : null }]).then(function () {
+          delete luego[id];
+          if (ctx.abierta()) ctx.aviso(el ? id + ', para el ' + diaSemana(el) + '. Hasta ese día no cuenta para lo que tienes por revisar.' : id + ' vuelve a contar desde hoy.');
+          return alDia(id);
+        }, function (e) {
+          l.enviando = false;
+          if (ctx.abierta()) ctx.aviso('No se ha guardado: ' + sinPrefijo(e));
+        }).then(function () { if (ctx.abierta() && abiertaId === id && !ocupado()) pintarFicha(); });
+      }
+
       /** T0617 · Si, al quedar Por publicar, la función ha lanzado «Por publicar» para ver si ya está publicada. */
       function porPublicarYa(r) {
         return r.estado === 'Aprobada' && r.comprobar === 'lanzada' ? ' Si ya está publicada, pasa a Entregada en un par de minutos.' : '';
@@ -1528,6 +1602,14 @@
         if (e.target.closest('[data-aprobar]')) { pedirAprobar(abiertaId, true); return; }
         if (e.target.closest('[data-aprobar-si]')) { pedirAprobar(abiertaId, false); return; }
         if (e.target.closest('[data-aprobar-no]')) { delete aprob[abiertaId]; pintarFicha(); return; }
+        // T0933 · Revisar más tarde.
+        if (e.target.closest('[data-luego-abrir]')) { var t0 = tarea(abiertaId) || {}; var ya0 = esLuego(t0); luego[abiertaId] = { abierto: true, el: ya0 ? String(t0.REVISAR_LUEGO).slice(0, 10) : '', por: ya0 ? t0.REVISAR_LUEGO_POR || '' : '' }; pintarFicha(); return; }
+        if (e.target.closest('[data-luego-no]')) { delete luego[abiertaId]; pintarFicha(); return; }
+        var ld = e.target.closest('[data-luego-dia]');
+        if (ld) { Object.assign(luego[abiertaId] = luego[abiertaId] || { abierto: true }, { el: ld.getAttribute('data-luego-dia'), otro: false }); pintarFicha(); return; }
+        if (e.target.closest('[data-luego-otro]')) { Object.assign(luego[abiertaId] = luego[abiertaId] || { abierto: true }, { otro: true, el: '' }); pintarFicha(); var lf = caja.querySelector('#tb-luego-fecha'); if (lf) lf.focus(); return; }
+        if (e.target.closest('[data-luego-si]')) { var ls = luego[abiertaId] || {}; if (ls.el && ls.el > hoyISO()) dejarLuego(abiertaId, ls.el); else ctx.aviso('Elige un día a partir de mañana.'); return; }
+        if (e.target.closest('[data-luego-ya]')) { dejarLuego(abiertaId, null); return; }
         var pc0 = e.target.closest('[data-pedir-cambios]');
         if (pc0) { var pa = caja.querySelector('#tb-cambios'), pt = pa ? pa.value.trim() : ''; if (pt) pedirCambios(abiertaId, pt, pc0); else if (pa) { pa.focus(); ctx.aviso('Di qué hay que cambiar.'); } return; }
         var rb = e.target.closest('[data-responder]');
@@ -1538,9 +1620,17 @@
       fv.addEventListener('input', function (e) {
         if (e.target.id === 'tb-resp' && abiertaId) respuestas[abiertaId] = e.target.value;
         if (e.target.id === 'tb-cambios' && abiertaId) cambiosTxt[abiertaId] = e.target.value;
+        if (e.target.id === 'tb-luego-por' && abiertaId && luego[abiertaId]) luego[abiertaId].por = e.target.value;   // T0933
       });
       fv.addEventListener('change', function (e) {
         if (e.target.id === 'kb-f-est') { mover(abiertaId, e.target.value); return; }
+        // T0933 · El día de «Otro día»: el botón dice el día elegido (desde mañana).
+        if (e.target.id === 'tb-luego-fecha' && abiertaId && luego[abiertaId]) {
+          var v = e.target.value;
+          luego[abiertaId].el = v && v > hoyISO() ? v : '';
+          if (v && v <= hoyISO()) ctx.aviso('El día es a partir de mañana.');
+          pintarFicha(); return;
+        }
         if (e.target.id === 'fed' && cambiando && (e.target.tagName === 'SELECT' || (TACTIL && e.target.type === 'date'))) guardarCampo(cambiando, e.target.value);
       });
       // Un dato de una línea se guarda al salir de él (o con Intro). Un desplegable que se deja sin cambiar se cierra al tocar
@@ -1722,6 +1812,7 @@
           '<div class="fmeta">' + tags.join('') + '</div>' + estado +
           publicar + (motivo.length ? '<div class="bloque">' + motivo.join('') + '</div>' : '') + revision +
           (puedeAprobar(t) || aprob[id] ? htmlAprobar(t) : '') +
+          (t.ESTADO === 'Para revisar' ? htmlLuego(t) : '') +
           (puedeClaude(t) ? htmlClaude(t) : '') +
           '<div class="datos"><div class="fila"><b>Fechas</b><div class="ffechas">' + fs.join('') + '</div></div></div>' +
           largoFx('DESCRIPCION') +
