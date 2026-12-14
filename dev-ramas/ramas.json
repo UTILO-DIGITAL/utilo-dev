@@ -4,10 +4,10 @@
    "tarea": "",
    "titulo": "Lo fusionado (aún no publicado)",
    "pr": null,
-   "commit": "4f8351c6",
-   "ultimo": "Merge pull request #569 from UTILO-DIGITAL/T0969-maquetas-en-movil",
+   "commit": "d34ded8e",
+   "ultimo": "Merge pull request #568 from UTILO-DIGITAL/T0970-iban-konamigas",
    "quien": "",
-   "fecha": "2026-12-14T18:21:24.751Z",
+   "fecha": "2026-12-14T18:28:49.765Z",
    "toca": [],
    "comun": false,
    "paginas": [
@@ -347,7 +347,8 @@
      "20261213170100_modelo_desde.sql",
      "20261213180000_cambio_de_liga.sql",
      "20261213181300_equipos_bajas.sql",
-     "20261213190000_cambio_de_liga_rapida.sql"
+     "20261213190000_cambio_de_liga_rapida.sql",
+     "20261214090000_iban_konamigas.sql"
     ],
     "telas": [
      "20261105150000_latido.sql",
