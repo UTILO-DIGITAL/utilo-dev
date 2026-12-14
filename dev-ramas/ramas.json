@@ -4,10 +4,10 @@
    "tarea": "",
    "titulo": "Lo fusionado (aún no publicado)",
    "pr": null,
-   "commit": "0936e223",
-   "ultimo": "Merge pull request #561 from UTILO-DIGITAL/T0912-modelo-camiseta-desde-fecha",
+   "commit": "7cb60e37",
+   "ultimo": "Merge pull request #564 from UTILO-DIGITAL/T0830-cambiar-de-liga",
    "quien": "",
-   "fecha": "2026-12-14T17:21:20.106Z",
+   "fecha": "2026-12-14T18:03:08.451Z",
    "toca": [],
    "comun": false,
    "paginas": [
@@ -345,7 +345,9 @@
      "20261213160000_pedir_utilo.sql",
      "20261213170045_modelo_desde_tablas.sql",
      "20261213170100_modelo_desde.sql",
-     "20261213181300_equipos_bajas.sql"
+     "20261213180000_cambio_de_liga.sql",
+     "20261213181300_equipos_bajas.sql",
+     "20261213190000_cambio_de_liga_rapida.sql"
     ],
     "telas": [
      "20261105150000_latido.sql",
