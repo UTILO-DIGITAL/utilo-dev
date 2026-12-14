@@ -3805,10 +3805,10 @@
    "tarea": "T0978",
    "titulo": "instalar.sh del runner del Mac se puede volver a lanzar",
    "pr": 576,
-   "commit": "57e51319",
-   "ultimo": "T0978: instalar.sh se puede volver a lanzar con el runner montado",
+   "commit": "e65573c8",
+   "ultimo": "T0978: El resumen de npm test con solo --sin-supabase ya no revienta",
    "quien": "Javi Canela",
-   "fecha": "2026-12-14T15:38:31.658Z",
+   "fecha": "2026-12-14T15:43:03.154Z",
    "toca": [],
    "comun": false,
    "paginas": [
