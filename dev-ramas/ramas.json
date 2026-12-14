@@ -1815,9 +1815,9 @@
    ]
   },
   "utilo": {
-   "rama": "T0933-revisar-mas-tarde",
-   "commit": "69b976d0",
-   "fecha": "2026-12-14T17:10:44.644Z",
+   "rama": "main y las ramas abiertas",
+   "commit": "9f86e369",
+   "fecha": "2026-12-14T20:01:51.447Z",
    "migraciones": [
     "20261105150000_latido.sql",
     "20261105170000_acceso.sql",
