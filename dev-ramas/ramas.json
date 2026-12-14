@@ -424,10 +424,10 @@
    "tarea": "T0912",
    "titulo": "Cambiar el modelo de camiseta de una competición desde una fecha",
    "pr": 561,
-   "commit": "092d695a",
-   "ultimo": "T0912: La prueba de recuperar partidos, en un lunes sin descanso ni partidos (fallaba el 14/12 por Navidad)",
+   "commit": "d3b1d3c7",
+   "ultimo": "Merge remote-tracking branch 'origin/main' into T0912-modelo-camiseta-desde-fecha",
    "quien": "Javi Canela",
-   "fecha": "2026-12-14T06:37:19.936Z",
+   "fecha": "2026-12-14T16:34:40.692Z",
    "toca": [
     "konamigas"
    ],
