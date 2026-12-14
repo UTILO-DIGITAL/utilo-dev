@@ -443,3 +443,29 @@ div.ins-campo > .ins-ayuda, .ins-fila .ins-campo > .ins-ayuda { order: 3; margin
 .ins-color-eq b { display: block; }
 .ins-color-eq small { display: block; font-weight: 400; }
 
+
+/* T0872 · La camiseta de la jugadora. En el ordenador, a la izquierda y más grande, y acompaña al bajar; en el móvil, arriba
+   como una tarjeta, con lo elegido en palabras al lado (color, dorsal y talla), y los dorsales debajo a todo el ancho. Solo la
+   del formulario (#ins-cam): la del final y las de los colores se quedan como estaban. */
+#ins-cam figcaption { display: flex; flex-direction: column; gap: 2px; margin-top: 8px; font-weight: 400; }
+#ins-cam figcaption span:first-child { font-size: 13px; opacity: .75; }
+#ins-cam-num { font: var(--peso-titulos) 20px/1.15 var(--fuente-titulos); color: var(--color-principal); }
+#ins-cam-talla { font-size: 14px; font-weight: 600; }
+@media (min-width: 560px) {
+  .ins-cam-fila { grid-template-columns: 210px minmax(0, 1fr); gap: 28px; }
+  #ins-cam { width: 210px; margin: 8px 0 0; position: sticky; top: 16px; }
+}
+@media (max-width: 699px) {
+  .ins-cam-fila { grid-template-columns: minmax(0, 1fr); }
+  #ins-cam { position: static; width: auto; margin: 0; display: grid; grid-template-columns: 128px minmax(0, 1fr); gap: 14px; align-items: center;
+    text-align: left; background: var(--color-superficie); border: 1px solid var(--color-tarjeta-cab); border-radius: var(--radio); padding: 10px 14px 10px 6px; }
+  #ins-cam figcaption { margin: 0; }
+}
+/* T0872 · La normativa: cada norma con su título en negrita; la 1, con sus apartados a, b y c. */
+.ins-norma { padding-left: 1.4em; }
+.ins-norma > li { margin: 0 0 10px; }
+.ins-norma ol { margin: 6px 0 0; padding-left: 1.3em; }
+.ins-norma ol li { margin: 0 0 6px; }
+.ins-norma li[hidden] { display: none; }
+/* T0872 · El lema de Konamigas, al final: en mayúsculas, en su letra de títulos y en azul marino (excepción a su ficha de estilo). */
+p.ins-hecho > b { display: block; font: var(--peso-titulos) 18px/1.3 var(--fuente-titulos); color: var(--color-principal); margin-top: 10px; }

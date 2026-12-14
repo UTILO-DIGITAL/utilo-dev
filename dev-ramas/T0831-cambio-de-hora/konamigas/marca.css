@@ -6,6 +6,8 @@
  * Versión clara (decidido en T0149): fondo blanco, azul marino en cabeceras y texto, rosa solo en el botón de acción
  * y lima solo sobre el azul. Titulares en Montserrat (Riking no tiene versión web), textos en Poppins (la alternativa
  * web de Azo Sans) y Permanent Marker para una palabra por pantalla.
+ * Excepción a su ficha de estilo (T0872, decidida por Javi): el lema «¡VIVA LA VIDA! ¡VIVA KONAMIGAS Y, SOBRE TODO, VIVA
+ *   VOSOTRAS!», al final de las inscripciones, va en mayúsculas y con exclamaciones, en Montserrat y azul marino.
  */
 @import url('https://fonts.googleapis.com/css2?family=Montserrat:wght@700;800&family=Poppins:wght@400;600;700;800&family=Permanent+Marker&display=swap');
 

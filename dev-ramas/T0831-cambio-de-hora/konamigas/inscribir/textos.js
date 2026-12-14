@@ -98,7 +98,7 @@ window.INS_TEXTOS.es = {
     inscritas: 'Ya inscritas ({N})', primera: 'Todavía no se ha inscrito nadie de tu equipo: eres la primera.', capitanaEt: 'capitana',
     dorsal: 'Dorsal y talla', dorsalAyuda: 'Con tu inscripción tienes incluida tu camiseta oficial. Estas son las combinaciones de dorsal y talla que quedan libres en tu equipo.',
     dorsalOtro: 'Otra combinación de dorsal y talla', dorsalOtroAyuda: 'Cualquier camiseta fuera de las combinaciones de la lista tiene un suplemento de 10 €.', cogidos: 'Ya están cogidos: {L}.',
-    dorsalSolo: 'Dorsal', talla: 'Talla', tallaElige: 'Elige tu talla', tallaEt: 'Talla {T}',
+    dorsalSolo: 'Dorsal', talla: 'Talla', tallaElige: 'Elige tu talla', tallaEt: 'Talla {T}', camElige: 'Elige tu dorsal', camDorsal: 'Dorsal {D}', camTallaSin: 'La talla va con el dorsal',
     packIncluida: 'El {D} con talla {T} está incluido en tu inscripción, no se paga: lo hemos marcado en la lista.',
     packOtraTalla: 'El {D} solo va incluido en talla {T}. En talla {U} pagas 10 € más.', suplemento: 'Esta combinación no está en el pack: pagas 10 € más.',
     suplementoHecho: 'Tu camiseta va fuera del pack: lleva un suplemento de 10 €.', verTodos: 'Ver los {N} equipos', aceptado: 'Aceptado',
@@ -129,7 +129,7 @@ window.INS_TEXTOS.es = {
 
   acepta: {
     ACEPTA_NORMAS: { titulo: 'Normas Konamigas', texto: 'Importante leer este apartado: se explican, entre otras cosas, las sanciones por faltas de asistencia. Si no la aceptas, la inscripción no vale.',
-      enlace: 'https://drive.google.com/file/d/16hRQg1K7QZDiVFh_m4EttVnqn6GII8Sy/view', leer: 'Leer la normativa', pdf: 'Abrir el PDF de la normativa', si: 'He leído y acepto la normativa', obligatoria: true },
+      leer: 'Leer la normativa', si: 'He leído y acepto la normativa', obligatoria: true },
     ACEPTA_DERECHOS_IMAGEN: { titulo: 'Derechos de imagen', texto: 'Para destacar la emoción de la liga Konamigas, hacemos fotos y vídeos de los partidos y actividades para nuestras redes sociales y para contenido promocional en nuestras plataformas. Si lo aceptas, podremos publicar las imágenes en las que salgas.',
       si: 'Acepto que se publiquen mis fotos y vídeos', obligatoria: false, no: 'Si no lo aceptas, no publicaremos fotos en las que salgas.' },
     ACEPTA_DATOS: { titulo: 'Tus datos', texto: 'Para enriquecer la experiencia de Konamigas, vuestros datos de participación (nombres, resultados, estadísticas) podrán ser utilizados en comunicaciones internas y contenido promocional. Vuestros números de teléfono y correos electrónicos también podrán usarse para futuros comunicados importantes y novedades de la liga.',
@@ -139,22 +139,29 @@ window.INS_TEXTOS.es = {
   },
 
   normativa: {
-    titulo: 'Normas de Konamigas para disfrutar del fútbol',
+    titulo: "Normas de Konamigas para disfrutar del fútbol",
+    // T0872 · Cada norma, [título, texto]; el título va en negrita. Debajo de la 1, sus apartados: «siempre» y, según la
+    // competición tenga o no carta de aplazamiento (su dato «carta», T0972; sin el dato, con carta), «conCarta» o «sinCarta».
     puntos: [
-      'EN NINGÚN CASO SE CONTEMPLA LA ANULACIÓN DE PARTIDOS. De forma excepcional, en caso de lluvia, nieve, huracán o tsunami el árbitro podrá decidir suspender el partido cuando lo crea conveniente, y se designará otro día para el encuentro. En caso de no presentarse a un partido, se sancionará al equipo con 60 € que deberán pagar a la liga antes de jugar el siguiente partido (el equipo perjudicado recibirá 50 € como compensación y 10 € serán para el árbitro o la árbitra del partido).',
-      'Se requiere un mínimo de 4 jugadoras para empezar un partido. Juegan 5 jugadoras dentro del campo incluyendo la portera. No hay límite de cambios, pero se ruega hacerlos de forma ordenada y nunca en medio de una jugada.',
-      'Los partidos empiezan puntuales. Por cada 7 minutos de retraso, el equipo contrario ya preparado podrá pedir un gol en contra del equipo tardío o con menos de 4 jugadoras preparadas.',
-      'Los saques de banda y los córneres se hacen con el pie y el balón plantado y quieto (el árbitro podrá mandar repetir el saque si no se cumple tal norma). La portera puede sacar con el pie o la mano indiferentemente.',
-      'Los partidos duran 45 minutos y jamás se podrán alargar, ya que después empieza otro partido. ¡Por ello se exige extrema puntualidad!',
-      'NO HAY CESIÓN: si una jugadora le pasa la pelota a la portera, esta podrá cogerla con la mano sin ningún problema.',
-      'Los saques de falta por manos son siempre directos.',
-      'La barrera en las faltas/manos se pondrá únicamente si la jugadora que va a chutar lo pide, y se pondrá a 5 pasos de la pelota. En caso de pedir barrera se deberá esperar al pitido del árbitro para poder chutar; si no, basta con plantar bien la pelota y podrá chutar o pasarla cuando quiera.',
-      'NO SE PUEDE MARCAR DE SAQUE DE BANDA DIRECTAMENTE. Debe tocarla alguna jugadora mínimamente antes de que la pelota entre en la portería para poder ser contabilizado como gol.',
-      'En caso de que el balón toque la red que está sobre la pista (techo) se hará saque de banda.',
-      'En fases eliminatorias ÚNICAMENTE PODRÁN JUGAR JUGADORAS INSCRITAS EN LA LIGA. El resto de temporada pueden venir siempre amigas o conocidas que conozcan esta normativa.',
-      'REGLA DE ORO: toda sospecha de no alegría o actitud pesimista será castigada con la expatriación Konamicense. La sonrisa desenfrenada y la coleta alegre son condición sine qua non para jugar en esta liga. Queda dicho.'
+      ["Los partidos no se anulan.", "Solo en caso de lluvia, nieve, huracán o tsunami podrá el árbitro suspender un partido, si lo considera necesario, y se fijará otro día para jugarlo."],
+      ["Jugadoras.", "Para empezar un partido hacen falta al menos 4 jugadoras. En el campo juegan 5, portera incluida. Los cambios son ilimitados, pero se harán de forma ordenada y nunca en mitad de una jugada."],
+      ["Puntualidad.", "Los partidos empiezan a su hora. Por cada 7 minutos de retraso, el equipo que ya esté preparado podrá pedir un gol en contra del equipo que llegue tarde o que no tenga 4 jugadoras listas."],
+      ["Saques de banda y córneres.", "Se hacen con el pie y con el balón parado en el suelo; si no, el árbitro podrá mandar repetirlos. La portera puede sacar con el pie o con la mano."],
+      ["Duración.", "Los partidos duran 45 minutos y no se alargan en ningún caso, porque a continuación empieza otro. Por eso pedimos la máxima puntualidad."],
+      ["No hay cesión.", "Si una jugadora pasa el balón a su portera, esta puede cogerlo con la mano sin ningún problema."],
+      ["Faltas por mano.", "Se sacan siempre como tiro directo."],
+      ["Barrera.", "Solo se pone si la jugadora que va a sacar la falta la pide, y se coloca a 5 pasos del balón; en ese caso, hay que esperar al pitido del árbitro para chutar. Si no la pide, basta con colocar bien el balón para chutar o pasar cuando quiera."],
+      ["Gol de saque de banda.", "No se puede marcar directamente de saque de banda: para que el gol valga, alguna jugadora tiene que tocar el balón, aunque sea mínimamente, antes de que entre en la portería."],
+      ["Techo.", "Si el balón toca la red que cubre la pista, se saca de banda."],
+      ["Eliminatorias.", "En las eliminatorias solo pueden jugar jugadoras inscritas en la liga. El resto de la temporada pueden venir amigas o conocidas, siempre que conozcan esta normativa."],
+      ["Regla de oro.", "Cualquier sospecha de falta de alegría o de actitud pesimista se castigará con la expatriación konamicense. La sonrisa desenfrenada y la coleta alegre son condición sine qua non para jugar en esta liga. Queda dicho."]
     ],
-    firma: '¡Muchas gracias y a disfrutar! Firmado, C.A.P.K. (Comité de Árbitros Profesionales de Konami)'
+    primera: {
+      siempre: [["No presentarse.", "El equipo que no se presente a un partido será sancionado con 60 €, que pagará a la liga antes de jugar el siguiente: 50 € son para el equipo perjudicado, como compensación, y 10 € para quien arbitre el partido."]],
+      conCarta: [["Carta de aplazamiento.", "Cada equipo tiene una por temporada. Para usarla hay que avisar a Konamigas con al menos 7 días de antelación, y el partido se jugará otro día."], ["Aplazar tarde o sin carta.", "Si se avisa con menos de 7 días, o el equipo ya ha gastado su carta, se sanciona igual que no presentarse (60 €), y Konamigas decide si el partido se juega otro día."]],
+      sinCarta: [["Sin aplazamientos.", "En esta competición no hay carta de aplazamiento: si un equipo no puede jugar un partido, se sanciona igual que no presentarse (60 €)."]]
+    },
+    firma: "¡Muchas gracias y a disfrutar! Firmado: el C.A.P.K. (Comité de Árbitros Profesionales de Konamigas)."
   },
 
   banco: {
@@ -228,7 +235,7 @@ window.INS_TEXTOS.es = {
     textoBanco: 'Ya estabas en Konamigas y no tenemos un correo tuyo para confirmar que eres tú. Antes de buscarte equipo te escribimos por WhatsApp.',
     dorsal: 'Tu dorsal (el {D}) queda guardado mientras tanto.'
   },
-  despedida: 'Viva la vida, viva Konami y, sobre todo, viva vosotras.',
+  despedida: "¡VIVA LA VIDA! ¡VIVA KONAMIGAS Y, SOBRE TODO, VIVA VOSOTRAS!", // T0872 · el lema de Konamigas, en mayúsculas y con exclamaciones: excepción a su ficha de estilo,
   animo: 'Asegura la plaza de tu equipo.'
 };
 
@@ -314,7 +321,7 @@ window.INS_TEXTOS.ca = {
     inscritas: 'Ja inscrites ({N})', primera: "Encara no s'ha inscrit ningú del teu equip: ets la primera.", capitanaEt: 'capitana',
     dorsal: 'Dorsal i talla', dorsalAyuda: 'Amb la teva inscripció tens inclosa la samarreta oficial. Aquestes són les combinacions de dorsal i talla que queden lliures al teu equip.',
     dorsalOtro: 'Una altra combinació de dorsal i talla', dorsalOtroAyuda: 'Qualsevol samarreta fora de les combinacions de la llista té un suplement de 10 €.', cogidos: 'Ja estan agafats: {L}.',
-    dorsalSolo: 'Dorsal', talla: 'Talla', tallaElige: 'Tria la teva talla', tallaEt: 'Talla {T}',
+    dorsalSolo: 'Dorsal', talla: 'Talla', tallaElige: 'Tria la teva talla', tallaEt: 'Talla {T}', camElige: 'Tria el teu dorsal', camDorsal: 'Dorsal {D}', camTallaSin: 'La talla va amb el dorsal',
     packIncluida: "El {D} amb talla {T} està inclòs a la teva inscripció, no es paga: l'hem marcat a la llista.",
     packOtraTalla: 'El {D} només va inclòs en talla {T}. En talla {U} pagues 10 € més.', suplemento: 'Aquesta combinació no és al pack: pagues 10 € més.',
     suplementoHecho: 'La teva samarreta va fora del pack: porta un suplement de 10 €.', verTodos: 'Veure els {N} equips', aceptado: 'Acceptat',
@@ -345,7 +352,7 @@ window.INS_TEXTOS.ca = {
 
   acepta: {
     ACEPTA_NORMAS: { titulo: 'Normes Konamigas', texto: "Important llegir aquest apartat: s'hi expliquen, entre altres coses, les sancions per faltes d'assistència. Si no l'acceptes, la inscripció no és vàlida.",
-      leer: 'Llegir la normativa', pdf: 'Obrir el PDF de la normativa (en castellà)', si: "He llegit i accepto la normativa" },
+      leer: 'Llegir la normativa', si: "He llegit i accepto la normativa" },
     ACEPTA_DERECHOS_IMAGEN: { titulo: "Drets d'imatge", texto: "Per destacar l'emoció de la lliga Konamigas, fem fotos i vídeos dels partits i activitats per a les nostres xarxes socials i per a contingut promocional a les nostres plataformes. Si ho acceptes, podrem publicar les imatges on surtis.",
       si: 'Accepto que es publiquin les meves fotos i vídeos', no: 'Si no ho acceptes, no publicarem fotos on surtis.' },
     ACEPTA_DATOS: { titulo: 'Les teves dades', texto: "Per enriquir l'experiència de Konamigas, les vostres dades de participació (noms, resultats, estadístiques) es podran fer servir en comunicacions internes i contingut promocional. Els vostres telèfons i correus electrònics també es podran fer servir per a futurs comunicats importants i novetats de la lliga.",
@@ -355,22 +362,29 @@ window.INS_TEXTOS.ca = {
   },
 
   normativa: {
-    titulo: 'Normes de Konamigas per gaudir del futbol',
+    titulo: "Normes de Konamigas per gaudir del futbol",
+    // T0872 · Cada norma, [título, texto]; el título va en negrita. Debajo de la 1, sus apartados: «siempre» y, según la
+    // competición tenga o no carta de aplazamiento (su dato «carta», T0972; sin el dato, con carta), «conCarta» o «sinCarta».
     puntos: [
-      "EN CAP CAS NO ES CONTEMPLA L'ANUL·LACIÓ DE PARTITS. De manera excepcional, en cas de pluja, neu, huracà o tsunami l'àrbitre podrà decidir suspendre el partit quan ho cregui convenient, i es fixarà un altre dia per a la trobada. Si un equip no es presenta a un partit, se'l sancionarà amb 60 € que haurà de pagar a la lliga abans de jugar el partit següent (l'equip perjudicat rebrà 50 € com a compensació i 10 € per a l'àrbitre del partit).",
-      "Calen un mínim de 4 jugadores per començar un partit. Juguen 5 jugadores al camp, incloent-hi la portera. No hi ha límit de canvis, però es demana fer-los de manera ordenada i mai enmig d'una jugada.",
-      "Els partits comencen puntuals. Per cada 7 minuts de retard, l'equip contrari ja preparat podrà demanar un gol en contra de l'equip que arriba tard o amb menys de 4 jugadores preparades.",
-      "Els serveis de banda i els córners es fan amb el peu i la pilota aturada (l'àrbitre podrà fer repetir el servei si no es compleix). La portera pot treure amb el peu o la mà indistintament.",
-      "Els partits duren 45 minuts i mai no es podran allargar, perquè després comença un altre partit. Per això s'exigeix una puntualitat extrema!",
-      "NO HI HA CESSIÓ: si una jugadora passa la pilota a la portera, aquesta la podrà agafar amb la mà sense cap problema.",
-      "Les faltes per mans són sempre directes.",
-      "La barrera en les faltes/mans només es posarà si la jugadora que xutarà la demana, i es posarà a 5 passes de la pilota. Si es demana barrera, caldrà esperar el xiulet de l'àrbitre per xutar; si no, n'hi ha prou de plantar bé la pilota i podrà xutar o passar quan vulgui.",
-      "NO ES POT MARCAR DIRECTAMENT DE SERVEI DE BANDA. Alguna jugadora l'ha de tocar mínimament abans que la pilota entri a la porteria perquè sigui gol.",
-      "Si la pilota toca la xarxa que hi ha sobre la pista (sostre) es farà servei de banda.",
-      "A les fases eliminatòries NOMÉS PODRAN JUGAR JUGADORES INSCRITES A LA LLIGA. La resta de la temporada poden venir sempre amigues o conegudes que coneguin aquesta normativa.",
-      "REGLA D'OR: tota sospita de no alegria o actitud pessimista serà castigada amb l'expatriació konamicense. El somriure desenfrenat i la cua alegre són condició sine qua non per jugar en aquesta lliga. Queda dit."
+      ["Els partits no s'anul·len.", "Només en cas de pluja, neu, huracà o tsunami l'àrbitre podrà suspendre un partit, si ho considera necessari, i es fixarà un altre dia per jugar-lo."],
+      ["Jugadores.", "Per començar un partit calen almenys 4 jugadores. Al camp en juguen 5, portera inclosa. Els canvis són il·limitats, però s'han de fer de manera ordenada i mai enmig d'una jugada."],
+      ["Puntualitat.", "Els partits comencen a l'hora. Per cada 7 minuts de retard, l'equip que ja estigui preparat podrà demanar un gol en contra de l'equip que arribi tard o que no tingui 4 jugadores a punt."],
+      ["Serveis de banda i córners.", "Es fan amb el peu i amb la pilota aturada a terra; si no, l'àrbitre els podrà fer repetir. La portera pot treure amb el peu o amb la mà."],
+      ["Durada.", "Els partits duren 45 minuts i no s'allarguen en cap cas, perquè tot seguit en comença un altre. Per això demanem la màxima puntualitat."],
+      ["No hi ha cessió.", "Si una jugadora passa la pilota a la seva portera, aquesta la pot agafar amb la mà sense cap problema."],
+      ["Faltes per mans.", "Es treuen sempre com a xut directe."],
+      ["Barrera.", "Només es posa si la jugadora que ha de treure la falta la demana, i es col·loca a 5 passes de la pilota; en aquest cas, cal esperar el xiulet de l'àrbitre per xutar. Si no la demana, n'hi ha prou de col·locar bé la pilota per xutar o passar quan vulgui."],
+      ["Gol de servei de banda.", "No es pot marcar directament de servei de banda: perquè el gol valgui, alguna jugadora ha de tocar la pilota, encara que sigui mínimament, abans que entri a la porteria."],
+      ["Sostre.", "Si la pilota toca la xarxa que cobreix la pista, es fa servei de banda."],
+      ["Eliminatòries.", "A les eliminatòries només hi poden jugar jugadores inscrites a la lliga. La resta de la temporada poden venir amigues o conegudes, sempre que coneguin aquesta normativa."],
+      ["Regla d'or.", "Qualsevol sospita de manca d'alegria o d'actitud pessimista es castigarà amb l'expatriació konamicense. El somriure desfermat i la cua alegre són condició sine qua non per jugar en aquesta lliga. Queda dit."]
     ],
-    firma: 'Moltes gràcies i a gaudir... jugueu!!!! Signat, C.A.P.K. (Comitè d\'Àrbitres Professionals de Konami)'
+    primera: {
+      siempre: [["No presentar-se.", "L'equip que no es presenti a un partit serà sancionat amb 60 €, que pagarà a la lliga abans de jugar el següent: 50 € són per a l'equip perjudicat, com a compensació, i 10 € per a qui arbitri el partit."]],
+      conCarta: [["Carta d'ajornament.", "Cada equip en té una per temporada. Per fer-la servir cal avisar Konamigas amb almenys 7 dies d'antelació, i el partit es jugarà un altre dia."], ["Ajornar tard o sense carta.", "Si s'avisa amb menys de 7 dies, o l'equip ja ha gastat la seva carta, se sanciona igual que no presentar-se (60 €), i Konamigas decideix si el partit es juga un altre dia."]],
+      sinCarta: [["Sense ajornaments.", "En aquesta competició no hi ha carta d'ajornament: si un equip no pot jugar un partit, se sanciona igual que no presentar-se (60 €)."]]
+    },
+    firma: "Moltes gràcies i a gaudir! Signat: el C.A.P.K. (Comitè d'Àrbitres Professionals de Konamigas)."
   },
 
   banco: {
@@ -443,7 +457,7 @@ window.INS_TEXTOS.ca = {
     textoBanco: "Ja eres a Konamigas i no tenim cap correu teu per confirmar que ets tu. Abans de buscar-te equip t'escriurem per WhatsApp.",
     dorsal: 'El teu dorsal (el {D}) queda guardat mentrestant.'
   },
-  despedida: 'Visca la vida, visca Konami i, sobretot, visqueu vosaltres.',
+  despedida: "VISCA LA VIDA! VISCA KONAMIGAS I, SOBRETOT, VISQUEU VOSALTRES!", // T0872 · el lema de Konamigas, en mayúsculas y con exclamaciones: excepción a su ficha de estilo,
   animo: "Assegura la plaça del teu equip."
 };
 
@@ -529,7 +543,7 @@ window.INS_TEXTOS.en = {
     inscritas: 'Already registered ({N})', primera: "Nobody from your team has registered yet: you're the first.", capitanaEt: 'captain',
     dorsal: 'Number and size', dorsalAyuda: 'Your official shirt is included in your registration. These are the number and size combinations still free in your team.',
     dorsalOtro: 'Another number and size', dorsalOtroAyuda: 'Any shirt outside the combinations on the list costs €10 extra.', cogidos: 'Already taken: {L}.',
-    dorsalSolo: 'Number', talla: 'Size', tallaElige: 'Choose your size', tallaEt: 'Size {T}',
+    dorsalSolo: 'Number', talla: 'Size', tallaElige: 'Choose your size', tallaEt: 'Size {T}', camElige: 'Choose your number', camDorsal: 'Number {D}', camTallaSin: 'The size comes with the number',
     packIncluida: "Number {D} in size {T} is included in your registration, at no cost: we've ticked it on the list.",
     packOtraTalla: 'Number {D} is only included in size {T}. In size {U} it costs €10 extra.', suplemento: 'This combination is not in the pack: it costs €10 extra.',
     suplementoHecho: 'Your shirt is outside the pack: it has a €10 supplement.', verTodos: 'See all {N} teams', aceptado: 'Accepted',
@@ -560,7 +574,7 @@ window.INS_TEXTOS.en = {
 
   acepta: {
     ACEPTA_NORMAS: { titulo: 'Konamigas rules', texto: "Important to read: among other things, it explains the penalties for not turning up. If you don't accept them, the registration doesn't count.",
-      leer: 'Read the rules', pdf: 'Open the rules PDF (in Spanish)', si: 'I have read and accept the rules' },
+      leer: 'Read the rules', si: 'I have read and accept the rules' },
     ACEPTA_DERECHOS_IMAGEN: { titulo: 'Image rights', texto: 'To showcase the excitement of the Konamigas league, we may take photos and videos of matches and activities for our social media and promotional content on our platforms. If you accept, we may publish images you appear in.',
       si: 'I agree to my photos and videos being published', no: "If you don't agree, we won't publish photos you appear in." },
     ACEPTA_DATOS: { titulo: 'Your data', texto: 'To enrich the Konamigas experience, your participation data (names, results, statistics) may be used in internal communications and promotional content. Your phone numbers and emails may also be used for important future announcements and league news.',
@@ -570,22 +584,29 @@ window.INS_TEXTOS.en = {
   },
 
   normativa: {
-    titulo: 'Konamigas rules for enjoying football',
+    titulo: "Konamigas rules for enjoying football",
+    // T0872 · Cada norma, [título, texto]; el título va en negrita. Debajo de la 1, sus apartados: «siempre» y, según la
+    // competición tenga o no carta de aplazamiento (su dato «carta», T0972; sin el dato, con carta), «conCarta» o «sinCarta».
     puntos: [
-      'MATCHES ARE NEVER CANCELLED. Exceptionally, in case of rain, snow, hurricane or tsunami, the referee may decide to suspend the match when appropriate, and another day will be set. A team that does not turn up for a match will be fined €60, to be paid to the league before its next match (the other team receives €50 as compensation and €10 goes to the referee).',
-      'A minimum of 4 players is needed to start a match. 5 players play on the pitch, including the goalkeeper. There is no limit on substitutions, but please make them in an orderly way and never in the middle of a play.',
-      'Matches start on time. For every 7 minutes of delay, the opposing team, if ready, may claim a goal against the late team or the team with fewer than 4 players ready.',
-      'Throw-ins and corners are taken with the foot, with the ball still on the ground (the referee may order a retake if not). The goalkeeper may restart with foot or hand.',
-      'Matches last 45 minutes and can never be extended, because another match starts right after. That is why extreme punctuality is required!',
-      'NO BACK-PASS RULE: if a player passes the ball to her goalkeeper, she may pick it up with her hands with no problem.',
-      'Free kicks for handball are always direct.',
-      'A wall is only set for free kicks if the player taking it asks for one, and it stands 5 steps from the ball. If a wall is requested, the player must wait for the whistle to shoot; otherwise, she just needs to place the ball properly and can shoot or pass whenever she wants.',
-      'YOU CANNOT SCORE DIRECTLY FROM A THROW-IN. Another player must touch the ball, even slightly, before it enters the goal for it to count.',
-      'If the ball touches the net above the pitch (the roof), it is a throw-in.',
-      'In knockout stages, ONLY PLAYERS REGISTERED IN THE LEAGUE MAY PLAY. During the rest of the season, friends or acquaintances who know these rules are always welcome.',
-      'GOLDEN RULE: any suspicion of lack of joy or a pessimistic attitude will be punished with Konamigas expatriation. A wild smile and a happy ponytail are a sine qua non for playing in this league. That is all.'
+      ["Matches are not cancelled.", "Only in case of rain, snow, hurricane or tsunami may the referee suspend a match, if they consider it necessary, and another day will be set to play it."],
+      ["Players.", "At least 4 players are needed to start a match. 5 play on the pitch, goalkeeper included. Substitutions are unlimited, but they must be made in an orderly way and never in the middle of a play."],
+      ["Punctuality.", "Matches start on time. For every 7 minutes of delay, a team that is ready may claim a goal against the team that arrives late or does not have 4 players ready."],
+      ["Throw-ins and corners.", "They are taken with the foot, with the ball still on the ground; otherwise the referee may order a retake. The goalkeeper may restart with her foot or her hand."],
+      ["Duration.", "Matches last 45 minutes and are never extended, because another match starts straight after. That is why we ask for strict punctuality."],
+      ["No back-pass rule.", "If a player passes the ball to her goalkeeper, the goalkeeper may pick it up with no problem."],
+      ["Handball.", "Free kicks for handball are always direct."],
+      ["Wall.", "A wall is only set if the player taking the free kick asks for one, and it stands 5 steps from the ball; in that case, she must wait for the referee's whistle to shoot. If she does not ask for one, she just needs to place the ball properly and can shoot or pass whenever she likes."],
+      ["Scoring from a throw-in.", "You cannot score directly from a throw-in: for the goal to count, a player must touch the ball, however slightly, before it goes in."],
+      ["Roof.", "If the ball touches the net covering the pitch, it is a throw-in."],
+      ["Knockout stages.", "In the knockout stages only players registered in the league may play. During the rest of the season, friends and acquaintances are welcome, as long as they know these rules."],
+      ["Golden rule.", "Any hint of joylessness or a pessimistic attitude will be punished with Konamigas expatriation. A wild smile and a happy ponytail are a sine qua non for playing in this league. That is all."]
     ],
-    firma: 'Thank you so much and enjoy... play!!!! Signed, C.A.P.K. (Konami Professional Referees Committee)'
+    primera: {
+      siempre: [["No-shows.", "A team that does not turn up for a match will be fined €60, payable to the league before its next match: €50 goes to the other team as compensation and €10 to the referee."]],
+      conCarta: [["Postponement card.", "Each team has one per season. To use it, let Konamigas know at least 7 days in advance, and the match will be played on another day."], ["Late postponement or no card.", "If you give less than 7 days' notice, or your team has already used its card, the fine is the same as for a no-show (€60), and Konamigas decides whether the match is played on another day."]],
+      sinCarta: [["No postponements.", "There is no postponement card in this competition: if a team cannot play a match, the fine is the same as for a no-show (€60)."]]
+    },
+    firma: "Thank you, and enjoy! Signed: the C.A.P.K. (Konamigas Professional Referees Committee)."
   },
 
   banco: {
@@ -658,7 +679,7 @@ window.INS_TEXTOS.en = {
     textoBanco: "You were already in Konamigas and we don't have an email of yours to confirm it's you. Before looking for a team for you we'll message you on WhatsApp.",
     dorsal: 'Your number ({D}) is kept for you in the meantime.'
   },
-  despedida: 'Long live life, long live Konami and, above all, long live you.',
+  despedida: "LONG LIVE LIFE! LONG LIVE KONAMIGAS AND, ABOVE ALL, LONG LIVE YOU!", // T0872 · el lema de Konamigas, en mayúsculas y con exclamaciones: excepción a su ficha de estilo,
   animo: "Secure your team's place."
 };
 
