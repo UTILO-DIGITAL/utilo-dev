@@ -852,10 +852,10 @@
    "tarea": "T0831",
    "titulo": "Proponer un cambio de hora cuando un equipo no puede y avisar a las capitanas",
    "pr": 565,
-   "commit": "20d35c81",
+   "commit": "ad1ffc1d",
    "ultimo": "T0831: Al día con main",
    "quien": "Javi Canela",
-   "fecha": "2026-12-14T17:21:42.048Z",
+   "fecha": "2026-12-14T17:51:41.007Z",
    "toca": [
     "konamigas"
    ],
@@ -1196,7 +1196,9 @@
      "20261213170000_no_pueden.sql",
      "20261213170045_modelo_desde_tablas.sql",
      "20261213170100_modelo_desde.sql",
-     "20261213181300_equipos_bajas.sql"
+     "20261213180000_cambio_de_liga.sql",
+     "20261213181300_equipos_bajas.sql",
+     "20261213190000_cambio_de_liga_rapida.sql"
     ],
     "telas": [
      "20261105150000_latido.sql",
