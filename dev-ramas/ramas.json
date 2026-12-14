@@ -2537,11 +2537,11 @@
   "T0933-revisar-mas-tarde": {
    "tarea": "T0933",
    "titulo": "Revisar más tarde una tarea en Para revisar",
-   "pr": null,
-   "commit": "2ccc9bad",
-   "ultimo": "T0933: Revisar más tarde una tarea en Para revisar",
+   "pr": 571,
+   "commit": "69b976d0",
+   "ultimo": "T0933: Al día con main (T0978, T0977, T0975, T0974, T0971)",
    "quien": "Javi Canela",
-   "fecha": "2026-12-14T06:34:02.485Z",
+   "fecha": "2026-12-14T17:06:23.231Z",
    "toca": [
     "konamigas",
     "utilo"
