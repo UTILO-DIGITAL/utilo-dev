@@ -1272,10 +1272,10 @@
    "tarea": "T0831",
    "titulo": "Proponer un cambio de hora cuando un equipo no puede y avisar a las capitanas",
    "pr": 565,
-   "commit": "7f86cb8d",
-   "ultimo": "T0831: Sin el arreglo de la prueba de recuperar (lo trae T0971, PR #570)",
+   "commit": "9e863d14",
+   "ultimo": "T0831: La migración vuelve a su hora (DEV ya la tiene y la acción aplica con --include-all)",
    "quien": "Javi Canela",
-   "fecha": "2026-12-14T06:39:49.446Z",
+   "fecha": "2026-12-14T17:06:00.469Z",
    "toca": [
     "konamigas"
    ],
