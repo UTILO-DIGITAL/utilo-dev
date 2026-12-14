@@ -31,7 +31,7 @@
     camisetas_marcar: TODO, camisetas_recuperar: TODO, camisetas_reponer: TODO, camisetas_talla: TODO, camisetas_dar_libres: TODO,
     camisetas_pedir: TODO.concat(['PEDIDOS_LINEAS']), camisetas_pedir_local: TODO.concat(['PEDIDOS_LINEAS']), camisetas_pedido: ['CAMISETAS_PEDIDOS', 'CAMISETAS_AVISOS', 'PEDIDOS_LINEAS', 'CAMISETAS_PROVEEDORES'],
     camisetas_recibir: TODO.concat(['PEDIDOS_LINEAS']), camisetas_pedido_resto: TODO.concat(['PEDIDOS_LINEAS']), camisetas_recuento: ['CAMISETAS_STOCK', 'CAMISETAS_MODELOS', 'CAMISETAS_AVISOS'],
-    camisetas_sacar: ['CAMISETAS_STOCK', 'CAMISETAS_MODELOS'], camisetas_competicion: TODO.concat(['MODELOS'])
+    camisetas_sacar: ['CAMISETAS_STOCK', 'CAMISETAS_MODELOS'], camisetas_competicion: TODO.concat(['MODELOS']), camisetas_quitar_cambio: TODO
   };
   var TALLAS = ['XS', 'S', 'M', 'L', 'XL', 'XXL'];
   var DIAS = ['lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado', 'domingo'];
@@ -50,6 +50,8 @@
   function hoy() { return iso(new Date()); }
   function deIso(s) { var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(s || '')); return m ? new Date(+m[1], +m[2] - 1, +m[3]) : null; }
   function sumarDias(s, n) { var d = deIso(s); if (!d) return ''; d.setDate(d.getDate() + n); return iso(d); }
+  /** T0912 · El día antes de una fecha (hasta cuándo iba el modelo de antes). */
+  function diaAntes(s) { return sumarDias(s, -1); }
   /** «12/01/2027»; corta: «12/01». */
   function fecha(s, corta) { var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(s || '')); return m ? m[3] + '/' + m[2] + (corta ? '' : '/' + m[1]) : String(s || ''); }
   /** «mié 9/12», como en la maqueta; hoy y mañana, en palabras. */
@@ -1017,14 +1019,19 @@
         var col = indice(M.colores), mods = filas('MODELOS');
         var comps = M.compsT.slice().sort(function (a, b) { return String(a.FECHA_INICIO).localeCompare(String(b.FECHA_INICIO)); });
         return ap('Competiciones de la temporada', String(comps.length), comps.length ? comps.map(function (c) {
-            return '<div class="aj5-per"><span><b>' + texto(c.NOMBRE) + '</b><small>' + (si(c.INCLUIDA) ? 'Va incluida en otra: usa las camisetas de la suya' : c.MODELO ? texto(c.MODELO) + ', ' + plural(n0(c.POR_JUGADORA), 'por jugadora', 'por jugadora') + '. Pack: ' + texto(c.PACK || 'sin pack (todas personalizadas)') : 'Sin modelo') + '</small>' +
+            // T0912: el modelo de ahora (desde cuándo, si cambió), el de antes con sus camisetas y el cambio programado.
+            return '<div class="aj5-per cm6-comp"><span><b>' + texto(c.NOMBRE) + '</b><small>' + (si(c.INCLUIDA) ? 'Va incluida en otra: usa las camisetas de la suya' : c.MODELO ? (c.DESDE ? '<b>' + texto(c.MODELO) + ' desde el ' + fecha(c.DESDE) + '</b>' : texto(c.MODELO)) + ', ' + plural(n0(c.POR_JUGADORA), 'por jugadora', 'por jugadora') + '. Pack: ' + texto(c.PACK || 'sin pack (todas personalizadas)') : 'Sin modelo') + '</small>' +
+              (c.MODELO_ANTES ? '<small>Hasta el ' + fecha(diaAntes(c.DESDE)) + ', ' + texto(c.MODELO_ANTES) + ': ' + plural(n0(c.CAMISETAS_ANTES), 'camiseta', 'camisetas') + '</small>' : '') +
+              (c.MODELO_SIGUIENTE ? '<small class="cm6-ambar">Desde el ' + fecha(c.DESDE_SIGUIENTE) + ', ' + texto(c.MODELO_SIGUIENTE) + ' (cambio programado)</small>' : '') +
               (n0(c.CAMISETAS) ? '<small>' + n0(c.CAMISETAS) + ' camisetas: ' + n0(c.INCLUIDAS) + ' incluidas y ' + n0(c.PERSONALIZADAS) + ' personalizadas' + (c.COBRO ? ' (' + euros(c.COBRO) + ' a cobrar)' : '') + '</small>' : '') + '</span>' +
-              (si(c.INCLUIDA) ? '' : '<span class="aj5-fin">' + (n0(c.CAMISETAS) ? '<button type="button" class="u-btn u-btn-texto" data-cobro="' + texto(c.ID) + '">Equipo a equipo</button>' : '') +
-                '<button type="button" class="u-btn" data-comp="' + texto(c.ID) + '">' + (c.MODELO ? 'Cambiar' : 'Ponerle modelo') + '</button></span>') + '</div>';
+              (si(c.INCLUIDA) ? '' : '<span class="aj5-fin">' + (c.MODELO_SIGUIENTE || (c.MODELO_ANTES && !n0(c.FIJAS)) ? '<button type="button" class="u-btn u-btn-texto" data-quitar-cambio="' + texto(c.ID) + '">Quitar el cambio</button>' : '') +
+                (n0(c.CAMISETAS) ? '<button type="button" class="u-btn u-btn-texto" data-cobro="' + texto(c.ID) + '">Equipo a equipo</button>' : '') +
+                '<button type="button" class="u-btn" data-comp="' + texto(c.ID) + '">' + (c.MODELO ? 'Cambiar el modelo' : 'Ponerle modelo') + '</button></span>') + '</div>';
           }).join('') : '<p class="aj5-nota">Esta temporada aún no tiene competiciones (Temporada).</p>') +
           ap('Modelos', String(mods.length), mods.map(function (m) {
             var x = M.modelos.filter(function (y) { return y.ID === m.ID; })[0] || {};
-            return '<div class="aj5-per"><span><b>' + texto(m.NOMBRE) + '</b><small>' + texto([m.PRENDA, x.PROVEEDOR ? 'proveedor habitual: ' + x.PROVEEDOR : 'sin proveedor habitual', m.PEDIDO_MINIMO ? 'pedir a partir de ' + m.PEDIDO_MINIMO : '', m.DIAS_ENTREGA ? 'tarda ' + m.DIAS_ENTREGA + ' días' : ''].filter(Boolean).join(', ')) + '</small></span>' +
+            var usos = usosModelo(comps, m.ID);
+            return '<div class="aj5-per"><span><b>' + texto(m.NOMBRE) + '</b>' + (usos ? '<small>' + texto(usos) + '</small>' : '') + '<small>' + texto([m.PRENDA, x.PROVEEDOR ? 'proveedor habitual: ' + x.PROVEEDOR : 'sin proveedor habitual', m.PEDIDO_MINIMO ? 'pedir a partir de ' + m.PEDIDO_MINIMO : '', m.DIAS_ENTREGA ? 'tarda ' + m.DIAS_ENTREGA + ' días' : ''].filter(Boolean).join(', ')) + '</small></span>' +
               '<span class="aj5-fin"><button type="button" class="u-btn" data-modelo="' + texto(m.ID) + '">Cambiar</button></span></div>';
           }).join('') + '<div class="aj5-bots"><button type="button" class="u-btn" data-modelo="">' + ICO.mas + 'Modelo nuevo</button></div>') +
           ap('Colores', String(M.colores.length), M.colores.map(function (c) {
@@ -1049,20 +1056,67 @@
           }).join('') + '<tr><td><b>Total</b></td><td class="num"><b>' + d.total.incluidas + '</b></td><td class="num"><b>' + d.total.pers + '</b></td><td class="num"><b>' + euros(d.total.cobro) + '</b></td></tr></tbody></table></div>' +
           '<div class="n-botones"><button type="button" class="u-btn" data-cerrar>Cerrar</button></div>');
       }
+      /** T0912 · En qué competiciones de la temporada va un modelo: ahora, hasta un cambio o desde uno programado. */
+      function usosModelo(comps, idm) {
+        return comps.map(function (c) {
+          if (c.ID_MODELO === idm) return c.NOMBRE + (c.DESDE ? ' desde el ' + fecha(c.DESDE) : '');
+          if (c.ID_MODELO_ANTES === idm) return c.NOMBRE + ' hasta el ' + fecha(diaAntes(c.DESDE));
+          if (c.ID_MODELO_SIGUIENTE === idm) return c.NOMBRE + ' desde el ' + fecha(c.DESDE_SIGUIENTE) + ' (programado)';
+          return '';
+        }).filter(Boolean).join('; ');
+      }
+      /** T0912 · Lo que pasa con las camisetas del modelo de ahora si cambia: las que faltan por pedir van con el nuevo; lo demás se queda. */
+      function queCambia(c) {
+        var linea = function (et, n, ayuda) { return n ? '<div class="cm6-linea"><span>' + et + (ayuda ? '<small>' + ayuda + '</small>' : '') + '</span><b>' + n + '</b></div>' : ''; };
+        var siguen = linea('Pedidas o en camino', n0(c.PEDIDAS)) + linea('Por preparar', n0(c.POR_PREPARAR), 'Ya tienen su camiseta guardada, del local o de un pedido') +
+          linea('Preparadas', n0(c.PREPARADAS)) + linea('Entregadas', n0(c.ENTREGADAS));
+        var total = n0(c.POR_PEDIR) + n0(c.PEDIDAS) + n0(c.POR_PREPARAR) + n0(c.PREPARADAS) + n0(c.ENTREGADAS);
+        return '<div class="cm6-cambio"><b class="cm6-cambio-t">Qué pasa con ' + (total === 1 ? 'su camiseta' : 'sus ' + total + ' camisetas') + '</b>' +
+          '<span class="cm6-grupo">Van con el modelo nuevo</span>' + '<div class="cm6-linea"><span>Por pedir<small>Y las de las jugadoras que entren desde ese día</small></span><b>' + n0(c.POR_PEDIR) + '</b></div>' +
+          (siguen ? '<span class="cm6-grupo">Siguen con ' + texto(c.MODELO) + '</span>' + siguen : '') +
+          '<p class="aj5-nota">Si el sponsor pide rehacer alguna ya entregada, se hace con «Hacerle otra» sin cobrar.</p></div>';
+      }
       function formComp(id) {
         var c = M.comps.filter(function (x) { return x.ID === id; })[0]; if (!c) return;
-        var ant = anterior(M.comps, c, M.temps);
-        formulario(c.NOMBRE, 'El modelo y el pack: las combinaciones de dorsal y talla que van con la inscripción', campo('Modelo', sel('f-mod', filas('MODELOS').map(function (m) { return [m.ID, m.NOMBRE]; }), c.ID_MODELO, 'Elige')) +
+        var ant = anterior(M.comps, c, M.temps), fijas = n0(c.FIJAS);
+        // Con camisetas ya pedidas o entregadas, otro modelo va desde una fecha (T0912); sin ellas, cambia como siempre.
+        formulario(c.MODELO ? 'Cambiar el modelo de ' + c.NOMBRE : c.NOMBRE, c.MODELO ? 'Ahora: ' + c.MODELO + (n0(c.CAMISETAS) ? ', con ' + plural(n0(c.CAMISETAS), 'camiseta', 'camisetas') : '') : 'El modelo y el pack: las combinaciones de dorsal y talla que van con la inscripción',
+          campo('Modelo', sel('f-mod', filas('MODELOS').map(function (m) { return [m.ID, m.NOMBRE]; }), c.ID_MODELO, 'Elige')) +
+          (c.MODELO_SIGUIENTE ? '<p class="aj5-nota">Ya cambia a ' + texto(c.MODELO_SIGUIENTE) + ' el ' + fecha(c.DESDE_SIGUIENTE) + '. Si eliges otro modelo y fecha, sustituye a ese cambio.</p>' : '') +
+          (fijas ? '<div id="f-cambio" hidden>' + campo('Desde', inp('f-desde', hoy(), 'date', ' min="' + hoy() + '"'), 'Hoy o más adelante. Hasta ese día se sigue pidiendo con el de ahora.') + queCambia(c) + '</div>' : '') +
           campo('Camisetas incluidas por jugadora', inp('f-por', c.POR_JUGADORA === '' || c.POR_JUGADORA == null ? '1' : c.POR_JUGADORA, 'number', ' min="0" inputmode="numeric"')) +
-          campo('Pack', '<textarea id="f-pack" rows="3" placeholder="1S, 2S, 3S, 4M, 5M…">' + texto(c.PACK || '') + '</textarea>', 'Dorsal y talla, separados por comas. Una camiseta fuera del pack es personalizada y se cobra.') +
-          (ant ? '<p class="aj5-nota"><button type="button" class="u-btn u-btn-texto" data-copiar-pack>Copiar el de ' + texto(ant.NOMBRE) + '</button> (' + texto(ant.PACK) + ')</p>' : '') +
-          (n0(c.CAMISETAS) ? '<p class="aj5-nota">Con camisetas ya pedidas o entregadas, el modelo no cambia (el stock dejaría de cuadrar).</p>' : ''), 'Guardar', function () {
-            var lp = leerPack(val('f-pack'));
+          campo('Pack', '<textarea id="f-pack" rows="3" placeholder="1S, 2S, 3S, 4M, 5M…">' + texto(c.PACK || '') + '</textarea>', 'Dorsal y talla, separados por comas. Una camiseta fuera del pack es personalizada y se cobra.' + (c.MODELO ? ' Es el de la competición: vale para todos sus modelos.' : '')) +
+          (ant ? '<p class="aj5-nota"><button type="button" class="u-btn u-btn-texto" data-copiar-pack>Copiar el de ' + texto(ant.NOMBRE) + '</button> (' + texto(ant.PACK) + ')</p>' : ''), 'Guardar', function () {
+            var lp = leerPack(val('f-pack')), cambia = fijas && val('f-mod') && val('f-mod') !== c.ID_MODELO;
             if (!val('f-mod')) throw new Error('Elige el modelo.');
             if (lp.mal.length) throw new Error('No entiendo ' + lp.mal.join(', ') + ': cada uno, dorsal y talla («4M»), sin repetir dorsal.');
-            return llamar('camisetas_competicion', { comp: c.ID, modelo: val('f-mod'), por_jugadora: parseInt(val('f-por'), 10) || 0, pack: lp.pack.map(function (p) { return corto(p.DORSAL, p.TALLA); }).join(', ') })
-              .then(function (r) { return 'Guardado: ' + plural(r && r.pack || 0, 'dorsal', 'dorsales') + ' en el pack'; });
-          }, function () { vent.onclick = function (ev) { if (ev.target.closest('[data-copiar-pack]') && ant) vent.querySelector('#f-pack').value = ant.PACK; }; });
+            if (cambia && (!val('f-desde') || val('f-desde') < hoy())) throw new Error('Desde: hoy o más adelante.');
+            return llamar('camisetas_competicion', { comp: c.ID, modelo: val('f-mod'), por_jugadora: parseInt(val('f-por'), 10) || 0, pack: lp.pack.map(function (p) { return corto(p.DORSAL, p.TALLA); }).join(', '), desde: cambia ? val('f-desde') : null })
+              .then(function (r) {
+                if (r && r.cambio === 'hoy') return 'Modelo cambiado: ' + plural(n0(r.pasan), 'camiseta por pedir pasa', 'camisetas por pedir pasan') + ' al nuevo';
+                if (r && r.cambio === 'programado') return 'Cambio programado para el ' + fecha(val('f-desde'));
+                return 'Guardado: ' + plural(r && r.pack || 0, 'dorsal', 'dorsales') + ' en el pack';
+              });
+          }, function () {
+            var boton = vent.querySelector('[type=submit]');
+            function alCambiar() {
+              var cambia = fijas && val('f-mod') && val('f-mod') !== c.ID_MODELO, caja = vent.querySelector('#f-cambio');
+              if (caja) caja.hidden = !cambia;
+              boton.textContent = cambia ? (val('f-desde') && val('f-desde') !== hoy() ? 'Cambiar desde el ' + fecha(val('f-desde')) : 'Cambiar desde hoy') : 'Guardar';
+            }
+            vent.onclick = function (ev) { if (ev.target.closest('[data-copiar-pack]') && ant) vent.querySelector('#f-pack').value = ant.PACK; };
+            vent.onchange = vent.oninput = function (ev) { if (ev.target.id === 'f-mod' || ev.target.id === 'f-desde') alCambiar(); };
+            alCambiar();
+          });
+      }
+      /** T0912 · Quitar el cambio de modelo: el programado, o el último mientras no haya nada pedido con el nuevo. */
+      function formQuitarCambio(id) {
+        var c = M.comps.filter(function (x) { return x.ID === id; })[0]; if (!c) return;
+        var txt = c.MODELO_SIGUIENTE ? 'No cambiará a ' + c.MODELO_SIGUIENTE + ' el ' + fecha(c.DESDE_SIGUIENTE) + ': sigue con ' + c.MODELO + '.'
+          : 'Vuelve a ' + c.MODELO_ANTES + ' y ' + plural(n0(c.POR_PEDIR), 'la camiseta por pedir vuelve', 'las camisetas por pedir vuelven') + ' con él. Aún no hay ninguna pedida con ' + c.MODELO + '.';
+        formulario('¿Quitar el cambio de modelo?', c.NOMBRE, '<p class="aj5-nota">' + texto(txt) + '</p>', 'Quitar el cambio', function () {
+          return llamar('camisetas_quitar_cambio', { comp: c.ID }).then(function () { return 'Cambio quitado'; });
+        });
       }
       function formModelo(id) {
         var m = filas('MODELOS').filter(function (x) { return x.ID === id; })[0] || {};
@@ -1219,6 +1273,7 @@
         if ((b = t.closest('[data-quitar-otra]'))) { var bq = borrador(); (bq.otras || []).splice(+b.getAttribute('data-quitar-otra'), 1); guardarBorrador(bq); pintar(); return; }
         if (t.closest('[data-de-cero]')) { guardarBorrador({}); S.color = ''; pintar(); ctx.aviso('Recuento vacío: empieza de nuevo'); return; }
         if ((b = t.closest('[data-comp]'))) { formComp(b.getAttribute('data-comp')); return; }
+        if ((b = t.closest('[data-quitar-cambio]'))) { formQuitarCambio(b.getAttribute('data-quitar-cambio')); return; }
         if ((b = t.closest('[data-cobro]'))) { verCobro(b.getAttribute('data-cobro')); return; }
         if ((b = t.closest('[data-modelo]'))) { formModelo(b.getAttribute('data-modelo')); return; }
         if ((b = t.closest('[data-color]'))) { formColor(b.getAttribute('data-color')); return; }

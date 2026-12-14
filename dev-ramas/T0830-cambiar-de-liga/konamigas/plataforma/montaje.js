@@ -155,7 +155,7 @@ window.NUCLEO_MONTAJE = {
    "titulo": "Camisetas",
    "icono": "<path d=\"M9 3.5L4 6l-1.5 4.5 3 1V20.5h13V11.5l3-1L20 6l-5-2.5c-.4 1.5-1.6 2.5-3 2.5s-2.6-1-3-2.5z\"/>",
    "web": "konamigas/secciones/equipaciones.js",
-   "version": "dedfc69d93",
+   "version": "5925434870",
    "perfiles": [
     "socio",
     "arbitro",
@@ -176,6 +176,7 @@ window.NUCLEO_MONTAJE = {
     "camisetas_recuento",
     "camisetas_sacar",
     "camisetas_competicion",
+    "camisetas_quitar_cambio",
     "historial_fila"
    ]
   },
@@ -480,6 +481,24 @@ window.NUCLEO_MONTAJE = {
       "obligatoria": true
      },
      {
+      "nombre": "DESDE",
+      "tipo": "fecha"
+     },
+     {
+      "nombre": "ID_MODELO_ANTES",
+      "tipo": "ref",
+      "ref": "MODELOS"
+     },
+     {
+      "nombre": "ID_MODELO_SIGUIENTE",
+      "tipo": "ref",
+      "ref": "MODELOS"
+     },
+     {
+      "nombre": "DESDE_SIGUIENTE",
+      "tipo": "fecha"
+     },
+     {
       "nombre": "LOG",
       "tipo": "log"
      }
@@ -496,6 +515,12 @@ window.NUCLEO_MONTAJE = {
      ],
      "modelos_competicion_id_modelo_fkey": [
       "ID_MODELO"
+     ],
+     "modelos_competicion_id_modelo_antes_fkey": [
+      "ID_MODELO_ANTES"
+     ],
+     "modelos_competicion_id_modelo_siguiente_fkey": [
+      "ID_MODELO_SIGUIENTE"
      ],
      "modelos_competicion_id_competicion_id_modelo_key": [
       "ID_COMPETICION",
@@ -6637,6 +6662,58 @@ window.NUCLEO_MONTAJE = {
      {
       "nombre": "COBRO",
       "tipo": "importe"
+     },
+     {
+      "nombre": "DESDE",
+      "tipo": "fecha"
+     },
+     {
+      "nombre": "ID_MODELO_ANTES",
+      "tipo": "texto"
+     },
+     {
+      "nombre": "MODELO_ANTES",
+      "tipo": "texto"
+     },
+     {
+      "nombre": "CAMISETAS_ANTES",
+      "tipo": "numero"
+     },
+     {
+      "nombre": "ID_MODELO_SIGUIENTE",
+      "tipo": "texto"
+     },
+     {
+      "nombre": "MODELO_SIGUIENTE",
+      "tipo": "texto"
+     },
+     {
+      "nombre": "DESDE_SIGUIENTE",
+      "tipo": "fecha"
+     },
+     {
+      "nombre": "FIJAS",
+      "tipo": "numero"
+     },
+     {
+      "nombre": "POR_PEDIR",
+      "tipo": "numero"
+     },
+     {
+      "nombre": "PEDIDAS",
+      "tipo": "numero"
+     },
+     {
+      "nombre": "POR_PREPARAR",
+      "tipo": "numero"
+     },
+     {
+      "nombre": "PREPARADAS",
+      "tipo": "numero"
+     },
+     {
+      "nombre": "ENTREGADAS",
+      "tipo": "numero"
      }
     ],
     "restricciones": {}
