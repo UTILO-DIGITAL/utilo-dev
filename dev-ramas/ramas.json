@@ -2961,12 +2961,12 @@
   },
   "T0872-camiseta-despedida-normativa": {
    "tarea": "T0872",
-   "titulo": "Camiseta con las cifras de Konamigas, normativa con títulos y carta de aplazamiento, y el lema al final",
-   "pr": null,
-   "commit": "3bee754c",
-   "ultimo": "T0872: Camiseta con las cifras de Konamigas, normativa con títulos y carta de aplazamiento, y el lema al final",
+   "titulo": "Rehacer camiseta, despedida y normativa",
+   "pr": 572,
+   "commit": "8b1d2040",
+   "ultimo": "T0872: Al día con main (T0978, T0977, T0975, T0974, T0971)",
    "quien": "Javi Canela",
-   "fecha": "2026-12-14T06:43:40.475Z",
+   "fecha": "2026-12-14T16:47:11.043Z",
    "toca": [
     "konamigas"
    ],
