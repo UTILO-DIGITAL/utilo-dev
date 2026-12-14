@@ -39,7 +39,9 @@
   }
   // T0936 · El filtro ?c= del banco solo vale si es una competición de las que da la base: lo demás no llega a la página (F1/F2).
   function compDelBanco(c, comps) { c = String(c == null ? '' : c); return (comps || []).some(function (x) { return x && x.id === c; }) ? c : ''; }
-  if (typeof window === 'undefined') { if (typeof module !== 'undefined') module.exports = { compDelBanco: compDelBanco, buscarAnteriores: buscarAnteriores, ejemploNombre: ejemploNombre, nombreDelEjemplo: nombreDelEjemplo }; return; }
+  /** T0872 · ¿La competición tiene carta de aplazamiento? Lo dice su dato «carta» (T0972); sin él, sí, como hasta ahora. */
+  function conCarta(c) { return !c || c.carta !== false; }
+  if (typeof window === 'undefined') { if (typeof module !== 'undefined') module.exports = { conCarta: conCarta, compDelBanco: compDelBanco, buscarAnteriores: buscarAnteriores, ejemploNombre: ejemploNombre, nombreDelEjemplo: nombreDelEjemplo }; return; }
 
   var C = window.KANBAN || {};
   var TT = window.INS_TEXTOS || {};
@@ -1220,9 +1222,8 @@
       '<p class="solo-equipo"><button type="button" class="ins-boton secundario ins-todo" id="ins-aceptar-todo">' + esc(t('jugadora.aceptarTodo')) + '</button></p>' +
       Object.keys(A).map(function (k) {
         var a = function (x) { return t('acepta.' + k + '.' + x); };
-        var norma = k === 'ACEPTA_NORMAS' ? '<details><summary>' + esc(a('leer')) + '</summary><p><b>' + esc(t('normativa.titulo')) + '</b></p><ol>' +
-          t('normativa.puntos').map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ol><p>' + esc(t('normativa.firma')) + '</p>' +
-          '<p><a href="' + esc(A[k].enlace) + '" target="_blank" rel="noopener">' + esc(a('pdf')) + '</a></p></details>' : '';
+        var norma = k === 'ACEPTA_NORMAS' ? '<details><summary>' + esc(a('leer')) + '</summary><p><b>' + esc(t('normativa.titulo')) + '</b></p>' + normativa() +
+          '<p>' + esc(t('normativa.firma')) + '</p></details>' : ''; // T0872: sin el PDF de Drive, que decía lo de antes
         var seguro = k === 'ACEPTA_RESPONSABILIDAD' ? '<label class="ins-si ins-seguro"><input type="checkbox" name="INFO_SEGURO" value="si"> <span>' + esc(t('jugadora.seguro')) + '</span></label>' : '';
         // T0816 · Las casillas, con los textos de la base (T0411): en el equipo, una sola obligatoria (privacidad y normas, que
         // marca también ACEPTA_DATOS); el tratamiento de datos suelto, solo en «Busco equipo», con su texto.
@@ -1345,8 +1346,9 @@
           });
         return;
       }
-      d.innerHTML = plantilla(x) + '<div class="ins-cam-fila"><figure class="ins-cam" id="ins-cam">' + dibujoCamiseta(x.color, '') + '<figcaption>' +
-        esc(x.color ? (x.color.nombre || t('jugadora.tuColor')) : t('jugadora.sinColor')) + '</figcaption></figure><div class="ins-cam-elige">' +
+      d.innerHTML = plantilla(x) + '<div class="ins-cam-fila"><figure class="ins-cam" id="ins-cam">' + dibujoCamiseta(x.color, '') + '<figcaption><span>' +
+        esc(x.color ? (x.color.nombre || t('jugadora.tuColor')) : t('jugadora.sinColor')) + '</span><b id="ins-cam-num">' + esc(t('jugadora.camElige')) + '</b><span id="ins-cam-talla">' +
+        esc(t('jugadora.camTallaSin')) + '</span></figcaption></figure><div class="ins-cam-elige">' +
         grupo('COMBINACION', t('jugadora.dorsal'), '<div class="ins-opciones">' + x.libres.map(function (l) {
           return ficha('radio', 'COMBINACION', l.DORSAL + '|' + l.TALLA, '<b>' + esc(l.DORSAL) + '</b><small>' + esc(t('jugadora.tallaEt', { T: l.TALLA })) + '</small>');
         }).join('') + ficha('radio', 'COMBINACION', 'OTRA', esc(t('jugadora.dorsalOtro'))) + '</div>', t('jugadora.dorsalAyuda')) +
@@ -1387,6 +1389,9 @@
       if (!cam || !x) return;
       var v = lo(), d = /^\d{1,2}$/.test(v.DORSAL) ? String(Number(v.DORSAL)) : '';
       cam.querySelector('svg').outerHTML = dibujoCamiseta(x.color, d);
+      // T0872 · Al lado (en el móvil) o debajo (en el ordenador), lo elegido en palabras.
+      document.getElementById('ins-cam-num').textContent = d ? t('jugadora.camDorsal', { D: d }) : t('jugadora.camElige');
+      document.getElementById('ins-cam-talla').textContent = v.TALLA ? t('jugadora.tallaEt', { T: v.TALLA }) : t('jugadora.camTallaSin');
     }
     function lo() {
       var ie = marcadas(f, 'ID_INSCRIPCION_EQUIPO')[0] || '', combo = marcadas(f, 'COMBINACION')[0] || '';
@@ -1444,6 +1449,7 @@
     }
     function alDia() {
       var v = lo(), c = elegida(), e = c && (c.equipos || []).filter(function (x) { return x.id === v.ID_INSCRIPCION_EQUIPO; })[0], R = 'jugadora.resumen.';
+      cartaEnNorma(c); // T0872
       var ok = oblig.filter(function (k) { return v[k]; }).length, primeraSin = oblig.filter(function (k) { return !v[k]; })[0] || oblig[0];
       var tiene = marcadas(f, 'TIENE')[0] === 'si' ? 'ID_INSCRIPCION_EQUIPO' : 'TIENE';
       var pr = problemas(v), fecha = v.FECHA_NACIMIENTO && !pr.FECHA_NACIMIENTO ? v.FECHA_NACIMIENTO.split('-').reverse().join('/') : '';
@@ -1737,18 +1743,57 @@
   }
 
   /**
-   * La camiseta dibujada por detrás, con el color del equipo y el dorsal (Javi). Sin color, en gris. El número, en blanco o en
-   * azul marino según lo oscuro que sea el color.
+   * T0872 · La camiseta por detrás, como las de verdad (fotos de Javi): lisa, de manga corta y cuello redondo, con el color del
+   * equipo (sin color, en gris), el K. pequeño bajo el cuello y el dorsal con las cifras de Konamigas (web/konamigas/dorsales/,
+   * cada una con su K. hueco, que deja ver el color). El número, en blanco, o en azul marino si la camiseta es clara. Plana:
+   * los pliegues y costuras son sombras y líneas del mismo color, sin degradados. Sin dorsal (o con uno que no es un número),
+   * solo la camiseta.
    */
+  var CIFRAS = [163, 107, 166, 165, 178, 166, 163, 155, 165, 163], CIFRA_ALTO = 354, DORSALES = AQUI + '../dorsales/', nCamiseta = 0;
   function dibujoCamiseta(color, dorsal) {
-    var hex = (color && color.hex) || '#D5DAE6', r = parseInt(hex.slice(1, 3), 16), g = parseInt(hex.slice(3, 5), 16), b = parseInt(hex.slice(5, 7), 16);
-    var tinta = (r * 299 + g * 587 + b * 114) / 1000 > 150 ? '#020252' : '#FFFFFF';
-    dorsal = String(dorsal || '');
-    return '<svg viewBox="0 0 200 210" role="img" aria-label="' + esc((color && color.nombre ? color.nombre + ' ' : '') + dorsal) + '">' +
-      '<path d="M62 14 L38 22 L6 58 L30 86 L46 72 L46 200 L154 200 L154 72 L170 86 L194 58 L162 22 L138 14 C130 30 70 30 62 14 Z" fill="' + hex + '" stroke="#020252" stroke-width="4" stroke-linejoin="round"/>' +
-      '<path d="M62 14 C70 30 130 30 138 14" fill="none" stroke="#020252" stroke-width="4"/>' +
-      '<text x="100" y="132" text-anchor="middle" font-family="Montserrat, sans-serif" font-weight="800" font-size="' + (dorsal.length > 1 ? 70 : 78) + '" fill="' + tinta + '">' + esc(dorsal || '?') + '</text>' +
-      '<text x="100" y="168" text-anchor="middle" font-family="Montserrat, sans-serif" font-weight="800" font-size="12" letter-spacing="1.5" fill="' + tinta + '">KONAMIGAS</text></svg>';
+    var hex = color && /^#[0-9A-Fa-f]{6}$/.test(color.hex) ? color.hex : '#D5DAE6';
+    var rgb = [1, 3, 5].map(function (i) { return parseInt(hex.slice(i, i + 2), 16); }), claro = (rgb[0] * 299 + rgb[1] * 587 + rgb[2] * 114) / 1000 > 150;
+    var tinta = claro ? '#020252' : '#FFFFFF', f = claro ? 0.22 : 0.32, sombra = claro ? 0.07 : 0.12;
+    var linea = '#' + rgb.map(function (v) { return ('0' + Math.round(v * (1 - f)).toString(16)).slice(-2); }).join('');
+    var d = /^\d{1,2}$/.test(String(dorsal == null ? '' : dorsal).trim()) ? String(Number(String(dorsal).trim())) : '';
+    var cuerpo = 'M92 20 C104 28 136 28 148 20 L186 33 C200 40 214 64 228 92 L198 110 L180 88 C182 132 183 200 183 246 C150 251 90 251 57 246 C57 200 58 132 60 88 L42 110 L12 92 C26 64 40 40 54 33 Z';
+    var h = '<svg viewBox="0 0 240 262" role="img" aria-label="' + esc([color && color.nombre, d].filter(Boolean).join(' ')) + '">' +
+      '<path d="' + cuerpo + '" fill="' + hex + '" stroke="' + linea + '" stroke-width="1.6" stroke-linejoin="round"/>' +
+      '<path d="M60 88 C58 140 58 200 57 246 L72 247 C70 196 70 140 72 96 Z" fill="#000" opacity="' + sombra + '"/>' +
+      '<path d="M180 88 C182 140 182 200 183 246 L168 247 C170 196 170 140 168 96 Z" fill="#000" opacity="' + (sombra * 0.7) + '"/>' +
+      '<path d="M54 33 C58 52 60 70 60 88 M186 33 C182 52 180 70 180 88" fill="none" stroke="' + linea + '" stroke-width="1.2" opacity=".8"/>' +
+      '<path d="M18 85 L47 102 M222 85 L193 102" stroke="' + linea + '" stroke-width="1.2" opacity=".7"/>' +
+      '<path d="M57 239 C90 244 150 244 183 239" fill="none" stroke="' + linea + '" stroke-width="1.2" stroke-dasharray="3 2.5" opacity=".7"/>' +
+      '<path d="M92 20 C104 28 136 28 148 20 L148 25 C136 33 104 33 92 25 Z" fill="' + linea + '" opacity=".55"/>' +
+      '<g transform="translate(115 40) scale(' + (10 / 750.51) + ')" fill="' + tinta + '"><path d="M394.79,841.75H0V.26l309.79-.26-94.53,343.27L437.27.37h313.24s-290.79,364.93-388.25,530.28c-97.46,165.35,32.54,311.1,32.54,311.1Z"/><circle cx="571.79" cy="664" r="178"/></g>';
+    if (d) {
+      // Cada cifra es una imagen (blanco sobre negro) que hace de máscara: se pinta lo blanco, con la tinta; el contraste alto deja
+      // fuera lo gris de los bordes.
+      var alto = 100, arriba = 98, hueco = 5, anchos = d.split('').map(function (c) { return CIFRAS[c] * alto / CIFRA_ALTO; });
+      var x = 120 - (anchos.reduce(function (a, b) { return a + b; }, 0) + hueco * (anchos.length - 1)) / 2, id = 'ins-dorsal-' + (++nCamiseta), m = '';
+      d.split('').forEach(function (c, i) { m += '<image href="' + esc(DORSALES + c + '.png') + '" x="' + x.toFixed(1) + '" y="' + arriba + '" width="' + anchos[i].toFixed(1) + '" height="' + alto + '"/>'; x += anchos[i] + hueco; });
+      h += '<filter id="' + id + 'f" color-interpolation-filters="sRGB"><feComponentTransfer><feFuncR type="linear" slope="4" intercept="-2"/><feFuncG type="linear" slope="4" intercept="-2"/><feFuncB type="linear" slope="4" intercept="-2"/></feComponentTransfer></filter>' +
+        '<mask id="' + id + '" maskUnits="userSpaceOnUse" x="0" y="0" width="240" height="262"><g filter="url(#' + id + 'f)">' + m + '</g></mask>' +
+        '<rect width="240" height="262" fill="' + tinta + '" mask="url(#' + id + ')"/>';
+    }
+    return h + '</svg>';
+  }
+
+  /**
+   * T0872 · La normativa: cada norma con su título en negrita. Debajo de la 1, sus apartados: los de siempre y los de la carta de
+   * aplazamiento, con y sin ella; cartaEnNorma enseña los que tocan a la competición elegida.
+   */
+  function normativa() {
+    var P = t('normativa.primera'), li = function (p, cl) { return '<li' + (cl ? ' class="' + cl + '"' + (cl === 'ins-sin-carta' ? ' hidden' : '') : '') + '><b>' + esc(p[0]) + '</b> ' + esc(p[1]) + '</li>'; };
+    return '<ol class="ins-norma">' + t('normativa.puntos').map(function (p, i) {
+      return '<li><b>' + esc(p[0]) + '</b> ' + esc(p[1]) + (i ? '' : '<ol type="a">' + P.siempre.map(function (q) { return li(q); }).join('') +
+        P.conCarta.map(function (q) { return li(q, 'ins-con-carta'); }).join('') + P.sinCarta.map(function (q) { return li(q, 'ins-sin-carta'); }).join('') + '</ol>') + '</li>';
+    }).join('') + '</ol>';
+  }
+  function cartaEnNorma(c) {
+    var con = conCarta(c);
+    [].forEach.call(raiz.querySelectorAll('.ins-con-carta'), function (e) { e.hidden = !con; });
+    [].forEach.call(raiz.querySelectorAll('.ins-sin-carta'), function (e) { e.hidden = con; });
   }
 
   /* ---------- T0343 · el color del equipo ---------- */
