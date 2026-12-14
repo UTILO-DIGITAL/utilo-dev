@@ -1801,6 +1801,19 @@ html.gs-sin-scroll, html.gs-sin-scroll body { overflow: hidden !important; }
 .u .cm6-cifra.cm6-mal b { color: var(--color-error); }
 .u .cm6-rojo { color: var(--color-error); }
 .u .cm6-ambar { color: var(--estado-pr); }
+/* T0912 · Qué pasa con las camisetas al cambiar el modelo de una competición desde una fecha: dos grupos (van con el nuevo,
+   siguen con el de antes), con la etiqueta a la izquierda y la cifra a la derecha. Separado por una línea, sin caja. */
+.u .cm6-cambio { border-top: 1px solid var(--color-linea); margin-top: var(--e2); padding-top: var(--e3); display: flex; flex-direction: column; gap: var(--e1); }
+.u .cm6-cambio-t { font-size: 14px; }
+.u .cm6-grupo { font-size: 12px; font-weight: 600; color: var(--color-suave); margin-top: var(--e2); }
+.u .cm6-linea { display: flex; justify-content: space-between; align-items: baseline; gap: var(--e3); font-size: 14px; }
+.u .cm6-linea small { display: block; font-size: 12px; color: var(--color-suave); }
+.u .cm6-linea b { font-variant-numeric: tabular-nums; }
+/* En el móvil, los botones de una competición (hasta tres) bajan debajo de su texto, para que no lo aplasten. */
+@media (max-width: 699px) {
+  .u .cm6-comp { flex-wrap: wrap; }
+  .u .cm6 .cm6-comp > .aj5-fin { flex: 1 1 100%; display: flex; flex-wrap: wrap; gap: var(--e2); margin-left: 0; padding-left: 0; text-align: left; }
+}
 .u .cm6-t .cm6-eq td:first-child { box-shadow: inset 4px 0 0 var(--m); }
 .u .cm6-fcab { border-top: 6px solid var(--m); padding-top: var(--e3); }
 .u .cm6-muestra { display: inline-block; width: 12px; height: 12px; border-radius: 3px; background: var(--m); border: 1px solid var(--color-linea); vertical-align: -1px; margin-right: 4px; }
