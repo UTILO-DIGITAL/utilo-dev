@@ -2538,10 +2538,10 @@
    "tarea": "T0971",
    "titulo": "Arreglar las pruebas que fallan en Navidad",
    "pr": 570,
-   "commit": "9e8f0f73",
-   "ultimo": "T0971: Arreglar las pruebas que fallan en Navidad",
+   "commit": "9b04ec67",
+   "ultimo": "T0971: A-09 abre el partido de Las Rápidas, sea cual sea el próximo",
    "quien": "Javi Canela",
-   "fecha": "2026-12-14T06:28:51.219Z",
+   "fecha": "2026-12-14T06:38:02.523Z",
    "toca": [
     "konamigas"
    ],
