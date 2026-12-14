@@ -1270,10 +1270,10 @@
    "tarea": "T0831",
    "titulo": "Proponer un cambio de hora cuando un equipo no puede y avisar a las capitanas",
    "pr": 565,
-   "commit": "123a6d0b",
-   "ultimo": "T0831: Al día con main",
+   "commit": "4a7c1e5a",
+   "ultimo": "T0831: La prueba de recuperar de Ligas ya no cae en el descanso de Navidad según el día",
    "quien": "Javi Canela",
-   "fecha": "2026-12-13T17:47:01.065Z",
+   "fecha": "2026-12-14T05:58:16.344Z",
    "toca": [
     "konamigas"
    ],
@@ -1611,7 +1611,8 @@
      "20261213150305_facturas_mandadas.sql",
      "20261213150400_facturas_pdf.sql",
      "20261213160000_pedir_utilo.sql",
-     "20261213170000_no_pueden.sql"
+     "20261213170000_no_pueden.sql",
+     "20261213181300_equipos_bajas.sql"
     ],
     "telas": [
      "20261105150000_latido.sql",

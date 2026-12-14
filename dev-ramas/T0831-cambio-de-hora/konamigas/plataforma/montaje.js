@@ -101,7 +101,7 @@ window.NUCLEO_MONTAJE = {
    "titulo": "Equipos",
    "icono": "<circle cx=\"9\" cy=\"8\" r=\"3.2\"/><path d=\"M3 19.5c.6-3.3 3-5.2 6-5.2s5.4 1.9 6 5.2\"/><circle cx=\"17\" cy=\"9\" r=\"2.5\"/><path d=\"M16.5 14.3c2.4.1 4 1.7 4.5 4.6\"/>",
    "web": "konamigas/secciones/equipos.js",
-   "version": "cf03aed354",
+   "version": "925cf94989",
    "perfiles": [
     "socio",
     "gestor"
@@ -115,6 +115,9 @@ window.NUCLEO_MONTAJE = {
     "equipos_jugadora",
     "equipos_dorsal",
     "equipos_cambiar",
+    "equipos_cambiar_previo",
+    "equipos_baja_jugadora",
+    "equipos_baja_deshacer",
     "equipos_unir",
     "equipos_revision",
     "equipos_colocar",
