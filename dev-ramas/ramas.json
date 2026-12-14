@@ -848,10 +848,10 @@
    "tarea": "T0830",
    "titulo": "Cambiar de liga a un equipo a mitad de temporada",
    "pr": 564,
-   "commit": "345f069c",
-   "ultimo": "T0830: Al día con main (T0831, T0906)",
+   "commit": "e9c07af8",
+   "ultimo": "Merge branch 'main' of https://github.com/UTILO-DIGITAL/utilo-apps into T0830-cambiar-de-liga",
    "quien": "Javi Canela",
-   "fecha": "2026-12-14T06:33:56.655Z",
+   "fecha": "2026-12-14T17:06:46.347Z",
    "toca": [
     "konamigas"
    ],
