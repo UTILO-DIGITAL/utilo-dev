@@ -4,10 +4,10 @@
    "tarea": "",
    "titulo": "Lo fusionado (aún no publicado)",
    "pr": null,
-   "commit": "07357a7a",
-   "ultimo": "Merge pull request #577 from UTILO-DIGITAL/T0979-pantallas-sin-tiempo-mac",
+   "commit": "415226ab",
+   "ultimo": "Merge pull request #578 from UTILO-DIGITAL/T0982-ficha-jugadora-economia",
    "quien": "",
-   "fecha": "2026-12-14T20:05:28.616Z",
+   "fecha": "2026-12-15T08:51:42.429Z",
    "toca": [],
    "comun": false,
    "paginas": [
@@ -348,7 +348,8 @@
      "20261213180000_cambio_de_liga.sql",
      "20261213181300_equipos_bajas.sql",
      "20261213190000_cambio_de_liga_rapida.sql",
-     "20261214090000_iban_konamigas.sql"
+     "20261214090000_iban_konamigas.sql",
+     "20261215090000_ficha_jugadora_categorias.sql"
     ],
     "telas": [
      "20261105150000_latido.sql",

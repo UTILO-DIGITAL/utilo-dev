@@ -101,7 +101,7 @@ window.NUCLEO_MONTAJE = {
    "titulo": "Equipos",
    "icono": "<circle cx=\"9\" cy=\"8\" r=\"3.2\"/><path d=\"M3 19.5c.6-3.3 3-5.2 6-5.2s5.4 1.9 6 5.2\"/><circle cx=\"17\" cy=\"9\" r=\"2.5\"/><path d=\"M16.5 14.3c2.4.1 4 1.7 4.5 4.6\"/>",
    "web": "konamigas/secciones/equipos.js",
-   "version": "aca771157a",
+   "version": "2e3a70853a",
    "perfiles": [
     "socio",
     "gestor"
@@ -226,7 +226,7 @@ window.NUCLEO_MONTAJE = {
    "titulo": "Economía",
    "icono": "<path d=\"M17.5 6.2A7 7 0 1 0 17.5 17.8\"/><path d=\"M4.5 10.5h9M4.5 13.5h9\"/>",
    "web": "konamigas/secciones/finanzas.js",
-   "version": "5a7cc43afd",
+   "version": "51e75299c7",
    "perfiles": [
     "socio"
    ],
@@ -286,7 +286,7 @@ window.NUCLEO_MONTAJE = {
    "titulo": "Ajustes",
    "icono": "<path d=\"M4 7h10M18 7h2M4 17h4M12 17h8\"/><circle cx=\"16\" cy=\"7\" r=\"2\"/><circle cx=\"10\" cy=\"17\" r=\"2\"/>",
    "web": "konamigas/secciones/configuracion.js",
-   "version": "de0bb9301a",
+   "version": "954fd67fa2",
    "perfiles": [
     "socio"
    ],
@@ -5374,6 +5374,22 @@ window.NUCLEO_MONTAJE = {
      {
       "nombre": "BUSCA_EQUIPO",
       "tipo": "booleano"
+     },
+     {
+      "nombre": "NOMBRE_PILA",
+      "tipo": "texto"
+     },
+     {
+      "nombre": "APELLIDO_1",
+      "tipo": "texto"
+     },
+     {
+      "nombre": "APELLIDO_2",
+      "tipo": "texto"
+     },
+     {
+      "nombre": "INSTAGRAM",
+      "tipo": "texto"
      }
     ],
     "restricciones": {}
@@ -7093,6 +7109,38 @@ window.NUCLEO_MONTAJE = {
      },
      {
       "nombre": "GASTADO",
+      "tipo": "importe"
+     }
+    ],
+    "restricciones": {}
+   },
+   "CATEGORIAS_USO": {
+    "db": "categorias_uso",
+    "clave": "ID",
+    "soloLeer": true,
+    "columnas": [
+     {
+      "nombre": "ID",
+      "tipo": "texto"
+     },
+     {
+      "nombre": "ID_CATEGORIA",
+      "tipo": "texto"
+     },
+     {
+      "nombre": "ID_TEMPORADA",
+      "tipo": "texto"
+     },
+     {
+      "nombre": "MOVIMIENTOS",
+      "tipo": "numero"
+     },
+     {
+      "nombre": "TODOS",
+      "tipo": "numero"
+     },
+     {
+      "nombre": "BASE",
       "tipo": "importe"
      }
     ],

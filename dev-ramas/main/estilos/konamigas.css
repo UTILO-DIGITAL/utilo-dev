@@ -1525,6 +1525,13 @@ html.gs-sin-scroll, html.gs-sin-scroll body { overflow: hidden !important; }
 .u .eq5-radio input { width: 20px; height: 20px; flex: none; margin: 0; accent-color: var(--color-principal); }
 .u .eq5-radio small { display: block; color: var(--color-suave); font-size: 12px; }
 .u .eq5-det summary { cursor: pointer; font-weight: 600; min-height: 44px; display: flex; align-items: center; }
+/* T0982 · Corregir a una jugadora: el prefijo al lado del número y la @ delante del Instagram. */
+.u .eq5-tel { display: flex; gap: var(--e2); }
+.u .eq5-tel select { flex: 0 0 auto; width: 11em; max-width: 45%; }
+.u .eq5-tel input { flex: 1 1 auto; min-width: 0; }
+.u .eq5-arroba { position: relative; display: block; }
+.u .eq5-arroba > span { position: absolute; left: 10px; top: 50%; transform: translateY(-50%); color: var(--color-suave); pointer-events: none; }
+.u .u-campo .eq5-arroba input[type] { width: 100%; padding-left: 26px; box-sizing: border-box; }
 .u .eq5-pospuestos { margin: 0 0 var(--e3); font-size: 14px; color: var(--color-suave); }
 .u .eq5-pospuestos summary { cursor: pointer; min-height: 40px; display: flex; align-items: center; }
 .u .eq5-ligas { max-height: 280px; overflow-y: auto; border: 1px solid var(--color-linea); border-radius: var(--radio); margin-top: var(--e2); }
