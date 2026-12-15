@@ -1713,9 +1713,9 @@
  },
  "bases": {
   "konamigas": {
-   "rama": "T0983-documento-extranjero",
-   "commit": "36f055ab",
-   "fecha": "2026-12-15T09:34:37.108Z",
+   "rama": "main y las ramas abiertas",
+   "commit": "340f81ae",
+   "fecha": "2026-12-15T23:51:02.049Z",
    "migraciones": [
     "20261105150000_latido.sql",
     "20261105170000_acceso.sql",
