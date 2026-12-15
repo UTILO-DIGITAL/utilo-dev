@@ -20,7 +20,7 @@
   'use strict';
 
   var TABLAS = ['PERSONAS_AJUSTES', 'STAFF', 'HUECOS', 'LIGAS', 'COMPETICIONES', 'TEMPORADAS', 'INSTALACIONES', 'CAMPOS', 'CAMPOS_TEMPORADA',
-    'CAMPOS_PRECIOS', 'DISPONIBILIDAD_CAMPOS', 'TARIFAS', 'EPICAS_EQUIPO', 'TAREAS_EQUIPO'];
+    'CAMPOS_PRECIOS', 'DISPONIBILIDAD_CAMPOS', 'TARIFAS', 'EPICAS_EQUIPO', 'TAREAS_EQUIPO', 'CATEGORIAS', 'CATEGORIAS_USO'];
   /** Lo que cambia en la base con cada función: se vuelve a leer al acabar. */
   var CAMBIA = {
     ajustes_persona: ['PERSONAS_AJUSTES', 'STAFF'], ajustes_baja: ['PERSONAS_AJUSTES', 'STAFF'], ajustes_arbitro_horario: ['HUECOS', 'PERSONAS_AJUSTES'],
@@ -300,7 +300,46 @@
     return '';
   }
 
-  var CALC = { gruposEpicas: gruposEpicas, codigoEpica: codigoEpica, AREAS: AREAS, hace: hace, invitado: invitado, queHace: queHace, pide: pide, gruposPersonas: gruposPersonas, avisoPersona: avisoPersona, avisoMenores: avisoMenores, menoresCorto: menoresCorto, esSocia: esSocia, enlaceVerComo: enlaceVerComo, preciosCampo: preciosCampo,
+  /* ---------- T0982 · categorías de Economía (Ajustes › Dinero › Categorías) ---------- */
+
+  function norm(s) { return String(s == null ? '' : s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, ' ').trim(); }
+  /**
+   * Las categorías en dos grupos, Ingresos y Gastos, por nombre; cada una con sus movimientos (todas las temporadas, sin los
+   * borrados), todos (con los borrados: con alguno no se quita ni cambia de tipo) y lo que suman sin IVA en la temporada idTemp.
+   */
+  function gruposCategorias(cats, uso, idTemp, busca) {
+    var q = norm(busca), n = {};
+    (uso || []).forEach(function (u) {
+      var x = n[u.ID_CATEGORIA] = n[u.ID_CATEGORIA] || { movs: 0, todos: 0, base: 0 };
+      x.movs += Number(u.MOVIMIENTOS) || 0; x.todos += Number(u.TODOS) || 0;
+      if (u.ID_TEMPORADA === idTemp) x.base += Number(u.BASE) || 0;
+    });
+    return [['Ingreso', 'Ingresos'], ['Gasto', 'Gastos']].map(function (t) {
+      return { titulo: t[1], filas: (cats || []).filter(function (c) { return c.TIPO === t[0] && (!q || norm(c.NOMBRE + ' ' + (c.GRUPO || '')).indexOf(q) >= 0); })
+        .sort(function (a, b) { return String(a.NOMBRE).localeCompare(String(b.NOMBRE), 'es'); })
+        .map(function (c) { var u = n[c.ID] || { movs: 0, todos: 0, base: 0 }; return { c: c, movs: u.movs, todos: u.todos, base: u.base }; }) };
+    }).filter(function (g) { return g.filas.length; });
+  }
+  /** La categoría a la que van las devoluciones de Equipos › Cobros, como economia.cfg('DEVOLUCIONES') en la base (sin CONFIG). */
+  function categoriaDevoluciones(cats) {
+    var g = (cats || []).filter(function (c) { return c.TIPO === 'Gasto'; });
+    return g.filter(function (c) { return norm(c.NOMBRE) === 'devoluciones'; })[0] || g.filter(function (c) { return norm(c.NOMBRE) === 'devoluciones de inscripcion'; })[0] || null;
+  }
+  /** Los grupos que ya se usan, para elegir uno al crear o cambiar una categoría. */
+  function gruposDeCategorias(cats) {
+    return (cats || []).map(function (c) { return String(c.GRUPO || '').trim(); }).filter(function (g, i, l) { return g && l.indexOf(g) === i; })
+      .sort(function (a, b) { return a.localeCompare(b, 'es'); });
+  }
+  /** El aviso al guardar una categoría, o '': falta el nombre, ya hay otra igual (sin mirar mayúsculas ni tildes), falta el grupo. */
+  function avisoCategoria(nombre, grupo, cats, propio) {
+    if (!String(nombre || '').trim()) return 'Escribe el nombre.';
+    var otra = (cats || []).filter(function (c) { return c.ID !== propio && norm(c.NOMBRE) === norm(nombre); })[0];
+    if (otra) return 'Ya hay una categoría «' + otra.NOMBRE + '» (de ' + String(otra.TIPO).toLowerCase() + ').';
+    if (!String(grupo || '').trim()) return 'Elige el grupo: es la partida del Resumen y del Presupuesto.';
+    return '';
+  }
+
+  var CALC = { gruposCategorias: gruposCategorias, categoriaDevoluciones: categoriaDevoluciones, gruposDeCategorias: gruposDeCategorias, avisoCategoria: avisoCategoria, gruposEpicas: gruposEpicas, codigoEpica: codigoEpica, AREAS: AREAS, hace: hace, invitado: invitado, queHace: queHace, pide: pide, gruposPersonas: gruposPersonas, avisoPersona: avisoPersona, avisoMenores: avisoMenores, menoresCorto: menoresCorto, esSocia: esSocia, enlaceVerComo: enlaceVerComo, preciosCampo: preciosCampo,
     precioDia: precioDia, dias: dias, horarioCampo: horarioCampo, tarifasDe: tarifasDe, tramo: tramo, temporadaDe: temporadaDe, limpio: limpio,
     euros: euros, fecha: fecha, TABLAS: TABLAS, CAMBIA: CAMBIA };
   if (typeof module !== 'undefined' && module.exports) { module.exports = CALC; return; }
@@ -324,7 +363,7 @@
       var T = ctx.tablas;
       var url = new URL(location.href);
       // T0863: ?persona=<ID> abre su ficha (al volver de «Ver lo que ve», se queda donde estaba).
-      var S = { tab: url.searchParams.get('pestana') || leerLocal('tab') || 'personas', temp: url.searchParams.get('temporada') || '', sel: url.searchParams.get('persona') || '', busca: '' };
+      var S = { din: leerLocal('din') === 'categorias' ? 'categorias' : 'tarifas', tab: url.searchParams.get('pestana') || leerLocal('tab') || 'personas', temp: url.searchParams.get('temporada') || '', sel: url.searchParams.get('persona') || '', busca: '' };
       if (!PESTANAS[S.tab]) S.tab = 'personas';
       if (S.sel) S.tab = 'personas';
       if (url.searchParams.get('pestana') || url.searchParams.get('temporada') || url.searchParams.get('persona')) {
@@ -350,7 +389,7 @@
         M = { personas: T.filas('PERSONAS_AJUSTES'), staff: indice(T.filas('STAFF')), huecos: T.filas('HUECOS'), ligas: indice(T.filas('LIGAS')),
           comps: T.filas('COMPETICIONES'), temps: temporadas(T.filas('TEMPORADAS')), ins: T.filas('INSTALACIONES'), campos: T.filas('CAMPOS'),
           ct: T.filas('CAMPOS_TEMPORADA'), precios: T.filas('CAMPOS_PRECIOS'), disp: T.filas('DISPONIBILIDAD_CAMPOS'), tarifas: T.filas('TARIFAS'),
-          epicas: T.filas('EPICAS_EQUIPO'), tareas: T.filas('TAREAS_EQUIPO') };
+          epicas: T.filas('EPICAS_EQUIPO'), tareas: T.filas('TAREAS_EQUIPO'), cats: T.filas('CATEGORIAS'), uso: T.filas('CATEGORIAS_USO') };
         M.ixComp = indice(M.comps); M.ixCampos = indice(M.campos);
         M.temp = M.temps.filter(function (t) { return t.ID === S.temp; })[0] || temporadaDe(M.temps, hoy());
         if (M.temp) S.temp = M.temp.ID;
@@ -368,8 +407,8 @@
         var ts = $('aj-temp');
         $('aj-temp-l').hidden = S.tab === 'personas' || S.tab === 'tareas' || !M.temps.length;
         ts.innerHTML = opciones(M.temps.map(function (t) { return [t.ID, 'Temporada ' + t.NOMBRE]; }), S.temp);
-        $('aj-mas').querySelector('span').textContent = { personas: 'Añadir persona', instalaciones: 'Añadir instalación', dinero: 'Añadir tarifa', tareas: 'Añadir épica' }[S.tab];
-        $('aj-mas').hidden = S.tab === 'dinero' && !M.temp;
+        $('aj-mas').querySelector('span').textContent = { personas: 'Añadir persona', instalaciones: 'Añadir instalación', dinero: S.din === 'categorias' ? 'Nueva categoría' : 'Añadir tarifa', tareas: 'Añadir épica' }[S.tab];
+        $('aj-mas').hidden = S.tab === 'dinero' && S.din === 'tarifas' && !M.temp;
         var html = S.tab === 'personas' ? htmlPersonas() : S.tab === 'instalaciones' ? htmlInstalaciones() : S.tab === 'tareas' ? htmlEpicas() : htmlDinero();
         // T0837 (L27) · Una temporada que ya acabó se puede corregir, avisando.
         var vieja = S.tab !== 'personas' && S.tab !== 'tareas' && M.temp && M.temp.FECHA_FIN < hoy();
@@ -561,7 +600,59 @@
 
       /* ---------- Dinero ---------- */
 
+      /** T0982 · Dinero tiene dos vistas: las tarifas de la temporada y las categorías de Economía. */
       function htmlDinero() {
+        var conm = '<div class="aj5-seg aj5-din" role="group" aria-label="Qué ver">' + [['tarifas', 'Tarifas'], ['categorias', 'Categorías']].map(function (o) {
+          return '<label><input type="radio" name="aj-din" value="' + o[0] + '"' + (S.din === o[0] ? ' checked' : '') + '><span>' + o[1] + '</span></label>'; }).join('') + '</div>';
+        return conm + (S.din === 'categorias' ? htmlCategorias() : htmlTarifas());
+      }
+      function htmlCategorias() {
+        var grupos = gruposCategorias(M.cats, M.uso, S.temp, S.busca);
+        var busca = M.cats.length > 12 ? '<label class="aj5-busca"><span class="u-oculto">Buscar</span><input type="search" id="aj-busca" placeholder="Buscar una categoría" autocomplete="off" value="' + texto(S.busca) + '"></label>' : '';
+        var l = lista([{ t: 'Categoría' }, { t: 'Grupo' }, { t: 'Movimientos', r: 1 }], grupos, function (x) {
+          return '<tr tabindex="0" data-sel="' + texto(x.c.ID) + '"' + (S.sel === x.c.ID ? ' aria-current="true"' : '') + '>' +
+            '<td class="u-tabla-t">' + texto(x.c.NOMBRE) + '<small class="aj5-movil">' + texto(x.c.GRUPO || 'Sin grupo') + '</small></td><td>' + texto(x.c.GRUPO || '—') + '</td>' +
+            '<td class="num' + (x.movs ? '' : ' aj5-suave') + '">' + x.movs + '</td></tr>';
+        }, vacio(S.busca ? 'Ninguna con ese nombre' : 'Aún no hay categorías', S.busca ? '' : 'Cada ingreso y cada gasto de Economía va a una: créalas con «Nueva categoría».'), 'aj5-ocultar2');
+        var x = [].concat.apply([], grupos.map(function (g) { return g.filas; })).filter(function (y) { return y.c.ID === S.sel; })[0];
+        return busca + marco(l, x ? fichaCategoria(x) : '');
+      }
+      function fichaCategoria(x) {
+        var c = x.c, dev = categoriaDevoluciones(M.cats);
+        return '<div class="aj5-fcab"><div><span class="aj5-suave">' + texto(c.TIPO + (c.GRUPO ? ' · ' + c.GRUPO : '')) + '</span><h2>' + texto(c.NOMBRE) + '</h2></div>' +
+          '<button type="button" class="u-btn" data-cat-cambiar>Cambiar</button></div>' +
+          ap('Uso', '', fila('Movimientos', String(x.movs)) + (M.temp ? fila('Temporada ' + texto(M.temp.NOMBRE), euros(x.base)) : '')) +
+          (dev && dev.ID === c.ID ? '<div class="aj5-toca aj5-toca-ok"><span><b>Para las devoluciones</b>Las devoluciones de Equipos › Cobros van aquí.</span></div>' : '') +
+          '<p class="aj5-nota">' + (x.todos ? 'Tiene movimientos: se puede cambiar el nombre y el grupo, pero no pasarla de ' + String(c.TIPO).toLowerCase() + ' a ' + (c.TIPO === 'Gasto' ? 'ingreso' : 'gasto') + '. Solo se quita una sin movimientos.'
+            : 'Aún no tiene movimientos: se puede cambiar todo, o quitarla.') + '</p>' +
+          (x.todos ? '' : '<div class="n-botones aj5-pie"><button type="button" class="u-btn u-btn-texto" data-cat-quitar>Quitar</button></div>');
+      }
+      function formCategoria(c) {
+        var x = c && gruposCategorias([c], M.uso, S.temp)[0].filas[0], fija = !!(x && x.todos), grupos = gruposDeCategorias(M.cats);
+        var tipo = c ? c.TIPO : 'Gasto';
+        formulario(c ? 'Cambiar ' + c.NOMBRE : 'Nueva categoría', c ? '' : 'Cada ingreso y cada gasto de Economía va a una categoría.',
+          campo('Nombre', inp('f-nombre', c ? c.NOMBRE : '', 'text', ' autocomplete="off"')) +
+          '<div class="u-campo"><span class="u-etiqueta">Es de</span>' + (fija ? '<p class="aj5-ayuda">' + texto(tipo === 'Gasto' ? 'Gasto' : 'Ingreso') + ': ya tiene movimientos, no cambia.</p>'
+            : '<div class="aj5-seg" role="radiogroup">' + ['Ingreso', 'Gasto'].map(function (t) { return '<label><input type="radio" name="f-tipo" value="' + t + '"' + (t === tipo ? ' checked' : '') + '><span>' + t + '</span></label>'; }).join('') + '</div>') + '</div>' +
+          campo('Grupo', sel('f-grupo', grupos.concat([['+', 'Otro grupo…']]), c ? c.GRUPO : '', '—'), 'El grupo es la partida del Resumen y del Presupuesto.') +
+          '<label class="u-campo" id="f-grupo-n-l" hidden><span class="u-etiqueta">Grupo nuevo</span>' + inp('f-grupo-n', '', 'text', ' autocomplete="off"') + '</label>',
+          c ? 'Guardar' : 'Crear', function () {
+            var t = fija ? tipo : (vent.querySelector('[name=f-tipo]:checked') || {}).value || tipo;
+            var g = val('f-grupo') === '+' ? val('f-grupo-n') : val('f-grupo');
+            var av = avisoCategoria(val('f-nombre'), g, M.cats, c && c.ID);
+            if (av) throw new Error(av);
+            var v = { NOMBRE: val('f-nombre'), TIPO: t, GRUPO: g };
+            return (c ? T.actualizar('CATEGORIAS', c.ID, v) : T.crear('CATEGORIAS', v)).then(function (r) {
+              return T.refrescar(['CATEGORIAS', 'CATEGORIAS_USO'], true).catch(nada).then(function () {
+                if (!c) { var n = T.filas('CATEGORIAS').filter(function (y) { return norm(y.NOMBRE) === norm(v.NOMBRE); })[0]; if (n) S.sel = n.ID; }
+                return c ? 'Guardada' : 'Categoría creada';
+              });
+            });
+          });
+        var ver = function () { vent.querySelector('#f-grupo-n-l').hidden = val('f-grupo') !== '+'; };
+        vent.onchange = ver; ver();
+      }
+      function htmlTarifas() {
         if (!M.temp) return vacio('No hay ninguna temporada', 'Las tarifas son de una temporada: créala en Temporada.');
         var grupos = tarifasDe(M.tarifas, S.temp, M.comps, hoy());
         var l = lista([{ t: 'Tarifa' }, { t: 'Para' }, { t: 'Precio sin IVA', r: 1 }], grupos, function (t) {
@@ -570,7 +661,7 @@
             (t.sinIva ? '<small>' + pill('Falta el IVA', 'pr') + '</small>' : '') + '</td></tr>';
         }, vacio('Aún no hay tarifas en ' + M.temp.NOMBRE, 'Lo que se cobra a los equipos y lo que se paga al staff. Con «Traer la temporada anterior», vienen solas.'), 'aj5-ocultar2');
         var t = [].concat.apply([], grupos.map(function (g) { return g.filas; })).filter(function (x) { return x.clave === S.sel; })[0];
-        return marco(l, t ? fichaTarifa(t) : '') + '<p class="aj5-nota">Categorías, cuentas y proveedores llegan aquí con Economía.</p>';
+        return marco(l, t ? fichaTarifa(t) : '');
       }
       function fichaTarifa(t) {
         var arbitros = t.concepto === 'Árbitro partido' ? M.personas.filter(function (p) { return si(p.ES_ARBITRO) && si(p.ACTIVO); }) : [];
@@ -834,7 +925,7 @@
         var tab = t.closest('[data-tab]');
         if (tab) { S.tab = tab.getAttribute('data-tab'); S.sel = ''; guardarLocal('tab', S.tab); pintar(); return; }
         if (t.closest('#aj-mas')) {
-          if (S.tab === 'personas') formPersona(null); else if (S.tab === 'instalaciones') formInstalacion(null); else if (S.tab === 'tareas') formEpica(null); else formTarifaNueva();
+          if (S.tab === 'personas') formPersona(null); else if (S.tab === 'instalaciones') formInstalacion(null); else if (S.tab === 'tareas') formEpica(null); else if (S.din === 'categorias') formCategoria(null); else formTarifaNueva();
           return;
         }
         if (t.closest('[data-cerrar]') && velo.contains(t)) { cerrar(); return; }
@@ -873,7 +964,12 @@
         if ((b = t.closest('[data-campo-nuevo]'))) { formCampo(b.getAttribute('data-campo-nuevo')); return; }
         if ((b = t.closest('[data-borrar-campo]'))) { var c = M.ixCampos[b.getAttribute('data-borrar-campo')]; borrar('CAMPOS', c.ID, c.NOMBRE); return; }
         if ((b = t.closest('[data-borrar-ins]'))) { var i = M.ins.filter(function (x) { return x.ID === b.getAttribute('data-borrar-ins'); })[0]; borrar('INSTALACIONES', i.ID, i.NOMBRE, function () { S.sel = ''; }); return; }
-        var tf = S.tab === 'dinero' && tarifaSel();
+        if (S.tab === 'dinero' && S.din === 'categorias') {
+          var ca = M.cats.filter(function (x) { return x.ID === S.sel; })[0];
+          if (t.closest('[data-cat-cambiar]') && ca) { formCategoria(ca); return; }
+          if (t.closest('[data-cat-quitar]') && ca) { borrar('CATEGORIAS', ca.ID, ca.NOMBRE, function () { S.sel = ''; }); return; }
+        }
+        var tf = S.tab === 'dinero' && S.din === 'tarifas' && tarifaSel();
         if (t.closest('[data-tarifa-precio]') && tf) { formTarifaPrecio(tf); return; }
         if (t.closest('[data-tarifa-quitar]') && tf) {
           var ultimas = tf.tramos.map(function (x) { return x.id; });
@@ -884,7 +980,10 @@
       });
       el.addEventListener('keydown', function (e) { if (e.key === 'Enter' && e.target.matches && e.target.matches('tr[data-sel]')) e.target.click(); if (e.key === 'Escape' && velo.classList.contains('abierto')) cerrar(); });
       el.addEventListener('input', function (e) { if (e.target.id === 'aj-busca') { S.busca = e.target.value; var pos = e.target.selectionStart; pintar(); var b = $('aj-busca'); if (b) { b.focus(); try { b.setSelectionRange(pos, pos); } catch (x) {} } } });
-      el.addEventListener('change', function (e) { if (e.target.id === 'aj-temp') { S.temp = e.target.value; S.sel = ''; pintar(); } });
+      el.addEventListener('change', function (e) {
+        if (e.target.id === 'aj-temp') { S.temp = e.target.value; S.sel = ''; pintar(); }
+        if (e.target.name === 'aj-din') { S.din = e.target.value; S.sel = ''; S.busca = ''; guardarLocal('din', S.din); pintar(); }
+      });
 
       ctx.alCambiar(function (t) { if (TABLAS.indexOf(t) >= 0 && !velo.classList.contains('abierto')) pintar(); });
       T.leer(TABLAS).then(pintar, function (e) { cuerpo.innerHTML = vacio('No se ha podido leer', limpio(e)); });

@@ -271,7 +271,18 @@
     r.pasa = r.presupuesto !== null && r.coste > r.presupuesto + 0.5;
     return r;
   }
-  var CALC = { premiosTemp: premiosTemp, euros: euros, gasto: gasto, hace: hace, sinIva: sinIva, conIva: conIva, pct: pct, fecha: fecha, temporadaDe: temporadaDe, cifras: cifras, partidas: partidas,
+  /**
+   * T0982 · El aviso al cambiar el tipo de un movimiento al editarlo: [lo que era, lo que hay que hacer]. catAntes: el nombre
+   * de su categoría de antes (la de un ingreso no vale para un gasto, ni al revés).
+   */
+  function avisoTipo(m, tipo, catAntes) {
+    var era = { Ingreso: 'Era un ingreso.', Gasto: 'Era un gasto.', Interno: 'Era un paso entre cuentas.' }[m.TIPO] || '';
+    if (tipo === 'Interno') return [era, 'Entre cuentas no lleva categoría ni quién paga: di a qué cuenta va.'];
+    var de = tipo === 'Ingreso' ? 'ingreso' : 'gasto';
+    return [era, 'Elige una categoría de ' + de + (m.TIPO !== 'Interno' && catAntes ? ': la de antes (' + catAntes + ') era de ' + (m.TIPO === 'Ingreso' ? 'ingreso' : 'gasto') + '.' : '.')];
+  }
+
+  var CALC = { premiosTemp: premiosTemp, avisoTipo: avisoTipo, euros: euros, gasto: gasto, hace: hace, sinIva: sinIva, conIva: conIva, pct: pct, fecha: fecha, temporadaDe: temporadaDe, cifras: cifras, partidas: partidas,
     piden: piden, pendientes: pendientes, importe: importe, movimientos: movimientos, staff: staff, niveles: niveles, ligas: ligas, presupuesto: presupuesto,
     origen: origen, historico: historico, limpio: limpio, TABLAS: TABLAS, CAMBIA: CAMBIA, PESTANAS: PESTANAS, VISTAS: VISTAS };
   if (typeof module !== 'undefined' && module.exports) { module.exports = CALC; return; }
@@ -738,8 +749,10 @@
         var tipo = m ? m.TIPO : 'Gasto';
         var recibidas = M.fac.filter(function (f) { return f.TIPO !== 'Emitida' && f.ESTADO !== 'Anulada'; }).map(function (f) { return [f.ID, f.NUMERO + ' · ' + ctr(f.ID_CONTRAPARTE) + (f.ESTADO === 'Pendiente' ? ' (por pagar)' : '')]; });
         formulario(m ? 'Editar el movimiento' : 'Apuntar', m ? m.CONCEPTO : 'Temporada ' + M.temp.NOMBRE,
-          (m ? '' : '<div class="ec5-filtros" role="group" id="f-tipo">' + [['Ingreso', 'Ingreso'], ['Gasto', 'Gasto'], ['Interno', 'Entre cuentas']].map(function (o) {
-            return '<button type="button" class="u-btn' + (o[0] === tipo ? ' ec5-on' : '') + '" data-ftipo-m="' + o[0] + '">' + o[1] + '</button>'; }).join('') + '</div>') +
+          // T0982 · Al editar también se cambia el tipo (un gasto que era un ingreso, una devolución): con su aviso.
+          '<div class="ec5-filtros" role="group" aria-label="Tipo" id="f-tipo">' + [['Ingreso', 'Ingreso'], ['Gasto', 'Gasto'], ['Interno', 'Entre cuentas']].map(function (o) {
+            return '<button type="button" class="u-btn' + (o[0] === tipo ? ' ec5-on' : '') + '" data-ftipo-m="' + o[0] + '" aria-pressed="' + (o[0] === tipo) + '">' + o[1] + '</button>'; }).join('') + '</div>' +
+          (m ? '<div class="aj5-toca" id="f-tipo-aviso" hidden><span></span></div>' : '') +
           campo('Qué es', inp('f-concepto', m ? m.CONCEPTO : '', 'text', ' autocomplete="off"')) +
           '<div class="aj5-dos">' + campo('Fecha', inp('f-fecha', m ? m.FECHA : hoy(), 'date')) + campo('Importe (lo que dice el papel)', importeIn('f-total', m ? conIva(m.BASE, m.TIPO_IVA) : '')) + '</div>' +
           campo('IVA', sel('f-iva', IVAS, m ? m.TIPO_IVA : '21%'), '', 'f-iva-l') +
@@ -758,8 +771,17 @@
             var ctrv = val('f-ctr');
             if (m) {
               var c = { FECHA: val('f-fecha'), CONCEPTO: val('f-concepto'), BASE: sinIva(total, iva), TIPO_IVA: iva, ID_CUENTA: val('f-cuenta'), NOTAS: val('f-notas') };
-              if (tipo === 'Interno') c.ID_CUENTA_DESTINO = val('f-destino');
-              else Object.assign(c, { ID_CATEGORIA: val('f-cat'), ID_CONTRAPARTE: ctrv === '+' ? m.ID_CONTRAPARTE : ctrv, ID_COMPETICION: val('f-comp') === 'General' ? '' : val('f-comp'), ID_FACTURA: val('f-fac') });
+              if (tipo !== m.TIPO) c.TIPO = tipo;
+              if (tipo === 'Interno') {
+                if (!val('f-destino')) throw new Error('Di a qué cuenta va.');
+                // Entre cuentas no es ingreso ni gasto: sin categoría, quién, competición ni factura.
+                Object.assign(c, { ID_CUENTA_DESTINO: val('f-destino'), ID_CATEGORIA: '', ID_CONTRAPARTE: '', ID_COMPETICION: '', ID_FACTURA: '' });
+              } else {
+                if (!val('f-cat')) throw new Error('Elige una categoría de ' + (tipo === 'Ingreso' ? 'ingreso' : 'gasto') + '.');
+                var quien = ctrv === '+' ? m.ID_CONTRAPARTE : ctrv;
+                if (!quien) throw new Error('Di quién ' + (tipo === 'Ingreso' ? 'paga' : 'cobra') + '.');
+                Object.assign(c, { ID_CATEGORIA: val('f-cat'), ID_CONTRAPARTE: quien, ID_COMPETICION: val('f-comp') === 'General' ? '' : val('f-comp'), ID_FACTURA: val('f-fac'), ID_CUENTA_DESTINO: '' });
+              }
               return T.actualizar('MOVIMIENTOS', m.ID, c).then(function () { return T.refrescar(CUENTAS, true).catch(nada); }).then(function () { return 'Guardado'; });
             }
             var x = { tipo: tipo, fecha: val('f-fecha'), concepto: val('f-concepto'), total: total, tipo_iva: iva, cuenta: val('f-cuenta'), temporada: S.temp, notas: val('f-notas') };
@@ -778,8 +800,10 @@
               vent.querySelector('#f-destino-l').hidden = !interno;
               vent.querySelector('#f-cuenta-l .u-etiqueta').textContent = interno ? 'De qué cuenta' : tipo === 'Ingreso' ? 'Entra en' : 'Sale de';
               vent.querySelector('#f-nuevo').hidden = interno || val('f-ctr') !== '+';
+              var av = vent.querySelector('#f-tipo-aviso');
+              if (av) { av.hidden = tipo === m.TIPO; var at = avisoTipo(m, tipo, cat(m.ID_CATEGORIA)); av.querySelector('span').innerHTML = av.hidden ? '' : '<b>' + texto(at[0]) + '</b> ' + texto(at[1]); }
             };
-            vent.onclick = function (e) { var b = e.target.closest('[data-ftipo-m]'); if (b) { tipo = b.getAttribute('data-ftipo-m'); [].forEach.call(vent.querySelectorAll('[data-ftipo-m]'), function (y) { y.classList.toggle('ec5-on', y === b); }); ver(true); } };
+            vent.onclick = function (e) { var b = e.target.closest('[data-ftipo-m]'); if (b) { tipo = b.getAttribute('data-ftipo-m'); [].forEach.call(vent.querySelectorAll('[data-ftipo-m]'), function (y) { y.classList.toggle('ec5-on', y === b); y.setAttribute('aria-pressed', String(y === b)); }); ver(true); } };
             vent.onchange = function (e) { if (e.target.id === 'f-ctr') ver(false); };
             ver(true);
           });

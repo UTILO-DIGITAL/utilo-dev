@@ -356,6 +356,22 @@
     else return (s.charAt(0) === '+' ? '+' : '') + d;
     return d.slice(0, 3) + ' ' + d.slice(3, 6) + ' ' + d.slice(6);
   }
+  /** Los prefijos del desplegable del teléfono, los mismos que en la inscripción (web/konamigas/inscribir/inscripciones.js). */
+  var PREFIJOS = [['34', 'España +34'], ['33', 'France +33'], ['351', 'Portugal +351'], ['39', 'Italia +39'], ['49', 'Deutschland +49'], ['44', 'UK +44'],
+    ['31', 'Nederland +31'], ['32', 'Belgique +32'], ['353', 'Ireland +353'], ['41', 'Schweiz +41'], ['1', 'USA / Canada +1'], ['52', 'México +52'], ['54', 'Argentina +54'],
+    ['57', 'Colombia +57'], ['56', 'Chile +56'], ['58', 'Venezuela +58'], ['55', 'Brasil +55']];
+  /**
+   * T0982 · Un teléfono guardado, para el formulario: [prefijo, número]. «+34612345678» → ['34', '612345678']; «+5492214817696»
+   * → ['54', '92214817696']; uno de un país que no está en la lista → ['', '+51953769723'] («Otro», con su +); vacío o sin
+   * prefijo (de antes, de España) → ['34', …].
+   */
+  function partirTelefono(t) {
+    var s = String(t || '').replace(/[\s().-]/g, '');
+    if (!/^(\+|00)/.test(s)) return ['34', s];
+    var d = s.replace(/^\+|^00/, '').replace(/\D/g, '');
+    var p = PREFIJOS.map(function (x) { return x[0]; }).filter(function (x) { return d.indexOf(x) === 0; }).sort(function (a, b) { return b.length - a.length; })[0];
+    return p ? [p, d.slice(p.length)] : ['', '+' + d];
+  }
   /** El enlace de WhatsApp a ese teléfono con el mensaje escrito. */
   function whatsapp(t, msg) {
     var d = digitos(t);
@@ -550,7 +566,7 @@
   var CALC = { ligaCorta: ligaCorta, cambioHtml: cambioHtml, quePasaHtml: quePasaHtml, menos: menos, euros: euros, motivoEquipo: motivoEquipo, detalleRevision: detalleRevision, temporadaDe: temporadaDe, esBaja: esBaja, activos: activos, pospuestos: pospuestos, avisosEquipo: avisosEquipo, avisosJugadora: avisosJugadora,
     motivos: motivos, motivoTexto: motivoTexto, opcionesPosponer: opcionesPosponer, proximoPartido: proximoPartido, partidosPorJugar: partidosPorJugar,
     jugadorasTxt: jugadorasTxt, debeTxt: debeTxt, pideEquipo: pideEquipo, lineaEquipo: lineaEquipo, filtrarEquipos: filtrarEquipos, gruposEquipos: gruposEquipos,
-    ligasPorDia: ligasPorDia, edad: edad, tapar: tapar, telefono: telefono, whatsapp: whatsapp, casaJugadora: casaJugadora, filtrarJugadoras: filtrarJugadoras,
+    ligasPorDia: ligasPorDia, edad: edad, tapar: tapar, telefono: telefono, partirTelefono: partirTelefono, PREFIJOS: PREFIJOS, whatsapp: whatsapp, casaJugadora: casaJugadora, filtrarJugadoras: filtrarJugadoras,
     gruposJugadoras: gruposJugadoras, acepto: acepto, publicable: publicable, veterania: veterania, cuando: cuando, cambioTxt: cambioTxt,
     equiposParaColocar: equiposParaColocar, fotosDe: fotosDe, candidatasFoto: candidatasFoto, subidasTxt: subidasTxt, rutaFoto: rutaFoto, limpio: limpio,
     euros: euros, fecha: fecha, diaCorto: diaCorto, faltan: faltan, OTRO: OTRO, CAMBIA: CAMBIA, COMUNES: COMUNES, DE_SOCIO: DE_SOCIO, DE_GESTOR: DE_GESTOR,
@@ -1223,16 +1239,44 @@
           return llamar('equipos_editar', { ie: e.ID, datos: { id_capitana: c } }).then(function () { return 'Capitana cambiada'; });
         });
       }
+      /** Corregir los datos de una jugadora. Nombre y apellidos van por separado (antes, el nombre entero en NOMBRE duplicaba
+       *  los apellidos al guardar, T0982); el teléfono, con su prefijo (otro país, escrito con su +); el Instagram, sin @. */
       function formJugadora(id) {
         var j = M.jug.filter(function (x) { return x.ID_JUGADORA === id; })[0];
         if (!j) return;
-        formulario('Corregir a ' + j.NOMBRE, 'Lo que se cambia aquí vale para todos sus equipos.', campo('Nombre y apellidos', inp('f-nombre', j.NOMBRE, 'text', ' autocomplete="off"')) +
+        var partes = 'NOMBRE_PILA' in j, tel = partirTelefono(j.TELEFONO);
+        formulario('Corregir a ' + j.NOMBRE, 'Lo que se cambia aquí vale para todos sus equipos.',
+          (partes ? campo('Nombre', inp('f-nombre', j.NOMBRE_PILA, 'text', ' autocomplete="off"')) +
+            '<div class="aj5-dos">' + campo('Primer apellido', inp('f-ape1', j.APELLIDO_1, 'text', ' autocomplete="off"')) +
+            campo('Segundo apellido', inp('f-ape2', j.APELLIDO_2, 'text', ' autocomplete="off" placeholder="Si tiene"')) + '</div>'
+            : '<p class="aj5-nota">El nombre se corrige cuando esté puesta la actualización de la base.</p>') +
           '<div class="aj5-dos">' + campo('Nacimiento', inp('f-nac', j.FECHA_NACIMIENTO, 'date')) + campo('Escribirle en', sel('f-idioma', ['Castellano', 'Català', 'English'], j.IDIOMA || 'Castellano')) + '</div>' +
           '<div class="aj5-dos">' + campo('Documento', sel('f-tdoc', ['DNI', 'NIE', 'Pasaporte', 'Otro'], j.TIPO_DOCUMENTO, '—')) + campo('Número', inp('f-ndoc', j.NUM_DOCUMENTO, 'text', ' autocomplete="off"')) + '</div>' +
-          '<div class="aj5-dos">' + campo('Teléfono', inp('f-tel', telefono(j.TELEFONO), 'tel'), 'De España, sin prefijo.') + campo('Correo', inp('f-mail', j.EMAIL, 'email')) + '</div>' +
+          '<div class="u-campo"><label class="u-etiqueta" for="f-tel">Teléfono</label><div class="eq5-tel">' +
+            '<select id="f-pre" aria-label="Prefijo">' + opciones(PREFIJOS.concat([['', 'Otro país']]), tel[0]) + '</select>' +
+            inp('f-tel', tel[0] === '34' ? telefono(j.TELEFONO) : tel[1], 'tel', ' inputmode="tel" autocomplete="off"') + '</div>' +
+            '<small class="aj5-ayuda">Si lo pegas con su +, el país se pone solo. Uno de un país que no está, escrito con el + delante.</small></div>' +
+          '<div class="aj5-dos">' + campo('Correo', inp('f-mail', j.EMAIL, 'email')) +
+            ('INSTAGRAM' in j ? campo('Instagram', '<span class="eq5-arroba"><span aria-hidden="true">@</span>' + inp('f-ig', j.INSTAGRAM, 'text', ' autocomplete="off" autocapitalize="none" spellcheck="false"') + '</span>',
+              'El usuario, o pega el enlace de su perfil. Vacío, si no tiene.') : '') + '</div>' +
           campo('Notas internas', '<textarea id="f-notas" rows="3">' + texto(j.NOTAS || '') + '</textarea>', 'Solo las ven las socias.'), 'Guardar', function () {
-            return llamar('equipos_jugadora', { id_jugadora: id, datos: { nombre: val('f-nombre'), fecha_nacimiento: val('f-nac') || null, idioma: val('f-idioma'), tipo_documento: val('f-tdoc') || null,
-              num_documento: val('f-ndoc'), telefono: val('f-tel'), email: val('f-mail'), notas: val('f-notas') } }).then(function () { return 'Guardado'; });
+            var d = { fecha_nacimiento: val('f-nac') || null, idioma: val('f-idioma'), tipo_documento: val('f-tdoc') || null,
+              num_documento: val('f-ndoc'), email: val('f-mail'), notas: val('f-notas') };
+            if (partes) {
+              d.nombre = val('f-nombre'); d.apellido_1 = val('f-ape1'); d.apellido_2 = val('f-ape2');
+              if (!d.nombre) throw new Error('Falta el nombre.');
+            }
+            var pre = val('f-pre'), t = val('f-tel');
+            if (t && !pre && !/^(\+|00)/.test(t.replace(/[\s().-]/g, ''))) throw new Error('De otro país, escribe el teléfono con su + delante (+51 953 769 723).');
+            d.prefijo = pre || null; d.telefono = t;
+            if ('INSTAGRAM' in j) d.instagram = val('f-ig');
+            return llamar('equipos_jugadora', { id_jugadora: id, datos: d }).then(function () { return 'Guardado'; });
+          }, function () {
+            // Si pega el número con su prefijo (+54 …, 0034 …), el desplegable se pone en ese país (como en la inscripción).
+            vent.querySelector('#f-tel').oninput = function () {
+              var p = partirTelefono(this.value);
+              if (/^(\+|00)/.test(this.value.replace(/[\s().-]/g, ''))) vent.querySelector('#f-pre').value = p[0];
+            };
           });
       }
       function formDorsal(ij) {
