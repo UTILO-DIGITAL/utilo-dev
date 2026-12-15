@@ -1713,9 +1713,9 @@
  },
  "bases": {
   "konamigas": {
-   "rama": "T0982-ficha-jugadora-economia",
-   "commit": "e5d82818",
-   "fecha": "2026-12-15T08:30:50.629Z",
+   "rama": "T0983-documento-extranjero",
+   "commit": "36f055ab",
+   "fecha": "2026-12-15T09:34:37.108Z",
    "migraciones": [
     "20261105150000_latido.sql",
     "20261105170000_acceso.sql",
@@ -1820,7 +1820,8 @@
     "20261213181300_equipos_bajas.sql",
     "20261213190000_cambio_de_liga_rapida.sql",
     "20261214090000_iban_konamigas.sql",
-    "20261215090000_ficha_jugadora_categorias.sql"
+    "20261215090000_ficha_jugadora_categorias.sql",
+    "20261215120000_documento_extranjero.sql"
    ]
   },
   "utilo": {
