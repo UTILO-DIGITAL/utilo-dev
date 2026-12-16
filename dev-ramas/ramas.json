@@ -1728,10 +1728,10 @@
    "tarea": "T0899",
    "titulo": "Avisar de pedir camisetas aunque no haya calendario",
    "pr": 593,
-   "commit": "75da0598",
-   "ultimo": "T0899: la pestaña Pedidos dice «la competición empieza el…» cuando aún no hay calendario",
+   "commit": "e13ca7b3",
+   "ultimo": "T0899: I-12 de Inscribir, en cuarentena (T0997), como en la PR #591",
    "quien": "Javi Canela",
-   "fecha": "2026-12-16T15:05:44.718Z",
+   "fecha": "2026-12-16T16:02:51.393Z",
    "toca": [
     "konamigas"
    ],
