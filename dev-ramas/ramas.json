@@ -1286,10 +1286,10 @@
    "tarea": "T0972",
    "titulo": "Cada competición dice si tiene carta de aplazamiento",
    "pr": 582,
-   "commit": "97d4d303",
-   "ultimo": "T0972: Cada competición dice si tiene carta de aplazamiento",
+   "commit": "36e28809",
+   "ultimo": "T0972: Al día con main (T0989)",
    "quien": "Javi Canela",
-   "fecha": "2026-12-16T08:13:40.053Z",
+   "fecha": "2026-12-16T09:26:55.504Z",
    "toca": [
     "konamigas"
    ],
