@@ -272,6 +272,12 @@
     return out.join(' ').replace(/\s+/g, ' ').trim();
   }
 
+  /** T1001 · El enlace que abre en la app de Claude la sesión de la tarea («Sesión: claude://…» de DOCUMENTOS_RELEVANTES, que pone
+   *  daily.js al pasarla a Maqueta para ver), o ''. */
+  function sesionDe(t) {
+    var m = /^Sesión: (claude:\/\/\S+)\s*$/m.exec(String((t && t.DOCUMENTOS_RELEVANTES) || ''));
+    return m ? m[1] : '';
+  }
   /** La última PR de DOCUMENTOS_RELEVANTES («PR utilo-apps #235: https://…»): { numero, url } o null. */
   function prDe(docs) {
     var r = null;
@@ -283,7 +289,7 @@
   }
 
   var CALC = { siguiente: siguiente, porque: porque, zonaComun: zonaComun, LIMITES: LIMITES,
-    solicitudes: solicitudes, lanzar: lanzar, esperan: esperan, cuenta: cuenta, vuelveHoy: vuelveHoy, maquetas: maquetas, cambios: cambios, siguientes: siguientes, avisos: avisos, enCurso: enCurso, resumen: resumen, prDe: prDe, pedidoDe: pedidoDe, hace: hace, diasEntre: diasEntre, hoyIso: hoyIso,
+    solicitudes: solicitudes, lanzar: lanzar, esperan: esperan, cuenta: cuenta, vuelveHoy: vuelveHoy, maquetas: maquetas, sesionDe: sesionDe, cambios: cambios, siguientes: siguientes, avisos: avisos, enCurso: enCurso, resumen: resumen, prDe: prDe, pedidoDe: pedidoDe, hace: hace, diasEntre: diasEntre, hoyIso: hoyIso,
     incidencias: incidencias, veces: veces, enlaceDe: enlaceDe };
   if (typeof window === 'undefined' || !window.UN) { if (typeof module !== 'undefined') module.exports = CALC; return; }
 
@@ -448,7 +454,11 @@
             (cuanto ? '<span class="pm-hace' + (vieja ? ' vieja' : '') + '">' + texto(cuanto) + '</span>' : '') + '</span>' +
             (t.QUE_MIRAR ? '<span class="pm-q">' + texto(String(t.QUE_MIRAR).length > 160 ? String(t.QUE_MIRAR).slice(0, 159).replace(/\s+\S*$/, '') + '…' : t.QUE_MIRAR) + '</span>' : '');
           var enlace = /^https?:\/\//.test(String(t.MAQUETA || '')) ? '<a class="u-btn" href="' + texto(t.MAQUETA) + '" target="_blank" rel="noopener">' + ICO_FUERA + 'Abrir la maqueta</a>' : '';
-          return tarjeta(t, 's-pr', dentro, '<div class="pm-acc">' + enlace + '<span class="pm-orden">Contesta en su sesión: la de ' + texto(t.ID) + '</span></div>', varias);
+          // T1001 · Su sesión, con un botón: la de la tarea programada no sale en la lista de la app hasta que se escribe en ella.
+          var ses = sesionDe(t);
+          var orden = ses ? '<a class="u-btn" href="' + texto(ses) + '" title="Se abre en la app de Claude">Abrir su sesión</a><span class="pm-orden">Contesta ahí, por audio o por texto</span>'
+            : '<span class="pm-orden">Contesta en su sesión: la de ' + texto(t.ID) + '</span>';
+          return tarjeta(t, 's-pr', dentro, '<div class="pm-acc">' + enlace + orden + '</div>', varias);
         }).join('') + '</ul>');
 
         // T0433 · Las incidencias de Utilo, junto a Te espera: solo quien administra Utilo (la base no se las da a nadie más).

@@ -298,6 +298,11 @@
     });
     return out.filter(function (x) { return x.cosas.length; });
   }
+  /** T1001 · El enlace que abre en la app de Claude la sesión de la tarea («Sesión: claude://…» de DOCUMENTOS_RELEVANTES), o ''. */
+  function sesionDe(t) {
+    var m = /^Sesión: (claude:\/\/\S+)\s*$/m.exec(String((t && t.DOCUMENTOS_RELEVANTES) || ''));
+    return m ? m[1] : '';
+  }
   /** El texto con sus enlaces: cada https://… se puede pulsar y se lee corto. */
   function conEnlaces(s) {
     return texto(s).replace(/https?:\/\/[^\s<]+/g, function (u) {
@@ -510,7 +515,7 @@
     return (d ? d + '\n' : '') + 'Está bien hecho cuando ' + c.charAt(0).toLowerCase() + c.slice(1);
   }
 
-  var CALC = { descripcionConCriterio: descripcionConCriterio, desbloquea: desbloquea, fraseDesbloquea: fraseDesbloquea, frases: frases, numerada: numerada, partesTexto: partesTexto, htmlTexto: htmlTexto, conEnlaces: conEnlaces, motivoClaude: motivoClaude, ANTES_DE_EMPEZAR: ANTES_DE_EMPEZAR,
+  var CALC = { descripcionConCriterio: descripcionConCriterio, desbloquea: desbloquea, fraseDesbloquea: fraseDesbloquea, frases: frases, numerada: numerada, partesTexto: partesTexto, htmlTexto: htmlTexto, conEnlaces: conEnlaces, sesionDe: sesionDe, motivoClaude: motivoClaude, ANTES_DE_EMPEZAR: ANTES_DE_EMPEZAR,
     enlaceDev: enlaceDev, COMPROBAR: COMPROBAR, EN_REVISION: EN_REVISION, VER_EN_DEV: VER_EN_DEV, SIN_CODIGO: SIN_CODIGO,
     porPublicar: porPublicar, gruposPorPublicar: gruposPorPublicar, enlaceBoton: enlaceBoton, botonesQuePulsar: botonesQuePulsar, sitioTexto: sitioTexto };
   // En las pruebas (node, sin navegador), solo las cuentas.
@@ -1731,10 +1736,12 @@
         if (cerrada && t.FECHA_CIERRE) fs.push(fechaCaja(ETIQUETA.FECHA_CIERRE, fechaEs(t.FECHA_CIERRE), '', 'ok'));
         var deps = esperaA(id), bloquea = laEsperan(id);
         var docs = lineas(t.DOCUMENTOS_RELEVANTES).map(function (l) {
-          var m = /(https?:\/\/\S+)/.exec(l);
+          // T1001 · También «Sesión: claude://…», que abre en la app de Claude la sesión de la tarea (sin pestaña nueva).
+          var m = /((?:https?|claude):\/\/\S+)/.exec(l);
           if (!m) return '<p>' + texto(l) + '</p>';
           var nom = l.slice(0, m.index).replace(/[:\s]+$/, '') || m[1];
-          return '<p><a href="' + texto(m[1]) + '" target="_blank" rel="noopener">' + texto(nom) + '</a></p>';
+          var app = /^claude:/.test(m[1]);
+          return '<p><a href="' + texto(m[1]) + '"' + (app ? ' title="Se abre en la app de Claude"' : ' target="_blank" rel="noopener"') + '>' + texto(app ? 'Abrir la sesión de Claude' : nom) + '</a></p>';
         });
         var bit = ctx.tablas.filas(TB).filter(function (b) { return b.TAREA === id; }).sort(function (a, b) {
           return String(b.CUANDO || '').localeCompare(String(a.CUANDO || '')) || String(b.ID).localeCompare(String(a.ID));
@@ -1801,7 +1808,10 @@
         if (t.ESTADO === 'Maqueta para ver') revision = '<div class="bloque frevision fmaqueta"><h3>La maqueta</h3>' +
           (t.QUE_MIRAR ? '<div class="fx">' + htmlTexto(t.QUE_MIRAR) + '</div>' : '') +
           '<p class="u-nota">Contesta en su sesión de Claude (la que lleva ' + texto(id) + ' en el nombre), por audio o por texto: ahí se retoca y, con tu sí, se programa.</p>' +
-          (/^https?:\/\//.test(String(t.MAQUETA || '')) ? '<div class="pie"><a class="u-btn" href="' + texto(t.MAQUETA) + '" target="_blank" rel="noopener">Abrir la maqueta</a></div>' : '') + '</div>';
+          (/^https?:\/\//.test(String(t.MAQUETA || '')) || sesionDe(t) ? '<div class="pie">' +
+            (/^https?:\/\//.test(String(t.MAQUETA || '')) ? '<a class="u-btn" href="' + texto(t.MAQUETA) + '" target="_blank" rel="noopener">Abrir la maqueta</a>' : '') +
+            // T1001 · Y su sesión, que la de la tarea programada no sale en la lista de la app hasta que se escribe en ella.
+            (sesionDe(t) ? '<a class="u-btn" href="' + texto(sesionDe(t)) + '" title="Se abre en la app de Claude">Abrir su sesión</a>' : '') + '</div>' : '') + '</div>';
         if (t.MOTIVO) motivo.push('<p><b>Motivo:</b> ' + texto(t.MOTIVO) + '</p>');
         // T0466: qué le falta para llegar a producción y con qué botón (lo calcula entregar.js al fusionar y al publicar).
         var publicar = t.ESTADO === 'Aprobada' ? htmlPorPublicar(t) : '';
