@@ -1292,10 +1292,10 @@
    "tarea": "T0996",
    "titulo": "El histórico pone cada liga en el día de sus huecos",
    "pr": 592,
-   "commit": "c2a34585",
-   "ultimo": "T0996: Una liga del histórico cuyos huecos son todos de otro día pasa al día de sus huecos",
+   "commit": "5f7091b8",
+   "ultimo": "T0996: El histórico dice de una vez todas las filas que la base no admite, no solo la primera",
    "quien": "Javi Canela",
-   "fecha": "2026-12-16T14:17:31.473Z",
+   "fecha": "2026-12-16T15:06:11.065Z",
    "toca": [
     "konamigas"
    ],
