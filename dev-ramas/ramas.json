@@ -1719,9 +1719,9 @@
  },
  "bases": {
   "konamigas": {
-   "rama": "T0831-cambio-de-hora",
-   "commit": "4a89f80c",
-   "fecha": "2026-12-16T07:31:22.431Z",
+   "rama": "T0972-carta-por-competicion",
+   "commit": "97d4d303",
+   "fecha": "2026-12-16T08:14:29.951Z",
    "migraciones": [
     "20261105150000_latido.sql",
     "20261105170000_acceso.sql",
@@ -1827,7 +1827,9 @@
     "20261213190000_cambio_de_liga_rapida.sql",
     "20261214090000_iban_konamigas.sql",
     "20261215090000_ficha_jugadora_categorias.sql",
-    "20261215120000_documento_extranjero.sql"
+    "20261215120000_documento_extranjero.sql",
+    "20261216074539_competicion_sin_carta.sql",
+    "20261216074540_carta_por_competicion.sql"
    ]
   },
   "utilo": {
