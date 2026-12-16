@@ -854,10 +854,10 @@
    "tarea": "T0962",
    "titulo": "El histórico de Konamigas ya no se para en las SUPERCOPA antiguas sin día",
    "pr": 581,
-   "commit": "340dab2c",
-   "ultimo": "T0962: El histórico de Konamigas deja fuera las ligas sin día, equipos ni partidos",
+   "commit": "5b3e01d8",
+   "ultimo": "T0962: Al día con main (T0989)",
    "quien": "Javi Canela",
-   "fecha": "2026-12-16T07:56:44.097Z",
+   "fecha": "2026-12-16T09:12:10.154Z",
    "toca": [
     "konamigas"
    ],
