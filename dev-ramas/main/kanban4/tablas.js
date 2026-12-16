@@ -38,6 +38,10 @@
  * T0742 · Tablas que crecen con los años (UT.crear({ …, partes: { SEGUIMIENTO: { fecha, meses, cerradas } } }), de config.json ·
  * nucleo.partes): leer, sin pedir otra cosa, trae su parte viva (lo no cerrado y lo de los últimos meses); lo antiguo, con
  * leerAntiguo(t) o, de una fila, leerDe(t, columna, valor). faltaAntiguo(t) dice si aún no ha llegado; no se guarda en el dispositivo.
+ * T0229 · La copia del dispositivo dura 7 días (CADUCA): cada vez que el motor la confirma (aunque no haya cambiado) se apunta
+ * cuándo en '<clave><tabla>#g'; una copia sin confirmar en 7 días, o de antes de T0229, no se usa (se borra y se espera al
+ * motor, con el esqueleto). Mientras se pone al día por detrás lo que ya se ha pintado con la copia, se avisa con
+ * «leyendo» (n: cuántas lecturas van; 0 al acabar), para el «Actualizando…» de la cabecera.
  */
 (function () {
   'use strict';
@@ -46,6 +50,9 @@
 
   var BD = null;
   var PARTES = 6; // T0256: partes de una tabla que se refrescan solas (las últimas leídas)
+  var CADUCA = 7 * 24 * 3600 * 1000; // T0229: días que vale la copia del dispositivo sin que el motor la confirme
+  /** T0229 · ¿Sirve una copia confirmada en g (ms) a la hora ahora? Sin fecha (de antes de T0229), no. */
+  function vigente(g, ahora) { return typeof g === 'number' && g > 0 && (ahora || Date.now()) - g <= CADUCA; }
   function bd() {
     if (BD) return BD;
     BD = new Promise(function (ok) {
@@ -112,7 +119,8 @@
     var mem = {};       // tabla → { cols, filas: [objetos], ids: { ID: objeto }, v, leido, clave }
     var colas = {};     // 'tabla|id' → promesa de lo último enviado de esa fila (los cambios de una fila van en orden)
     var enVuelo = {};   // 'tabla|id' → [cambios aún sin confirmar], para no perderlos si llega un refresco
-    var oyentes = { cambio: [], error: [] };
+    var oyentes = { cambio: [], error: [], leyendo: [] };
+    var leyendo = 0; // T0229: lecturas por detrás de lo que ya se ha pintado con la copia
     var nuevos = 0, pendientes = 0;
     // T0742 · Tablas que crecen con los años (o.partes = { SEGUIMIENTO: { fecha, meses, cerradas } }, de config.json ·
     // nucleo.partes): sin pedir otra cosa, se lee su parte viva (lo que no está cerrado y lo de los últimos meses, desde el
@@ -133,6 +141,13 @@
     function emitir(ev, a, b) { if (cerrada) return; (oyentes[ev] || []).forEach(function (f) { try { f(a, b); } catch (e) { if (window.console) console.error(e); } }); }
     function llamar(fn, args) { return Promise.resolve().then(function () { return o.llamar(fn, args); }); }
     function avisar(t) { if (o.aviso) try { o.aviso(t); } catch (e) {} }
+    /** T0229 · Una lectura por detrás de lo ya pintado: cuenta mientras va y avisa con «leyendo». */
+    function porDetras(p) {
+      leyendo++; emitir('leyendo', leyendo);
+      var fin = function () { leyendo = Math.max(0, leyendo - 1); emitir('leyendo', leyendo); };
+      p.then(fin, fin);
+      return p;
+    }
 
     function claveDe(cols) { var ki = cols.indexOf('ID'); return cols[ki >= 0 ? ki : 0]; }
     /** Filas del motor (listas) → objetos, con los cambios aún en vuelo puestos encima. */
@@ -265,6 +280,7 @@
         if (cerrada) return cambiadas;  // T0275: llega tarde, para una copia que ya no se usa
         nombres.forEach(function (n) {
           var t = (r.tablas || {})[n];
+          if (t && guardaLocal()) bdGuardar(clave + n + '#g', Date.now()); // T0229: el motor la ha confirmado
           if (!t || t.igual) return;
           if (partes[n] && t.parte) mem[n] = deParte(n, t, partes[n]);
           else mem[n] = deMotor(n, t);
@@ -310,7 +326,10 @@
         return Promise.all(nombres.map(function (n) {
           if (tiene(n, partes[n])) return true;
           if (mem[n] || !guardaLocal()) return false;
-          return bdLeer(clave + n).then(function (g) {
+          return Promise.all([bdLeer(clave + n), bdLeer(clave + n + '#g')]).then(function (x) {
+            var g = x[0];
+            // T0229: una copia sin confirmar en 7 días no se usa (se borra: se espera al motor, con el esqueleto).
+            if (g && !vigente(x[1])) { g = null; bdBorrarSi(function (k) { return k === clave + n || k === clave + n + '#g'; }); }
             if (g && !mem[n]) mem[n] = deMotor(n, g);
             return tiene(n, partes[n]);
           });
@@ -324,13 +343,13 @@
             return Promise.all(ps);
           };
           if (!faltan.length && !op.fresco) {
-            if (!op.local) pedir(nombres).catch(function (e) { emitir('error', e, { leer: nombres }); });
+            if (!op.local) porDetras(pedir(nombres)).catch(function (e) { emitir('error', e, { leer: nombres }); });
             return fuera();
           }
           return pedir(op.fresco ? nombres : faltan).then(function () {
             // Lo que ya estaba se refresca por detrás, como siempre.
             var resto = nombres.filter(function (n) { return faltan.indexOf(n) < 0; });
-            if (!op.fresco && resto.length && !op.local) pedir(resto).catch(function (e) { emitir('error', e, { leer: resto }); });
+            if (!op.fresco && resto.length && !op.local) porDetras(pedir(resto)).catch(function (e) { emitir('error', e, { leer: resto }); });
           }).then(fuera);
         });
       },
@@ -367,6 +386,8 @@
         var o = {}; o[n] = { clave: col + ':' + valor, col: col, valores: [String(valor)] };
         return api.leer([n], { local: true }).then(function () { return api.leer([n], { partes: o }); });
       },
+      /** T0229 · Cuántas lecturas van por detrás de lo ya pintado (0: al día). */
+      leyendo: function () { return leyendo; },
       /** Filas de la copia (las que ya se han leído). */
       filas: function (n) { return mem[n] ? mem[n].filas : []; },
       fila: function (n, id) { return mem[n] ? mem[n].ids[String(id)] || null : null; },
@@ -524,12 +545,12 @@
     function alVolver() {
       if (document.visibilityState !== 'visible' || cerrada) return;
       var ns = Object.keys(mem);
-      if (ns.length) refrescarTodo(ns).catch(function () {});
+      if (ns.length) porDetras(refrescarTodo(ns)).catch(function () {});
     }
     document.addEventListener('visibilitychange', alVolver);
     window.addEventListener('beforeunload', function (e) { if (pendientes && !cerrada) { e.preventDefault(); e.returnValue = ''; } });
     return api;
   }
 
-  window.UT = { crear: crear, olvidar: olvidar };
+  window.UT = { crear: crear, olvidar: olvidar, vigente: vigente, CADUCA: CADUCA }; // T0229: vigente y CADUCA, para las pruebas
 })();

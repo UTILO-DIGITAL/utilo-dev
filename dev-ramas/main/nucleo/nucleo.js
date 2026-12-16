@@ -62,7 +62,31 @@
     var x = sv[0], p = Array.isArray(x.principal) && x.principal.length ? x.principal : (x.novedades || []).slice(0, 5);
     return { version: x, lineas: p, total: total };
   }
-  if (typeof window === 'undefined') { if (typeof module !== 'undefined') module.exports = { plano: plano, cumpleCifra: cumpleCifra, nombreCifra: nombreCifra, miaCifra: miaCifra, versionesSinVer: versionesSinVer, novedadesCortas: novedadesCortas }; return; }
+  /**
+   * T0229 · El esqueleto de una vista mientras carga: bloques con la forma de lo que va a salir (estilos u-esq de
+   * nucleo-2.css), para la primera carga o cuando no hay nada guardado. tipo: 'lista' (n filas, 6 por defecto), 'tablero'
+   * (n columnas .col de tarjetas, 3; va dentro de un .tablero) o 'ficha' (n datos, 5). Lleva su «Cargando…» para el lector
+   * de pantalla. El anillo (u-carga) se queda para las esperas de una acción.
+   */
+  function esqueleto(tipo, n) {
+    var i, h = '', fila = '<i class="u-esq-a"></i><i class="u-esq-b"></i><i class="u-esq-c"></i>';
+    var dice = '<p class="u-oculto" role="status">Cargando…</p>';
+    if (tipo === 'tablero') {
+      n = n > 0 ? n : 3;
+      for (i = 0; i < n; i++) h += '<section class="col u-esq" aria-hidden="true"><i class="u-esq-t"></i>' +
+        new Array(i % 2 ? 2 : 3).join('<div class="u-esq-tarjeta">' + fila + '</div>') + '<div class="u-esq-tarjeta">' + fila + '</div></section>';
+      return h + dice;
+    }
+    if (tipo === 'ficha') {
+      n = n > 0 ? n : 5;
+      for (i = 0; i < n; i++) h += '<div class="u-esq-dato"><i class="u-esq-b"></i><i class="u-esq-c"></i></div>';
+      return '<div class="u-esq u-esq-ficha" aria-hidden="true"><i class="u-esq-a"></i><i class="u-esq-f"></i>' + h + '</div>' + dice;
+    }
+    n = n > 0 ? n : 6;
+    for (i = 0; i < n; i++) h += '<div class="u-esq-fila">' + fila + '</div>';
+    return '<div class="u-esq u-esq-lista" aria-hidden="true">' + h + '</div>' + dice;
+  }
+  if (typeof window === 'undefined') { if (typeof module !== 'undefined') module.exports = { plano: plano, esqueleto: esqueleto, cumpleCifra: cumpleCifra, nombreCifra: nombreCifra, miaCifra: miaCifra, versionesSinVer: versionesSinVer, novedadesCortas: novedadesCortas }; return; }
   var C = window.KANBAN || {};
   var CLAVE = 'nucleo_' + (C.clave || 'negocio');
   // Raíz de utilo-web (…/utilo-web/): de aquí cuelgan nucleo/, kanban4/, estilos/ y la carpeta de cada negocio.
@@ -401,6 +425,8 @@
   window.UN = {
     /** T0736 · Sin tildes ni mayúsculas, con la misma longitud (ver plano, arriba): la forma de buscar de todas las secciones. */
     plano: plano,
+    /** T0229 · El esqueleto de una vista mientras carga (ver esqueleto, arriba): UN.esqueleto('lista' | 'tablero' | 'ficha', n). */
+    esqueleto: esqueleto,
     /** Cada sección se registra al cargar su JS: UN.registrar('EJEMPLO', { abrir: function (el, ctx) {}, cerrar: function () {} }). */
     registrar: function (id, def) { DEF[String(id).toUpperCase()] = def; },
     /**
@@ -450,12 +476,27 @@
       (oyentes[actual] || []).forEach(function (f) { try { f(tabla, info); } catch (e) { if (window.console) console.error(e); } });
       contarCifras(tabla); // T0412
     });
+    T.en('leyendo', actualizando); // T0229
     return T;
+  }
+
+  /**
+   * T0229 · «Actualizando…» junto al título mientras se pone al día por detrás lo que ya se ha pintado con lo guardado (n:
+   * cuántas lecturas van). Sale solo si tarda más de 400 ms, para que una puesta al día rápida no parpadee; se quita al acabar.
+   */
+  var actTiempo = 0;
+  function actualizando(n) {
+    var a = $('n-actualizando');
+    clearTimeout(actTiempo);
+    if (!a) return;
+    if (!n) { a.hidden = true; return; }
+    actTiempo = setTimeout(function () { if (T && T.leyendo()) a.hidden = false; }, 400);
   }
 
   /** T0275 · Deja la copia de las tablas de quien estaba (otra persona entra o sale); con olvidar, la borra del dispositivo. */
   function soltarTablas(correo, olvidar) {
     if (T) { T.cerrar(); T = null; }
+    actualizando(0); // T0229: lo que aún se leía era de la copia que se deja
     if (olvidar && correo && window.UT.olvidar) window.UT.olvidar(C.clave || 'negocio', correo);
   }
 
@@ -543,7 +584,7 @@
     cred = c;
     document.body.className = 'u u-con-barra' + (cred.como ? ' n-viendo-como' : '') + (sinPerfil() ? ' n-perfil-arriba' : '');
     document.body.innerHTML = bandaDev(cred.dev) + htmlMenu() +
-      '<div id="sx-panel">' + htmlComo() + htmlAviso() + '<header class="u-cab n-cab"><h1 id="n-titulo"></h1>' +
+      '<div id="sx-panel">' + htmlComo() + htmlAviso() + '<header class="u-cab n-cab"><h1 id="n-titulo"></h1><span class="n-actualizando" id="n-actualizando" hidden>Actualizando…</span>' + // T0229
       (cred.buscar ? '<button type="button" class="n-lupa" data-n-buscar aria-label="Buscar en toda la app" title="Buscar en toda la app">' + ICONO_LUPA + '</button>' : '') + // T0685
       '<a class="n-quien" href="?s=perfil" data-sx="PERFIL"><span>' + texto(cred.persona) + '</span>' + (cred.perfil ? '<small>' + texto(cred.perfil) + '</small>' : '') + '</a></header>' +
       '<main class="u-main n-main" id="n-sec"></main></div>' +
@@ -889,16 +930,15 @@
     var viejo = $('n-sec'), el = viejo.cloneNode(false);
     viejo.parentNode.replaceChild(el, viejo);
     if (s.propia) { el.innerHTML = htmlPerfil(); perfilSecciones(); correosPerfil(); avisosPerfil(); return; }
-    var t = setTimeout(function () { if (actual === s.id && !el.childNodes.length) el.innerHTML = '<div class="kz-centro" role="status"><div class="u-carga"></div></div>'; }, 150);
+    // T0229: mientras llega el JS de la sección, su esqueleto (una lista, lo más común); la hoja lo enseña pasados 150 ms.
+    el.innerHTML = esqueleto('lista');
     cargar(s).then(function (def) {
-      clearTimeout(t);
       if (actual !== s.id) return;
       el.innerHTML = '';
       abierta = { id: s.id, def: def };
       def.abrir(el, ctxDe(s));
       if (y) alSitio(s.id, y);
     }, function () {
-      clearTimeout(t);
       if (actual === s.id) el.innerHTML = '<p>No se ha podido cargar ' + texto(s.titulo) + '.</p><p class="u-nota">Comprueba la conexión y vuelve a abrir la sección.</p>';
     });
   }
