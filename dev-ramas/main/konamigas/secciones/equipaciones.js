@@ -768,7 +768,9 @@
       function htmlPedidos() {
         var h = M.h;
         var avisos = M.modelos.filter(function (m) { return n0(m.POR_PEDIR) || n0(m.DEL_LOCAL); }).map(function (m) {
-          var t = m.AVISO === 'minimo' ? 'Toca pedir: ya llega al mínimo (' + n0(m.PEDIDO_MINIMO) + ')' : m.AVISO === 'fecha' ? 'Toca pedir: la primera jornada es el ' + fecha(m.PRIMERA_JORNADA, true) + ' y el proveedor tarda ' + (n0(m.DIAS_ENTREGA) || 20) + ' días' : 'Aún no toca pedir' + (m.PEDIR_ANTES ? ': antes del ' + fecha(m.PEDIR_ANTES, true) : '');
+          // T0899: por fecha, el detalle del aviso (sin calendario dice «La competición empieza el…», no la primera jornada).
+          var det = String((M.avisos.filter(function (a) { return a.ID === 'pedir:' + m.ID; })[0] || {}).DETALLE || '').replace(/\.$/, '');
+          var t = m.AVISO === 'minimo' ? 'Toca pedir: ya llega al mínimo (' + n0(m.PEDIDO_MINIMO) + ')' : m.AVISO === 'fecha' ? 'Toca pedir: ' + (det ? det.charAt(0).toLowerCase() + det.slice(1) : 'la primera jornada es el ' + fecha(m.PRIMERA_JORNADA, true) + ' y el proveedor tarda ' + (n0(m.DIAS_ENTREGA) || 20) + ' días') : 'Aún no toca pedir' + (m.PEDIR_ANTES ? ': antes del ' + fecha(m.PEDIR_ANTES, true) : '');
           return '<div class="aj5-toca' + (m.AVISO ? '' : ' aj5-toca-ok') + '"><div><b>' + texto(m.NOMBRE) + ': ' + plural(n0(m.POR_PEDIR), 'por pedir', 'por pedir') + (n0(m.DEL_LOCAL) ? ' y ' + n0(m.DEL_LOCAL) + ' que se dan del local' : '') + '</b>' + texto(t) + '</div>' +
             '<button type="button" class="u-btn u-btn-accion" data-pedir="' + texto(m.ID) + '">Preparar el pedido</button></div>';
         }).join('');

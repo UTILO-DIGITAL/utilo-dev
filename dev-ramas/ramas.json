@@ -4,10 +4,10 @@
    "tarea": "",
    "titulo": "Lo fusionado (aún no publicado)",
    "pr": null,
-   "commit": "829ec354",
-   "ultimo": "Merge pull request #592 from UTILO-DIGITAL/T0996-dia-de-los-huecos",
+   "commit": "2a6dceae",
+   "ultimo": "Merge pull request #593 from UTILO-DIGITAL/T0899-pedir-sin-calendario",
    "quien": "",
-   "fecha": "2026-12-16T17:17:42.517Z",
+   "fecha": "2026-12-16T17:19:07.056Z",
    "toca": [],
    "comun": false,
    "paginas": [
@@ -356,6 +356,7 @@
      "20261216074539_competicion_sin_carta.sql",
      "20261216074540_carta_por_competicion.sql",
      "20261216100000_no_acepta_datos.sql",
+     "20261216120000_pedir_sin_calendario.sql",
      "20261216120001_recuperar_dia_siguiente.sql"
     ],
     "telas": [
