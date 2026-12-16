@@ -4,10 +4,10 @@
    "tarea": "",
    "titulo": "Lo fusionado (aún no publicado)",
    "pr": null,
-   "commit": "29c9b9bb",
-   "ultimo": "Merge pull request #590 from UTILO-DIGITAL/T0995-sin-olympia",
+   "commit": "dcc6e4bb",
+   "ultimo": "Merge pull request #594 from UTILO-DIGITAL/T0897-recuperar-dia-siguiente",
    "quien": "",
-   "fecha": "2026-12-16T13:46:38.032Z",
+   "fecha": "2026-12-16T16:24:03.250Z",
    "toca": [],
    "comun": false,
    "paginas": [
@@ -354,7 +354,8 @@
      "20261215120000_documento_extranjero.sql",
      "20261216074539_competicion_sin_carta.sql",
      "20261216074540_carta_por_competicion.sql",
-     "20261216100000_no_acepta_datos.sql"
+     "20261216100000_no_acepta_datos.sql",
+     "20261216120001_recuperar_dia_siguiente.sql"
     ],
     "telas": [
      "20261105150000_latido.sql",

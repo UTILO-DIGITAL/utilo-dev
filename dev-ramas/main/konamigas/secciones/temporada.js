@@ -358,18 +358,42 @@
     var r = x.ref || {}, s = r.semis || [], k = s.length === 1 ? s[0] : s[lado === 'l' ? 0 : 1];
     return k ? r.de + ' ' + k[0] + '.ª–' + k[1] + '.ª' : 'Por decidir';
   }
-  /** A qué hueco va cada partido de una jornada: primero donde sus dos equipos han jugado menos veces (las horas rotan). */
-  function repartirHuecos(ronda, hs, veces) {
+  /**
+   * A qué hueco va cada partido de una jornada (casos 46 y T0898): primero donde sus dos equipos han jugado menos veces a esa
+   * hora (al cuadrado, para que nadie se dispare en una) y en ese hueco (las horas rotan) y, sobre todo, sin repetir la hora de
+   * la jornada anterior: la última, casi nunca. Un primer reparto, de lo más barato a lo más caro, y después se cambian dos partidos de hueco mientras
+   * salga mejor. hs: los huecos abiertos ({ ID, HORA }); veces: { equipo: { hora o ID: n } }, que se va sumando; antes: { equipo:
+   * hora de la jornada anterior }; ultima: la hora más tardía. Devuelve el ID del hueco de cada partido.
+   */
+  function repartirHuecos(ronda, hs, veces, antes, ultima) {
+    antes = antes || {};
+    var v = function (e, k) { return (veces[e] || {})[k] || 0; };
+    var coste = function (i, h) {
+      var hh = hora(h.HORA);
+      return ronda[i].reduce(function (s, e) {
+        var n = v(e, 'h' + hh);
+        return s + 10 * n * n + v(e, h.ID) + (antes[e] === hh ? (hh === ultima ? 1000 : 20) : 0);
+      }, 0);
+    };
     var out = [], sin = ronda.map(function (x, i) { return i; }), libres = hs.slice();
-    var v = function (e, h) { return (veces[e] || {})[h] || 0; };
     while (sin.length && libres.length) {
       var mejor = null;
-      sin.forEach(function (i) { libres.forEach(function (h) { var c = v(ronda[i][0], h) + v(ronda[i][1], h); if (!mejor || c < mejor.c) mejor = { i: i, h: h, c: c }; }); });
+      sin.forEach(function (i) { libres.forEach(function (h) { var c = coste(i, h); if (!mejor || c < mejor.c) mejor = { i: i, h: h, c: c }; }); });
       out[mejor.i] = mejor.h;
-      ronda[mejor.i].forEach(function (e) { (veces[e] = veces[e] || {})[mejor.h] = v(e, mejor.h) + 1; });
       sin.splice(sin.indexOf(mejor.i), 1); libres.splice(libres.indexOf(mejor.h), 1);
     }
-    return out;
+    for (var vuelta = 0, mejora = true; mejora && vuelta < 50; vuelta++) {
+      mejora = false;
+      for (var a = 0; a < ronda.length; a++) for (var b = a + 1; b < ronda.length; b++) {
+        if (!out[a] || !out[b]) continue;
+        if (coste(a, out[b]) + coste(b, out[a]) < coste(a, out[a]) + coste(b, out[b])) { var x = out[a]; out[a] = out[b]; out[b] = x; mejora = true; }
+      }
+    }
+    return ronda.map(function (par, i) {
+      var h = out[i]; if (!h) return undefined;
+      par.forEach(function (e) { var w = veces[e] = veces[e] || {}; w['h' + hora(h.HORA)] = v(e, 'h' + hora(h.HORA)) + 1; w[h.ID] = v(e, h.ID) + 1; });
+      return h.ID;
+    });
   }
   /** Los equipos en otro orden, siempre el mismo con la misma semilla («Otro sorteo»). */
   function sorteo(eqs, semilla) {
@@ -423,7 +447,8 @@
     if (R.length && f < hoy1) r.problemas.push('La primera jornada sería el ' + fecha(f) + ', que ya ha pasado: cambia la fecha de inicio de la liga.');
     var cal = {}; M.cal.forEach(function (x) { if (si(x.FESTIVO) || si(x.DESCANSO)) cal[x.FECHA] = x; });
     var ocupado = {}; M.partidos.forEach(function (p) { if (p.ID_LIGA !== l.ID && ['Anulado', 'Aplazado', 'Suspendido'].indexOf(p.ESTADO) < 0) ocupado[p.FECHA + '|' + hora(p.HORA) + '|' + p.ID_CAMPO] = p; });
-    var veces = {}, cada = entero(c.DESCANSO_CADA), choques = [], cerrados = {}, sinArb = {}, ult = r.huecos.length ? r.huecos[Math.min(porJ, r.huecos.length) - 1] : null;
+    var ultH = r.huecos.filter(function (h) { return h.USA; }).map(function (h) { return h.HORA; }).sort().pop() || '', antes = {};
+    var veces = {}, cada = entero(c.DESCANSO_CADA), choques = [], cerrados = {}, sinArb = {};
     for (var j = 0; j < total && R.length; j++) {
       for (var s = 0; cal[f] && s < 60; s++) { r.saltados.push({ fecha: f, motivo: cal[f].MOTIVO || (si(cal[f].FESTIVO) ? 'Festivo' : 'Descanso') }); f = sumarDias(f, 7); }
       var espejo = Math.floor(j / R.length) % 2 === 1, juegan = {};
@@ -432,7 +457,8 @@
       var usa = abiertos.slice(0, porJ);
       hs.slice(0, porJ).forEach(function (h) { if (usa.indexOf(h) < 0) { var k = nomCampo(h.ID_CAMPO); (cerrados[k] = cerrados[k] || []).push(f); } });
       if (usa.length < ronda.length) r.problemas.push('El ' + fecha(f) + ' solo hay ' + pl(usa.length, 'horario abierto', 'horarios abiertos') + ' para ' + pl(ronda.length, 'partido', 'partidos') + '.');
-      var ids = usa.map(function (h) { return h.ID; }), donde = repartirHuecos(ronda, ids, veces);
+      var donde = repartirHuecos(ronda, usa, veces, antes, ultH);
+      antes = {};
       var partidos = ronda.map(function (x, k) {
         juegan[x[0]] = juegan[x[1]] = 1;
         var h = hs.filter(function (y) { return y.ID === donde[k]; })[0];
@@ -440,6 +466,7 @@
         var arb = h.ID_ARBITRO || '';
         if (arb && !arbitroPuede(M, arb, f, h.HORA)) { (sinArb[arb] = sinArb[arb] || []).push(f); arb = ''; }
         var p = { FECHA: f, HORA: hora(h.HORA), ID_CAMPO: h.ID_CAMPO, ID_HUECO: h.ID, ID_ARBITRO: arb, LOCAL: x[0], VISITANTE: x[1], JORNADA: j + 1 };
+        antes[x[0]] = antes[x[1]] = p.HORA;
         var otro = ocupado[f + '|' + p.HORA + '|' + p.ID_CAMPO];
         if (otro) choques.push(fecha(f, true) + ' a las ' + p.HORA + ' en ' + nomCampo(p.ID_CAMPO) + ' (' + ((M.ligas.filter(function (q) { return q.ID === otro.ID_LIGA; })[0] || {}).NOMBRE || 'otra liga') + ')');
         return p;
@@ -481,10 +508,20 @@
     var sinA = hs.slice(0, porJ).filter(function (h) { return !h.ID_ARBITRO; }).length;
     if (sinA) r.avisos.push({ t: pl(sinA, 'horario sin árbitro', 'horarios sin árbitro'), d: 'Sus partidos salen sin árbitro: ponlo en el horario (paso Ligas) antes de guardar, o luego en Ligas.' });
     if (porJ && hs.length > porJ) r.bien.push({ t: pl(hs.length - porJ, 'horario libre', 'horarios libres') + ' cada jornada', d: 'Para recuperar aplazados.' });
-    if (ult && r.jornadas.length > 2) {
-      var seguidas = 0;
-      eqs.forEach(function (e) { var k = 0; r.jornadas.forEach(function (jj) { var p = jj.partidos.filter(function (x) { return x.ID_HUECO === ult.ID && (x.LOCAL === e || x.VISITANTE === e); })[0]; k = p ? k + 1 : 0; seguidas = Math.max(seguidas, k); }); });
-      r.bien.push({ t: 'Horas que rotan', d: 'Ningún equipo juega más de ' + pl(Math.max(1, seguidas), 'vez seguida', 'veces seguidas') + ' a las ' + ult.HORA + '.' });
+    // T0898 · Nadie a la última hora dos jornadas seguidas; si no se ha podido evitar, se dice quién y cuándo.
+    if (ultH && r.jornadas.length > 2) {
+      var repiten = [];
+      eqs.forEach(function (e) {
+        var js = [];
+        r.jornadas.forEach(function (jj, i) {
+          var tarde = function (q) { return q && q.partidos.some(function (x) { return x.HORA === ultH && (x.LOCAL === e || x.VISITANTE === e); }); };
+          if (i && tarde(jj) && tarde(r.jornadas[i - 1])) js.push(r.jornadas[i - 1].n + ' y ' + jj.n);
+        });
+        if (js.length) repiten.push((nomEq[e] || e) + ' (jornadas ' + js.join(', ') + ')');
+      });
+      if (!repiten.length) r.bien.push({ t: 'Horas que rotan', d: 'Nadie juega a las ' + ultH + ' dos jornadas seguidas.' });
+      else r.avisos.push({ t: pl(repiten.length, 'equipo juega', 'equipos juegan') + ' a las ' + ultH + ' dos jornadas seguidas',
+        d: 'Con estos cruces no se ha podido evitar: ' + repiten.slice(0, 3).join(', ') + (repiten.length > 3 ? ' y ' + (repiten.length - 3) + ' más' : '') + '.' });
     }
     var fs2 = r.fase ? r.fase.semanas.map(function (sm) { return fecha(sm.fecha, true); }) : [], acaba = r.fase && r.fase.semanas.length ? r.fase.semanas[r.fase.semanas.length - 1].fecha : ultima;
     if (ultima) r.bien.push({ t: 'Acaba el ' + fecha(acaba, true), d: (fs2.length ? 'La liga, el ' + fecha(ultima, true) + '; la fase final, el ' + fs2.join(' y el ') + '. ' : '') + (fin ? 'Antes del final de la competición (' + fecha(fin, true) + ').' : '') });
