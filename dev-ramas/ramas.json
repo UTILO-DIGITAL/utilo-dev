@@ -2152,9 +2152,9 @@
  },
  "bases": {
   "konamigas": {
-   "rama": "T0972-carta-por-competicion",
-   "commit": "97d4d303",
-   "fecha": "2026-12-16T08:14:29.951Z",
+   "rama": "T0985-no-acepta-datos",
+   "commit": "4528ad04",
+   "fecha": "2026-12-16T08:33:34.832Z",
    "migraciones": [
     "20261105150000_latido.sql",
     "20261105170000_acceso.sql",
@@ -2262,7 +2262,8 @@
     "20261215090000_ficha_jugadora_categorias.sql",
     "20261215120000_documento_extranjero.sql",
     "20261216074539_competicion_sin_carta.sql",
-    "20261216074540_carta_por_competicion.sql"
+    "20261216074540_carta_por_competicion.sql",
+    "20261216100000_no_acepta_datos.sql"
    ]
   },
   "utilo": {
