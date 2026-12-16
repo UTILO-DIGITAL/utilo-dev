@@ -2715,9 +2715,9 @@
    ]
   },
   "utilo": {
-   "rama": "main y las ramas abiertas",
-   "commit": "29c9b9bb",
-   "fecha": "2026-12-16T14:52:57.970Z",
+   "rama": "T0998-calendario",
+   "commit": "e466956a",
+   "fecha": "2026-12-16T16:38:55.291Z",
    "migraciones": [
     "20261105150000_latido.sql",
     "20261105170000_acceso.sql",
@@ -2775,7 +2775,8 @@
     "20261212184030_maqueta.sql",
     "20261212210000_cron_limpiar.sql",
     "20261214060027_revisar_luego_tablas.sql",
-    "20261214060028_revisar_luego.sql"
+    "20261214060028_revisar_luego.sql",
+    "20261216170000_avance.sql"
    ]
   },
   "telas": {
