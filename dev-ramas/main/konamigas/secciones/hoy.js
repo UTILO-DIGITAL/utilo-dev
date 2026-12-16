@@ -39,7 +39,8 @@
     cobro_camisetas: ['camiseta por cobrar', 'camisetas por cobrar'], cobro_sancion: ['sanción sin pagar', 'sanciones sin pagar'],
     cobro_de_mas: ['pago de más', 'pagos de más'], cobro_devolver: ['devolución pendiente', 'devoluciones pendientes'],
     temporada: ['competición por preparar', 'competiciones por preparar'],
-    premio: ['competición con premios por entregar', 'competiciones con premios por entregar'] // T0875
+    premio: ['competición con premios por entregar', 'competiciones con premios por entregar'], // T0875
+    avisar_cambio: ['cambio de hora sin avisar', 'cambios de hora sin avisar'] // T0831
   };
   /** Adónde lleva un montón (la lista de su sección). */
   var LISTA = { EQUIPOS: { seccion: 'EQUIPOS', vista: 'cobros' } };

@@ -748,6 +748,18 @@ body.u-con-barra .rp-toast { bottom: calc(var(--alto-barra, 64px) + var(--e2) + 
 .u .lg-msg { grid-column: 1 / -1; margin: 0; padding: var(--e2) var(--e3); border-radius: var(--radio); background: var(--color-superficie);
   border: 1px solid var(--color-linea); font-size: 13px; line-height: 1.5; white-space: pre-line; }
 .u .lg-msg b { color: var(--color-principal-oscuro); }
+/* T0831 · «No pueden a esta hora»: las horas a las que sí pueden, las opciones en una columna, lo que no se propone y las horas
+   a las que un equipo no puede nunca (en su ficha). */
+.u .lg-huecos.lg-una { grid-template-columns: minmax(0, 1fr); }
+.u .lg-h .u-chip { margin-left: var(--e1); vertical-align: 1px; }
+.u .lg-np-horas { display: flex; flex-wrap: wrap; gap: 0 var(--e4); }
+.u .lg-np-ayuda { margin: 4px 0 0; }
+.u .lg-np-todos { align-items: flex-start; margin-top: var(--e3); }
+.u .lg-np-todos small { display: block; color: var(--color-suave); font-size: 13px; }
+.u .lg-np-no { list-style: none; margin: 0; padding: 0; font-size: 14px; color: var(--color-suave); }
+.u .lg-np-no li { padding: var(--e1) 0; }
+.u .lg-np-no b { color: var(--color-texto); font-weight: 600; }
+.u .lg-np-nunca { display: flex; align-items: center; justify-content: space-between; gap: var(--e3); color: var(--color-texto); }
 .u .n-ventana [hidden] { display: none; } /* T0744 · copia: también en nucleo.css */
 /* El título de la ventana recibe el foco al abrirla (para el lector de pantalla), sin recuadro. */
 .u .n-ventana h2[tabindex="-1"]:focus { outline: none; } /* T0744 · copia: también en nucleo.css */
