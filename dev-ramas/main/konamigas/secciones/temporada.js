@@ -26,13 +26,15 @@
     // T0820 · la Kopa
     'DIAS_COMPETICION',
     // T0875 · el paso Cierre: los premios de cada competición (solo los socios leen la vista)
-    'PREMIOS_DETALLE'];
+    'PREMIOS_DETALLE',
+    // T0900 · Repartir avisa de la jugadora que queda en dos equipos de la misma liga (el aviso de Equipos)
+    'EQUIPOS_AVISOS'];
   var CAMBIA = {
     ajustes_temporada_nueva: ['TEMPORADAS'],
     ajustes_traer_temporada: ['TEMPORADAS', 'COMPETICIONES', 'COMPETICIONES_ORIGEN', 'LIGAS', 'HUECOS', 'CAMPOS_TEMPORADA', 'CAMPOS_PRECIOS', 'CALENDARIO', 'TARIFAS'],
     ajustes_temporada_quitar: ['TEMPORADAS', 'COMPETICIONES', 'COMPETICIONES_ORIGEN', 'LIGAS', 'HUECOS', 'CAMPOS_TEMPORADA', 'CAMPOS_PRECIOS', 'CALENDARIO', 'TARIFAS'],
     ajustes_arbitro_horario: ['HUECOS'],
-    temporada_repartir: ['INSCRIPCIONES_EQUIPOS', 'TEMPORADA_NIVELES'],
+    temporada_repartir: ['INSCRIPCIONES_EQUIPOS', 'TEMPORADA_NIVELES', 'EQUIPOS_AVISOS'],
     temporada_calendario: ['PARTIDOS', 'TEMPORADA_CALENDARIOS_ANTERIORES'],
     temporada_calendario_deshacer: ['PARTIDOS', 'TEMPORADA_CALENDARIOS_ANTERIORES'],
     temporada_avisar: ['INSCRIPCIONES_EQUIPOS'],
@@ -1100,7 +1102,8 @@
           insc: T.filas('INSCRIPCIONES_EQUIPOS'), partidos: T.filas('PARTIDOS'), modComp: T.filas('MODELOS_COMPETICION'), catalogo: T.filas('CATALOGO'),
           colores: T.filas('COLORES'), dispStaff: T.filas('DISPONIBILIDAD_STAFF'), anteriores: indice(T.filas('TEMPORADA_CALENDARIOS_ANTERIORES'), 'ID_LIGA'),
           niveles: indice(T.filas('TEMPORADA_NIVELES'), 'ID_INSCRIPCION_EQUIPO'), capitanas: indice(T.filas('CONTACTOS_CAPITANAS'), 'ID_INSCRIPCION_EQUIPO'),
-          diasComp: T.filas('DIAS_COMPETICION'), premios: T.filas('PREMIOS_DETALLE') };
+          diasComp: T.filas('DIAS_COMPETICION'), premios: T.filas('PREMIOS_DETALLE'),
+          dobles: T.filas('EQUIPOS_AVISOS').filter(function (a) { return a.TIPO === 'misma_liga' && a.ESTADO === 'Activo'; }) };
         M.ixCampos = indice(M.campos); M.ixIns = indice(M.ins); M.ixComp = indice(M.comps); M.ixStaff = indice(M.staff); M.ixLiga = indice(M.ligas); M.ixInsc = indice(M.insc);
         M.temp = M.temps.filter(function (t) { return t.ID === S.temp; })[0] || temporadaDe(M.temps, hoy());
         if (M.temp) S.temp = M.temp.ID;
@@ -1328,12 +1331,25 @@
           return '<section class="tp-liga' + (g.cerrada ? ' tp-liga-cerrada' : '') + '"><div class="tp-liga-cab"><b>' + texto(g.l.NOMBRE) + '</b><span>' + n + (g.plazas !== null ? ' de ' + g.plazas : '') + (g.cerrada ? ', cerrada' : '') + '</span></div>' +
             '<p class="tp-plazas">' + texto(plz) + (g.cerrada ? '' : ' · <button type="button" class="u-btn-texto tp-link" data-ir-cu="' + texto(S.dia) + '" data-cu-liga="' + texto(g.l.ID) + '">Horarios</button>') + '</p>' +
             (cu && !cu.ok ? aviso({ t: cu.texto }) : cu && cu.texto ? '<p class="aj5-nota">' + texto(cu.texto) + '</p>' : '') +
+            (g.cerrada || prop ? '' : enDos(g)) +
             (eqs.length ? (todos ? eqs : eqs.slice(0, VER)).map(function (e) { return linea(e, g, rd); }).join('') : '<p class="aj5-nota">Sin equipos.</p>') +
             (eqs.length > VER ? '<button type="button" class="u-btn-texto tp-link" data-ver-todos="' + texto(todos ? '' : g.l.ID) + '">' + (todos ? 'Ver menos' : 'Ver los ' + eqs.length) + '</button>' : '') + pie + '</section>';
         }).join('') + '</div>';
         return cab('Repartir ' + nomComp(c), 'Cada equipo, a una liga de su día y su nivel. Cerrada una liga, sus equipos quedan fijos.',
             puedeProp ? '<button type="button" class="u-btn u-btn-accion" data-rp-proponer>Proponer el reparto del ' + texto(dia) + '</button>' : '') +
           pestanas(dias, S.dia, 'data-tp-dia') + banner + '<div class="tp-rp">' + izq + der + '</div>';
+      }
+      /** T0900 · Las jugadoras que están en dos equipos de esta liga (el aviso «misma_liga» de Equipos): se dice antes de cerrarla. */
+      function enDos(g) {
+        var vistas = {}, ds = M.dobles.filter(function (a) {
+          var d = a.DATOS || {};
+          if (typeof d === 'string') { try { d = JSON.parse(d); } catch (e) { d = {}; } }
+          if (d.liga !== g.l.ID || vistas[a.ID_JUGADORA]) return false;
+          return (vistas[a.ID_JUGADORA] = true);
+        });
+        if (!ds.length) return '';
+        return aviso({ t: ds.length === 1 ? 'Una jugadora está en dos equipos de esta liga' : ds.length + ' jugadoras están en dos equipos de esta liga',
+          d: ds.slice(0, 3).map(function (a) { return a.DETALLE; }).join(' ') + (ds.length > 3 ? ' Y ' + (ds.length - 3) + ' más, en Equipos.' : '') });
       }
       function cuandoPuede(e) {
         var d = e.dias.map(function (x) { return x.dia.toLowerCase(); }).filter(function (x, i, a) { return a.indexOf(x) === i; });

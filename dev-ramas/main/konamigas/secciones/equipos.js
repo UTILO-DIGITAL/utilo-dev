@@ -69,7 +69,9 @@
     edad: ['Tiene permiso para jugar', 'Lo sabemos'],
     tutor: ['El tutor ya ha firmado en papel', 'Lo están arreglando ellas'],
     telefono: ['El teléfono es así', 'Lo sabemos'],
-    duplicada: ['Son personas distintas', 'Lo sabemos']
+    duplicada: ['Son personas distintas', 'Lo sabemos'],
+    // T0900 · la misma jugadora en dos equipos de una liga
+    misma_liga: ['Juega en los dos, lo sabemos', 'Lo están arreglando ellas']
   };
   var OTRO = 'Otro motivo';
   /** T0821 · Lo que vence en estos días sale en «Vence pronto». */
@@ -856,6 +858,9 @@
             arreglo.push('<button type="button" class="u-btn" data-ir="buscan" data-dia="' + texto(d.dia || (M.ixEq[a.ID_INSCRIPCION_EQUIPO] || {}).DIA || '') + '">' + (num(d.buscan) > 0 ? 'Ver las ' + num(d.buscan) + ' que buscan equipo' : 'Ver quién busca equipo') + '</button>');
           }
           if (a.TIPO === 'duplicada' && d.candidatos && d.candidatos.length) arreglo.push('<button type="button" class="u-btn" data-unir="' + texto(a.ID_JUGADORA) + '">Unir las dos fichas</button>');
+          // T0900 · En dos equipos de la misma liga: se cambia de equipo o se da de baja en este.
+          if (a.TIPO === 'misma_liga' && a.ID_INSCRIPCION_JUGADORA) arreglo.push('<button type="button" class="u-btn" data-cambiar="' + texto(a.ID_INSCRIPCION_JUGADORA) + '">Cambiar de equipo</button>' +
+            '<button type="button" class="u-btn" data-baja-j="' + texto(a.ID_INSCRIPCION_JUGADORA) + '">Dar de baja en este</button>');
           if (a.TIPO === 'telefono' || a.TIPO === 'edad') arreglo.push('<button type="button" class="u-btn" data-editar-j="' + texto(a.ID_JUGADORA) + '">Corregir sus datos</button>');
           if (a.TIPO === 'color_repetido' || a.TIPO === 'nombre_repetido') arreglo.push('<button type="button" class="u-btn" data-editar="' + texto(a.ID_INSCRIPCION_EQUIPO) + '">Cambiar ' + (a.TIPO === 'color_repetido' ? 'el color' : 'el nombre') + '</button>');
           if (a.TIPO === 'tutor' && d.correo) arreglo.push('<span class="aj5-suave">Su tutor: ' + texto([d.tutor, d.correo].filter(Boolean).join(', ')) + '</span>');

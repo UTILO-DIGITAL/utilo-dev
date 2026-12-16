@@ -4,10 +4,10 @@
    "tarea": "",
    "titulo": "Lo fusionado (aún no publicado)",
    "pr": null,
-   "commit": "2a6dceae",
-   "ultimo": "Merge pull request #593 from UTILO-DIGITAL/T0899-pedir-sin-calendario",
+   "commit": "bc288035",
+   "ultimo": "Merge pull request #595 from UTILO-DIGITAL/T0900-jugadoras-repetidas",
    "quien": "",
-   "fecha": "2026-12-16T17:19:07.056Z",
+   "fecha": "2026-12-16T17:51:22.019Z",
    "toca": [],
    "comun": false,
    "paginas": [
@@ -357,7 +357,8 @@
      "20261216074540_carta_por_competicion.sql",
      "20261216100000_no_acepta_datos.sql",
      "20261216120000_pedir_sin_calendario.sql",
-     "20261216120001_recuperar_dia_siguiente.sql"
+     "20261216120001_recuperar_dia_siguiente.sql",
+     "20261216150900_repetidas.sql"
     ],
     "telas": [
      "20261105150000_latido.sql",
