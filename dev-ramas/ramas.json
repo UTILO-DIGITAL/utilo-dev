@@ -861,10 +861,10 @@
    "tarea": "T0900",
    "titulo": "Avisar de jugadoras repetidas o en dos equipos",
    "pr": 595,
-   "commit": "1830bff2",
-   "ultimo": "T0900: Al día con main (T0996, T0998, T0997, T0897, T0898)",
+   "commit": "1c28eb00",
+   "ultimo": "T0900: Al día con main (T0899)",
    "quien": "Javi Canela",
-   "fecha": "2026-12-16T17:21:06.437Z",
+   "fecha": "2026-12-16T17:28:52.876Z",
    "toca": [
     "konamigas"
    ],
@@ -1215,6 +1215,7 @@
      "20261216074539_competicion_sin_carta.sql",
      "20261216074540_carta_por_competicion.sql",
      "20261216100000_no_acepta_datos.sql",
+     "20261216120000_pedir_sin_calendario.sql",
      "20261216120001_recuperar_dia_siguiente.sql",
      "20261216150900_repetidas.sql"
     ],
