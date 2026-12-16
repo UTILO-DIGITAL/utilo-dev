@@ -1293,10 +1293,10 @@
    "tarea": "T0899",
    "titulo": "Avisar de pedir camisetas aunque no haya calendario",
    "pr": 593,
-   "commit": "e13ca7b3",
-   "ultimo": "T0899: I-12 de Inscribir, en cuarentena (T0997), como en la PR #591",
+   "commit": "28c5bdbc",
+   "ultimo": "T0899: Al día con main (T0897, T0898)",
    "quien": "Javi Canela",
-   "fecha": "2026-12-16T16:02:51.393Z",
+   "fecha": "2026-12-16T16:46:11.501Z",
    "toca": [
     "konamigas"
    ],
@@ -1646,7 +1646,8 @@
      "20261216074539_competicion_sin_carta.sql",
      "20261216074540_carta_por_competicion.sql",
      "20261216100000_no_acepta_datos.sql",
-     "20261216120000_pedir_sin_calendario.sql"
+     "20261216120000_pedir_sin_calendario.sql",
+     "20261216120001_recuperar_dia_siguiente.sql"
     ],
     "telas": [
      "20261105150000_latido.sql",
