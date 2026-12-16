@@ -1719,11 +1719,11 @@
   "T0985-no-acepta-datos": {
    "tarea": "T0985",
    "titulo": "Guardar quién no aceptó el tratamiento de datos",
-   "pr": null,
-   "commit": "4528ad04",
-   "ultimo": "T0985: Guardar quién no aceptó el tratamiento de datos",
+   "pr": 583,
+   "commit": "35dae455",
+   "ultimo": "T0985: Comentarios de las pruebas: Eli es de Atlético Merienda",
    "quien": "Javi Canela",
-   "fecha": "2026-12-16T08:31:57.330Z",
+   "fecha": "2026-12-16T08:35:12.520Z",
    "toca": [
     "konamigas"
    ],
