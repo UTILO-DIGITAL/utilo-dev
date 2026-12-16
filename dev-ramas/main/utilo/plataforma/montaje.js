@@ -105,6 +105,21 @@ window.NUCLEO_MONTAJE = {
    }
   },
   {
+   "id": "AVANCE",
+   "modulo": "avance",
+   "titulo": "Avance",
+   "icono": "<path d=\"M3 17l6-6 4 4 8-8\"/><path d=\"M15 7h6v6\"/>",
+   "web": "utilo/secciones/avance.js",
+   "version": "ec85fd3f5b",
+   "perfiles": "todos",
+   "config": {
+    "DIAS": 60
+   },
+   "api": [
+    "avance"
+   ]
+  },
+  {
    "id": "USO",
    "modulo": "uso",
    "titulo": "Uso",
