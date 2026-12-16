@@ -2164,10 +2164,10 @@
    "tarea": "T0900",
    "titulo": "Avisar de jugadoras repetidas o en dos equipos",
    "pr": 595,
-   "commit": "53853a61",
-   "ultimo": "T0900: E-04 coge solo el aviso de las dos ligas (la BRONCE tiene también el de horarios)",
+   "commit": "003e13fc",
+   "ultimo": "T0900: E-04 sin la comprobación de la PLATA (datos compartidos con otras pruebas de pantalla)",
    "quien": "Javi Canela",
-   "fecha": "2026-12-16T15:06:56.393Z",
+   "fecha": "2026-12-16T16:23:24.424Z",
    "toca": [
     "konamigas"
    ],
