@@ -857,10 +857,10 @@
    "tarea": "T0898",
    "titulo": "El calendario evita que un equipo juegue a la última hora dos jornadas seguidas",
    "pr": 591,
-   "commit": "c791414d",
-   "ultimo": "T0898: El calendario evita que un equipo juegue a la última hora dos jornadas seguidas",
+   "commit": "a54efe45",
+   "ultimo": "T0898: la pantalla I-12 de Inscribir, que falla a ratos, en cuarentena con T0997",
    "quien": "Javi Canela",
-   "fecha": "2026-12-16T14:00:33.713Z",
+   "fecha": "2026-12-16T15:06:33.514Z",
    "toca": [
     "konamigas"
    ],
