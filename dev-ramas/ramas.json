@@ -861,10 +861,10 @@
    "tarea": "T0900",
    "titulo": "Avisar de jugadoras repetidas o en dos equipos",
    "pr": 595,
-   "commit": "003e13fc",
-   "ultimo": "T0900: E-04 sin la comprobación de la PLATA (datos compartidos con otras pruebas de pantalla)",
+   "commit": "1830bff2",
+   "ultimo": "T0900: Al día con main (T0996, T0998, T0997, T0897, T0898)",
    "quien": "Javi Canela",
-   "fecha": "2026-12-16T16:23:24.424Z",
+   "fecha": "2026-12-16T17:21:06.437Z",
    "toca": [
     "konamigas"
    ],
@@ -932,6 +932,7 @@
       "web/utilo/icono-180.png",
       "web/utilo/marca.css",
       "web/utilo/plataforma/montaje.js",
+      "web/utilo/secciones/avance.js",
       "web/utilo/secciones/bandeja.js",
       "web/utilo/secciones/entregas.js",
       "web/utilo/secciones/parami.js",
@@ -1214,6 +1215,7 @@
      "20261216074539_competicion_sin_carta.sql",
      "20261216074540_carta_por_competicion.sql",
      "20261216100000_no_acepta_datos.sql",
+     "20261216120001_recuperar_dia_siguiente.sql",
      "20261216150900_repetidas.sql"
     ],
     "telas": [
@@ -1288,7 +1290,8 @@
      "20261212184030_maqueta.sql",
      "20261212210000_cron_limpiar.sql",
      "20261214060027_revisar_luego_tablas.sql",
-     "20261214060028_revisar_luego.sql"
+     "20261214060028_revisar_luego.sql",
+     "20261216170000_avance.sql"
     ]
    },
    "rama": "T0900-jugadoras-repetidas"
