@@ -1283,9 +1283,9 @@
  },
  "bases": {
   "konamigas": {
-   "rama": "main y las ramas abiertas",
-   "commit": "340f81ae",
-   "fecha": "2026-12-15T23:51:02.049Z",
+   "rama": "T0831-cambio-de-hora",
+   "commit": "4a89f80c",
+   "fecha": "2026-12-16T07:31:22.431Z",
    "migraciones": [
     "20261105150000_latido.sql",
     "20261105170000_acceso.sql",
