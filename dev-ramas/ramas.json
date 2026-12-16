@@ -1908,8 +1908,8 @@
   },
   "telas": {
    "rama": "main y las ramas abiertas",
-   "commit": "340f81ae",
-   "fecha": "2026-12-15T23:46:53.228Z",
+   "commit": "29c9b9bb",
+   "fecha": "2026-12-16T14:51:16.941Z",
    "migraciones": [
     "20261105150000_latido.sql",
     "20261105170000_acceso.sql",
