@@ -855,10 +855,10 @@
    "tarea": "T0972",
    "titulo": "Cada competición dice si tiene carta de aplazamiento",
    "pr": 582,
-   "commit": "88d8a03d",
-   "ultimo": "T0972: Al día con main (T0229, T0962)",
+   "commit": "f6874ee4",
+   "ultimo": "T0972: Al día con main (T0985)",
    "quien": "Javi Canela",
-   "fecha": "2026-12-16T11:07:01.505Z",
+   "fecha": "2026-12-16T12:01:23.609Z",
    "toca": [
     "konamigas"
    ],
@@ -1206,7 +1206,8 @@
      "20261215090000_ficha_jugadora_categorias.sql",
      "20261215120000_documento_extranjero.sql",
      "20261216074539_competicion_sin_carta.sql",
-     "20261216074540_carta_por_competicion.sql"
+     "20261216074540_carta_por_competicion.sql",
+     "20261216100000_no_acepta_datos.sql"
     ],
     "telas": [
      "20261105150000_latido.sql",

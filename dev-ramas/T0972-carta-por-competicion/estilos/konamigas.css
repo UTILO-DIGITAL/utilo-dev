@@ -1525,6 +1525,8 @@ html.gs-sin-scroll, html.gs-sin-scroll body { overflow: hidden !important; }
 .u .eq5-si { flex: none; width: 18px; height: 18px; border-radius: 4px; border: 1.5px solid var(--color-borde-campo); display: inline-grid; place-items: center; }
 .u .eq5-si.on { background: var(--color-principal); border-color: var(--color-principal); }
 .u .eq5-si.on::after { content: ''; width: 8px; height: 4px; border: 2px solid var(--color-sobre-principal); border-top: 0; border-right: 0; transform: rotate(-45deg) translate(1px, -1px); }
+.u .eq5-acepto.no { border-left: 4px solid var(--estado-pr); padding-left: calc(var(--e3) - 4px); }
+.u .eq5-acepto.no > span:nth-child(2) { font-weight: 600; }
 .u .eq5-sub { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--e1) var(--e3); margin: 0 0 var(--e3); }
 .u .eq5-sub h2 { margin: 0; font-size: 22px; }
 .u .eq5-sub .aj5-atras { flex-basis: 100%; }
