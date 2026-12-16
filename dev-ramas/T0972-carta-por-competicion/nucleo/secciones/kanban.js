@@ -80,7 +80,7 @@
           '<div id="kb-mas" class="k-mas" hidden></div>' +
           '<span class="act"><button id="kb-rec" class="sec recarga" type="button" title="Traer lo último del Excel" aria-label="Traer lo último del Excel">' + ICO_RECARGAR + '</button></span>' +
         '</div>' +
-        '<div id="kb-tab" class="tablero"><div class="kz-centro" role="status"><div class="u-carga"></div></div></div>' +
+        '<div id="kb-tab" class="tablero">' + UN.esqueleto('tablero') + '</div>' + // T0229
         '<button id="alta-btn" type="button">' + texto(TX.nueva || 'Añadir tarea') + '</button>' +
         '<div class="fv-velo" id="kb-fv"><div class="fv-caja kb-ficha" role="dialog" aria-modal="true" aria-labelledby="kb-f-tit" id="kb-ficha"></div></div>' +
         '<div id="alta-velo"><form id="alta-form" novalidate></form></div>';
@@ -221,7 +221,7 @@
       }
       function pintarTablero() {
         var todas = tareas();
-        if (!todas.length && !leido) { tab.innerHTML = '<div class="kz-centro kb-vacio" role="status"><div class="u-carga"></div><p>Cargando las tareas…</p></div>'; return; }
+        if (!todas.length && !leido) { tab.innerHTML = UN.esqueleto('tablero'); return; } // T0229
         if (!todas.length) { tab.innerHTML = '<p class="u-vacio kb-vacio">' + texto(TX.sinTareas || 'Todavía no hay tareas.') + '</p>'; return; }
         var lista = todas.filter(pasa);
         tab.innerHTML = ESTADOS.map(function (est) {

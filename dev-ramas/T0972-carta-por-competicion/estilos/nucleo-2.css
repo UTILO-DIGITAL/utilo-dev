@@ -1374,3 +1374,44 @@ body.u-con-barra .u-cab h1 { color: var(--color-texto); }
   body.u-con-barra .u-cab { position: sticky; top: var(--tope, 0px); z-index: 30; background: var(--color-fondo); padding-bottom: var(--e2); }
   .u .u-tabla th, .u .pr-barra, .u .barra, .u .f-cambio { top: calc(var(--tope, 0px) + var(--alto-cab, 0px)); }
 }
+
+/* ---------- T0229 · Esqueleto mientras carga una vista ----------
+   Bloques del color de bloque de la marca con la forma de lo que va a salir (filas de una lista, columnas de tarjetas, una
+   ficha), para que la pantalla no salte al llegar. Lo pinta UN.esqueleto(tipo, n) de nucleo.js. No se ve hasta pasados 150 ms:
+   si lo guardado llega antes, no parpadea. Pulso suave, quieto si el móvil pide reducir movimiento. El anillo del logo
+   (u-carga) se queda para las esperas de una acción (guardar, cambiar de estado). */
+.u .u-esq { animation: u-esq-ver 0s .15s both; }
+.u .u-esq i { display: block; background: var(--color-bloque); border-radius: var(--radio-peq); }
+@media (prefers-reduced-motion: no-preference) { .u .u-esq i { animation: u-esq-pulso 1.4s ease-in-out infinite; } }
+@keyframes u-esq-ver { from { visibility: hidden; } to { visibility: visible; } }
+@keyframes u-esq-pulso { 50% { opacity: .55; } }
+.u .u-esq .u-esq-t { height: 12px; width: 40%; margin: 0 0 var(--e3); }
+/* Lista: filas de 60 px con el nombre, el detalle y el valor a la derecha. */
+.u .u-esq-lista { background: var(--color-superficie); border: 1px solid var(--color-linea); border-radius: var(--radio); }
+.u .u-esq-fila { display: grid; grid-template-columns: minmax(0, 1fr) 64px; row-gap: var(--e2); column-gap: var(--e3); align-content: center;
+  height: 60px; padding: 0 var(--e4); border-bottom: 1px solid var(--color-linea); }
+.u .u-esq-fila:last-child { border-bottom: 0; }
+.u .u-esq-fila .u-esq-a { height: 14px; width: 55%; }
+.u .u-esq-fila .u-esq-b { height: 12px; width: 35%; grid-row: 2; }
+.u .u-esq-fila .u-esq-c { height: 14px; grid-column: 2; grid-row: 1 / 3; align-self: center; }
+.u .u-esq-fila:nth-child(3n+2) .u-esq-a { width: 42%; } .u .u-esq-fila:nth-child(3n) .u-esq-a { width: 66%; }
+.u .u-esq-fila:nth-child(3n+2) .u-esq-b { width: 48%; } .u .u-esq-fila:nth-child(3n) .u-esq-b { width: 28%; }
+/* Tablero: columnas (.col del kanban) con sus tarjetas. */
+.u .u-esq-tarjeta { display: grid; gap: var(--e2); align-content: start; height: 84px; padding: var(--e3); margin: 0 0 var(--e2);
+  background: var(--color-superficie); border: 1px solid var(--color-linea); border-radius: var(--radio); }
+.u .u-esq-tarjeta .u-esq-a { height: 10px; width: 30%; }
+.u .u-esq-tarjeta .u-esq-b { height: 13px; width: 88%; }
+.u .u-esq-tarjeta .u-esq-c { height: 13px; width: 58%; }
+/* Ficha: el título, su fase y los datos, etiqueta a la izquierda y valor a la derecha. */
+.u .u-esq-ficha { background: var(--color-superficie); border: 1px solid var(--color-linea); border-radius: var(--radio); padding: var(--e5); max-width: 640px; }
+.u .u-esq-ficha .u-esq-a { height: 22px; width: 55%; }
+.u .u-esq-ficha .u-esq-f { height: 24px; width: 90px; border-radius: 12px; margin: var(--e3) 0 var(--e4); }
+.u .u-esq-dato { display: flex; justify-content: space-between; align-items: center; gap: var(--e4); height: 40px; border-top: 1px solid var(--color-linea); }
+.u .u-esq-dato .u-esq-b { height: 12px; width: 35%; }
+.u .u-esq-dato .u-esq-c { height: 12px; width: 80px; }
+/* Mientras se pone al día lo que se pinta con lo guardado: «Actualizando…» pequeño junto al título. */
+.u .n-actualizando { display: inline-flex; align-items: center; gap: var(--e1); flex: none; font: 400 13px/1.2 var(--fuente-texto);
+  color: var(--color-suave); vertical-align: middle; white-space: nowrap; }
+.u .n-actualizando::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--color-accion); }
+@media (prefers-reduced-motion: no-preference) { .u .n-actualizando::before { animation: u-esq-pulso 1s ease-in-out infinite; } }
+.u .n-actualizando[hidden] { display: none; }
