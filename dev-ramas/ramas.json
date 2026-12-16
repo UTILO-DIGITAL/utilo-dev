@@ -1741,10 +1741,10 @@
    "tarea": "T0905",
    "titulo": "Al dar de baja a un equipo a mitad, elegir cobrar lo jugado o todo",
    "pr": 603,
-   "commit": "775684b2",
-   "ultimo": "T0905: Al dar de baja a un equipo a mitad, cobrar lo jugado o todo",
+   "commit": "7fe57039",
+   "ultimo": "T0905: CB-02 por Cobros (Real Sofá, con la diferencia por devolver) y el aviso de arriba dice «se devuelve» si se devuelve",
    "quien": "Javi Canela",
-   "fecha": "2026-12-16T22:44:01.351Z",
+   "fecha": "2026-12-16T22:57:13.013Z",
    "toca": [
     "konamigas"
    ],
