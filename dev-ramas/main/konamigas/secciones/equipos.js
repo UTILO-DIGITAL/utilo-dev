@@ -53,7 +53,10 @@
   };
   var DIAS = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo'];
   var QUE = [['todos', 'Todos'], ['piden', 'Piden algo'], ['sinliga', 'Sin liga', 'Inscritos que aún no están en ninguna'], ['buscan', 'Buscan jugadoras'], ['baja', 'De baja']];
-  var QUE_J = [['todas', 'Todas'], ['piden', 'Piden algo'], ['sinXporty', 'Sin Xporty'], ['sinContactos', 'Sin guardar en Contactos'], ['personalizada', 'Camiseta personalizada']];
+  var QUE_J = [['todas', 'Todas'], ['piden', 'Piden algo'], ['sinXporty', 'Sin Xporty'], ['sinContactos', 'Sin guardar en Contactos'], ['personalizada', 'Camiseta personalizada'], ['sinDatos', 'Sin permiso para sus datos']];
+  /** T0985 · No aceptó el tratamiento de datos: rellenó su formulario (aceptó algo) y dijo que no a los datos. Las que aún no
+   *  lo han rellenado (capitana que la apunta, nada aceptado) no cuentan. Las que buscan equipo lo aceptan siempre. */
+  function sinDatos(j) { return !si(j.ACEPTA_DATOS) && !si(j.BUSCA_EQUIPO) && (si(j.ACEPTA_NORMAS) || si(j.ACEPTA_RESPONSABILIDAD) || si(j.ACEPTA_DERECHOS_IMAGEN)); }
   /** Los motivos para dar un aviso por bueno (Javi, 04/12/2026: de una lista, con una línea opcional). */
   var MOTIVOS = {
     pocas: ['Lo están arreglando ellas', 'Juegan así, lo sabemos'],
@@ -398,6 +401,7 @@
       if (F.que === 'sinXporty' && (si(j.EN_XPORTY) || si(j.BUSCA_EQUIPO))) return false;
       if (F.que === 'sinContactos' && si(j.EN_CONTACTOS_GOOGLE)) return false;
       if (F.que === 'personalizada' && !si(j.PERSONALIZADA)) return false;
+      if (F.que === 'sinDatos' && !sinDatos(j)) return false;
       return casaJugadora(j, q);
     });
   }
@@ -409,9 +413,23 @@
     var t = (QUE_J.filter(function (x) { return F && x[0] === F.que && x[0] !== 'piden'; })[0] || [0, 'Todas'])[1];
     return [{ titulo: 'Piden algo', filas: piden }, { titulo: t, filas: resto }].filter(function (g) { return g.filas.length; });
   }
-  /** Lo que aceptó, en palabras: [{ t, si, d }]. Con menos de 18, su tutor. */
+  /**
+   * Lo que aceptó, en palabras: [{ t, si, d, no }]. Con menos de 18, su tutor. Las tres casillas de la inscripción van en una
+   * línea si todas dicen lo mismo (aceptadas, o aún sin rellenar su formulario); si falta alguna, cada una en la suya y la
+   * que falta, marcada (no: true). T0985 (Javi): quien no acepta el tratamiento de datos juega igual, pero sus datos no se
+   * usan para nada más.
+   */
   function acepto(j, h) {
-    var l = [{ t: 'Normas, datos y responsabilidad', si: si(j.ACEPTA_NORMAS) && si(j.ACEPTA_DATOS) && si(j.ACEPTA_RESPONSABILIDAD) }];
+    var n = si(j.ACEPTA_NORMAS), da = si(j.ACEPTA_DATOS), r = si(j.ACEPTA_RESPONSABILIDAD), l = [];
+    if (n === da && da === r) l.push({ t: 'Normas, datos y responsabilidad', si: n });
+    else {
+      if (n === r) l.push(n ? { t: 'Normas y responsabilidad', si: true } : { t: 'No aceptó las normas ni la responsabilidad', si: false, no: true });
+      else {
+        l.push(n ? { t: 'Normas', si: true } : { t: 'No aceptó las normas', si: false, no: true });
+        l.push(r ? { t: 'Responsabilidad', si: true } : { t: 'No aceptó la responsabilidad', si: false, no: true });
+      }
+      l.push(da ? { t: 'Tratamiento de datos', si: true } : { t: 'No aceptó el tratamiento de datos', si: false, no: true, d: 'Solo para la competición: ni envíos ni sponsors' });
+    }
     var pub = publicable(j, h), e = edad(j.FECHA_NACIMIENTO, h), menor = e != null && e < 18;
     // Si ella lo aceptó y no se publica, es por su tutor: se dice por qué (falta su firma o no deja fotos).
     var porTutor = si(j.ACEPTA_DERECHOS_IMAGEN) && menor ? (si(j.TUTOR_AUTORIZA) ? 'Su tutor no deja publicarlas' : 'Hasta que firme su tutor') : 'Sus fotos no se publican';
@@ -951,7 +969,7 @@
             ['Con nosotras', texto(veterania(j.TEMPORADAS, h))]
           ])) +
           (si(j.BUSCA_EQUIPO) ? '' : ap('Lo que aceptó', j.DESDE ? 'el ' + fecha(j.DESDE, true) : '', acepto(j, h).map(function (x) {
-            return '<div class="aj5-per eq5-acepto"><span class="eq5-si' + (x.si ? ' on' : '') + '" aria-label="' + (x.si ? 'Sí' : 'No') + '"></span><span>' + texto(x.t) + '</span>' + (x.d ? '<span class="aj5-fin aj5-suave">' + texto(x.d) + '</span>' : '') + '</div>';
+            return '<div class="aj5-per eq5-acepto' + (x.no ? ' no' : '') + '"><span class="eq5-si' + (x.si ? ' on' : '') + '" aria-label="' + (x.si ? 'Sí' : 'No') + '"></span><span>' + texto(x.t) + '</span>' + (x.d ? '<span class="aj5-fin aj5-suave">' + texto(x.d) + '</span>' : '') + '</div>';
           }).join(''))) +
           (si(j.BUSCA_EQUIPO) ? '' : ap('Fuera de la app', '', casilla('', j.ID, 'EN_XPORTY', j.EN_XPORTY, 'Dada de alta en Xporty') + casilla('', j.ID, 'EN_CONTACTOS_GOOGLE', j.EN_CONTACTOS_GOOGLE, 'Guardada en Contactos de Google'))) +
           ap('Fotos', fotos.length ? fotos.length + (publicable(j, h) ? '' : ', no se publica' + (fotos.length > 1 ? 'n' : '')) : '', '<div class="eq5-fotos">' + fotos.map(function (f) { return foto(f); }).join('') +

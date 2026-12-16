@@ -4,10 +4,10 @@
    "tarea": "",
    "titulo": "Lo fusionado (aún no publicado)",
    "pr": null,
-   "commit": "87604d8d",
-   "ultimo": "Merge pull request #585 from UTILO-DIGITAL/T0229-esqueleto-carga",
+   "commit": "dbacaada",
+   "ultimo": "Merge pull request #583 from UTILO-DIGITAL/T0985-no-acepta-datos",
    "quien": "",
-   "fecha": "2026-12-16T10:16:00.026Z",
+   "fecha": "2026-12-16T11:06:18.341Z",
    "toca": [],
    "comun": false,
    "paginas": [
@@ -351,7 +351,8 @@
      "20261213190000_cambio_de_liga_rapida.sql",
      "20261214090000_iban_konamigas.sql",
      "20261215090000_ficha_jugadora_categorias.sql",
-     "20261215120000_documento_extranjero.sql"
+     "20261215120000_documento_extranjero.sql",
+     "20261216100000_no_acepta_datos.sql"
     ],
     "telas": [
      "20261105150000_latido.sql",
