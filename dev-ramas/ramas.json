@@ -1721,10 +1721,10 @@
    "tarea": "T0229",
    "titulo": "Esqueleto mientras cargan las vistas y lo guardado al volver",
    "pr": 585,
-   "commit": "cd23bd08",
-   "ultimo": "T0229: Esqueleto mientras cargan las vistas y lo guardado al volver",
+   "commit": "61bb40a1",
+   "ultimo": "T0229: Al día con main",
    "quien": "Javi Canela",
-   "fecha": "2026-12-16T09:43:41.597Z",
+   "fecha": "2026-12-16T10:00:00.352Z",
    "toca": [
     "utilo"
    ],
