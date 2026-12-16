@@ -862,10 +862,10 @@
    "tarea": "T0832",
    "titulo": "Los días que un equipo no puede jugar, en su ficha y en el calendario",
    "pr": 601,
-   "commit": "ae694879",
-   "ultimo": "Merge remote-tracking branch 'origin/main' into T0832-dias-sin-equipo",
+   "commit": "5bf00fb5",
+   "ultimo": "T0832: Los días de ejemplo, al final del seed (cuando ya están todos los partidos) y comprobados en la base",
    "quien": "Javi Canela",
-   "fecha": "2026-12-16T22:08:52.128Z",
+   "fecha": "2026-12-16T22:24:29.130Z",
    "toca": [
     "konamigas"
    ],
