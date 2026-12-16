@@ -1726,9 +1726,9 @@
  },
  "bases": {
   "konamigas": {
-   "rama": "T0899-pedir-sin-calendario",
-   "commit": "ae78b9f1",
-   "fecha": "2026-12-16T14:14:09.701Z",
+   "rama": "T0900-jugadoras-repetidas",
+   "commit": "929cbf50",
+   "fecha": "2026-12-16T14:25:38.665Z",
    "migraciones": [
     "20261105150000_latido.sql",
     "20261105170000_acceso.sql",
@@ -1838,7 +1838,8 @@
     "20261216074539_competicion_sin_carta.sql",
     "20261216074540_carta_por_competicion.sql",
     "20261216100000_no_acepta_datos.sql",
-    "20261216120000_pedir_sin_calendario.sql"
+    "20261216120000_pedir_sin_calendario.sql",
+    "20261216150900_repetidas.sql"
    ]
   },
   "utilo": {
