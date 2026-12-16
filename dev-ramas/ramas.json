@@ -4,10 +4,10 @@
    "tarea": "",
    "titulo": "Lo fusionado (aún no publicado)",
    "pr": null,
-   "commit": "3789c2f0",
-   "ultimo": "Merge pull request #588 from UTILO-DIGITAL/T0993-entregar-cargas-konamigas",
+   "commit": "74797276",
+   "ultimo": "Merge pull request #582 from UTILO-DIGITAL/T0972-carta-por-competicion",
    "quien": "",
-   "fecha": "2026-12-16T13:30:18.880Z",
+   "fecha": "2026-12-16T13:33:56.204Z",
    "toca": [],
    "comun": false,
    "paginas": [
@@ -352,6 +352,8 @@
      "20261214090000_iban_konamigas.sql",
      "20261215090000_ficha_jugadora_categorias.sql",
      "20261215120000_documento_extranjero.sql",
+     "20261216074539_competicion_sin_carta.sql",
+     "20261216074540_carta_por_competicion.sql",
      "20261216100000_no_acepta_datos.sql"
     ],
     "telas": [

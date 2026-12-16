@@ -931,6 +931,8 @@
       /** Solo los partidos de quien entra: «Solo los míos» en Filtros o, siempre, quien solo arbitra. */
       function soloMios() { return soloArbitro || !!F.mios; }
       function esMio(p) { return !!staff.yo && [p.ID_ARBITRO, p.ID_ARBITRO_REAL, p.ID_GESTOR].indexOf(staff.yo) >= 0; }
+      /** T0972 · ¿La competición de esta liga no tiene carta de aplazamiento (COMPETICIONES.SIN_CARTA)? */
+      function sinCarta(idL) { var l = M.ix.liga[idL], c = l && M.ix.comp[l.ID_COMPETICION]; return !!c && (c.SIN_CARTA === true || c.SIN_CARTA === 'true'); }
       function copa(idL) { var l = M.ix.liga[idL], c = l && M.ix.comp[l.ID_COMPETICION]; return !!c && cfg.SIN_CLASIFICACION.indexOf(String(c.TIPO || '')) >= 0; }
       function falta(p) { return incompleto(p, copa(p.ID_LIGA) || !!p.FASE); } // la final de la fase final, por decidir
       function titulo(p) {
@@ -1933,7 +1935,7 @@
           (jugados.length ? '<h3 class="lg-sub">Últimos resultados</h3><ul class="lg-ef-ps">' + jugados.slice(0, 5).map(linea).join('') + '</ul>' +
             (jugados.length > 5 ? '<details><summary class="u-nota">Ver los ' + jugados.length + ' resultados</summary><ul class="lg-ef-ps">' + jugados.slice(5).map(linea).join('') + '</ul></details>' : '') : '') +
           '<h3 class="lg-sub">Plantilla</h3><div id="lg-ef-plantilla">' + htmlPlantilla(e.ID) + '</div>' +
-          '<h3 class="lg-sub">Carta de aplazamiento</h3><p>' + texto(ed.CARTA_USADA ? 'Ya la ha gastado esta temporada: aplazó el partido del ' + fecha(ed.CARTA_USADA_FECHA) + '. Otro aplazamiento le cuesta su multa.'
+          '<h3 class="lg-sub">Carta de aplazamiento</h3><p>' + texto(sinCarta(e.ID_LIGA) ? 'Esta competición no tiene carta: si no juega un partido, se sanciona como no presentado.' : ed.CARTA_USADA ? 'Ya la ha gastado esta temporada: aplazó el partido del ' + fecha(ed.CARTA_USADA_FECHA) + '. Otro aplazamiento le cuesta su multa.'
             : 'La tiene: puede aplazar un partido esta temporada avisando con ' + num(cfg.CARTA_DIAS) + ' días como mínimo.') + '</p>' +
           '<div id="lg-ef-nunca">' + (ed.GESTIONA ? htmlNunca(e) : '') + '</div>' +
           '<h3 class="lg-sub">Sanciones</h3>' + (ss.length ? htmlSanciones(ss, 'equipo') : '<p class="u-vacio">No tiene sanciones.</p>') +
@@ -2123,7 +2125,7 @@
             ver('.lg-si-apl', apl); ver('.lg-si-pide', !!pide);
             var c = pide ? cartaDe(p, sel.value, val('lg-AVISO_APLAZAMIENTO'), verCarta) : null;
             if (v) {
-              v.textContent = !pide ? '' : !c ? 'Mirando si tiene su carta…' : !c.tipo ? equipo(pide) + ' avisó con ' + c.dias + (c.dias === 1 ? ' día' : ' días') + ' y tiene su carta de aplazamiento: se aplaza sin multa (y la gasta).'
+              v.textContent = !pide ? '' : !c ? 'Mirando si tiene su carta…' : c.sin_carta ? 'Esta competición no tiene carta de aplazamiento: ' + equipo(pide) + ' paga su multa, como un no presentado.' : !c.tipo ? equipo(pide) + ' avisó con ' + c.dias + (c.dias === 1 ? ' día' : ' días') + ' y tiene su carta de aplazamiento: se aplaza sin multa (y la gasta).'
                 : c.usada ? equipo(pide) + ' ya gastó su carta de aplazamiento de esta temporada (el ' + fecha(c.usada_fecha) + '): paga su multa.'
                 : equipo(pide) + ' avisó con ' + c.dias + (c.dias === 1 ? ' día' : ' días') + ' (el mínimo son ' + c.min + '): paga su multa.';
               v.classList.toggle('u-mal', !!(c && c.tipo));

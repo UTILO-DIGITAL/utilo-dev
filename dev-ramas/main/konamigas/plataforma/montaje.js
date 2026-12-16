@@ -186,7 +186,7 @@ window.NUCLEO_MONTAJE = {
    "titulo": "Ligas",
    "icono": "<path d=\"M8 4h8v5a4 4 0 0 1-8 0z\"/><path d=\"M8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4\"/><path d=\"M12 13v4M9 20h6\"/>",
    "web": "konamigas/secciones/competicion.js",
-   "version": "923b1c6630",
+   "version": "6b01963666",
    "perfiles": "todos",
    "config": {},
    "api": [
@@ -266,7 +266,7 @@ window.NUCLEO_MONTAJE = {
    "titulo": "Temporada",
    "icono": "<circle cx=\"5.5\" cy=\"18\" r=\"2\"/><circle cx=\"18.5\" cy=\"6\" r=\"2\"/><path d=\"M7.5 18h7a3 3 0 0 0 0-6h-5a3 3 0 0 1 0-6h7\"/>",
    "web": "konamigas/secciones/temporada.js",
-   "version": "f4e6ab7baf",
+   "version": "da5b742bc6",
    "perfiles": [
     "socio"
    ],
@@ -900,6 +900,10 @@ window.NUCLEO_MONTAJE = {
      },
      {
       "nombre": "OCULTA_WEB",
+      "tipo": "booleano"
+     },
+     {
+      "nombre": "SIN_CARTA",
       "tipo": "booleano"
      }
     ],

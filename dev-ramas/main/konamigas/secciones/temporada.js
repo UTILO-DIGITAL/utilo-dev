@@ -2066,12 +2066,15 @@
             campo('Partidos por equipo', inp('f-partidos', c && c.PARTIDOS_EQUIPO, 'number', ' min="1"')) + '</div>' +
           '<div class="aj5-dos">' + campo('Empieza', inp('f-inicio', c ? c.FECHA_INICIO : M.temp.FECHA_INICIO, 'date', ' min="' + M.temp.FECHA_INICIO + '" max="' + M.temp.FECHA_FIN + '"')) +
             campo('Acaba', inp('f-fin', c ? c.FECHA_FIN : M.temp.FECHA_FIN, 'date', ' min="' + M.temp.FECHA_INICIO + '" max="' + M.temp.FECHA_FIN + '"')) + '</div>' +
-          campo('Semana para recuperar aplazados', inp('f-desc', c && c.DESCANSO_CADA, 'number', ' min="1"'), 'Cada cuántas jornadas. Vacía: ninguna.'),
+          campo('Semana para recuperar aplazados', inp('f-desc', c && c.DESCANSO_CADA, 'number', ' min="1"'), 'Cada cuántas jornadas. Vacía: ninguna.') +
+          // T0972 · Si tiene carta de aplazamiento (SIN_CARTA, al revés). Nueva: marcada si es una Liga, y sigue al tipo hasta que se toca.
+          '<div class="u-campo"><label class="aj5-check"><input type="checkbox" id="f-carta"' + ((c ? !si(c.SIN_CARTA) : true) ? ' checked' : '') + '><span>Con carta de aplazamiento</span></label>' +
+            '<small class="aj5-ayuda">Cada equipo puede aplazar un partido por temporada avisando a tiempo. Sin marcar, un partido que no se juega se sanciona como no presentado (60 €).</small></div>',
           c ? 'Guardar' : 'Añadir', function () {
             var inc = vent.querySelector('[name=f-paga]:checked').value === 'incluida';
             var v = { ID_TEMPORADA: M.temp.ID, NOMBRE: val('f-nombre'), NOMBRE_COMERCIAL: val('f-com'), TIPO: val('f-tipo'), ID_FORMATO: val('f-formato'), INCLUIDA: inc,
               SENAL: inc || val('f-senal') === '' ? '' : num(val('f-senal')), DIAS_PAGO_FINAL: inc || val('f-pago') === '' ? '' : num(val('f-pago')), PARTIDOS_EQUIPO: val('f-partidos') === '' ? '' : num(val('f-partidos')),
-              FECHA_INICIO: val('f-inicio'), FECHA_FIN: val('f-fin'), DESCANSO_CADA: val('f-desc') === '' ? '' : num(val('f-desc')), OCULTA_WEB: !val('f-web') };
+              FECHA_INICIO: val('f-inicio'), FECHA_FIN: val('f-fin'), DESCANSO_CADA: val('f-desc') === '' ? '' : num(val('f-desc')), OCULTA_WEB: !val('f-web'), SIN_CARTA: !val('f-carta') };
             if (!v.NOMBRE) throw new Error('Escribe su nombre.');
             if (!v.ID_FORMATO) throw new Error('Di cómo se juega.');
             if (v.DIAS_PAGO_FINAL !== '' && !(v.DIAS_PAGO_FINAL >= 0 && v.DIAS_PAGO_FINAL % 1 === 0)) throw new Error('El pago final, en días enteros (0 o más).');
@@ -2086,7 +2089,13 @@
             }).then(function () { return c ? 'Guardado' : 'Competición añadida'; });
           });
         var ver = function () { var inc = vent.querySelector('[name=f-paga]:checked').value === 'incluida'; vent.querySelector('#f-inc').hidden = !inc; vent.querySelector('#f-apa').hidden = inc; };
-        vent.onchange = ver; ver();
+        var carta = vent.querySelector('#f-carta'), tocada = !!c; // T0972 · la carta sigue al tipo en una nueva, hasta que se toca
+        vent.onchange = function (e) {
+          if (e && e.target === carta) tocada = true;
+          if (e && e.target.id === 'f-tipo' && !tocada) carta.checked = val('f-tipo') === 'Liga';
+          ver();
+        };
+        ver();
       }
       function formLiga(l) {
         var c = M.ixComp[S.comp], grupos = pasos(c, M).ligas.grupos;
