@@ -4,10 +4,10 @@
    "tarea": "",
    "titulo": "Lo fusionado (aún no publicado)",
    "pr": null,
-   "commit": "340f81ae",
-   "ultimo": "Registro de instalaciones y CHANGELOG · konamigas-plataforma-v2.4.0 (acción Publicar)",
+   "commit": "b7d5cc80",
+   "ultimo": "Merge pull request #579 from UTILO-DIGITAL/T0983-documento-extranjero",
    "quien": "",
-   "fecha": "2026-12-15T09:09:19.745Z",
+   "fecha": "2026-12-16T06:26:06.469Z",
    "toca": [],
    "comun": false,
    "paginas": [
@@ -349,7 +349,8 @@
      "20261213181300_equipos_bajas.sql",
      "20261213190000_cambio_de_liga_rapida.sql",
      "20261214090000_iban_konamigas.sql",
-     "20261215090000_ficha_jugadora_categorias.sql"
+     "20261215090000_ficha_jugadora_categorias.sql",
+     "20261215120000_documento_extranjero.sql"
     ],
     "telas": [
      "20261105150000_latido.sql",
