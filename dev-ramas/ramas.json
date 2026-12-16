@@ -2584,9 +2584,9 @@
  },
  "bases": {
   "konamigas": {
-   "rama": "T0985-no-acepta-datos",
-   "commit": "4528ad04",
-   "fecha": "2026-12-16T08:33:34.832Z",
+   "rama": "T0989-no-pueden-fecha",
+   "commit": "e3256df5",
+   "fecha": "2026-12-16T09:02:10.559Z",
    "migraciones": [
     "20261105150000_latido.sql",
     "20261105170000_acceso.sql",
