@@ -1748,9 +1748,9 @@
  },
  "bases": {
   "konamigas": {
-   "rama": "T0905-cobrar-lo-jugado-baja",
-   "commit": "6e24b541",
-   "fecha": "2026-12-17T07:41:52.054Z",
+   "rama": "T0901-sin-senal-lista-espera",
+   "commit": "71f12054",
+   "fecha": "2026-12-17T09:14:54.196Z",
    "migraciones": [
     "20261105150000_latido.sql",
     "20261105170000_acceso.sql",
@@ -1865,7 +1865,9 @@
     "20261216150900_repetidas.sql",
     "20261216200000_dias_no_pueden.sql",
     "20261216215938_cobro_baja_tablas.sql",
-    "20261216215939_cobro_baja.sql"
+    "20261216215939_cobro_baja.sql",
+    "20261217082022_espera_tablas.sql",
+    "20261217082023_sin_senal_en_espera.sql"
    ]
   },
   "utilo": {
