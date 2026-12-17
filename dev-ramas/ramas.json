@@ -2757,9 +2757,9 @@
    ]
   },
   "utilo": {
-   "rama": "T0998-calendario",
-   "commit": "e466956a",
-   "fecha": "2026-12-16T16:38:55.291Z",
+   "rama": "main y las ramas abiertas",
+   "commit": "f2d47823",
+   "fecha": "2026-12-17T10:31:58.092Z",
    "migraciones": [
     "20261105150000_latido.sql",
     "20261105170000_acceso.sql",
