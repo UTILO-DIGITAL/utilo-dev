@@ -1437,6 +1437,10 @@ body.u-con-barra .u-cab h1 { color: var(--color-texto); }
 .u .u-esq-dato { display: flex; justify-content: space-between; align-items: center; gap: var(--e4); height: 40px; border-top: 1px solid var(--color-linea); }
 .u .u-esq-dato .u-esq-b { height: 12px; width: 35%; }
 .u .u-esq-dato .u-esq-c { height: 12px; width: 80px; }
+/* T0990 · Bloques: una columna de bloques con el alto que diga la sección (Hoy, Mi área de Konamigas), con títulos entre medias. */
+.u .u-esq-bloques { display: grid; gap: var(--e2); }
+.u .u-esq-bloques > i { height: 52px; border-radius: var(--radio); }
+.u .u-esq-bloques > .u-esq-t { height: 14px; width: 30%; margin: var(--e2) 0 0; border-radius: var(--radio-peq); }
 /* Mientras se pone al día lo que se pinta con lo guardado: «Actualizando…» pequeño junto al título. */
 .u .n-actualizando { display: inline-flex; align-items: center; gap: var(--e1); flex: none; font: 400 13px/1.2 var(--fuente-texto);
   color: var(--color-suave); vertical-align: middle; white-space: nowrap; }

@@ -89,7 +89,7 @@
     abrir: function (el, ctx) {
       var D = null;
       el.classList.add('ma');
-      el.innerHTML = '<div class="ma-esq" aria-hidden="true"><i class="ma-esq-prox"></i><i></i><i></i><i></i></div>';
+      el.innerHTML = window.UN.esqueleto('bloques', [170, 56, 56, 56]); // T0990: el común del núcleo
       function pintar(d) { if (!ctx.abierta()) return; D = d; el.innerHTML = htmlEquipos(d); }
       // Los datos, como Partidos (miarea.js); si su JS aún no está, se piden aquí, con lo guardado por Partidos al momento.
       var k = 'konamigas-miarea:' + String(ctx.personaId || ctx.correo || ctx.persona || '');

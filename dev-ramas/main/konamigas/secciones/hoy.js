@@ -350,8 +350,7 @@
     return '<section class="hy-grupo" aria-label="' + texto(g.titulo) + '"><h2 class="hy-grupo-t">' + cab + '</h2>' + lista + '</section>';
   }
   function esqueleto() {
-    return '<div class="hy-esq" aria-hidden="true"><i class="hy-esq-t"></i><i></i><i></i><i class="hy-esq-t"></i><i></i></div>' +
-      '<p class="u-oculto" role="status">Buscando lo tuyo…</p>';
+    return window.UN.esqueleto('bloques', ['t', 52, 52, 't', 52], 'Buscando lo tuyo…'); // T0990: el común del núcleo
   }
 
   /** Hoy de una persona (d), en el. ves(id): si quien mira ve esa sección (para el enlace). */
@@ -558,7 +557,7 @@
     /** T0823 · «Tu perfil», en el Perfil del marco (bajo su nombre). Sin ficha del staff (una socia), no pinta nada. */
     perfil: function (el, ctx) {
       el.classList.add('hy-perfil');
-      el.innerHTML = '<div class="hy-esq" aria-hidden="true"><i></i><i></i></div>';
+      el.innerHTML = window.UN.esqueleto('bloques', [52, 52]);
       var D = null;
       function pintar(d) {
         if (!document.body.contains(el)) return;

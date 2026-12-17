@@ -736,6 +736,7 @@
   /**
    * T0849 · Mientras se lee, bloques del color de bloque con la forma de lo que va a salir en cada pestaña (protocolo de
    * diseño 1.5, «Cargando»): así la pantalla no salta al llegar. El indicador de la marca queda para las acciones cortas.
+   * T0990: sobre el esqueleto común del núcleo (u-esq: el color, el pulso y los 150 ms); aquí, solo la forma de Ligas.
    */
   function esqueleto(tab, aviso, sinCab) {
     var n = function (k, cl) { var h = ''; for (var i = 0; i < k; i++) h += '<i class="' + cl + '"></i>'; return h; };
@@ -743,15 +744,15 @@
       tab === 'GOLEADORAS' ? '<span class="lg-esq-cifras">' + n(4, 'lg-esq-cifra') + '</span>' + n(8, 'lg-esq-fila') :
       tab === 'PREMIOS' ? '<span class="lg-esq-cifras">' + n(3, 'lg-esq-cifra') + '</span>' + n(6, 'lg-esq-fila') :
       (sinCab ? '' : n(1, 'lg-esq-cab')) + '<span class="lg-esq-dias">' + n(6, 'lg-esq-dia') + '</span>' + n(1, 'lg-esq-t') + n(4, 'lg-esq-p');
-    return '<div class="lg-esq" aria-hidden="true">' + cuerpo + '</div><p class="u-oculto" role="status">' + texto(aviso || 'Leyendo las ligas…') + '</p>';
+    return '<div class="u-esq lg-esq" aria-hidden="true">' + cuerpo + '</div><p class="u-oculto" role="status">' + texto(aviso || 'Leyendo las ligas…') + '</p>';
   }
   /** T0849 · Lo mismo en pequeño, para una lista que llega dentro de una ventana (huecos, días, la plantilla). */
   function esqueletoLista(k, aviso) {
     var h = ''; for (var i = 0; i < k; i++) h += '<i class="lg-esq-fila"></i>';
-    return '<div class="lg-esq" aria-hidden="true">' + h + '</div><p class="u-oculto" role="status">' + texto(aviso) + '</p>';
+    return '<div class="u-esq lg-esq" aria-hidden="true">' + h + '</div><p class="u-oculto" role="status">' + texto(aviso) + '</p>';
   }
   /** T0849 · Un nombre que aún no ha llegado: una barrita del color de bloque en su sitio. */
-  var ESQ_NOMBRE = '<i class="lg-esq-txt" aria-label="Leyendo"></i>';
+  var ESQ_NOMBRE = '<span class="u-esq"><i class="lg-esq-txt" aria-label="Leyendo"></i></span>';
   /** La hoja de la plataforma (kanban.css: la barra y la hoja de filtros), una vez por página; mientras llega, la sección no se ve. */
   function estilos(el) {
     var l = document.getElementById('kb-css');
@@ -806,7 +807,7 @@
       el.innerHTML = '<div class="filtros tb-fil">' +
           '<label class="busca"><span class="u-oculto">Buscar un equipo o una jugadora</span><input type="search" id="lg-busca" placeholder="Buscar un equipo o una jugadora" autocomplete="off"></label>' +
           '<button id="lg-fil" class="sec en-filtros" type="button" aria-haspopup="dialog">' + ICO_FILTROS + '<span>Filtros</span><span id="lg-fil-n" class="k-fil-n" hidden></span></button>' +
-        '</div><div class="lg-cuerpo"><p class="lg-viendo" id="lg-viendo"><i class="lg-esq-txt"></i><i class="lg-esq-txt lg-esq-corto"></i></p>' +
+        '</div><div class="lg-cuerpo"><p class="lg-viendo" id="lg-viendo"><span class="u-esq"><i class="lg-esq-txt"></i><i class="lg-esq-txt lg-esq-corto"></i></span></p>' +
         '<div class="u-pestanas" role="tablist">' + Object.keys(PESTANAS).filter(function (p) { return p !== 'PREMIOS' || conPremios; }).map(function (p) { return '<button type="button" role="tab" data-tab="' + p + '"' + (p === 'CUADRO' ? ' hidden' : '') + '>' + PESTANAS[p] + '</button>'; }).join('') + '</div>' +
         '<div id="lg-cont" class="lg-cont">' + esqueleto(pedido ? 'PARTIDOS' : S.tab, pedido ? 'Abriendo el partido…' : '', soloArbitro) + '</div></div>' +
         '<div id="alta-velo"><form id="alta-form" novalidate></form></div>' +

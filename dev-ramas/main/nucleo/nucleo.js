@@ -65,12 +65,22 @@
   /**
    * T0229 · El esqueleto de una vista mientras carga: bloques con la forma de lo que va a salir (estilos u-esq de
    * nucleo-2.css), para la primera carga o cuando no hay nada guardado. tipo: 'lista' (n filas, 6 por defecto), 'tablero'
-   * (n columnas .col de tarjetas, 3; va dentro de un .tablero) o 'ficha' (n datos, 5). Lleva su «Cargando…» para el lector
-   * de pantalla. El anillo (u-carga) se queda para las esperas de una acción.
+   * (n columnas .col de tarjetas, 3; va dentro de un .tablero), 'ficha' (n datos, 5) o 'bloques' (T0990: una columna de
+   * bloques con la forma que diga la sección; n es la lista, de arriba abajo: un número es un bloque de ese alto en px y
+   * 't' una línea de título; sin lista, 't' y tres de 52). Lleva su «Cargando…» para el lector de pantalla (aviso: otro
+   * texto). El anillo (u-carga) se queda para las esperas de una acción.
    */
-  function esqueleto(tipo, n) {
+  function esqueleto(tipo, n, aviso) {
     var i, h = '', fila = '<i class="u-esq-a"></i><i class="u-esq-b"></i><i class="u-esq-c"></i>';
-    var dice = '<p class="u-oculto" role="status">Cargando…</p>';
+    var dice = '<p class="u-oculto" role="status">' + String(aviso || 'Cargando…').replace(/&/g, '&amp;').replace(/</g, '&lt;') + '</p>';
+    if (tipo === 'bloques') {
+      var forma = Array.isArray(n) && n.length ? n : ['t', 52, 52, 52];
+      forma.forEach(function (x) {
+        var alto = Math.round(Number(x));
+        h += x === 't' ? '<i class="u-esq-t"></i>' : '<i style="height:' + (alto > 0 ? Math.min(alto, 600) : 52) + 'px"></i>';
+      });
+      return '<div class="u-esq u-esq-bloques" aria-hidden="true">' + h + '</div>' + dice;
+    }
     if (tipo === 'tablero') {
       n = n > 0 ? n : 3;
       for (i = 0; i < n; i++) h += '<section class="col u-esq" aria-hidden="true"><i class="u-esq-t"></i>' +
@@ -428,7 +438,7 @@
   window.UN = {
     /** T0736 · Sin tildes ni mayúsculas, con la misma longitud (ver plano, arriba): la forma de buscar de todas las secciones. */
     plano: plano,
-    /** T0229 · El esqueleto de una vista mientras carga (ver esqueleto, arriba): UN.esqueleto('lista' | 'tablero' | 'ficha', n). */
+    /** T0229 · El esqueleto de una vista mientras carga (ver esqueleto, arriba): UN.esqueleto('lista' | 'tablero' | 'ficha' | 'bloques', n, aviso). */
     esqueleto: esqueleto,
     /** Cada sección se registra al cargar su JS: UN.registrar('EJEMPLO', { abrir: function (el, ctx) {}, cerrar: function () {} }). */
     registrar: function (id, def) { DEF[String(id).toUpperCase()] = def; },

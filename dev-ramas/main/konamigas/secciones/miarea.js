@@ -290,7 +290,8 @@
       (ELLA ? '' : '<a class="u-btn" href="?s=ligas">Ver ' + texto(p.liga || 'la liga') + '</a>') + '</div>';
   }
 
-  function esqueleto() { return '<div class="ma-esq" aria-hidden="true"><i class="ma-esq-seg"></i><i class="ma-esq-prox"></i><i></i><i></i><i></i></div>'; }
+  /** T0990 · Cargando: el esqueleto común del núcleo con la forma de Mi área (el selector, el próximo y tres filas). */
+  var ESQ_MIAREA = [46, 170, 56, 56, 56];
 
   /* ======================= «Tú», en el Perfil ======================= */
 
@@ -411,7 +412,7 @@
     abrir: function (el, ctx) {
       var S = { vista: 'prox', ficha: '', d: null, enviando: false };
       el.classList.add('ma');
-      el.innerHTML = esqueleto();
+      el.innerHTML = window.UN.esqueleto('bloques', ESQ_MIAREA);
       function pintar(d) {
         if (!ctx.abierta()) return;
         S.d = d;
@@ -437,7 +438,7 @@
     cerrar: function () { if (this._cerrar) this._cerrar(); },
     perfil: function (el, ctx) {
       el.classList.add('ma', 'ma-perfil');
-      el.innerHTML = '<div class="ma-esq" aria-hidden="true"><i></i><i></i></div>';
+      el.innerHTML = window.UN.esqueleto('bloques', [56, 56]);
       var D = null;
       pedir(ctx, function (d) {
         if (!document.body.contains(el)) return;
