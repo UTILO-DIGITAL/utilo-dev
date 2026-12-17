@@ -53,13 +53,18 @@
     if (d.getMonth() === e.getMonth()) return 'del ' + d.getDate() + ' al ' + dm(e) + anio(e);
     return 'del ' + dm(d) + ' al ' + dm(e) + anio(e);
   }
-  /** T0710 · Lo que se enseña de una fila de ARRIBA (ya como se ve): etiqueta, título, debajo. */
+  /** T0710 · Lo que se enseña de una fila de ARRIBA (ya como se ve): etiqueta, título y las líneas de debajo.
+   *  T1011: sin datos encadenados con «·» (PROTOCOLO_DISENO, punto 18): lo que manda (la primera columna de «titulo») en
+   *  negrita y, debajo, una línea con lo demás del título y las fechas («Bilbao, del 31 de enero al 3 de febrero») y otra
+   *  por cada columna de «debajo». */
   function lineaArriba(x, f, hoy) {
     var d = x.fecha ? diasHasta(f[x.fecha], hoy) : null;
     var et = x.etiqueta.replace(/\{dias\}/g, d === null ? '' : String(d)).replace(/\ben 1 días\b/, 'mañana').replace(/\ben 0 días\b/, 'hoy');
     var r = x.fecha ? rangoFechas(f[x.fecha], x.fin ? f[x.fin] : '', hoy) : '';
-    var debajo = (r ? [r.charAt(0).toUpperCase() + r.slice(1)] : []).concat(x.debajo.map(function (c) { return vacio(f[c]) ? '' : String(f[c]); }).filter(Boolean));
-    return { etiqueta: et, titulo: x.titulo.map(function (c) { return vacio(f[c]) ? '' : String(f[c]); }).filter(Boolean).join(' · '), debajo: debajo.join(' · ') };
+    var tits = x.titulo.map(function (c) { return vacio(f[c]) ? '' : String(f[c]); }).filter(Boolean);
+    var donde = tits.slice(1).concat(r ? [r] : []).join(', ');
+    var debajo = (donde ? [donde.charAt(0).toUpperCase() + donde.slice(1)] : []).concat(x.debajo.map(function (c) { return vacio(f[c]) ? '' : String(f[c]); }).filter(Boolean));
+    return { etiqueta: et, titulo: tits[0] || '', debajo: debajo };
   }
   /** T0708 · RESUMEN de la configuración: { cifras: [{ tabla, filas: [singular, plural] }], texto }; null sin ninguna cifra. */
   function resumenCifras(r) {

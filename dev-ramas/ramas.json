@@ -1383,10 +1383,10 @@
    "tarea": "T1010",
    "titulo": "La consulta pública de Ligas, con la marca de Konamigas",
    "pr": 625,
-   "commit": "21d5721f",
-   "ultimo": "T1010: Al día con main (T0990)",
+   "commit": "06f367f1",
+   "ultimo": "Merge branch 'main' of https://github.com/UTILO-DIGITAL/utilo-apps into T1010-marca-consulta-ligas",
    "quien": "Javi Canela",
-   "fecha": "2026-12-17T16:21:14.489Z",
+   "fecha": "2026-12-17T17:22:06.023Z",
    "toca": [
     "konamigas"
    ],
@@ -1779,7 +1779,8 @@
      "20261216215938_cobro_baja_tablas.sql",
      "20261216215939_cobro_baja.sql",
      "20261217082022_espera_tablas.sql",
-     "20261217082023_sin_senal_en_espera.sql"
+     "20261217082023_sin_senal_en_espera.sql",
+     "20261217120000_telefono_al_volver.sql"
     ],
     "telas": [
      "20261105150000_latido.sql",

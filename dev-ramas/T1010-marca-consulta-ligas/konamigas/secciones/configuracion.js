@@ -700,6 +700,12 @@
       function val(id) { var e = vent.querySelector('#' + id); return !e ? '' : e.type === 'checkbox' ? e.checked : String(e.value).trim(); }
       function verError(t) { var e = vent.querySelector('.u-error'); e.textContent = t || ''; e.hidden = !t; }
       function pie(boton) { return '<p class="u-error" role="alert" hidden></p><div class="n-botones"><button type="submit" class="u-btn u-btn-accion">' + texto(boton) + '</button><button type="button" class="u-btn" data-cerrar>Cancelar</button></div>'; }
+      /** T1009 · Borrar, quitar o dar de baja, en la ventana común del núcleo (UN.confirmar): «Cancelar» a la izquierda y la
+       *  acción en el color de error. guardar(f) recibe esa ventana, para leer sus campos. */
+      function confirmar(titulo, sub, cuerpoHtml, boton, guardar) {
+        UN.confirmar({ titulo: titulo, texto: sub, accion: boton, cuerpo: cuerpoHtml ? '<div class="aj5-form">' + cuerpoHtml + '</div>' : '', hacer: guardar,
+          hecho: function (msg) { cerrar(); if (msg) ctx.aviso(msg); pintar(); } });
+      }
       function formulario(titulo, sub, cuerpoHtml, boton, guardar) {
         ventana('<form novalidate><h2 id="aj-vt">' + texto(titulo) + '</h2>' + (sub ? '<p class="u-nota">' + texto(sub) + '</p>' : '') + '<div class="aj5-form">' + cuerpoHtml + '</div>' + pie(boton) + '</form>', function () {
           var f = vent.querySelector('form');
@@ -753,9 +759,10 @@
             '<div class="n-botones"><button type="button" class="u-btn" data-cerrar>Entendido</button></div>');
           return;
         }
-        formulario(s ? 'Dar de baja a ' + p.NOMBRE : 'Quitarle el papel de socio a ' + p.NOMBRE, s ? 'Desde ese día deja de entrar y de salir para elegir en Ligas. Lo que hizo se queda.' : 'Deja de entrar en la plataforma.',
-          s ? campo('Desde', inp('f-desde', hoy(), 'date', ' max="' + hoy() + '"'), 'Hoy o un día que ya pasó.') : '', s ? 'Dar de baja' : 'Quitar', function () {
-            return llamar('ajustes_baja', { staff: p.ID, fecha: s ? val('f-desde') : null }).then(function (r) {
+        confirmar(s ? '¿Dar de baja a ' + p.NOMBRE + '?' : '¿Quitarle el papel de socio a ' + p.NOMBRE + '?', s ? 'Desde ese día deja de entrar y de salir para elegir en Ligas. Lo que hizo se queda.' : 'Deja de entrar en la plataforma.',
+          s ? campo('Desde', inp('f-desde', hoy(), 'date', ' max="' + hoy() + '"'), 'Hoy o un día que ya pasó.') : '', s ? 'Dar de baja' : 'Quitarle el papel', function (f) {
+            var d = f.querySelector('#f-desde');
+            return llamar('ajustes_baja', { staff: p.ID, fecha: s ? (d ? d.value : '') : null }).then(function (r) {
               var q = [];
               if (r && r.horarios) q.push(r.horarios === 1 ? '1 horario' : r.horarios + ' horarios');
               if (r && r.ligas) q.push(r.ligas === 1 ? '1 liga' : r.ligas + ' ligas');
@@ -874,7 +881,7 @@
               '<div class="n-botones"><button type="button" class="u-btn" data-cerrar>Entendido</button></div>');
             return;
           }
-          formulario('¿Borrar ' + nombre + '?', 'No se usa en ningún sitio.', '', 'Borrar', function () { return T.borrar(tabla, id).then(function () { if (alBorrar) alBorrar(); return 'Borrado'; }); });
+          confirmar('¿Borrar ' + nombre + '?', 'No se usa en ningún sitio.', '', 'Borrar', function () { return T.borrar(tabla, id).then(function () { if (alBorrar) alBorrar(); return 'Borrado'; }); });
         }, function (e) { ctx.aviso(limpio(e)); });
       }
       function tarifaSel() { return [].concat.apply([], tarifasDe(M.tarifas, S.temp, M.comps, hoy()).map(function (g) { return g.filas; })).filter(function (x) { return x.clave === S.sel; })[0]; }
@@ -959,7 +966,7 @@
         if ((b = t.closest('[data-borrar-epica]'))) {
           var ep = M.epicas.filter(function (x) { return x.ID === b.getAttribute('data-borrar-epica'); })[0], nt = M.tareas.filter(function (x) { return x.EPICA === ep.EPICA; }).length;
           if (nt) { ventana('<h2 id="aj-vt">No se puede borrar ' + texto(ep.EPICA) + '</h2><p>Tiene ' + (nt === 1 ? '1 tarea' : nt + ' tareas') + ' (también las cerradas). Pásalas a otra épica desde Tareas, o cámbiale el nombre.</p><div class="n-botones"><button type="button" class="u-btn" data-cerrar>Entendido</button></div>'); return; }
-          formulario('¿Borrar ' + ep.EPICA + '?', 'No tiene ninguna tarea.', '', 'Borrar', function () { return T.borrar('EPICAS_EQUIPO', ep.ID).then(function () { S.sel = ''; return 'Borrada'; }); });
+          confirmar('¿Borrar ' + ep.EPICA + '?', 'No tiene ninguna tarea.', '', 'Borrar', function () { return T.borrar('EPICAS_EQUIPO', ep.ID).then(function () { S.sel = ''; return 'Borrada'; }); });
           return;
         }
         if ((b = t.closest('[data-ins]'))) { formInstalacion(M.ins.filter(function (x) { return x.ID === b.getAttribute('data-ins'); })[0]); return; }
@@ -975,7 +982,7 @@
         if (t.closest('[data-tarifa-precio]') && tf) { formTarifaPrecio(tf); return; }
         if (t.closest('[data-tarifa-quitar]') && tf) {
           var ultimas = tf.tramos.map(function (x) { return x.id; });
-          formulario('¿Quitar ' + tf.nombre + '?', 'Se quita la de ahora; los cobros y pagos ya hechos no cambian.', '', 'Quitar', function () {
+          confirmar('¿Quitar ' + tf.nombre + '?', 'Se quita la de ahora; los cobros y pagos ya hechos no cambian.', '', 'Quitar', function () {
             return Promise.all(ultimas.map(function (id) { return T.borrar('TARIFAS', id); })).then(function () { S.sel = ''; return 'Quitada'; });
           });
         }

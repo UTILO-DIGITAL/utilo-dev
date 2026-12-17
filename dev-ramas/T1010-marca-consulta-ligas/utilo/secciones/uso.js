@@ -89,19 +89,26 @@
       .sort(function (a, b) { return a.t - b.t; });
   }
 
-  /** El título de cada sección por su id (de los eventos «seccion», que llevan el título en que). */
+  /**
+   * El título de cada sección por su id (de los eventos «seccion», que llevan el título en que). T0988: uno que solo repite
+   * el id («ECONOMIA» al entrar por ella) no tapa el de verdad («Economía»), salga antes o después.
+   */
   function titulos(ev) {
     var m = {};
-    ev.forEach(function (e) { if (e.tipo === 'seccion' && e.seccion && e.que) m[e.seccion] = e.que; });
+    ev.forEach(function (e) {
+      if (e.tipo === 'seccion' && e.seccion && e.que && (e.que !== e.seccion || !m[e.seccion])) m[e.seccion] = e.que;
+    });
     return m;
   }
+  /** T0988 · El nombre con que sale la sección de un evento: su título por el id y, si no, lo que traiga. */
+  function nombreSeccion(e, tit) { return (e.seccion && tit[e.seccion]) || e.que || e.seccion || ''; }
 
   /**
    * Cada visita (sesion): quién, aparato, de qué hora a qué hora, lo que duró (el mayor ms de sus «salir»; sin salir, del
    * primer al último evento), la ruta de secciones (sin repetir seguidas) y cuántos avisos y errores. La más antigua primero.
    */
   function visitas(ev) {
-    var por = {}, orden = [];
+    var tit = titulos(ev), por = {}, orden = [];
     ev.forEach(function (e) {
       var k = e.correo + '|' + (e.sesion || '');
       var v = por[k];
@@ -111,7 +118,7 @@
       if (e.aparato) v.aparato = e.aparato;
       v.ultimo = Math.max(v.ultimo, e.t);
       if (e.tipo === 'salir' && typeof e.ms === 'number') v.salir = Math.max(v.salir || 0, e.ms);
-      if (e.tipo === 'seccion') { var s = e.que || e.seccion || ''; if (s && v.ruta[v.ruta.length - 1] !== s) v.ruta.push(s); }
+      if (e.tipo === 'seccion') { var s = nombreSeccion(e, tit); if (s && v.ruta[v.ruta.length - 1] !== s) v.ruta.push(s); }
       if (e.tipo === 'aviso') v.avisos++;
       if (e.tipo === 'error') v.errores++;
       if (e.tipo === 'espera') v.esperas++;
@@ -178,10 +185,10 @@
 
   /** Las secciones por días distintos en que se abrieron (y veces), y las del menú que nunca se han abierto. */
   function secciones(ev, n, menu) {
-    var por = {}, orden = [];
+    var tit = titulos(ev), por = {}, orden = [];
     ev.forEach(function (e) {
       if (e.tipo !== 'seccion') return;
-      var s = e.que || e.seccion;
+      var s = nombreSeccion(e, tit);
       if (!s) return;
       var x = por[s];
       if (!x) { x = por[s] = { titulo: s, veces: 0, dias: {} }; orden.push(x); }
@@ -196,11 +203,17 @@
     return { usadas: usadas, nunca: nunca };
   }
 
-  /** Avisos y errores juntos por tipo y texto (lo que más se repite primero), y las esperas largas. */
+  /**
+   * Avisos y errores juntos por tipo y texto (lo que más se repite primero), y las esperas largas. T0988: una espera durante
+   * la que la misma persona salió (un «salir»: el móvil bloqueado, otra app) no cuenta, porque es rato en segundo plano y no
+   * espera; desde T0988 la app ya no las apunta, y esto quita las de antes.
+   */
   function tropiezos(ev) {
-    var tit = titulos(ev), por = {}, orden = [], esperas = [];
+    var tit = titulos(ev), por = {}, orden = [], esperas = [], salidas = {};
+    ev.forEach(function (e) { if (e.tipo === 'salir') (salidas[e.correo] = salidas[e.correo] || []).push(e.t); });
+    function conSalida(e) { return (salidas[e.correo] || []).some(function (t) { return t >= e.t - e.ms && t < e.t; }); }
     ev.forEach(function (e) {
-      if (e.tipo === 'espera' && typeof e.ms === 'number') { esperas.push(e); return; }
+      if (e.tipo === 'espera' && typeof e.ms === 'number') { if (!conSalida(e)) esperas.push(e); return; }
       if ((e.tipo !== 'aviso' && e.tipo !== 'error') || !e.que) return;
       var k = e.tipo + '|' + e.que, x = por[k];
       if (!x) { x = por[k] = { tipo: e.tipo, que: e.que, veces: 0, dias: {}, ultima: 0, secciones: [] }; orden.push(x); }

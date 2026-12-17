@@ -589,9 +589,9 @@
       function campo(et, html, ayuda) { return '<label class="u-campo"><span class="u-etiqueta">' + et + '</span>' + html + (ayuda ? '<small class="aj5-ayuda">' + ayuda + '</small>' : '') + '</label>'; }
       function val(id) { var e = vent.querySelector('#' + id); return !e ? '' : String(e.value).trim(); }
       function verError(t) { var e = vent.querySelector('.u-error'); e.textContent = t || ''; e.hidden = !t; }
-      function pie(boton, peligro) { return '<p class="u-error" role="alert" hidden></p><div class="n-botones"><button type="submit" class="u-btn ' + (peligro ? 'u-btn-peligro' : 'u-btn-accion') + '">' + boton + '</button><button type="button" class="u-btn" data-cerrar>Cancelar</button></div>'; }
-      function formulario(titulo, sub, cuerpoHtml, boton, guardar, peligro) {
-        ventana('<form novalidate><h2 id="tk-vt">' + texto(titulo) + '</h2>' + (sub ? '<p class="u-nota">' + sub + '</p>' : '') + '<div class="aj5-form">' + cuerpoHtml + '</div>' + pie(boton, peligro) + '</form>', function () {
+      function pie(boton) { return '<p class="u-error" role="alert" hidden></p><div class="n-botones"><button type="submit" class="u-btn u-btn-accion">' + boton + '</button><button type="button" class="u-btn" data-cerrar>Cancelar</button></div>'; }
+      function formulario(titulo, sub, cuerpoHtml, boton, guardar) {
+        ventana('<form novalidate><h2 id="tk-vt">' + texto(titulo) + '</h2>' + (sub ? '<p class="u-nota">' + sub + '</p>' : '') + '<div class="aj5-form">' + cuerpoHtml + '</div>' + pie(boton) + '</form>', function () {
           var f = vent.querySelector('form');
           f.onsubmit = function (e) {
             e.preventDefault();
@@ -686,17 +686,17 @@
           });
         vent.onclick = function (e) { if (e.target.closest('[data-cerrar]')) { cerrarVentana(); pintar(); } };
       }
+      /** T1009 · En la ventana común del núcleo para lo que no tiene vuelta atrás (UN.confirmar), sin escribir el código. */
       function formEliminar(t) {
         var esperan = relaciones(t.ID, M.esperas, M.ix).bloquea;
-        formulario('Eliminar ' + t.ID, texto(t.TITULO) + '. No se borra: queda como Eliminada y se puede recuperar desde el buscador.',
-          (esperan.length ? '<div class="aviso tk-aviso"><b>' + (esperan.length === 1 ? 'Una tarea espera a esta' : esperan.length + ' tareas esperan a esta') + '</b>' + esperan.map(function (b) { return texto(b.id + ' ' + b.titulo); }).join('<br>') + '<br>Al eliminarla, dejan de esperar.</div>' : '') +
-          campo('Motivo', '<input id="f-motivo" type="text" maxlength="200" autocomplete="off">', 'Opcional. Queda en el historial.') +
-          campo('Escribe ' + t.ID + ' para confirmar', '<input id="f-conf" type="text" autocomplete="off" inputmode="text">'),
-          'Eliminar', function () {
-            if (idDe(val('f-conf')) !== t.ID && val('f-conf').toUpperCase() !== t.ID) throw new Error('Escribe ' + t.ID + ' para confirmar.');
-            return llamar('tareas_eliminar', { id: t.ID, motivo: val('f-motivo') || null }).then(function () { S.sel = ''; return t.ID + ' eliminada'; });
-          }, true);
-        vent.onclick = function (e) { if (e.target.closest('[data-cerrar]')) cerrarVentana(); };
+        UN.confirmar({ titulo: '¿Eliminar ' + t.ID + '?', texto: t.TITULO + '. No se borra: queda como Eliminada y se puede recuperar desde el buscador.', accion: 'Eliminar',
+          cuerpo: '<div class="aj5-form">' + (esperan.length ? '<div class="aviso tk-aviso"><b>' + (esperan.length === 1 ? 'Una tarea espera a esta' : esperan.length + ' tareas esperan a esta') + '</b>' + esperan.map(function (b) { return texto(b.id + ' ' + b.titulo); }).join('<br>') + '<br>Al eliminarla, dejan de esperar.</div>' : '') +
+            campo('Motivo', '<input id="f-motivo" type="text" maxlength="200" autocomplete="off">', 'Opcional. Queda en el historial.') + '</div>',
+          hacer: function (f) {
+            var m = String((f.querySelector('#f-motivo') || {}).value || '').trim();
+            return llamar('tareas_eliminar', { id: t.ID, motivo: m || null }).then(function () { S.sel = ''; return t.ID + ' eliminada'; });
+          },
+          hecho: function (msg) { cerrarVentana(); if (msg) ctx.aviso(msg); pintar(); } });
       }
 
       /* ---------- filtros: la hoja de siempre ---------- */

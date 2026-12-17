@@ -1116,9 +1116,10 @@
         var c = M.comps.filter(function (x) { return x.ID === id; })[0]; if (!c) return;
         var txt = c.MODELO_SIGUIENTE ? 'No cambiará a ' + c.MODELO_SIGUIENTE + ' el ' + fecha(c.DESDE_SIGUIENTE) + ': sigue con ' + c.MODELO + '.'
           : 'Vuelve a ' + c.MODELO_ANTES + ' y ' + plural(n0(c.POR_PEDIR), 'la camiseta por pedir vuelve', 'las camisetas por pedir vuelven') + ' con él. Aún no hay ninguna pedida con ' + c.MODELO + '.';
-        formulario('¿Quitar el cambio de modelo?', c.NOMBRE, '<p class="aj5-nota">' + texto(txt) + '</p>', 'Quitar el cambio', function () {
+        // T1009 · En la ventana común del núcleo para lo que no tiene vuelta atrás.
+        UN.confirmar({ titulo: '¿Quitar el cambio de modelo?', texto: c.NOMBRE + ': ' + txt, accion: 'Quitar el cambio', hacer: function () {
           return llamar('camisetas_quitar_cambio', { comp: c.ID }).then(function () { return 'Cambio quitado'; });
-        });
+        }, hecho: function (msg) { cerrar(); if (msg) ctx.aviso(msg); pintar(); } });
       }
       function formModelo(id) {
         var m = filas('MODELOS').filter(function (x) { return x.ID === id; })[0] || {};

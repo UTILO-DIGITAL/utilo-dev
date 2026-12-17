@@ -320,13 +320,18 @@
     if (d.getMonth() === e.getMonth()) return 'del ' + d.getDate() + ' al ' + dm(e) + anio(e);
     return 'del ' + dm(d) + ' al ' + dm(e) + anio(e);
   }
-  /** T0710 · Lo que se enseña de una fila de ARRIBA (ya como se ve): etiqueta, título, debajo. */
+  /** T0710 · Lo que se enseña de una fila de ARRIBA (ya como se ve): etiqueta, título y las líneas de debajo.
+   *  T1011: sin datos encadenados con «·» (PROTOCOLO_DISENO, punto 18): lo que manda (la primera columna de «titulo») en
+   *  negrita y, debajo, una línea con lo demás del título y las fechas («Bilbao, del 31 de enero al 3 de febrero») y otra
+   *  por cada columna de «debajo». */
   function lineaArriba(x, f, hoy) {
     var d = x.fecha ? diasHasta(f[x.fecha], hoy) : null;
     var et = x.etiqueta.replace(/\{dias\}/g, d === null ? '' : String(d)).replace(/\ben 1 días\b/, 'mañana').replace(/\ben 0 días\b/, 'hoy');
     var r = x.fecha ? rangoFechas(f[x.fecha], x.fin ? f[x.fin] : '', hoy) : '';
-    var debajo = (r ? [r.charAt(0).toUpperCase() + r.slice(1)] : []).concat(x.debajo.map(function (c) { return vacio(f[c]) ? '' : String(f[c]); }).filter(Boolean));
-    return { etiqueta: et, titulo: x.titulo.map(function (c) { return vacio(f[c]) ? '' : String(f[c]); }).filter(Boolean).join(' · '), debajo: debajo.join(' · ') };
+    var tits = x.titulo.map(function (c) { return vacio(f[c]) ? '' : String(f[c]); }).filter(Boolean);
+    var donde = tits.slice(1).concat(r ? [r] : []).join(', ');
+    var debajo = (donde ? [donde.charAt(0).toUpperCase() + donde.slice(1)] : []).concat(x.debajo.map(function (c) { return vacio(f[c]) ? '' : String(f[c]); }).filter(Boolean));
+    return { etiqueta: et, titulo: tits[0] || '', debajo: debajo };
   }
   /** T0708 · RESUMEN de la configuración: { cifras: [{ tabla, filas: [singular, plural] }], texto }; null sin ninguna cifra. */
   function resumenCifras(r) {
@@ -2097,6 +2102,23 @@
   }
   /** «1 persona de contacto», «3 cosas en su seguimiento». */
   function cuantas(n, fs) { return n + ' ' + (n === 1 ? fs[0] : fs[1]); }
+  /** T1011 · La lista vacía al buscar o filtrar dice qué hacer (PROTOCOLO_DISENO, punto 9), con el botón que lo hace:
+   *  borrar la búsqueda (data-borrarq), quitar los filtros (data-quitar="") y, si se puede añadir, que se añada. */
+  function vacioBuscando(q, nf, anadir) {
+    var bq = '<button type="button" class="u-btn" data-borrarq>Borrar la búsqueda</button>';
+    var bf = '<button type="button" class="u-btn" data-quitar="">Quitar filtros</button>';
+    var h = q ? 'Nada con «' + texto(q) + '»' + (nf ? ' y estos filtros.' : '.') : 'Nada con estos filtros.';
+    var hacer = q ? (nf ? 'Borra la búsqueda o quita los filtros.' : 'Prueba con otra palabra o borra la búsqueda.') : 'Quita alguno para ver más.';
+    if (q && anadir) hacer += ' Si no está, pulsa «Añadir».';
+    return '<div class="u-vacio li-vacio-q"><p><strong>' + h + '</strong><br>' + hacer + '</p><div class="li-vacio-bt">' + (q ? bq : '') + (nf ? bf : '') + '</div></div>';
+  }
+  /** T1011 · Lo que dice un aviso detrás de su cifra («3 esperando respuesta hace días», «3 clientes sin reunión»): su
+   *  `plural` si son varias y lo hay, con la mayúscula solo al principio de la frase (la cifra va delante). Una sigla («IVA
+   *  sin poner») no se toca. */
+  function conCifra(av, n) {
+    var t = String((n !== 1 && av && av.plural) || (av && av.titulo) || '');
+    return /^[A-ZÁÉÍÓÚÑ][a-záéíóúñü]/.test(t) ? t.charAt(0).toLowerCase() + t.slice(1) : t;
+  }
   /** «a, b y c». */
   function yJuntos(xs) { return xs.length < 2 ? xs.join('') : xs.slice(0, -1).join(', ') + ' y ' + xs[xs.length - 1]; }
   /**
@@ -2249,9 +2271,12 @@
       if (vacio(id) || tiene.indexOf(String(id)) >= 0) return false;
       var resto = mas.map(function (c) { return seguir(ap, D, t, x, c); }).filter(function (s) { return !vacio(s); });
       var nom = nombreDe(D, t, id), partes = [String(id)].concat(nom !== String(id) ? [nom] : [], resto);
-      var txt = partes.filter(function (s, i) { return partes.indexOf(s) === i; }).join(' · ');
+      partes = partes.filter(function (s, i) { return partes.indexOf(s) === i; });
+      var txt = partes.join(' ');
       if (b && norm(txt).indexOf(b) < 0) return false;
-      out.push({ id: id, texto: txt });
+      // T1011: sin «·»: lo que manda (el nombre) y, debajo, el código y lo demás.
+      var tit = nom !== String(id) ? nom : String(id);
+      out.push({ id: id, texto: txt, titulo: tit, debajo: partes.filter(function (s) { return s !== tit; }).join(', ') });
       return out.length >= (max || 20);
     });
     return out;
@@ -2259,7 +2284,7 @@
   /** T0651 · La palabra pequeña junto a la etiqueta de lo que no se edita en una ficha que sí: «calculado» o la del «ir» de un «de». */
   function sufijoFijo(cp) { return cp.calculo ? 'calculado' : (cp.de && cp.ir && cp.ir.texto ? String(cp.ir.texto) : ''); }
 
-  var CALC = { pctVer: pctVer, pctEscrito: pctEscrito, deEscrito: deEscrito, nuevoId: nuevoId, altaNuevoDe: altaNuevoDe, codigoAltaNuevo: codigoAltaNuevo, plantillaPrefijo: plantillaPrefijo, codigoNuevo: codigoNuevo, esRuta: esRuta, destinoDe: destinoDe, avisoRuta: avisoRuta, borrarDe: borrarDe, queBorra: queBorra, borrarCon: borrarCon, seccionDeFila: seccionDeFila, seccionesRel: seccionesRel, plantillaPara: plantillaPara, sinMarcas: sinMarcas, sinComunes: sinComunes, palabraTodos: palabraTodos, yaEsta: yaEsta, yaPuestos: yaPuestos, esSoporte: esSoporte, htmlErrores: htmlErrores, cuantas: cuantas, yJuntos: yJuntos, relEdicion: relEdicion, altaRelacionada: altaRelacionada, paraElegir: paraElegir, sufijoFijo: sufijoFijo, dosOpciones: dosOpciones,
+  var CALC = { pctVer: pctVer, pctEscrito: pctEscrito, deEscrito: deEscrito, nuevoId: nuevoId, altaNuevoDe: altaNuevoDe, codigoAltaNuevo: codigoAltaNuevo, plantillaPrefijo: plantillaPrefijo, codigoNuevo: codigoNuevo, esRuta: esRuta, destinoDe: destinoDe, avisoRuta: avisoRuta, borrarDe: borrarDe, queBorra: queBorra, borrarCon: borrarCon, seccionDeFila: seccionDeFila, seccionesRel: seccionesRel, plantillaPara: plantillaPara, sinMarcas: sinMarcas, sinComunes: sinComunes, palabraTodos: palabraTodos, yaEsta: yaEsta, yaPuestos: yaPuestos, esSoporte: esSoporte, htmlErrores: htmlErrores, cuantas: cuantas, conCifra: conCifra, vacioBuscando: vacioBuscando, yJuntos: yJuntos, relEdicion: relEdicion, altaRelacionada: altaRelacionada, paraElegir: paraElegir, sufijoFijo: sufijoFijo, dosOpciones: dosOpciones,
     fechaDia: fechaDia, webCorta: webCorta, webSitio: webSitio, textoCorto: textoCorto, gruposConQuien: gruposConQuien, nombreCorto: nombreCorto, deshacerEnOrden: deshacerEnOrden, guardadoSolo: guardadoSolo, loDiceUnAviso: loDiceUnAviso, contextoCol: contextoCol, resumenDe: resumenDe, opcionesPasar: opcionesPasar, fechasSiguiente: fechasSiguiente, rapidaEn: rapidaEn, siguienteCon: siguienteCon, queHacerAtras: queHacerAtras, dirFicha: dirFicha, cambiosHecha: cambiosHecha, conHablado: conHablado, deducidos: deducidos, filaSiguiente: filaSiguiente, codigoDe: codigoDe, diaCorto: diaCorto, masDias: masDias,
     textoVuelta: textoVuelta, QUITAR_DE_VUELTA: QUITAR_DE_VUELTA, conFicha: conFicha, mostrar: mostrar, cuentaInstagram: cuentaInstagram, instagramUrl: instagramUrl, imagen: imagen, fotoDeTarjeta: fotoDeTarjeta, SIN_FOTO: SIN_FOTO, sinRepetir: sinRepetir, franja: franja, nivelDeCampo: nivelDeCampo, columnaDelGrupo: columnaDelGrupo, titulo: titulo, aFecha: aFecha, diasHasta: diasHasta, aNumero: aNumero, esTelefono: esTelefono, telDe: telDe, cumple: cumple, calcular: calcular, usa: usa,
     valoresDe: valoresDe, resumenCifras: resumenCifras, arribaDe: arribaDe, filasArriba: filasArriba, rangoFechas: rangoFechas, lineaArriba: lineaArriba, cifrasResumen: cifrasResumen, seguirCrudo: seguirCrudo, tablasDeRuta: tablasDeRuta, conCamposPropios: conCamposPropios, prohibido: prohibido, tapar: tapar, num: num, textoProhibido: textoProhibido, apartado: apartado, sinOcultas: sinOcultas, soloMirar: soloMirar, campo: campo,
@@ -2548,9 +2573,9 @@
           html += '<div class="li-rapido" role="group" aria-label="' + texto(rap.titulo) + '"><span class="li-rapido-t">' + texto(rap.titulo) + '</span>' +
             '<button type="button" class="li-fop" data-rapido="' + texto(rap.campo) + '" data-v="" aria-pressed="' + (!xr.es && !xr.vacio) + '">' + palabraTodos(rap.cp) + '</button>' + rap.opciones.map(function (o) {
               return '<button type="button" class="li-fop" data-rapido="' + texto(rap.campo) + '" data-v="' + texto(o) + '" aria-pressed="' + (xr.es !== undefined && norm(xr.es) === norm(o)) + '">' + texto(mostrar(rap.cp, o)) + '</button>';
-            }).join('') + (rap.vacios ? (function () { // T0730 (R42): las que no lo tienen («Sin proveedor · 21»), con cuántas son
+            }).join('') + (rap.vacios ? (function () { // T0730 (R42): las que no lo tienen («21 sin proveedor»: la cifra delante, sin «·», T1011), con cuántas son
               var n = deVista.filter(function (f) { return nada(valorDe(a, rap.campo, f, VAL)); }).length;
-              return '<button type="button" class="li-fop" data-rapido="' + texto(rap.campo) + '" data-v="!" aria-pressed="' + !!xr.vacio + '">Sin ' + texto(rap.titulo.toLowerCase()) + ' · ' + n + '</button>';
+              return '<button type="button" class="li-fop" data-rapido="' + texto(rap.campo) + '" data-v="!" aria-pressed="' + !!xr.vacio + '"><b>' + n + '</b> sin ' + texto(rap.titulo.toLowerCase()) + '</button>';
             })() : '') + '</div>';
         }
         // Los filtros puestos, a la vista: cada uno se quita con su ✕, o todos a la vez. El del filtro rápido ya se ve en sus
@@ -2560,7 +2585,7 @@
           return '<button type="button" class="li-fchip' + (rap && d.campo === rap.campo ? ' li-fchip-rap' : '') + '" data-quitar="' + texto(d.campo) + '" aria-label="Quitar el filtro ' + texto(t) + '">' + texto(t) + ICONO_X + '</button>';
         }).join('') + '<button type="button" class="u-btn u-btn-texto li-fquitar" data-quitar="">Quitar filtros</button></div>';
         if (avs.length) html += '<div class="li-avisos" role="group" aria-label="Avisos">' + avs.map(function (x) {
-          return '<button type="button" class="li-av li-' + texto(x.a.nivel || 'medio') + '" data-aviso="' + texto(x.a.id) + '" aria-pressed="' + (S.aviso === x.a.id) + '"><b>' + x.n + '</b> ' + texto(x.a.titulo) + '</button>';
+          return '<button type="button" class="li-av li-' + texto(x.a.nivel || 'medio') + '" data-aviso="' + texto(x.a.id) + '" aria-pressed="' + (S.aviso === x.a.id) + '"><b>' + x.n + '</b> ' + texto(conCifra(x.a, x.n)) + '</button>';
         }).join('') + (S.aviso ? '<button type="button" class="u-btn u-btn-texto" data-aviso="">Ver todas</button>' : '') + '</div>';
         // T0710: lo de otra tabla que pide una decisión (la feria a 45 días sin decidir), arriba, con sus botones. T0752: debajo
         // de la cabecera (vistas, buscar y avisos), justo encima de la lista: la cabecera es igual en todas las secciones.
@@ -2569,14 +2594,14 @@
             var l = lineaArriba(x, f, hoy), id = f[x.clave];
             html += '<div class="li-arriba-av" role="group" aria-label="' + texto(l.titulo) + '">' +
               '<div class="li-arriba-tx">' + (l.etiqueta ? '<span class="li-arriba-et">' + texto(l.etiqueta) + '</span>' : '') +
-              '<strong>' + texto(l.titulo) + '</strong>' + (l.debajo ? '<span class="u-nota">' + texto(l.debajo) + '</span>' : '') + '</div>' +
+              '<strong>' + texto(l.titulo) + '</strong>' + l.debajo.map(function (d) { return '<span class="u-nota">' + texto(d) + '</span>'; }).join('') + '</div>' +
               '<div class="li-arriba-bt">' + x.botones.map(function (b, ib) {
                 return '<button type="button" class="u-btn' + (ib ? '' : ' u-btn-accion') + '" data-arriba="' + ix + '" data-arriba-b="' + ib + '" data-arriba-id="' + texto(id) + '">' + texto(b.titulo) + '</button>';
               }).join('') + (x.ver && x.seccion && veo[x.seccion.toUpperCase()] ? '<a class="u-btn" href="?s=' + encodeURIComponent(x.seccion) + '&ficha=' + encodeURIComponent(id) + '" data-sx="' + texto(x.seccion.toUpperCase()) + '">' + texto(x.ver) + '</a>' : '') + '</div></div>';
           });
         });
         if (!todas.length) html += '<p class="u-vacio">' + texto(a.vacio || 'Todavía no hay nada en ' + (a.titulo || '').toLowerCase() + '.') + '</p>';
-        else if (!fs.length) html += '<p class="u-vacio">' + (S.q ? 'Nada con «' + texto(S.q) + '»' + (nf ? ' y estos filtros.' : '.') : (nf ? 'Nada con estos filtros.' : 'Nada en esta vista.')) + '</p>';
+        else if (!fs.length) html += S.q || nf ? vacioBuscando(S.q, nf, !!(a.crear && editables(a).length && !vista.cliente)) : '<p class="u-vacio">Nada en esta vista.</p>';
         else if (vista.tablero) html += pintarTablero(a, vista, fs, hoy);
         else if (vista.galeria) html += pintarGaleria(a, vista, agrupar(a, vista, fs, hoy), hoy);
         else html += pintarGrupos(a, vista, agrupar(a, vista, fs, hoy), hoy);
@@ -2920,7 +2945,7 @@
       /** T0690 · «Ver N más»: cuántas quedan y el botón que enseña otras tantas (data-mas con su clave en S.mas). */
       function botonMas(k, quedan, paso) {
         return '<button type="button" class="li-vermas" data-mas="' + texto(k) + '" data-paso="' + paso + '">Ver ' + (quedan > paso ? paso + ' más' : (quedan === 1 ? 'la que queda' : 'las ' + quedan + ' que quedan')) +
-          (quedan > paso ? ' <span class="u-nota">· quedan ' + num(quedan) + '</span>' : '') + '</button>';
+          (quedan > paso ? ' <span class="u-nota">Quedan ' + num(quedan) + '</span>' : '') + '</button>'; // T1011: debajo, sin «·»
       }
       /** Las primeras de una lista (S.mas[k] o «paso») y su «Ver más». */
       function primeras(k, xs, paso) {
@@ -3625,7 +3650,7 @@
             var ya = relacionadas(r, f, filas(r.tabla)).map(function (y) { return (y.__crudo || y)[e.elegir]; });
             var pinta = function () {
               var os = paraElegir(a, D, r, ya, inp.value, 20);
-              ul.innerHTML = os.length ? os.map(function (o) { return '<li><button type="button" class="li-rel-opc-b" data-elegido="' + texto(o.id) + '">' + texto(o.texto) + '</button></li>'; }).join('') : '<li class="u-nota">' + (inp.value ? 'Nada con eso.' : 'Ya están todas.') + '</li>';
+              ul.innerHTML = os.length ? os.map(function (o) { return '<li><button type="button" class="li-rel-opc-b" data-elegido="' + texto(o.id) + '"><strong>' + texto(o.titulo) + '</strong>' + (o.debajo ? '<span class="u-nota">' + texto(o.debajo) + '</span>' : '') + '</button></li>'; }).join('') : '<li class="u-nota">' + (inp.value ? 'Nada con eso.' : 'Ya están todas.') + '</li>';
             };
             inp.addEventListener('input', pinta);
             ul.addEventListener('click', function (ev) {
@@ -4179,6 +4204,8 @@
         // T0689: Mías / Todas (se recuerda para esta persona en este dispositivo).
         var bm = ev.target.closest('[data-mias]');
         if (bm) { S.mias = bm.getAttribute('data-mias') === 'todas' ? 'todas' : 'mias'; guardado(KM, S.mias); pintar(); var bv = cont.querySelector('[data-mias="' + S.mias + '"]'); if (bv) bv.focus(); return; }
+        // T1011: «Borrar la búsqueda» de la lista vacía; el foco, al buscador.
+        if (ev.target.closest('[data-borrarq]')) { S.q = ''; pintar(); var iq = cont.querySelector('#li-q'); if (iq) iq.focus(); return; }
         var t = ev.target.closest('[data-vista],[data-aviso],[data-id],[data-pers],[data-qes],[data-nueva],[data-filtrar],[data-quitar]');
         if (!t) return;
         if (t.hasAttribute('data-filtrar')) { panelFiltros(); return; }
