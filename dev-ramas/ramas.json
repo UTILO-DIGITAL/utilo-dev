@@ -4484,6 +4484,15 @@
    "quien": "Javi Canela",
    "rama": "T0733-economia-gestoria",
    "carpeta": "T0733-economia-gestoria"
+  },
+  "DEV-2": {
+   "cliente": "telas",
+   "modo": "ejemplo",
+   "commit": "6b906969",
+   "subido": "17/12/26, 17:21",
+   "quien": "Javi Canela",
+   "rama": "T0949-personalizan-servidor",
+   "carpeta": "T0949-personalizan-servidor"
   }
  },
  "daily": {
