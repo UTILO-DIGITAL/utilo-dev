@@ -2635,10 +2635,10 @@
    "tarea": "T0965",
    "titulo": "La prueba de la recarga de DEV de Konamigas ya no falla a las 09:23",
    "pr": 612,
-   "commit": "d69b943e",
-   "ultimo": "T0965: La base de pruebas de Supabase para pg_cron, y la recarga de DEV ya no falla a las 09:23",
+   "commit": "3ec89b9c",
+   "ultimo": "T0965: La copia de pruebas de Supabase quita lo que dejó en su ranura una prueba cortada",
    "quien": "Javi Canela",
-   "fecha": "2026-12-17T09:44:57.087Z",
+   "fecha": "2026-12-17T09:59:17.407Z",
    "toca": [],
    "comun": false,
    "paginas": [
