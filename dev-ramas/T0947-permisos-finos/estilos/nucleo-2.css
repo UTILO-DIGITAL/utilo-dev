@@ -640,6 +640,19 @@ body.u { box-sizing: border-box; min-height: 100vh; min-height: 100dvh; }
 .u .u-bloque { background: var(--fondo-cab); border: 1px solid var(--linea-caja); border-radius: var(--radio-caja); }
 .u .u-ventana { background: var(--color-superficie); border-radius: var(--radio-caja); }
 @media (max-width: 640px) { .u .u-ventana { border-radius: 0; } }
+/* T1009 · La ventana para confirmar lo que no tiene vuelta atrás (UN.confirmar): corta, encima de todo, alineada a la
+   izquierda; «Cancelar» y la acción en el color de error. En el móvil, abajo, sin ocupar la pantalla entera. */
+.u .u-velo.n-conf-velo { z-index: 70; }
+.u .u-ventana.n-confirmar { width: 100%; max-width: 480px; min-height: 0; max-height: 92vh; overflow-y: auto; }
+.u .n-confirmar .n-ventana { gap: var(--e3); }
+.u .n-confirmar .n-conf-texto { margin: 0; }
+.u .n-confirmar .n-botones { margin-top: var(--e2); }
+@media (max-width: 640px) {
+  .u .u-velo.n-conf-velo { align-items: flex-end; }
+  .u .u-ventana.n-confirmar { min-height: 0; border-radius: var(--radio-caja, var(--radio)) var(--radio-caja, var(--radio)) 0 0; padding-bottom: env(safe-area-inset-bottom, 0px); }
+}
+.u .u-btn-peligro { background: var(--color-error); color: var(--sobre-estado); border-color: var(--color-error); font-weight: 600; }
+@media (hover: hover) { .u .u-btn-peligro:hover:not(:disabled) { border-color: var(--color-error); filter: brightness(.95); } }
 .u .u-aviso { border-radius: var(--radio); font-weight: 500; font-size: 14px; }
 
 /* ---------- Pestañas: una línea con la abierta subrayada en el color de acción ---------- */

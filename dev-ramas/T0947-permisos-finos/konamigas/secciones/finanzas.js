@@ -852,7 +852,12 @@
           return mandar ? hecho + (x && x.buzon ? ' y dejada en el buzón de pruebas' : ' y mandada a ' + (x && x.para || 'su correo')) : hecho;
         }, function (e) { return hecho + (mandar ? ', pero no se ha mandado: ' : ', pero su PDF no se ha hecho: ') + limpio(e); });
       }
-      function formMotivo(titulo, sub, boton, fn) { formulario(titulo, sub, campo('Por qué', inp('f-motivo', '', 'text', ' autocomplete="off"')), boton, function () { return fn(val('f-motivo')); }); }
+      /** T1009 · Borrar o anular, con su motivo, en la ventana común del núcleo para lo que no tiene vuelta atrás (UN.confirmar). */
+      function formMotivo(titulo, sub, boton, fn) {
+        UN.confirmar({ titulo: titulo, texto: sub, accion: boton, cuerpo: campo('Por qué', inp('f-motivo', '', 'text', ' autocomplete="off"')),
+          hacer: function (f) { var e = f.querySelector('#f-motivo'); return fn(e ? String(e.value).trim() : ''); },
+          hecho: function (msg) { cerrar(); if (msg) ctx.aviso(msg); pintar(); } });
+      }
       function formEmitir(ins) {
         var p = M.pend.filter(function (x) { return x.QUE === 'Por emitir' && x.REF_ID === ins; })[0];
         formulario('Emitir la factura', p ? p.NOMBRE + ' · ' + euros(p.TOTAL) : '',
