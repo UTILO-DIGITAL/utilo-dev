@@ -101,7 +101,7 @@ window.NUCLEO_MONTAJE = {
    "titulo": "Equipos",
    "icono": "<circle cx=\"9\" cy=\"8\" r=\"3.2\"/><path d=\"M3 19.5c.6-3.3 3-5.2 6-5.2s5.4 1.9 6 5.2\"/><circle cx=\"17\" cy=\"9\" r=\"2.5\"/><path d=\"M16.5 14.3c2.4.1 4 1.7 4.5 4.6\"/>",
    "web": "konamigas/secciones/equipos.js",
-   "version": "819dc746f3",
+   "version": "2874813e9d",
    "perfiles": [
     "socio",
     "gestor"
@@ -135,6 +135,7 @@ window.NUCLEO_MONTAJE = {
     "cobros_anular",
     "cobros_de_mas",
     "cobros_senal_baja",
+    "cobros_baja",
     "cobros_devolver",
     "cobros_confirmar_sin_senal",
     "cobros_mensaje",
@@ -3471,6 +3472,22 @@ window.NUCLEO_MONTAJE = {
      {
       "nombre": "SIN_SENAL",
       "tipo": "texto"
+     },
+     {
+      "nombre": "COBRO_BAJA",
+      "tipo": "lista",
+      "valores": [
+       "Todo",
+       "Lo jugado"
+      ]
+     },
+     {
+      "nombre": "BAJA_JUGADOS",
+      "tipo": "numero"
+     },
+     {
+      "nombre": "BAJA_PARTIDOS",
+      "tipo": "numero"
      }
     ],
     "restricciones": {
@@ -3512,6 +3529,9 @@ window.NUCLEO_MONTAJE = {
      ],
      "inscripciones_equipos_senal_baja_valores": [
       "SENAL_BAJA"
+     ],
+     "inscripciones_equipos_cobro_baja_valores": [
+      "COBRO_BAJA"
      ],
      "inscripciones_equipos_id_equipo_id_competicion_key": [
       "ID_EQUIPO",
@@ -5854,6 +5874,26 @@ window.NUCLEO_MONTAJE = {
      {
       "nombre": "FACTURABLE",
       "tipo": "booleano"
+     },
+     {
+      "nombre": "COBRO_BAJA",
+      "tipo": "texto"
+     },
+     {
+      "nombre": "BAJA_JUGADOS",
+      "tipo": "numero"
+     },
+     {
+      "nombre": "BAJA_PARTIDOS",
+      "tipo": "numero"
+     },
+     {
+      "nombre": "JUGADO",
+      "tipo": "numero"
+     },
+     {
+      "nombre": "PERDONADO",
+      "tipo": "numero"
      }
     ],
     "restricciones": {}

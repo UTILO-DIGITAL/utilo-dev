@@ -4,10 +4,10 @@
    "tarea": "",
    "titulo": "Lo fusionado (aún no publicado)",
    "pr": null,
-   "commit": "be652171",
-   "ultimo": "Merge pull request #602 from UTILO-DIGITAL/T0832-recarga-dev",
+   "commit": "5464ccca",
+   "ultimo": "Merge pull request #603 from UTILO-DIGITAL/T0905-cobrar-lo-jugado-baja",
    "quien": "",
-   "fecha": "2026-12-17T07:35:48.763Z",
+   "fecha": "2026-12-17T07:50:48.941Z",
    "toca": [],
    "comun": false,
    "paginas": [
@@ -359,7 +359,9 @@
      "20261216120000_pedir_sin_calendario.sql",
      "20261216120001_recuperar_dia_siguiente.sql",
      "20261216150900_repetidas.sql",
-     "20261216200000_dias_no_pueden.sql"
+     "20261216200000_dias_no_pueden.sql",
+     "20261216215938_cobro_baja_tablas.sql",
+     "20261216215939_cobro_baja.sql"
     ],
     "telas": [
      "20261105150000_latido.sql",

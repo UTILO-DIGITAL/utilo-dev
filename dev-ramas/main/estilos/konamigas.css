@@ -1538,6 +1538,11 @@ html.gs-sin-scroll, html.gs-sin-scroll body { overflow: hidden !important; }
 .u .eq5-radio:first-child { border-top: 0; }
 .u .eq5-radio input { width: 20px; height: 20px; flex: none; margin: 0; accent-color: var(--color-principal); }
 .u .eq5-radio small { display: block; color: var(--color-suave); font-size: 12px; }
+/* T0905 · El importe de cada opción, a la derecha (dar de baja: cobrar todo o lo jugado); la barra de lo jugado en Cobros. */
+.u .eq5-radio:has(.eq5-imp) > span { flex: 1; }
+.u .eq5-radio .eq5-imp { font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.u .eq5-barra { display: block; height: 6px; border-radius: 3px; background: var(--color-tarjeta-cab); margin-top: 6px; overflow: hidden; max-width: 240px; }
+.u .eq5-barra i { display: block; height: 100%; background: var(--color-principal); }
 .u .eq5-det summary { cursor: pointer; font-weight: 600; min-height: 44px; display: flex; align-items: center; }
 /* T0982 · Corregir a una jugadora: el prefijo al lado del número y la @ delante del Instagram. */
 .u .eq5-tel { display: flex; gap: var(--e2); }
