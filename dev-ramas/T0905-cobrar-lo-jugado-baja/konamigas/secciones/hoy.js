@@ -40,7 +40,8 @@
     cobro_de_mas: ['pago de más', 'pagos de más'], cobro_devolver: ['devolución pendiente', 'devoluciones pendientes'],
     temporada: ['competición por preparar', 'competiciones por preparar'],
     premio: ['competición con premios por entregar', 'competiciones con premios por entregar'], // T0875
-    avisar_cambio: ['cambio de hora sin avisar', 'cambios de hora sin avisar'] // T0831
+    avisar_cambio: ['cambio de hora sin avisar', 'cambios de hora sin avisar'], // T0831
+    no_puede_dia: ['equipo que no puede y juega', 'equipos que no pueden y juegan'] // T0832
   };
   /** Adónde lleva un montón (la lista de su sección). */
   var LISTA = { EQUIPOS: { seccion: 'EQUIPOS', vista: 'cobros' } };

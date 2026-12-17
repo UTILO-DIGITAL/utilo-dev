@@ -863,10 +863,10 @@
    "tarea": "T0905",
    "titulo": "Al dar de baja a un equipo a mitad, elegir cobrar lo jugado o todo",
    "pr": 603,
-   "commit": "7fe57039",
-   "ultimo": "T0905: CB-02 por Cobros (Real Sofá, con la diferencia por devolver) y el aviso de arriba dice «se devuelve» si se devuelve",
+   "commit": "6e24b541",
+   "ultimo": "Merge remote-tracking branch 'origin/main' into T0905-cobrar-lo-jugado-baja",
    "quien": "Javi Canela",
-   "fecha": "2026-12-16T22:57:13.013Z",
+   "fecha": "2026-12-17T07:41:09.284Z",
    "toca": [
     "konamigas"
    ],
@@ -1220,6 +1220,7 @@
      "20261216120000_pedir_sin_calendario.sql",
      "20261216120001_recuperar_dia_siguiente.sql",
      "20261216150900_repetidas.sql",
+     "20261216200000_dias_no_pueden.sql",
      "20261216215938_cobro_baja_tablas.sql",
      "20261216215939_cobro_baja.sql"
     ],

@@ -48,6 +48,8 @@
     cobros_devolver: ['COBROS_EQUIPOS', 'COBROS_PENDIENTES', 'COBROS_LISTA', 'ECONOMIA_SALDOS'], cobros_confirmar_sin_senal: ['COBROS_EQUIPOS', 'COBROS_PENDIENTES', 'EQUIPOS_LISTA'],
     ligas_cambiar_liga: ['EQUIPOS_LISTA', 'EQUIPOS_AVISOS', 'LIGAS_RESUMEN_EQUIPOS', 'JUGADORAS_LISTA'],
     ligas_deshacer_cambio: ['EQUIPOS_LISTA', 'EQUIPOS_AVISOS', 'LIGAS_RESUMEN_EQUIPOS', 'JUGADORAS_LISTA'],
+    // T0832 · los días que no puede un equipo: se leen y se guardan en la ficha (NOPUEDEN); mover cambia sus partidos (PARTIDOS, al pedirlos)
+    ligas_dias_no_pueden: [], ligas_dia_no_pueden: [], ligas_dia_no_pueden_quitar: [], ligas_dia_no_pueden_opciones: [], ligas_dia_no_pueden_mover: [],
     cobros_mensaje: [], cobros_enviar: ['COBROS_EQUIPOS'], cobros_facturar: ['COBROS_EQUIPOS', 'COBROS_LISTA'], factura: [],
     cobros_descuento: ['COBROS_DESCUENTOS', 'COBROS_EQUIPOS', 'COBROS_PENDIENTES', 'EQUIPOS_LISTA', 'LIGAS_RESUMEN_EQUIPOS'],
     cobros_descuento_quitar: ['COBROS_DESCUENTOS', 'COBROS_EQUIPOS', 'COBROS_PENDIENTES', 'EQUIPOS_LISTA', 'LIGAS_RESUMEN_EQUIPOS']
@@ -610,7 +612,38 @@
   }
   function fechaCorta(iso) { var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(iso || '')); return m ? Number(m[3]) + '/' + m[2] : String(iso || ''); }
 
-  var CALC = { ligaCorta: ligaCorta, cambioHtml: cambioHtml, quePasaHtml: quePasaHtml, menos: menos, euros: euros, motivoEquipo: motivoEquipo, detalleRevision: detalleRevision, temporadaDe: temporadaDe, esBaja: esBaja, activos: activos, pospuestos: pospuestos, avisosEquipo: avisosEquipo, avisosJugadora: avisosJugadora,
+  /* ---------- T0832 · los días que no puede un equipo ---------- */
+
+  var DIAS_CORTOS = ['lu', 'ma', 'mi', 'ju', 'vi', 'sá', 'do'];
+  /** «ma 9/02»: el día de la semana con dos letras y el día. */
+  function diaCortoNp(iso) {
+    var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(iso || ''));
+    if (!m) return String(iso || '');
+    return DIAS_CORTOS[(new Date(Date.UTC(+m[1], +m[2] - 1, +m[3])).getUTCDay() + 6) % 7] + ' ' + Number(m[3]) + '/' + m[2];
+  }
+  /** Qué pasa con un día que no puede un equipo (de ligas_dias_no_pueden): { titulo, detalle, tono ('pr' si hay que moverlo), mover }. */
+  function diaNoPuede(d, h) {
+    var motivo = d.motivo ? String(d.motivo) : '';
+    if (d.fecha < h) return { titulo: 'Ya pasó', detalle: motivo, tono: 'suave', mover: false };
+    if (d.partido) return { titulo: 'Juegan con ' + d.partido.rival, detalle: [motivo, d.partido.hora ? 'a las ' + d.partido.hora + (d.partido.campo ? ' en ' + d.partido.campo : '') : ''].filter(Boolean).join(', '), tono: 'pr', mover: true };
+    if (d.movido) return { titulo: 'Movido al ' + diaCortoNp(d.movido.fecha), detalle: motivo, tono: '', mover: false };
+    if (d.aplazado) return { titulo: 'Aplazado, sin día aún', detalle: motivo || 'Ponle día en Ligas.', tono: '', mover: false };
+    return { titulo: 'Sin partido ese día', detalle: motivo, tono: '', mover: false };
+  }
+  /** Lo que cuesta mover el partido: la carta de aplazamiento de ligas_dia_no_pueden_opciones. */
+  function cartaNoPuede(c) {
+    c = c || {};
+    if (c.tipo === 'Aplazamiento sin carta') return { texto: 'Ya han gastado su carta de aplazamiento: se apunta su multa, como un aplazamiento sin carta.', tono: 'pr' };
+    if (c.tipo) return { texto: 'Avisaron con ' + c.dias + (Number(c.dias) === 1 ? ' día' : ' días') + ' (el mínimo son ' + c.min + '): se apunta su multa, como un aplazamiento fuera de plazo.', tono: 'pr' };
+    return { texto: 'Es su aplazamiento de la temporada: avisaron con ' + c.dias + (Number(c.dias) === 1 ? ' día' : ' días') + ', gastan su carta, sin multa.', tono: '' };
+  }
+  /** El mensaje para la capitana cuando su partido se mueve. */
+  function mensajeMovido(eq, p, o) {
+    return 'Hola, somos Konamigas. Vuestro partido ' + p.local + ' – ' + p.visitante + ' del ' + diaCortoNp(p.fecha) + ' pasa al ' + diaCortoNp(o.fecha) +
+      ' a las ' + o.hora + (o.campo ? ' en ' + o.campo : '') + ', porque ' + eq + ' no puede ese día. ¡Gracias!';
+  }
+
+  var CALC = { diaCortoNp: diaCortoNp, diaNoPuede: diaNoPuede, cartaNoPuede: cartaNoPuede, mensajeMovido: mensajeMovido, ligaCorta: ligaCorta, cambioHtml: cambioHtml, quePasaHtml: quePasaHtml, menos: menos, euros: euros, motivoEquipo: motivoEquipo, detalleRevision: detalleRevision, temporadaDe: temporadaDe, esBaja: esBaja, activos: activos, pospuestos: pospuestos, avisosEquipo: avisosEquipo, avisosJugadora: avisosJugadora,
     motivos: motivos, motivoTexto: motivoTexto, opcionesPosponer: opcionesPosponer, proximoPartido: proximoPartido, partidosPorJugar: partidosPorJugar,
     jugadorasTxt: jugadorasTxt, debeTxt: debeTxt, pideEquipo: pideEquipo, lineaEquipo: lineaEquipo, filtrarEquipos: filtrarEquipos, gruposEquipos: gruposEquipos,
     ligasPorDia: ligasPorDia, edad: edad, tapar: tapar, telefono: telefono, partirTelefono: partirTelefono, PREFIJOS: PREFIJOS, whatsapp: whatsapp, casaJugadora: casaJugadora, filtrarJugadoras: filtrarJugadoras,
@@ -677,7 +710,7 @@
 
       /* ---------- datos ---------- */
 
-      var M = {}, URLS = {}, PARTIDOS = null;
+      var M = {}, URLS = {}, PARTIDOS = null, NOPUEDEN = {}; // NOPUEDEN: T0832, los días de cada equipo, al abrir su ficha
       function filas(t) { try { return T.filas(t) || []; } catch (e) { return []; } }
       function preparar() {
         var h = hoy();
@@ -933,6 +966,7 @@
               ['Busca', si(e.BUSCA_JUGADORAS) ? texto(num(e.CUANTAS_BUSCA) ? plural(num(e.CUANTAS_BUSCA), 'jugadora', 'jugadoras') : 'Jugadoras') : '']
             ]) + (e.COMENTARIOS ? '<blockquote class="eq5-cita">«' + texto(e.COMENTARIOS) + '»<small>' + texto(e.CAPITANA || 'La capitana') + ', al inscribirse</small></blockquote>' : ''))
             : ap('Capitana', '', e.CAPITANA ? '<div class="aj5-per"><span>' + texto(e.CAPITANA) + '</span><span class="aj5-fin">' + wa(e.CAPITANA_TELEFONO, '', 'WhatsApp') + '</span></div>' : '<p class="aj5-nota">Sin capitana</p>')) +
+          (!baja && e.ID_LIGA ? diasNoPuedenHtml(e, h) : '') +
           (SOCIO && !baja ? ap('Fuera de la app', [si(e.GRUPO_CREADO), si(e.EN_XPORTY)].filter(Boolean).length + ' de 2',
             casilla(e.ID, '', 'GRUPO_CREADO', e.GRUPO_CREADO, 'En el grupo de capitanas de WhatsApp') + casilla(e.ID, '', 'EN_XPORTY', e.EN_XPORTY, 'Dado de alta en Xporty', 'Hasta sep. 2027')) : '') +
           ap('Jugadoras', pl.length + (SOCIO && pl.length ? '; ' + conCami + ' con camiseta' : ''), (pl.length ? verJ.map(function (j) {
@@ -950,6 +984,83 @@
           (SOCIO ? '<div class="n-botones aj5-pie">' + (num(e.DEBE) > 0 ? '' : '<button type="button" class="u-btn u-btn-texto" data-ir-cobros="' + texto(e.ID) + '">Sus cobros</button>') +
             (!baja && e.ID_LIGA ? '<button type="button" class="u-btn u-btn-texto" data-cambiar-liga="' + texto(e.ID) + '">Cambiar de liga</button>' : '') +
             (!baja ? '<button type="button" class="u-btn u-btn-texto" data-baja="' + texto(e.ID) + '">Dar de baja</button>' : '') + '</div>' : '');
+      }
+
+      /**
+       * T0832 · Los días que no puede un equipo (caso 49; maqueta https://claude.ai/artifact/85dtmCdzVWLR1dub1gX13P): se leen de
+       * la base al abrir su ficha (ligas_dias_no_pueden). El que tiene partido, en ocre y con «Mover».
+       */
+      function diasNoPuedenHtml(e, h) {
+        var l = NOPUEDEN[e.ID];
+        if (l === undefined) {
+          NOPUEDEN[e.ID] = null;
+          ctx.llamar('ligas_dias_no_pueden', [{ equipo: e.ID }]).then(function (r) { NOPUEDEN[e.ID] = r || []; }, function (er) { NOPUEDEN[e.ID] = { error: limpio(er) }; }).then(pintar);
+        }
+        if (!l) return ap('Días que no pueden', '', '<div class="u-esq" role="status" aria-label="Cargando"><i class="u-esq-t"></i><i class="u-esq-t"></i></div>');
+        if (l.error) return ap('Días que no pueden', '', '<p class="aj5-nota">' + texto(l.error) + '</p>');
+        return ap('Días que no pueden', l.length ? String(l.length) : '', (l.length ? l.map(function (d) {
+          var x = CALC.diaNoPuede(d, h);
+          return '<div class="aj5-per eq5-np' + (x.tono === 'suave' ? ' aj5-suave' : '') + '"><span class="eq5-np-f">' + texto(CALC.diaCortoNp(d.fecha)) + '</span>' +
+            '<span><b' + (x.tono === 'pr' ? ' class="eq5-pr"' : '') + '>' + texto(x.titulo) + '</b>' + (x.detalle ? '<small>' + texto(x.detalle) + '</small>' : '') + '</span>' +
+            '<span class="aj5-fin">' + (x.mover ? '<button type="button" class="u-btn" data-np-mover="' + texto(e.ID + '|' + d.fecha) + '">Mover</button>' : '') +
+            (d.fecha >= h && !x.mover ? '<button type="button" class="u-btn u-btn-texto" data-np-quitar="' + texto(e.ID + '|' + d.fecha) + '" aria-label="Quitar el ' + texto(CALC.diaCortoNp(d.fecha)) + '">Quitar</button>' : '') + '</span></div>';
+        }).join('') : '<p class="aj5-nota">Sin días apuntados. Si la capitana avisa de que un día no pueden, apúntalo aquí y el calendario lo tendrá en cuenta.</p>') +
+          '<div class="n-botones"><button type="button" class="u-btn" data-np-anadir="' + texto(e.ID) + '">' + ICO.mas + 'Añadir día</button></div>');
+      }
+      function releerNoPueden(ie) {
+        return ctx.llamar('ligas_dias_no_pueden', [{ equipo: ie }]).then(function (r) { NOPUEDEN[ie] = r || []; }, function () { delete NOPUEDEN[ie]; });
+      }
+      function formDiaNoPuede(e) {
+        formulario('Añadir día', e.NOMBRE + ' no pueden', campo('Día', inp('f-np-dia', '', 'date', ' min="' + hoy() + '" required'), 'Solo los ' + texto(String(e.DIA || 'días de su liga').toLowerCase()) + ', mientras dure su liga.') +
+          campo('Motivo (opcional)', inp('f-np-motivo', '', 'text', ' maxlength="140" autocomplete="off"'), 'Lo ven la socia y el gestor, no las rivales.') +
+          '<p class="aj5-nota">Antes de que salga el calendario, los 2 primeros no gastan la carta: el calendario no les pone partido. Después, es un aplazamiento.</p>', 'Guardar el día', function () {
+            var f = val('f-np-dia');
+            if (!f) throw new Error('Elige el día.');
+            return ctx.llamar('ligas_dia_no_pueden', [{ equipo: e.ID, fecha: f, motivo: val('f-np-motivo') || null }]).then(function (r) {
+              NOPUEDEN[e.ID] = r || [];
+              var d = (r || []).filter(function (x) { return x.fecha === f; })[0];
+              return d && d.partido ? 'Apuntado: ese día juegan con ' + d.partido.rival + '. Muévelo desde aquí.' : 'Apuntado el ' + CALC.diaCortoNp(f);
+            });
+          });
+      }
+      function quitarDiaNoPuede(ie, f) {
+        ctx.llamar('ligas_dia_no_pueden_quitar', [{ equipo: ie, fecha: f }]).then(function (r) { NOPUEDEN[ie] = r || []; ctx.aviso('Quitado el ' + CALC.diaCortoNp(f)); pintar(); }, function (er) { ctx.aviso(limpio(er)); });
+      }
+      /** «Mover»: los días libres en que pueden los dos (ligas_dia_no_pueden_opciones), lo que cuesta y, al acabar, el mensaje a las capitanas. */
+      function formMoverNoPuede(e, f) {
+        ventana('<form novalidate><h2 id="eq-vt">Mover el partido</h2><div class="aj5-form" id="np-cuerpo"><div class="kz-centro" role="status"><div class="u-carga"></div></div></div>' + pie('Mover') + '</form>', function () {
+          var fo = vent.querySelector('form'), btn = fo.querySelector('[type=submit]'), cuerpo = vent.querySelector('#np-cuerpo'), O = null;
+          btn.disabled = true;
+          ctx.llamar('ligas_dia_no_pueden_opciones', [{ equipo: e.ID, fecha: f }]).then(function (r) {
+            O = r; var p = r.partido, ops = r.opciones || [], c = CALC.cartaNoPuede(r.carta);
+            cuerpo.innerHTML = '<p class="u-nota"><b>' + texto(p.local + ' – ' + p.visitante) + '</b><br>Jornada ' + texto(p.jornada) + ', ' + texto(CALC.diaCortoNp(p.fecha)) + (p.hora ? ' a las ' + texto(p.hora) : '') + '. ' + texto(e.NOMBRE) + ' no pueden.</p>' +
+              (ops.length ? '<fieldset class="u-campo"><legend class="u-etiqueta">Se juega</legend>' + radios('f-np-op', ops.map(function (o, i) {
+                return [i, CALC.diaCortoNp(o.fecha) + ', ' + o.hora + (o.campo ? ', ' + o.campo : ''), o.arbitro ? 'Pita ' + o.arbitro : 'Sin árbitro: ponlo luego en Ligas'];
+              }), 0) + '<small class="aj5-ayuda">Solo los días en que pueden los dos equipos y hay campo libre.</small></fieldset>' +
+                '<div class="aj5-toca"><span><b' + (c.tono === 'pr' ? ' class="eq5-pr"' : '') + '>' + texto(c.texto) + '</b></span></div>'
+                : '<div class="aj5-vacio"><b>No hay ningún día libre</b><span>Hasta el final de la competición no hay un día en que puedan los dos y haya campo. Aplázalo en Ligas.</span></div>');
+            if (ops.length) { btn.textContent = 'Mover al ' + CALC.diaCortoNp(ops[0].fecha); btn.disabled = false; }
+          }, function (er) { cuerpo.innerHTML = ''; verError(limpio(er)); });
+          fo.onchange = function () { var o = O && O.opciones[Number(marcado('f-np-op'))]; if (o) btn.textContent = 'Mover al ' + CALC.diaCortoNp(o.fecha); };
+          fo.onsubmit = function (ev) {
+            ev.preventDefault();
+            var o = O && O.opciones[Number(marcado('f-np-op'))];
+            if (!o) return;
+            btn.disabled = true; btn.textContent = 'Moviendo…'; verError('');
+            ctx.llamar('ligas_dia_no_pueden_mover', [{ equipo: e.ID, fecha: f, dia: o.fecha, hueco: o.hueco }]).then(function () {
+              PARTIDOS = null;
+              return releerNoPueden(e.ID).then(function () {
+                var p = O.partido, msg = CALC.mensajeMovido(e.NOMBRE, p, o);
+                var caps = [p.id_local, p.id_visitante].map(function (id) { return M.ixEq[id]; }).filter(function (x) { return x && x.CAPITANA_TELEFONO; });
+                ventana('<div><h2 id="eq-vt">Movido al ' + texto(CALC.diaCortoNp(o.fecha)) + '</h2><p class="u-nota">' + texto(p.local + ' – ' + p.visitante + ', a las ' + o.hora + (o.campo ? ' en ' + o.campo : '')) + '.</p>' +
+                  (caps.length ? '<p class="eq5-msg">' + texto(msg) + '</p><div class="n-botones">' + caps.map(function (x) { return wa(x.CAPITANA_TELEFONO, msg, 'Avisar a ' + x.NOMBRE).replace('class="eq5-wa"', 'class="u-btn eq5-wa-b"'); }).join('') + '</div>'
+                    : '<p class="aj5-nota">Avisa a las dos capitanas y al árbitro.</p>') +
+                  '<div class="n-botones"><button type="button" class="u-btn" data-cerrar>Hecho</button></div></div>');
+                pintar();
+              });
+            }, function (er) { btn.disabled = false; btn.textContent = 'Mover al ' + CALC.diaCortoNp(o.fecha); verError(limpio(er)); });
+          };
+        });
       }
 
       /* ---------- Jugadoras ---------- */
@@ -2024,6 +2135,9 @@
         if ((b = t.closest('[data-editar]'))) { var e1 = M.ixEq[b.getAttribute('data-editar')]; if (e1) formEditar(e1); return; }
         if ((b = t.closest('[data-capitana]'))) { var e2 = M.ixEq[b.getAttribute('data-capitana')]; if (e2) formCapitana(e2); return; }
         if ((b = t.closest('[data-baja]'))) { var e3 = M.ixEq[b.getAttribute('data-baja')]; if (e3) formBaja(e3); return; }
+        if ((b = t.closest('[data-np-anadir]'))) { var e6 = M.ixEq[b.getAttribute('data-np-anadir')]; if (e6) formDiaNoPuede(e6); return; } // T0832
+        if ((b = t.closest('[data-np-quitar]'))) { var q6 = b.getAttribute('data-np-quitar').split('|'); quitarDiaNoPuede(q6[0], q6[1]); return; }
+        if ((b = t.closest('[data-np-mover]'))) { var m6 = b.getAttribute('data-np-mover').split('|'); if (M.ixEq[m6[0]]) formMoverNoPuede(M.ixEq[m6[0]], m6[1]); return; }
         if ((b = t.closest('[data-cambiar-liga]'))) { var e4 = M.ixEq[b.getAttribute('data-cambiar-liga')]; if (e4) formCambiarLiga(e4); return; }
         if ((b = t.closest('[data-editar-j]'))) { formJugadora(b.getAttribute('data-editar-j')); return; }
         if ((b = t.closest('[data-dorsal]'))) { formDorsal(b.getAttribute('data-dorsal')); return; }
