@@ -440,6 +440,8 @@
     plano: plano,
     /** T0229 · El esqueleto de una vista mientras carga (ver esqueleto, arriba): UN.esqueleto('lista' | 'tablero' | 'ficha' | 'bloques', n, aviso). */
     esqueleto: esqueleto,
+    /** T1009 · La ventana para confirmar lo que no tiene vuelta atrás (ver confirmar, abajo): UN.confirmar({ titulo, texto, accion, hacer, hecho }). */
+    confirmar: function (o) { return confirmar(o); },
     /** Cada sección se registra al cargar su JS: UN.registrar('EJEMPLO', { abrir: function (el, ctx) {}, cerrar: function () {} }). */
     registrar: function (id, def) { DEF[String(id).toUpperCase()] = def; },
     /**
@@ -796,8 +798,8 @@
       if (velo.parentNode) velo.parentNode.removeChild(velo);
       if (antes && antes.focus && document.body.contains(antes)) antes.focus();
     }
-    // Escape cierra solo esta ventana (si encima está la de las novedades, primero esa).
-    function tecla(e) { if (e.key === 'Escape' && !$('n-ver-velo')) { e.stopPropagation(); e.preventDefault(); cerrar(); } }
+    // Escape cierra solo esta ventana (si encima está la de las novedades o la de confirmar, primero esa).
+    function tecla(e) { if (e.key === 'Escape' && !$('n-ver-velo') && !$('n-conf-velo')) { e.stopPropagation(); e.preventDefault(); cerrar(); } }
     document.addEventListener('keydown', tecla, true);
     velo.addEventListener('click', function (e) {
       if (e.target === velo || (e.target.closest && e.target.closest('#n-perfil-cerrar'))) { cerrar(); return; }
@@ -805,6 +807,62 @@
       if (e.target.closest && e.target.closest('[data-n-como], [data-n-volver], a[data-sx]')) cerrar();
     });
     $('n-perfil-cerrar').focus();
+  }
+
+  /**
+   * T1009 · La ventana para confirmar lo que no tiene vuelta atrás, la misma en todas las secciones (PROTOCOLO_DISENO, «Lo
+   * que no tiene vuelta atrás», punto 23): sin icono, alineada a la izquierda; el título es la acción con verbo y objeto
+   * («¿Quitar la foto?»), el texto dice lo que se pierde, y abajo «Cancelar» a la izquierda y la acción en el color de error
+   * a la derecha, con una ✕ arriba para salir sin decidir. Escape, la ✕, «Cancelar» o pulsar fuera la cierran sin hacer nada.
+   * o: { titulo, texto, accion (el texto del botón, con el verbo del título), cuerpo (html de campos, opcional: un motivo),
+   *      hacer(ventana) → valor o promesa (si falla, su mensaje sale en la ventana y se puede volver a probar),
+   *      hecho(valor) (tras cerrarse, si hacer sale bien), alAbrir(ventana) (para los campos del cuerpo) }.
+   */
+  function confirmar(o) {
+    o = o || {};
+    var previo = $('n-conf-velo'); if (previo && previo.cerrar) previo.cerrar();
+    var antes = document.activeElement, velo = document.createElement('div');
+    velo.className = 'u-velo abierto n-conf-velo'; velo.id = 'n-conf-velo';
+    velo.innerHTML = '<div class="u-ventana n-confirmar" role="alertdialog" aria-modal="true" aria-labelledby="n-conf-t"' +
+      (o.texto ? ' aria-describedby="n-conf-d"' : '') + '><form class="n-ventana" novalidate>' +
+      '<div class="n-perfil-cab"><h2 id="n-conf-t">' + texto(o.titulo) + '</h2><button type="button" class="n-perfil-x" data-n-conf-no aria-label="Cerrar" title="Cerrar">' +
+      '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>' +
+      (o.texto ? '<p id="n-conf-d" class="n-conf-texto">' + texto(o.texto) + '</p>' : '') + (o.cuerpo || '') +
+      '<p class="u-error" role="alert" hidden></p>' +
+      '<div class="n-botones"><button type="button" class="u-btn" data-n-conf-no>Cancelar</button>' +
+      '<button type="submit" class="u-btn u-btn-peligro">' + texto(o.accion || 'Confirmar') + '</button></div></form></div>';
+    document.body.appendChild(velo);
+    var form = velo.querySelector('form'), si = form.querySelector('[type=submit]'), err = form.querySelector('.u-error'), haciendo = false;
+    function cerrar() {
+      document.removeEventListener('keydown', tecla, true);
+      if (velo.parentNode) velo.parentNode.removeChild(velo);
+      if (antes && antes.focus && document.body.contains(antes)) antes.focus();
+    }
+    velo.cerrar = cerrar;
+    // Escape cierra solo esta ventana, que va encima de la de la sección (no sigue hacia ella).
+    function tecla(e) { if (e.key === 'Escape') { e.stopPropagation(); e.preventDefault(); if (!haciendo) cerrar(); } }
+    document.addEventListener('keydown', tecla, true);
+    velo.addEventListener('click', function (e) {
+      e.stopPropagation();
+      if (haciendo) return;
+      if (e.target === velo || (e.target.closest && e.target.closest('[data-n-conf-no]'))) cerrar();
+    });
+    form.onsubmit = function (e) {
+      e.preventDefault();
+      if (haciendo) return;
+      haciendo = true; si.disabled = true; err.hidden = true; err.textContent = '';
+      Promise.resolve().then(function () { return o.hacer ? o.hacer(form) : null; }).then(function (v) {
+        haciendo = false; cerrar();
+        if (o.hecho) o.hecho(v);
+      }, function (x) {
+        haciendo = false; si.disabled = false;
+        err.textContent = String((x && x.message) || x || 'No se ha podido hacer. Vuelve a probar.').replace(/^Error:\s*/, ''); err.hidden = false;
+      });
+    };
+    if (o.alAbrir) o.alAbrir(form);
+    // El foco, en «Cancelar»: lo seguro, y en el móvil no abre el teclado de un campo.
+    form.querySelector('.n-botones [data-n-conf-no]').focus();
+    return cerrar;
   }
 
   /** Al entrar: si hay novedades sin ver, la ventana se abre sola (una vez; viendo como otra persona, no). */
@@ -1078,7 +1136,7 @@
     setTimeout(function () {
       if (usoCargando !== c.correo) return;
       var sc = document.createElement('script');
-      sc.src = RAIZ + 'nucleo/uso.js?v=2'; // T0765: sin medir dos veces (se arma aquí: la huella no lo cambia)
+      sc.src = RAIZ + 'nucleo/uso.js?v=3'; // T0988: sin el rato en segundo plano (se arma aquí: la huella no lo cambia)
       sc.onload = listo;
       sc.onerror = function () { if (usoCargando === c.correo) { usoCargando = false; usoPend = []; } };
       document.head.appendChild(sc);
@@ -1226,10 +1284,10 @@
       Array.prototype.forEach.call(caja.querySelectorAll('[data-n-quitar]'), function (b) {
         b.onclick = function () {
           var c = b.getAttribute('data-n-quitar');
-          if (b.getAttribute('data-seguro') !== '1') { b.setAttribute('data-seguro', '1'); b.textContent = '¿Seguro? Quitar'; return; }
-          b.disabled = true;
-          C2.quitar(c).then(function () { aviso2 = 'Quitado: con ' + c + ' ya no se entra en tu cuenta.'; cargar(); },
-            function (x) { b.disabled = false; aviso2 = String(x.message).replace(/^\w+:\s*/, ''); pintar(lista); });
+          // T1009 · Con la ventana común para lo que no tiene vuelta atrás, no con dos toques.
+          confirmar({ titulo: '¿Quitar ' + c + '?', texto: 'Con este correo ya no se entra en tu cuenta.', accion: 'Quitar el correo',
+            hacer: function () { return C2.quitar(c); },
+            hecho: function () { aviso2 = 'Quitado: con ' + c + ' ya no se entra en tu cuenta.'; cargar(); } });
         };
       });
     }
@@ -1303,7 +1361,12 @@
         b.onclick = function () {
           if (ocupado) return;
           var que = b.getAttribute('data-n-avisos');
-          if (que === 'desactivar' && b.getAttribute('data-seguro') !== '1') { b.setAttribute('data-seguro', '1'); b.textContent = '¿Seguro? Dejar de recibirlos'; return; }
+          // T1009 · Dejar de recibirlos, con la ventana común (antes, dos toques); al confirmar, vuelve aquí con «seguro».
+          if (que === 'desactivar' && b.getAttribute('data-seguro') !== '1') {
+            confirmar({ titulo: '¿Dejar de recibir avisos?', texto: 'Puedes volver a activarlos cuando quieras.', accion: 'Dejar de recibirlos',
+              hecho: function () { b.setAttribute('data-seguro', '1'); b.click(); } });
+            return;
+          }
           ocupado = true; b.disabled = true;
           var p = que === 'activar' ? A.activar().then(function () { aviso2 = 'Listo: los avisos te llegarán aquí. Prueba a mandarte uno.'; })
             : que === 'prueba' ? A.prueba().then(function (r) {

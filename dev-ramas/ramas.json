@@ -4,10 +4,10 @@
    "tarea": "",
    "titulo": "Lo fusionado (aún no publicado)",
    "pr": null,
-   "commit": "83428f99",
-   "ultimo": "Merge pull request #618 from UTILO-DIGITAL/T0990-esqueleto-comun-konamigas",
+   "commit": "33be8eec",
+   "ultimo": "Merge pull request #617 from UTILO-DIGITAL/T0988-esperas-segundo-plano",
    "quien": "",
-   "fecha": "2026-12-17T15:38:36.129Z",
+   "fecha": "2026-12-17T17:08:14.941Z",
    "toca": [],
    "comun": false,
    "paginas": [
@@ -397,7 +397,8 @@
      "20261216215938_cobro_baja_tablas.sql",
      "20261216215939_cobro_baja.sql",
      "20261217082022_espera_tablas.sql",
-     "20261217082023_sin_senal_en_espera.sql"
+     "20261217082023_sin_senal_en_espera.sql",
+     "20261217120000_telefono_al_volver.sql"
     ],
     "telas": [
      "20261105150000_latido.sql",

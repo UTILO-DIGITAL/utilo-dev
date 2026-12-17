@@ -1337,6 +1337,12 @@
           if (alAbrir) alAbrir();
         });
       }
+      /** T1009 · Lo que no tiene vuelta atrás, en la ventana común del núcleo (UN.confirmar): al acabar, cierra la de aquí si
+       *  estaba abierta, dice lo hecho y vuelve a pintar. o: { titulo, texto, accion, cuerpo, alAbrir, hacer(f) }. */
+      function confirmar(o) {
+        UN.confirmar(Object.assign({ hecho: function (msg) { cerrar(); if (msg) ctx.aviso(msg); pintar(); } }, o));
+      }
+      function valDe(f, id) { var e = f.querySelector('#' + id); return e ? String(e.value).trim() : ''; }
       function radios(nombre, ops, v) {
         return '<div class="eq5-radios" role="radiogroup">' + ops.map(function (o) {
           return '<label class="eq5-radio"><input type="radio" name="' + nombre + '" value="' + texto(o[0]) + '"' + (String(o[0]) === String(v) ? ' checked' : '') + '><span>' + texto(o[1]) + (o[2] ? '<small>' + texto(o[2]) + '</small>' : '') + '</span>' + (o[3] ? '<b class="eq5-imp">' + texto(o[3]) + '</b>' : '') + '</label>';
@@ -1544,23 +1550,18 @@
         var cami = /^(Preparada|Entregada|No aparece)$/.test(c) ? 'Su camiseta, que ya tiene, pasa a «A recuperar» en Camisetas' + (si(j.PERSONALIZADA) ? ' y se le sigue cobrando al equipo (ya está hecha).' : '.')
           : c === 'Por pedir' ? 'Su camiseta, aún sin pedir, se quita.'
           : c && c !== 'Sin camiseta' ? 'Su camiseta va en un pedido: queda para otra de ' + equipo + ' que encaje.' : '';
-        ventana('<form novalidate><h2 id="eq-vt">' + texto('¿Dar de baja a ' + j.NOMBRE + ' de ' + equipo + '?') + '</h2>' +
-          '<p class="eq5-texto">' + texto((j.DORSAL ? 'Deja libre el ' + j.DORSAL + '. ' : '') + (cami ? cami + ' ' : '') + 'Lo jugado se queda y su ficha sigue en Jugadoras.') + '</p>' +
-          '<p class="u-error" role="alert" hidden></p><div class="n-botones"><button type="button" class="u-btn" data-cerrar>Cancelar</button><button type="submit" class="u-btn eq5-btn-baja">Dar de baja</button></div></form>', function () {
-          var f = vent.querySelector('form');
-          f.onsubmit = function (ev) {
-            ev.preventDefault();
-            var b = f.querySelector('[type=submit]'); b.disabled = true; verError('');
-            llamar('equipos_baja_jugadora', { ij: ij }).then(function (r) {
-              cerrar(); pintar();
-              deshacer(j.NOMBRE + ', de baja de ' + equipo, function () {
-                return llamar('equipos_baja_deshacer', { ij: ij, dorsal: (r && r.dorsal) || null, estado: (r && r.estado) || 'Activa' }).then(function (x) {
-                  return 'Deshecho: ' + j.NOMBRE + ' vuelve a ' + equipo + (j.DORSAL && !(x && x.dorsal) ? ', sin dorsal (el ' + j.DORSAL + ' ya lo lleva otra)' : '');
-                });
+        confirmar({ titulo: '¿Dar de baja a ' + j.NOMBRE + ' de ' + equipo + '?', accion: 'Dar de baja',
+          texto: (j.DORSAL ? 'Deja libre el ' + j.DORSAL + '. ' : '') + (cami ? cami + ' ' : '') + 'Lo jugado se queda y su ficha sigue en Jugadoras.',
+          hacer: function () { return llamar('equipos_baja_jugadora', { ij: ij }); },
+          // Hecha, «Deshacer» unos segundos abajo.
+          hecho: function (r) {
+            cerrar(); pintar();
+            deshacer(j.NOMBRE + ', de baja de ' + equipo, function () {
+              return llamar('equipos_baja_deshacer', { ij: ij, dorsal: (r && r.dorsal) || null, estado: (r && r.estado) || 'Activa' }).then(function (x) {
+                return 'Deshecho: ' + j.NOMBRE + ' vuelve a ' + equipo + (j.DORSAL && !(x && x.dorsal) ? ', sin dorsal (el ' + j.DORSAL + ' ya lo lleva otra)' : '');
               });
-            }, function (err) { b.disabled = false; verError(limpio(err)); });
-          };
-        });
+            });
+          } });
       }
       function formUnir(id) {
         var j = M.jug.filter(function (x) { return x.ID_JUGADORA === id; })[0];
@@ -1587,12 +1588,12 @@
               ['Lo jugado', 'Cobrar lo jugado', plural(jp.jugados, 'partido', 'partidos') + ' de ' + jp.partidos + ': ' + euros(cu.lo) + ' de inscripción' +
                 (cu.camisetas ? ', y las camisetas' : '') + (cu.perdona ? '. Se perdonan ' + euros(cu.perdona) : '. Ya lo habían pagado'), euros(cu.faltaJugado)]], 'Todo') +
             '<p class="aj5-nota">' + texto('Lo que falta por pagar' + (cu.pagado ? ' (ya han pagado ' + euros(cu.pagado) + ' de inscripción)' : '') + '. Se puede cambiar después en su ficha de Cobros.') + '</p></section>' : '';
-          formulario('Dar de baja a ' + e.NOMBRE, e.LIGA || '', '<section class="aj5-ap"><h3>Qué pasa al darlo de baja</h3>' +
+          confirmar({ titulo: '¿Dar de baja a ' + e.NOMBRE + '?', texto: e.LIGA || '', cuerpo: '<section class="aj5-ap"><h3>Qué pasa al darlo de baja</h3>' +
             (n ? '<div class="aj5-per"><span><b>' + plural(n, 'partido por jugar se quita', 'partidos por jugar se quitan') + '</b><small>Sus rivales descansan esas jornadas. Lo jugado se queda en la clasificación.</small></span></div>' : '') +
             '<div class="aj5-per"><span><b>' + plural(pl, 'jugadora sale', 'jugadoras salen') + ' del equipo</b><small>Siguen en Konamigas; pueden apuntarse a otro.</small></span></div></section>' +
-            dinero + campo('Motivo', inp('f-motivo', '', 'text', ' maxlength="140" autocomplete="off"')), boton('Todo'), function () {
-              var m = val('f-motivo'); if (!m) throw new Error('Di el motivo: queda en su historial.');
-              var cobro = cu ? marcado('f-cobro') : '';
+            dinero + campo('Motivo', inp('f-motivo', '', 'text', ' maxlength="140" autocomplete="off"')), accion: boton('Todo'), hacer: function (f) {
+              var m = valDe(f, 'f-motivo'); if (!m) throw new Error('Di el motivo: queda en su historial.');
+              var mc = f.querySelector('input[name="f-cobro"]:checked'), cobro = cu && mc ? mc.value : '';
               // La baja es la de Ligas (T0340): ESTADO Baja y la base quita sus partidos por jugar. El motivo, en sus notas.
               // T0905: la base cuenta antes sus partidos y, si jugó alguno, cobra todo; «Lo jugado», después.
               var nota = (e.NOTAS ? e.NOTAS + '\n' : '') + 'Baja el ' + fecha(h) + ': ' + m;
@@ -1602,11 +1603,11 @@
                 .then(function () { return cobro === 'Lo jugado' ? ctx.llamar('cobros_baja', [{ ie: e.ID, decision: cobro }]) : null; })
                 .then(function () { return T.refrescar(['EQUIPOS_LISTA', 'EQUIPOS_AVISOS', 'LIGAS_RESUMEN_EQUIPOS', 'JUGADORAS_LISTA'].concat(SOCIO ? ['COBROS_EQUIPOS', 'COBROS_PENDIENTES'] : []), true).catch(nada); })
                 .then(function () { return e.NOMBRE + ', de baja' + (cu ? (cobro === 'Lo jugado' ? ': se cobra lo jugado' : ': se cobra todo') : ''); });
-            }, function () {
-              [].forEach.call(vent.querySelectorAll('input[name="f-cobro"]'), function (x) {
-                x.onchange = function () { vent.querySelector('[type=submit]').textContent = boton(x.value); };
+            }, alAbrir: function (f) {
+              [].forEach.call(f.querySelectorAll('input[name="f-cobro"]'), function (x) {
+                x.onchange = function () { f.querySelector('[type=submit]').textContent = boton(x.value); };
               });
-            });
+            } });
         });
       }
       /**
@@ -1745,11 +1746,11 @@
       function quitarFoto(id) {
         var f = M.fotos.filter(function (x) { return x.ID === id; })[0] || M.sinVincular.filter(function (x) { return x.ID === id; })[0];
         if (!f) return;
-        formulario('¿Quitar la foto?', 'Se borra para siempre.', '', 'Quitar', function () {
+        confirmar({ titulo: '¿Quitar la foto?', texto: 'Se borra para siempre. No se puede deshacer.', accion: 'Quitar la foto', hacer: function () {
           return fotoAccion(id, 'quitar').then(function () {
             return ctx.llamar('archivo_borrar', [{ cubo: 'fotos', rutas: [f.ARCHIVO_URL] }]).catch(nada);
           }).then(function () { return 'Foto quitada'; });
-        });
+        } });
       }
       /** Subir en tanda: al cubo, y la base vincula las que casan por el nombre del archivo. */
       function subir(archivos, para) {
@@ -1914,11 +1915,13 @@
       function formAnular(id) {
         var c = M.cobros.filter(function (x) { return x.ID === id; })[0]; if (!c) return;
         var x = cobroTxt(c), e = M.cobEq[c.ID_INSCRIPCION_EQUIPO] || {};
-        formulario('Anular el cobro', x.titulo + ': ' + x.detalle + '.', campo('Por qué', inp('f-motivo', '', 'text', ' maxlength="140" autocomplete="off" placeholder="El banco devolvió el Bizum"')) +
-          '<p class="aj5-nota">Sus partes quedan borradas en Economía, con el motivo. Si ' + texto(e.NOMBRE || 'el equipo') + ' ya estaba confirmado, sigue confirmado.</p>', 'Anular', function () {
-            if (!val('f-motivo')) throw new Error('Di por qué se anula: queda en Economía.');
-            return llamar('cobros_anular', { id: id, motivo: val('f-motivo') }).then(function () { return 'Cobro anulado'; });
-          });
+        confirmar({ titulo: '¿Anular el cobro?', texto: x.titulo + ': ' + x.detalle + '. Sus partes quedan borradas en Economía, con el motivo. Si ' +
+          (e.NOMBRE || 'el equipo') + ' ya estaba confirmado, sigue confirmado.', accion: 'Anular el cobro',
+          cuerpo: campo('Por qué', inp('f-motivo', '', 'text', ' maxlength="140" autocomplete="off" placeholder="El banco devolvió el Bizum"')), hacer: function (f) {
+            var m = valDe(f, 'f-motivo');
+            if (!m) throw new Error('Di por qué se anula: queda en Economía.');
+            return llamar('cobros_anular', { id: id, motivo: m }).then(function () { return 'Cobro anulado'; });
+          } });
       }
       function formFacturar(ie) {
         var e = M.cobEq[ie]; if (!e) return;

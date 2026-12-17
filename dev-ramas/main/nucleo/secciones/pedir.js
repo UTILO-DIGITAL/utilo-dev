@@ -226,9 +226,6 @@
         if (s._enviando || !s.id) return '';
         if (abierto.id === s.id) {
           var q = abierto.que, k = s.id + ':' + q, ocupado = enviando === s.id;
-          if (q === 'retirar') return '<div class="pd-mform"><p class="pd-mq"><b>¿Retirar esta petición?</b> La damos por cerrada: ya no hace falta.</p>' +
-            '<label class="u-campo"><span class="u-etiqueta">Por qué <span class="u-nota">(opcional)</span></span><textarea data-borrador="' + texto(k) + '" rows="2" maxlength="' + MAX + '">' + texto(borrador[k] || '') + '</textarea></label>' +
-            '<div class="pd-mb"><button type="button" class="u-btn" data-cerrar>No, dejarla</button><button type="button" class="u-btn u-btn-accion" data-hecho' + (ocupado ? ' disabled' : '') + '>' + (ocupado ? 'Retirando…' : 'Sí, retirarla') + '</button></div></div>';
           var cambiar = q === 'cambiar';
           return '<div class="pd-mform"><label class="u-campo"><span class="u-etiqueta">' + (cambiar ? 'Lo que necesitas' : contesta(s) ? 'Tu respuesta' : 'Lo que quieres añadir') + '</span>' +
             '<textarea data-borrador="' + texto(k) + '" rows="3" maxlength="' + MAX + '">' + texto(borrador[k] != null ? borrador[k] : cambiar ? s.texto : '') + '</textarea></label>' +
@@ -243,6 +240,17 @@
         if (P.retirar) b.push('<button type="button" class="u-btn pd-retirar" data-abrir="retirar">Retirar</button>');
         return b.length ? '<div class="pd-acc">' + b.join('') + '</div>' : '';
       }
+      /** T1009 · Retirar, en la ventana común del núcleo para lo que no tiene vuelta atrás (UN.confirmar), con su motivo. */
+      function retirar(id) {
+        UN.confirmar({ titulo: '¿Retirar la petición?', texto: 'La damos por cerrada: ya no hace falta.', accion: 'Retirar la petición',
+          cuerpo: '<label class="u-campo"><span class="u-etiqueta">Por qué <span class="u-nota">(opcional)</span></span><textarea id="pd-motivo" rows="2" maxlength="' + MAX + '"></textarea></label>',
+          hacer: function (f) { return llamar(ctx, 'pedirRetirar', [{ solicitud: id, motivo: String(f.querySelector('#pd-motivo').value || '').trim() }]); },
+          hecho: function (r) {
+            if (r && r.id) L = (L || []).map(function (s) { return s.id === r.id ? r : s; });
+            guardarCopia({ solicitudes: L, hora: hora });
+            if (ctx.abierta()) { pintar(); ctx.aviso('Petición retirada.'); }
+          } });
+      }
       function solicitud(id) { return (L || []).filter(function (s) { return s.id === id; })[0] || null; }
       $('pd-l').addEventListener('input', function (e) { var k = e.target.getAttribute && e.target.getAttribute('data-borrador'); if (k) borrador[k] = e.target.value; });
       $('pd-l').addEventListener('change', function (e) {
@@ -254,24 +262,22 @@
         var li = e.target.closest('li[data-id]'), id = li && li.getAttribute('data-id');
         if (!id) return;
         var a = e.target.closest('[data-abrir]');
+        if (a && a.getAttribute('data-abrir') === 'retirar') { abierto = { id: '', que: '' }; capturaM = null; pintar(); retirar(id); return; }
         if (a) { abierto = { id: id, que: a.getAttribute('data-abrir') }; capturaM = null; pintar(); var t = el.querySelector('li[data-id="' + id + '"] textarea'); if (t) t.focus(); return; }
         if (e.target.closest('[data-cerrar]')) { abierto = { id: '', que: '' }; capturaM = null; pintar(); return; }
         if (e.target.closest('[data-quitar-captura]')) { capturaM = null; pintar(); return; }
         if (!e.target.closest('[data-hecho]') || enviando) return;
         var q = abierto.que, k = id + ':' + q, s0 = solicitud(id), txt = String(borrador[k] != null ? borrador[k] : q === 'cambiar' && s0 ? s0.texto : '').trim();
-        var o = { solicitud: id }, fn = q === 'cambiar' ? 'pedirCambiar' : q === 'retirar' ? 'pedirRetirar' : 'pedirEscribir';
-        if (q === 'retirar') o.motivo = txt;
-        else {
-          if (!txt && !(q === 'escribir' && capturaM)) { ctx.aviso(q === 'cambiar' ? 'Escribe qué necesitas.' : 'Escribe qué quieres añadir.'); return; }
-          o.texto = txt;
-          if (q === 'escribir' && capturaM) o.captura = { tipo: capturaM.tipo, datos: capturaM.datos };
-        }
+        var o = { solicitud: id }, fn = q === 'cambiar' ? 'pedirCambiar' : 'pedirEscribir';
+        if (!txt && !(q === 'escribir' && capturaM)) { ctx.aviso(q === 'cambiar' ? 'Escribe qué necesitas.' : 'Escribe qué quieres añadir.'); return; }
+        o.texto = txt;
+        if (q === 'escribir' && capturaM) o.captura = { tipo: capturaM.tipo, datos: capturaM.datos };
         enviando = id; pintar();
         llamar(ctx, fn, [o]).then(function (r) {
           enviando = ''; delete borrador[k]; abierto = { id: '', que: '' }; capturaM = null;
           if (r && r.id) L = (L || []).map(function (s) { return s.id === r.id ? r : s; });
           guardarCopia({ solicitudes: L, hora: hora });
-          if (ctx.abierta()) { pintar(); ctx.aviso(q === 'retirar' ? 'Petición retirada.' : q === 'cambiar' ? 'Cambio guardado.' : 'Enviado a Utilo.'); }
+          if (ctx.abierta()) { pintar(); ctx.aviso(q === 'cambiar' ? 'Cambio guardado.' : 'Enviado a Utilo.'); }
         }, function (er) {
           enviando = '';
           if (ctx.abierta()) { pintar(); ctx.aviso('No se ha podido guardar: ' + String((er && er.message) || er || '').replace(/^\w+:\s*/, '')); }
