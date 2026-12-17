@@ -5,7 +5,7 @@
  * no espera nunca a Google.
  * - Lectura: lo último que se vio se guarda en este dispositivo (IndexedDB) y se pinta al momento; por detrás se pide al
  *   motor (tablasLeer) y, si ha cambiado algo, se avisa con «cambio» para volver a pintar. El motor solo manda la tabla
- *   si su versión es otra (desde). Al volver a la pestaña se refresca solo.
+ *   si su versión es otra (desde). Al volver a la pestaña se refresca solo (T0987: dos segundos después y con red).
  * - Escritura optimista: actualizar, crear y borrar cambian la copia y avisan con «cambio» en el acto; el cambio va al
  *   motor por detrás, en orden para cada fila. Si el motor dice que no (validación, permiso, otra persona lo ha cambiado,
  *   sin conexión), se deshace en la pantalla, se avisa con «error» y se llama a aviso(texto).
@@ -51,6 +51,7 @@
   var BD = null;
   var PARTES = 6; // T0256: partes de una tabla que se refrescan solas (las últimas leídas)
   var CADUCA = 7 * 24 * 3600 * 1000; // T0229: días que vale la copia del dispositivo sin que el motor la confirme
+  var VOLVER = 2000; // T0987: lo que se espera al volver a la pestaña antes de refrescar (que haya red)
   /** T0229 · ¿Sirve una copia confirmada en g (ms) a la hora ahora? Sin fecha (de antes de T0229), no. */
   function vigente(g, ahora) { return typeof g === 'number' && g > 0 && (ahora || Date.now()) - g <= CADUCA; }
   function bd() {
@@ -542,10 +543,19 @@
     };
 
     // Al volver a la pestaña, se refresca lo que se ha leído; al cerrarla con cambios en vuelo, se avisa.
+    // T0987: un momento después (VOLVER) y con red, no en el mismo instante: el ordenador que despierta o la pestaña escondida
+    // horas aún no tiene conexión, y lo que sale entonces se quedaba minutos colgado (Telas, 01/12: 345 y 350 s).
+    var tVolver = null;
     function alVolver() {
       if (document.visibilityState !== 'visible' || cerrada) return;
-      var ns = Object.keys(mem);
-      if (ns.length) porDetras(refrescarTodo(ns)).catch(function () {});
+      if (tVolver) clearTimeout(tVolver);
+      tVolver = setTimeout(function () {
+        tVolver = null;
+        if (document.visibilityState !== 'visible' || cerrada) return;
+        if (typeof navigator !== 'undefined' && navigator.onLine === false) { window.addEventListener('online', alVolver, { once: true }); return; }
+        var ns = Object.keys(mem);
+        if (ns.length) porDetras(refrescarTodo(ns)).catch(function () {});
+      }, VOLVER);
     }
     document.addEventListener('visibilitychange', alVolver);
     window.addEventListener('beforeunload', function (e) { if (pendientes && !cerrada) { e.preventDefault(); e.returnValue = ''; } });

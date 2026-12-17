@@ -16,6 +16,8 @@
  * llave caduca se renueva sola (fn «renovar»), sin clics. Solo si Google ya no acepta la renovación se pide entrar otra vez.
  * T0765: una lectura que se corta por la red se repite sola (enviar): el iPhone corta lo que está a medias al pasar a segundo
  * plano o bloquearse y, al volver, Safari da «Load failed». Lo que escribe no se repite (podría quedar hecho dos veces).
+ * T0987: y una lectura que no contesta en PLAZO se corta y se repite igual: lo que sale justo al volver a la página (el
+ * ordenador que despierta, la pestaña escondida horas) puede ir por una conexión que ya no existe y quedarse minutos colgado.
  */
 (function () {
   'use strict';
@@ -43,6 +45,27 @@
   var LECTURAS = { tablasLeer: 1, tablasFila: 1 };
   var ESPERAS = [500, 2000, 5000];
   var SIN_RED = 'No hay conexión. Comprueba la red y vuelve a intentarlo.';
+  /* T0987 · Una lectura que no contesta. Al volver a una pestaña escondida horas (o al despertar el ordenador), lo que sale en
+   * ese mismo instante puede ir por una conexión que ya no existe, y el navegador tarda minutos en rendirse y pedirlo otra vez:
+   * en Telas, el 01/12, dos lecturas de 345 y 350 s (el 30/11, en el móvil, 65 y 70 s), mientras las de un segundo después
+   * tardaban 4. Si en PLAZO no ha empezado a llegar la respuesta, se corta y se repite como una de red (por otra conexión).
+   * Una lectura normal tarda como mucho unos 30 s (cuando el motor tiene que ir al Excel). Lo que escribe no se corta. */
+  var PLAZO = 45000;
+  var SIN_RESPUESTA = 'El servidor no contesta. Vuelve a intentarlo en un momento.';
+  function pedir(api, c) {
+    var op = { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(c) };
+    if (!LECTURAS[c.fn] || typeof AbortController !== 'function') return fetch(api, op);
+    var ac = new AbortController(), cortada = false;
+    op.signal = ac.signal;
+    var t = setTimeout(function () { cortada = true; ac.abort(); }, PLAZO);
+    return fetch(api, op).then(function (r) { clearTimeout(t); return r; }, function (e) {
+      clearTimeout(t);
+      if (!cortada) throw e;
+      var x = new Error(SIN_RESPUESTA);
+      x.plazo = true;
+      throw x;
+    });
+  }
   /** Lo que da fetch cuando no llega: Safari «Load failed», Chrome «Failed to fetch», Firefox «NetworkError…». */
   function deRed(e) {
     return !!e && (e.name === 'TypeError' || /Load failed|Failed to fetch|NetworkError|network connection was lost/i.test(String(e.message)));
@@ -55,12 +78,12 @@
       document.addEventListener('visibilitychange', f);
     });
   }
-  /** El POST al motor; si es una lectura y se corta por la red, otra vez cuando se vea la página. */
+  /** El POST al motor; si es una lectura y se corta por la red (o no contesta, T0987), otra vez cuando se vea la página. */
   function enviar(api, c, intento) {
     intento = intento || 0;
-    return fetch(api, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(c) }).catch(function (e) {
-      if (!deRed(e)) throw e;
-      if (!LECTURAS[c.fn] || intento >= ESPERAS.length) throw new Error(SIN_RED);
+    return pedir(api, c).catch(function (e) {
+      if (!deRed(e) && !e.plazo) throw e;
+      if (!LECTURAS[c.fn] || intento >= ESPERAS.length) throw new Error(e.plazo ? SIN_RESPUESTA : SIN_RED);
       return cuandoSeVea()
         .then(function () { return new Promise(function (ok) { setTimeout(ok, ESPERAS[intento]); }); })
         .then(cuandoSeVea)
