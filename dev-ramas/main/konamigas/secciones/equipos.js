@@ -1277,7 +1277,7 @@
         if (si(e.SIN_TARIFA) || si(e.FALTA_IVA)) lineas += partePer('Inscripción', '', si(e.SIN_TARIFA) ? 'Sin tarifa: dila en Ajustes › Dinero' : 'Falta el IVA de su tarifa (Ajustes › Dinero)', 'eq5-pr');
         else if (num(e.INSCRIPCION) > 0 && lj) lineas += partePer('Inscripción, lo jugado',
           texto(euros(e.JUGADO) + ' de ' + euros(num(e.INSCRIPCION) - num(e.DESCUENTO)) + ': ' + num(e.BAJA_JUGADOS) + ' de ' + num(e.BAJA_PARTIDOS) + ' partidos' + (num(e.DESCUENTO) ? ', con su descuento' : '') + (num(e.SENAL) ? '; la señal, dentro' : '')) +
-            '<span class="eq5-barra" aria-hidden="true"><i style="width:' + Math.round(100 * num(e.BAJA_JUGADOS) / Math.max(1, num(e.BAJA_PARTIDOS))) + '%"></i></span>',
+            '<span class="eq5-jugado" aria-hidden="true"><i style="width:' + Math.round(100 * num(e.BAJA_JUGADOS) / Math.max(1, num(e.BAJA_PARTIDOS))) + '%"></i></span>',
           num(e.INSCRIPCION_PAGADA) >= num(e.RESTO) ? 'Pagada' : 'Faltan ' + texto(euros(num(e.RESTO) - num(e.INSCRIPCION_PAGADA))) + ' de ' + texto(euros(e.RESTO)), num(e.INSCRIPCION_PAGADA) >= num(e.RESTO) ? 'aj5-suave' : '');
         else if (num(e.INSCRIPCION) > 0) lineas += partePer('Inscripción', texto(euros(e.INSCRIPCION) + ' con IVA' + (num(e.DESCUENTO) ? ', menos ' + euros(e.DESCUENTO) + ' de descuento' : '') + (num(e.SENAL) ? '; la señal, aparte' : '')),
           num(e.INSCRIPCION_PAGADA) >= num(e.RESTO) ? 'Pagada' : esp ? 'Se pide al darle liga' : 'Faltan ' + texto(euros(num(e.RESTO) - num(e.INSCRIPCION_PAGADA))) + ' de ' + texto(euros(e.RESTO)), num(e.INSCRIPCION_PAGADA) >= num(e.RESTO) ? 'aj5-suave' : '');
