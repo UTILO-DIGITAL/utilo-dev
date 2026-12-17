@@ -1305,9 +1305,9 @@
  },
  "bases": {
   "konamigas": {
-   "rama": "T0832-dias-sin-equipo",
-   "commit": "5bf00fb5",
-   "fecha": "2026-12-17T07:35:49.896Z",
+   "rama": "T0905-cobrar-lo-jugado-baja",
+   "commit": "6e24b541",
+   "fecha": "2026-12-17T07:41:52.054Z",
    "migraciones": [
     "20261105150000_latido.sql",
     "20261105170000_acceso.sql",
