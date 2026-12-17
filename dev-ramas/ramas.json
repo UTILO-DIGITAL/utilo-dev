@@ -1310,10 +1310,10 @@
    "tarea": "T0775",
    "titulo": "Mis telas, Calcular precio y Ferias sobre la base nueva de Telas",
    "pr": 614,
-   "commit": "1b1524ea",
-   "ultimo": "T0775: Mis telas, Calcular precio y Ferias sobre la base nueva de Telas, con la revisión aplicada",
+   "commit": "9237d5ff",
+   "ultimo": "T0775: La app de Telas sobre la base, también en DEV (dev/telas/plataforma/)",
    "quien": "Javi Canela",
-   "fecha": "2026-12-17T11:10:41.003Z",
+   "fecha": "2026-12-17T11:21:13.500Z",
    "toca": [
     "telas"
    ],
@@ -1402,6 +1402,40 @@
      ],
      "entrar": [
       "google"
+     ],
+     "cambia": true
+    },
+    {
+     "ruta": "dev/telas/plataforma/",
+     "nombre": "Telas sobre la base",
+     "iniciativa": "telas",
+     "proyecto": "telas/plataforma",
+     "carga": [
+      "web/estilos/nucleo-2.css",
+      "web/estilos/nucleo.css",
+      "web/kanban4/tablas.js",
+      "web/nucleo/acceso-supabase.js",
+      "web/nucleo/elegir.js",
+      "web/nucleo/nucleo.js",
+      "web/nucleo/secciones/listado.js",
+      "web/nucleo/supabase.js",
+      "web/telas/marca.css",
+      "web/telas/plataforma/montaje.js",
+      "web/telas/secciones/precio.js"
+     ],
+     "clave": "dev-telas-plataforma",
+     "supabase": {
+      "url": "https://kwrbgqozivazacbnipnp.supabase.co",
+      "clave": "sb_publishable_J4f3mRq_JWYif1GitUVs2A_61LZ0Fcx",
+      "nombre": "telas-dev"
+     },
+     "perfiles": [
+      "admin",
+      "equipo",
+      "ayuda"
+     ],
+     "entrar": [
+      "codigo"
      ],
      "cambia": true
     },
