@@ -2634,9 +2634,9 @@
  },
  "bases": {
   "konamigas": {
-   "rama": "T0901-sin-senal-lista-espera",
-   "commit": "71f12054",
-   "fecha": "2026-12-17T09:14:54.196Z",
+   "rama": "main y las ramas abiertas",
+   "commit": "f2d47823",
+   "fecha": "2026-12-17T10:34:32.430Z",
    "migraciones": [
     "20261105150000_latido.sql",
     "20261105170000_acceso.sql",
