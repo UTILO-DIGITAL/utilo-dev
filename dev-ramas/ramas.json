@@ -1078,6 +1078,15 @@
    "quien": "Javi Canela",
    "rama": "T0733-economia-gestoria",
    "carpeta": "T0733-economia-gestoria"
+  },
+  "DEV-2": {
+   "cliente": "telas",
+   "modo": "ejemplo",
+   "commit": "aefe0fb5",
+   "subido": "17/12/26, 9:04",
+   "quien": "Javi Canela",
+   "rama": "T0987-lecturas-mis-telas",
+   "carpeta": "T0987-lecturas-mis-telas"
   }
  },
  "daily": {
