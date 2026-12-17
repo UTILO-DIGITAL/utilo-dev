@@ -96,7 +96,10 @@
     for (i = 0; i < n; i++) h += '<div class="u-esq-fila">' + fila + '</div>';
     return '<div class="u-esq u-esq-lista" aria-hidden="true">' + h + '</div>' + dice;
   }
-  if (typeof window === 'undefined') { if (typeof module !== 'undefined') module.exports = { plano: plano, esqueleto: esqueleto, cumpleCifra: cumpleCifra, nombreCifra: nombreCifra, miaCifra: miaCifra, versionesSinVer: versionesSinVer, novedadesCortas: novedadesCortas }; return; }
+  /** T1011 · El nombre de quien entra, en la cabecera y el menú: sin lo que lleva entre paréntesis al final («Marta Canela
+   *  (cuenta personal)» → «Marta Canela»), que en el móvil se cortaba. En su Perfil sale entero. */
+  function nombreCorto(p) { var s = String(p == null ? '' : p).replace(/\s*\([^()]*\)\s*$/, '').trim(); return s || String(p == null ? '' : p); }
+  if (typeof window === 'undefined') { if (typeof module !== 'undefined') module.exports = { plano: plano, nombreCorto: nombreCorto, esqueleto: esqueleto, cumpleCifra: cumpleCifra, nombreCifra: nombreCifra, miaCifra: miaCifra, versionesSinVer: versionesSinVer, novedadesCortas: novedadesCortas }; return; }
   var C = window.KANBAN || {};
   var CLAVE = 'nucleo_' + (C.clave || 'negocio');
   // Raíz de utilo-web (…/utilo-web/): de aquí cuelgan nucleo/, kanban4/, estilos/ y la carpeta de cada negocio.
@@ -547,7 +550,7 @@
       // T0749: draggable="false", para que al mantener apretado iOS no lo levante para arrastrarlo (con -webkit-user-drag en nucleo-2.css).
       return '<a href="?s=' + encodeURIComponent(s.id.toLowerCase()) + '" data-sx="' + texto(s.id) + '" title="' + texto(s.titulo) + '" draggable="false">' +
         '<svg viewBox="0 0 24 24" aria-hidden="true">' + (s.icono || ICONO_SECCION) + '</svg><span>' + texto(s.titulo) +
-        (s.id === 'PERFIL' ? '<span class="sx-quien">' + texto(cred.persona) + '</span>' : '') + '</span>' +
+        (s.id === 'PERFIL' ? '<span class="sx-quien">' + texto(nombreCorto(cred.persona)) + '</span>' : '') + '</span>' +
         (s.cifra ? '<span class="bj-n hay" data-cifra="' + texto(s.id) + '" hidden></span>' : '') + '</a>'; // T0412
     }
     return '<nav class="sx u-sx' + (p.resto.length ? ' sx-mucho' : '') + '" aria-label="Secciones"><div class="sx-in"><div class="sx-cab"><span class="sx-marca">' + texto(C.nombreApp || cred.negocio || '') + '</span>' +
@@ -601,7 +604,7 @@
     document.body.innerHTML = bandaDev(cred.dev) + htmlMenu() +
       '<div id="sx-panel">' + htmlComo() + htmlAviso() + '<header class="u-cab n-cab"><h1 id="n-titulo"></h1><span class="n-actualizando" id="n-actualizando" hidden>Actualizando…</span>' + // T0229
       (cred.buscar ? '<button type="button" class="n-lupa" data-n-buscar aria-label="Buscar en toda la app" title="Buscar en toda la app">' + ICONO_LUPA + '</button>' : '') + // T0685
-      '<a class="n-quien" href="?s=perfil" data-sx="PERFIL"><span>' + texto(cred.persona) + '</span>' + (cred.perfil ? '<small>' + texto(cred.perfil) + '</small>' : '') + '</a></header>' +
+      '<a class="n-quien" href="?s=perfil" data-sx="PERFIL"><span>' + texto(nombreCorto(cred.persona)) + '</span>' + (cred.perfil ? '<small>' + texto(cred.perfil) + '</small>' : '') + '</a></header>' +
       '<main class="u-main n-main" id="n-sec"></main></div>' +
       '<div class="u-aviso" id="n-aviso" role="status" hidden></div>';
     $('n-plegar').onclick = plegar;

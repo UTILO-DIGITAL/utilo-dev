@@ -150,7 +150,7 @@ body.aj-cu-arrastrando { cursor: grabbing; user-select: none; -webkit-user-selec
 .u .aj-se-mal span { color: var(--color-error); }
 .u .aj-se-pend { margin: 0 0 var(--e3); color: var(--estado-pr); font-weight: 700; }
 /* T0294 · Ajustes › Preparar la temporada (konamigas/ajustes/temporada.js): un asistente, una pantalla por paso. */
-.u .aj-recien { margin: 0 0 var(--e3); padding: var(--e2) var(--e3); border-radius: var(--radio-peq); background: color-mix(in srgb, var(--color-bien) 12%, var(--color-superficie)); font-weight: 700; font-size: 14px; } /* T0744 · copia: también en nucleo.css */
+.u .aj-recien { margin: 0 0 var(--e3); padding: var(--e2) var(--e3); border-radius: var(--radio-peq); background: color-mix(in srgb, var(--color-bien) 12%, var(--color-superficie)); font-weight: 700; font-size: var(--letra); } /* T0744 · copia: también en nucleo.css */
 .u .aj-inicio { margin: var(--e3) 0 var(--e5); } /* T0744 · copia: también en nucleo.css */
 .u .aj-as { max-width: none; } /* T0343 (Javi): todo el ancho; los textos largos, a una medida que se lee */
 .u .aj-as-pant > .u-nota, .u .aj-as-pant > .aj-as-preg { max-width: 80ch; }
