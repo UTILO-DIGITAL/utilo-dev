@@ -3613,12 +3613,13 @@
      * lee lo que hace falta con las tablas de quien ha entrado (el permiso es el de esta sección) y da ventasPorQuien() por
      * «campo» de CONTRAPARTES (ID_MARCA). null si esta sección no tiene ventas (sin VENTAS o sin su DESGLOSE).
      */
-    ventasDe: function (T, cfg, campo) {
+    // T0767 · op: { sinConectar } desde otra sección (Marcas): si falta conectar ECONOMIA, falla sin abrir la ventana.
+    ventasDe: function (T, cfg, campo, op) {
       cfg = cfg || {};
       var R = cfg._refs || {}, DS = String(cfg.DESGLOSE || ''), VEN = cfg.VENTAS && DS && R.DESGLOSE === cfg.VENTAS ? String(cfg.VENTAS) : '';
       if (!VEN || !campo) return Promise.resolve(null);
       var MIN = cfg.MARGEN_MINIMO && typeof cfg.MARGEN_MINIMO === 'object' && cfg.MARGEN_MINIMO.tabla ? cfg.MARGEN_MINIMO : null;
-      return T.leer(['MOVIMIENTOS', 'CATEGORIAS', 'CONTRAPARTES', VEN].concat(MIN ? [MIN.tabla] : [])).then(function () {
+      return T.leer(['MOVIMIENTOS', 'CATEGORIAS', 'CONTRAPARTES', VEN].concat(MIN ? [MIN.tabla] : []), op || {}).then(function () {
         var m = MIN ? minimoDe(MIN, T.filas(MIN.tabla)) : minimoDe(cfg.MARGEN_MINIMO);
         return ventasPorQuien({ cfg: cfg, mov: T.filas('MOVIMIENTOS') || [], cat: T.filas('CATEGORIAS') || [] }, T.filas(VEN) || [], DS, m, T.filas('CONTRAPARTES') || [], campo, hoy());
       });

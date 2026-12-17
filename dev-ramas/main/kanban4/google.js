@@ -179,11 +179,14 @@
      * T0207: llamada de un módulo de sección (economia.js, gestion.js). Si falta conectar un Excel o una carpeta
      * («CONECTAR:id: …»), lo pide con un aviso dentro de la página, lo conecta y vuelve a llamar. Si se acaba la sesión,
      * borra la de este dispositivo (clave) y recarga para volver a entrar.
+     * T0767 · op.sinConectar: una lectura de fondo que no es de la sección abierta (las ventas de Pedidos en Marcas) no pide
+     * conectar: falla al momento con e.conectar = id. Antes abría la ventana y la lectura esperaba al clic (1497 s en Telas).
      */
-    seccion: function (api, cuerpo, clave) {
+    seccion: function (api, cuerpo, clave, op) {
       return UG.llamar(api, cuerpo).catch(function (e) {
         var m = /^CONECTAR:([^:]+):\s*(.*)$/.exec(e.message);
-        if (m) return avisoConectar(m[1], m[2]).then(function () { return UG.seccion(api, cuerpo, clave); });
+        if (m && op && op.sinConectar) { var x = new Error(m[2]); x.conectar = m[1]; throw x; }
+        if (m) return avisoConectar(m[1], m[2]).then(function () { return UG.seccion(api, cuerpo, clave, op); });
         if (e.acceso) { try { localStorage.removeItem(clave); } catch (x) {} location.reload(); }
         throw new Error(String(e.message || 'Error').replace(/^(SECCION|ACCESO):\s*/, ''));
       });

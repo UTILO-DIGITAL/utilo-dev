@@ -187,12 +187,15 @@
    * Llamada al motor con la llave de Google; pide conectar un Excel si falta (google.js · UG.seccion). T0273: viendo como
    * otra persona, lleva «como»; si el motor no lo deja (COMO:), se vuelve a la cuenta propia.
    */
-  function llamar(fn, args) {
+  function llamar(fn, args, op) {
     var c = { fn: fn, args: args || [] };
     if (cred && cred.como) c.como = cred.correo;
-    return window.UG.seccion(C.api, c, CLAVE).catch(function (e) {
+    // T0767: op.sinConectar (una lectura de fondo) no pide conectar un Excel; el error lleva conectar con su ID.
+    return window.UG.seccion(C.api, c, CLAVE, op).catch(function (e) {
       if (/^COMO:/.test(e.message) && c.como && cred && cred.como && cred.correo === c.como) volver(e.message.replace(/^COMO:\s*/, ''));
-      throw new Error(String(e.message).replace(/^COMO:\s*/, ''));
+      var x = new Error(String(e.message).replace(/^COMO:\s*/, ''));
+      if (e.conectar) x.conectar = e.conectar;
+      throw x;
     });
   }
   /** «entrar», con los errores tal cual (ACCESO: vuelve a la pantalla de entrada). T0273: como, el correo de otra persona. */

@@ -140,7 +140,8 @@
     function aMotor(p) { var r = {}; for (var k in p) if (k !== 'clave' && k !== 'ids' && k !== 'v') r[k] = p[k]; return r; }
 
     function emitir(ev, a, b) { if (cerrada) return; (oyentes[ev] || []).forEach(function (f) { try { f(a, b); } catch (e) { if (window.console) console.error(e); } }); }
-    function llamar(fn, args) { return Promise.resolve().then(function () { return o.llamar(fn, args); }); }
+    // T0767: op ({ sinConectar }) llega a o.llamar: una lectura de fondo que no pide conectar un Excel.
+    function llamar(fn, args, op) { return Promise.resolve().then(function () { return op ? o.llamar(fn, args, op) : o.llamar(fn, args); }); }
     function avisar(t) { if (o.aviso) try { o.aviso(t); } catch (e) {} }
     /** T0229 · Una lectura por detrás de lo ya pintado: cuenta mientras va y avisa con «leyendo». */
     function porDetras(p) {
@@ -268,7 +269,7 @@
      * Pide al motor las tablas (solo las que han cambiado vienen enteras) y avisa de las que han cambiado.
      * T0256 · partes: { TABLA: { clave, col, valores } } para traer solo esa parte de esas tablas.
      */
-    function refrescar(nombres, fresco, partes) {
+    function refrescar(nombres, fresco, partes, op) {
       partes = partes || {};
       var desde = {}, pm = {};
       nombres.forEach(function (n) {
@@ -276,7 +277,7 @@
         if (p) { pm[n] = aMotor(p); if (m && m.entera === false && m.partes[p.clave] && m.partes[p.clave].v) desde[n] = m.partes[p.clave].v; }
         else if (m && m.entera !== false && m.v) desde[n] = m.v;
       });
-      return llamar('tablasLeer', [nombres, { desde: desde, fresco: !!fresco, partes: pm }]).then(function (r) {
+      return llamar('tablasLeer', [nombres, { desde: desde, fresco: !!fresco, partes: pm }], op && op.sinConectar ? { sinConectar: true } : null).then(function (r) {
         var cambiadas = [];
         if (cerrada) return cambiadas;  // T0275: llega tarde, para una copia que ya no se usa
         nombres.forEach(function (n) {
@@ -316,6 +317,7 @@
        * para no refrescar por detrás (quien llama lo hará con refrescar). T0256 · op.partes: { TABLA: { clave, col,
        * valores } } para leer solo esa parte de una tabla grande (clave: un nombre para esa parte, p. ej. 'T:TEM-2026').
        * Devuelve { TABLA: [filas] } (de una tabla con partes, todas las que ya hay en la copia).
+       * T0767 · op.sinConectar: si falta conectar su Excel, falla (e.conectar: su ID) sin abrir la ventana de conectar.
        */
       leer: function (nombres, op) {
         op = op || {};
@@ -339,8 +341,8 @@
           var fuera = function () { var r = {}; nombres.forEach(function (n) { r[n] = mem[n] ? mem[n].filas : []; }); return r; };
           var pedir = function (ns) {
             var sin = ns.filter(function (n) { return !partes[n]; });
-            var ps = sin.length ? [refrescar(sin, op.fresco)] : [];
-            ns.forEach(function (n) { if (partes[n]) { var o = {}; o[n] = partes[n]; ps.push(refrescar([n], op.fresco, o)); } });
+            var ps = sin.length ? [refrescar(sin, op.fresco, null, op)] : [];
+            ns.forEach(function (n) { if (partes[n]) { var o = {}; o[n] = partes[n]; ps.push(refrescar([n], op.fresco, o, op)); } });
             return Promise.all(ps);
           };
           if (!faltan.length && !op.fresco) {

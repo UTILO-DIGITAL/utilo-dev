@@ -122,11 +122,13 @@
       function htmlVentasDe(crudo, hoy) {
         return htmlVentas(D.ventas ? D.ventas[String(crudo[BASE.clave])] || null : undefined, { titulo: VENTAS.titulo, nombre: VENTAS.nombre, seccion: venSec, va: veo[venSec], max: VENTAS.max, hoy: hoy });
       }
-      /** Las ventas de cada fila, de su sección (sin abrirla). Al llegar, la lista (Última venta) y la ficha abierta las enseñan. */
+      /** Las ventas de cada fila, de su sección (sin abrirla). Al llegar, la lista (Última venta) y la ficha abierta las enseñan.
+       *  T0767: sin pedir conectar su Excel (ECONOMIA): si falta, la sección abre igual, sin las ventas, y se conecta al abrir
+       *  Pedidos. Antes salía la ventana «conecta el Excel ECONOMIA» en Marcas y la lectura esperaba al clic. */
       function leerVentas() {
         if (!VENTAS || !window.UN.seccion) return;
         window.UN.seccion(venSec).then(function (s) {
-          return s && s.def && typeof s.def.ventasDe === 'function' ? s.def.ventasDe(T, s.config, VENTAS.campo) : null;
+          return s && s.def && typeof s.def.ventasDe === 'function' ? s.def.ventasDe(T, s.config, VENTAS.campo, { sinConectar: true }) : null;
         }).then(function (o) { ponerVentas(o || {}); }, function () { ponerVentas({}); });
       }
       function ponerVentas(o) {
