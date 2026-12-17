@@ -1118,6 +1118,15 @@
    "quien": "Javi Canela",
    "rama": "T0733-economia-gestoria",
    "carpeta": "T0733-economia-gestoria"
+  },
+  "DEV-2": {
+   "cliente": "telas",
+   "modo": "ejemplo",
+   "commit": "ede2cbca+cambios",
+   "subido": "17/12/26, 13:10",
+   "quien": "Javi Canela",
+   "rama": "T0949-personalizan-servidor",
+   "carpeta": "T0949-personalizan-servidor"
   }
  },
  "daily": {
