@@ -830,7 +830,6 @@ body.sx-otra > *:not(.sx):not(#sx-panel):not(script):not(style):not(link):not(.v
 .u .pd-retirar { border-color: transparent; text-decoration: underline; }
 .u .pd-mform { display: flex; flex-direction: column; gap: var(--e2); margin-top: var(--e2); padding: var(--e3); border: 1px solid var(--color-linea); border-radius: var(--radio); }
 .u .pd-mform textarea { width: 100%; }
-.u .pd-mq { margin: 0; }
 .u .pd-mb { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--e2); }
 /* T0865 · La fila de Pedir a Utilo en el Perfil del marco (seccion.perfil): lleva a la pantalla y dice si Utilo ha contestado. */
 .u .pd-perfil { margin-top: var(--e3); }

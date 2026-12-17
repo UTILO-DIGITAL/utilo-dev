@@ -2344,16 +2344,14 @@
   },
   "T1011-nucleo-falla-en-todas": {
    "tarea": "T1011",
-   "titulo": "Las pantallas se leen mejor: cuatro tamaños de letra, 44 px en el móvil y la búsqueda vacía dice qué hacer",
-   "pr": 624,
-   "commit": "931a8b40",
-   "ultimo": "T1011: Las pruebas y el montaje de Telas, al día con la escala y las pantallas de Telas",
+   "titulo": "Al día con main (T1009, T0902, T0990)",
+   "pr": null,
+   "commit": "5f1e523c",
+   "ultimo": "T1011: Al día con main (T1009, T0902, T0990)",
    "quien": "Javi Canela",
-   "fecha": "2026-12-17T16:22:07.399Z",
-   "toca": [
-    "telas"
-   ],
-   "comun": true,
+   "fecha": "2026-12-17T17:16:23.990Z",
+   "toca": [],
+   "comun": false,
    "paginas": [
     {
      "ruta": "dev/konamigas/",
@@ -2399,7 +2397,7 @@
       "google",
       "codigo"
      ],
-     "cambia": true
+     "cambia": false
     },
     {
      "ruta": "dev/plataforma/",
@@ -2439,7 +2437,7 @@
      "entrar": [
       "google"
      ],
-     "cambia": true
+     "cambia": false
     },
     {
      "ruta": "dev/telas/plataforma/",
@@ -2473,7 +2471,7 @@
      "entrar": [
       "codigo"
      ],
-     "cambia": true
+     "cambia": false
     },
     {
      "ruta": "dev/area/",
@@ -2508,7 +2506,7 @@
       "codigo",
       "google"
      ],
-     "cambia": true
+     "cambia": false
     },
     {
      "ruta": "dev/konamigas/competiciones/",
@@ -2588,7 +2586,7 @@
        "nombre": "Admin"
       }
      ],
-     "cambia": true
+     "cambia": false
     },
     {
      "ruta": "dev/telas/",
@@ -2606,7 +2604,7 @@
      ],
      "motor": true,
      "local": true,
-     "cambia": true
+     "cambia": false
     },
     {
      "ruta": "dev/telas/catalogo/",
@@ -2621,7 +2619,7 @@
      ],
      "motor": true,
      "local": true,
-     "cambia": true
+     "cambia": false
     }
    ],
    "migraciones": {
@@ -2741,7 +2739,8 @@
      "20261216215938_cobro_baja_tablas.sql",
      "20261216215939_cobro_baja.sql",
      "20261217082022_espera_tablas.sql",
-     "20261217082023_sin_senal_en_espera.sql"
+     "20261217082023_sin_senal_en_espera.sql",
+     "20261217120000_telefono_al_volver.sql"
     ],
     "telas": [
      "20261105150000_latido.sql",

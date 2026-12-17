@@ -79,7 +79,7 @@
         if (titulo) titulo.textContent = v ? v[1] : tituloAntes;
         el.innerHTML = htmlFranja(S.nombre, o.textoVolver) + '<div class="va-cuerpo">' + h + '</div>' + htmlMenu(S.vista);
       }
-      var CARGANDO = '<div class="ma-esq" aria-hidden="true"><i class="ma-esq-seg"></i><i class="ma-esq-prox"></i><i></i><i></i></div>';
+      var CARGANDO = window.UN.esqueleto('bloques', [46, 170, 56, 56]); // T0990: el común del núcleo
       // Mientras carga, el menú ya responde: se queda con la vista y la pinta al llegar los datos.
       function pintar() { poner(S.d ? htmlVista(S.d, S, window.MIAREA, window.MIEQUIPO) : S.fallo || CARGANDO); }
       poner(CARGANDO);

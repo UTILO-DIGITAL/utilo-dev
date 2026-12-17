@@ -736,6 +736,7 @@
   /**
    * T0849 · Mientras se lee, bloques del color de bloque con la forma de lo que va a salir en cada pestaña (protocolo de
    * diseño 1.5, «Cargando»): así la pantalla no salta al llegar. El indicador de la marca queda para las acciones cortas.
+   * T0990: sobre el esqueleto común del núcleo (u-esq: el color, el pulso y los 150 ms); aquí, solo la forma de Ligas.
    */
   function esqueleto(tab, aviso, sinCab) {
     var n = function (k, cl) { var h = ''; for (var i = 0; i < k; i++) h += '<i class="' + cl + '"></i>'; return h; };
@@ -743,15 +744,15 @@
       tab === 'GOLEADORAS' ? '<span class="lg-esq-cifras">' + n(4, 'lg-esq-cifra') + '</span>' + n(8, 'lg-esq-fila') :
       tab === 'PREMIOS' ? '<span class="lg-esq-cifras">' + n(3, 'lg-esq-cifra') + '</span>' + n(6, 'lg-esq-fila') :
       (sinCab ? '' : n(1, 'lg-esq-cab')) + '<span class="lg-esq-dias">' + n(6, 'lg-esq-dia') + '</span>' + n(1, 'lg-esq-t') + n(4, 'lg-esq-p');
-    return '<div class="lg-esq" aria-hidden="true">' + cuerpo + '</div><p class="u-oculto" role="status">' + texto(aviso || 'Leyendo las ligas…') + '</p>';
+    return '<div class="u-esq lg-esq" aria-hidden="true">' + cuerpo + '</div><p class="u-oculto" role="status">' + texto(aviso || 'Leyendo las ligas…') + '</p>';
   }
   /** T0849 · Lo mismo en pequeño, para una lista que llega dentro de una ventana (huecos, días, la plantilla). */
   function esqueletoLista(k, aviso) {
     var h = ''; for (var i = 0; i < k; i++) h += '<i class="lg-esq-fila"></i>';
-    return '<div class="lg-esq" aria-hidden="true">' + h + '</div><p class="u-oculto" role="status">' + texto(aviso) + '</p>';
+    return '<div class="u-esq lg-esq" aria-hidden="true">' + h + '</div><p class="u-oculto" role="status">' + texto(aviso) + '</p>';
   }
   /** T0849 · Un nombre que aún no ha llegado: una barrita del color de bloque en su sitio. */
-  var ESQ_NOMBRE = '<i class="lg-esq-txt" aria-label="Leyendo"></i>';
+  var ESQ_NOMBRE = '<span class="u-esq"><i class="lg-esq-txt" aria-label="Leyendo"></i></span>';
   /** La hoja de la plataforma (kanban.css: la barra y la hoja de filtros), una vez por página; mientras llega, la sección no se ve. */
   function estilos(el) {
     var l = document.getElementById('kb-css');
@@ -806,7 +807,7 @@
       el.innerHTML = '<div class="filtros tb-fil">' +
           '<label class="busca"><span class="u-oculto">Buscar un equipo o una jugadora</span><input type="search" id="lg-busca" placeholder="Buscar un equipo o una jugadora" autocomplete="off"></label>' +
           '<button id="lg-fil" class="sec en-filtros" type="button" aria-haspopup="dialog">' + ICO_FILTROS + '<span>Filtros</span><span id="lg-fil-n" class="k-fil-n" hidden></span></button>' +
-        '</div><div class="lg-cuerpo"><p class="lg-viendo" id="lg-viendo"><i class="lg-esq-txt"></i><i class="lg-esq-txt lg-esq-corto"></i></p>' +
+        '</div><div class="lg-cuerpo"><p class="lg-viendo" id="lg-viendo"><span class="u-esq"><i class="lg-esq-txt"></i><i class="lg-esq-txt lg-esq-corto"></i></span></p>' +
         '<div class="u-pestanas" role="tablist">' + Object.keys(PESTANAS).filter(function (p) { return p !== 'PREMIOS' || conPremios; }).map(function (p) { return '<button type="button" role="tab" data-tab="' + p + '"' + (p === 'CUADRO' ? ' hidden' : '') + '>' + PESTANAS[p] + '</button>'; }).join('') + '</div>' +
         '<div id="lg-cont" class="lg-cont">' + esqueleto(pedido ? 'PARTIDOS' : S.tab, pedido ? 'Abriendo el partido…' : '', soloArbitro) + '</div></div>' +
         '<div id="alta-velo"><form id="alta-form" novalidate></form></div>' +
@@ -1264,10 +1265,11 @@
         }, function () { b.disabled = false; b.textContent = b.getAttribute('data-ok') ? 'Ponerla igualmente' : 'Poner los partidos de la fase final'; });
       }
       function quitarFaseFinal(b) {
-        if (!b.getAttribute('data-ok')) { b.setAttribute('data-ok', '1'); b.textContent = 'Se borran sus partidos: pulsa otra vez'; return; }
-        b.disabled = true; b.textContent = 'Deshaciendo…';
-        guardar('ligas_fase_final_quitar', { liga: M.actual.liga.ID }).then(function () { if (ctx.abierta()) ctx.aviso('Fase final deshecha.'); },
-          function () { b.disabled = false; b.removeAttribute('data-ok'); b.textContent = 'Deshacer la fase final'; });
+        confirmar('¿Deshacer la fase final?', 'Se borran sus partidos.', 'Deshacer la fase final', function () {
+          b.disabled = true; b.textContent = 'Deshaciendo…';
+          guardar('ligas_fase_final_quitar', { liga: M.actual.liga.ID }).then(function () { if (ctx.abierta()) ctx.aviso('Fase final deshecha.'); },
+            function () { b.disabled = false; b.textContent = 'Deshacer la fase final'; });
+        });
       }
 
 
@@ -1684,6 +1686,9 @@
       function campoF(et, html, extra) { return '<label class="u-campo' + (extra ? ' ' + extra : '') + '"><span class="u-etiqueta">' + et + '</span>' + html + '</label>'; }
       function val(id) { var e = vent.querySelector('#' + id); return e ? String(e.value).trim() : ''; }
       function verError(mal) { var e = vent.querySelector('.u-error'); e.textContent = mal.join(' '); e.hidden = !mal.length; }
+      /** T1009 · Lo que no tiene vuelta atrás, en la ventana común del núcleo (UN.confirmar), en vez de dos toques al mismo
+       *  botón: «Cancelar» a la izquierda y la acción en el color de error. luego(), al confirmar (lo de antes, tal cual). */
+      function confirmar(titulo, sub, accion, luego) { UN.confirmar({ titulo: titulo, texto: sub, accion: accion, hecho: luego }); }
       function botones(h) { return '<p class="u-error" role="alert" hidden></p><div class="n-botones">' + h + '</div>'; }
 
       /* ---------- ficha de un partido ---------- */
@@ -1844,10 +1849,11 @@
           };
           var q = vent.querySelector('#lg-s-quitar');
           if (q) q.onclick = function () {
-            if (!q.getAttribute('data-ok')) { q.setAttribute('data-ok', '1'); q.textContent = 'Se quita del todo: pulsa otra vez'; return; }
-            q.disabled = true; q.textContent = 'Quitando…';
-            guardar('ligas_sancion_quitar', { sancion: s.ID }).then(function () { if (ctx.abierta()) ctx.aviso('Sanción quitada.'); volver(); },
-              function (e) { q.disabled = false; q.removeAttribute('data-ok'); q.textContent = 'Quitar la sanción'; verError([limpio(e)]); });
+            confirmar('¿Quitar la sanción?', 'Se quita del todo.', 'Quitar la sanción', function () {
+              q.disabled = true; q.textContent = 'Quitando…';
+              guardar('ligas_sancion_quitar', { sancion: s.ID }).then(function () { if (ctx.abierta()) ctx.aviso('Sanción quitada.'); volver(); },
+                function (e) { q.disabled = false; q.textContent = 'Quitar la sanción'; verError([limpio(e)]); });
+            });
           };
         });
       }
@@ -1897,12 +1903,14 @@
           };
         });
       }
-      /** Deshacer un cobro o un pago (dos toques): quita su movimiento de Economía y su papel queda Anulado. */
+      /** Deshacer un cobro o un pago (con la ventana común, T1009): quita su movimiento de Economía y su papel queda Anulado. */
       function despagar(s, que, b, volver) {
-        if (!b.getAttribute('data-ok')) { b.setAttribute('data-ok', '1'); b.textContent = 'Se quita de Economía: pulsa otra vez'; return; }
-        guardar('ligas_sancion_despagar', { sancion: s.ID, que: que }, { tabla: 'SANCIONES', id: s.ID, cambios: que === 'multa' ? { FECHA_PAGO: '' } : { FECHA_COMPENSACION: '' } })
-          .then(function () { if (ctx.abierta()) ctx.aviso('Pago deshecho.'); }, nada);
-        formSancion(T.fila('SANCIONES', s.ID) || s, null, volver);
+        var accion = String(b.textContent || '').trim() || 'Deshacer';
+        confirmar('¿' + accion + '?', 'Se quita de Economía y su papel queda anulado.', accion, function () {
+          guardar('ligas_sancion_despagar', { sancion: s.ID, que: que }, { tabla: 'SANCIONES', id: s.ID, cambios: que === 'multa' ? { FECHA_PAGO: '' } : { FECHA_COMPENSACION: '' } })
+            .then(function () { if (ctx.abierta()) ctx.aviso('Pago deshecho.'); }, nada);
+          formSancion(T.fila('SANCIONES', s.ID) || s, null, volver);
+        });
       }
 
       /* ---------- ficha de un equipo y de una jugadora ---------- */
@@ -2173,7 +2181,10 @@
             if (['suspendido', 'aplazado', 'anulado'].indexOf(q) >= 0 && !motivo) mal.push('Di el motivo.');
             verError(mal);
             if (mal.length) return;
-            if (p.ESTADO === 'Jugado' && !g.getAttribute('data-ok')) { g.setAttribute('data-ok', '1'); g.textContent = 'Se borra el resultado y sus goles: pulsa otra vez'; return; }
+            if (p.ESTADO === 'Jugado' && !g.getAttribute('data-ok')) {
+              confirmar('¿Borrar el resultado?', 'Se borran el resultado y sus goles.', 'Borrar el resultado', function () { g.setAttribute('data-ok', '1'); g.click(); });
+              return;
+            }
             var pantalla = {};
             Object.keys(c).forEach(function (k) { pantalla[k.toUpperCase()] = c[k]; });
             cerrar(true);

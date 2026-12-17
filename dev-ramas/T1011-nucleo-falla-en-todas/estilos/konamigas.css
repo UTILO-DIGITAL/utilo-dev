@@ -546,10 +546,11 @@ body.u-con-barra .rp-toast { bottom: calc(var(--alto-barra, 64px) + var(--e2) + 
 .u .lg-cab dd a { margin-left: var(--e1); font-weight: 400; }
 .u .lg-pliga b { font-weight: 700; color: var(--color-principal-oscuro); }
 .u .lg-ud { margin: 0 2px 0 1px; font: 400 12px/1 var(--fuente-texto); color: var(--color-suave); }
-/* T0849 · Punto 22: cargando, bloques del color de bloque con la forma de lo que va a salir (la cabecera, la tira de días,
-   los partidos; las filas de una tabla; las cifras), quietos o con el pulso de Hoy si el móvil no pide menos movimiento. */
+/* T0849 · Punto 22: cargando, bloques con la forma de lo que va a salir (la cabecera, la tira de días, los partidos; las
+   filas de una tabla; las cifras). T0990: el color, el pulso y los 150 ms son del esqueleto común (u-esq, nucleo-2.css);
+   aquí, solo la forma de Ligas. */
 .u .lg-esq { display: grid; gap: var(--e2); }
-.u .lg-esq i, .u .lg-esq-txt { display: block; border-radius: var(--radio); background: var(--color-bloque); }
+.u .u-esq.lg-esq i { border-radius: var(--radio); }
 .u .lg-esq .lg-esq-cab { height: 36px; width: 45%; max-width: 260px; }
 .u .lg-esq-dias { display: flex; gap: var(--e2); overflow: hidden; }
 .u .lg-esq .lg-esq-dia { flex: none; width: 56px; height: 52px; }
@@ -558,10 +559,9 @@ body.u-con-barra .rp-toast { bottom: calc(var(--alto-barra, 64px) + var(--e2) + 
 .u .lg-esq .lg-esq-fila { height: 38px; }
 .u .lg-esq-cifras { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: var(--e2); margin-bottom: var(--e2); }
 .u .lg-esq .lg-esq-cifra { height: 62px; }
-.u .lg-esq-txt { display: inline-block; width: 8em; max-width: 100%; height: .9em; vertical-align: middle; }
-.u .lg-viendo .lg-esq-txt { display: block; width: 14em; height: 16px; }
-.u .lg-viendo .lg-esq-txt.lg-esq-corto { width: 10em; height: 12px; margin-top: 4px; }
-@media (prefers-reduced-motion: no-preference) { .u .lg-esq i, .u .lg-esq-txt { animation: hy-pulso 1.4s ease-in-out infinite; } }
+.u .u-esq .lg-esq-txt { display: inline-block; width: 8em; max-width: 100%; height: .9em; vertical-align: middle; border-radius: var(--radio); }
+.u .lg-viendo .u-esq .lg-esq-txt { display: block; width: 14em; height: 16px; }
+.u .lg-viendo .u-esq .lg-esq-txt.lg-esq-corto { width: 10em; height: 12px; margin-top: 4px; }
 .u .lg-jcab { margin: var(--e4) 0 0; }
 .u .lg-jfecha { display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--e3); margin: 2px 0 0; font-size: 15px; color: var(--color-suave); }
 .u .lg-jfecha > span { font-weight: 600; }
@@ -1509,7 +1509,6 @@ html.gs-sin-scroll, html.gs-sin-scroll body { overflow: hidden !important; }
 .u .eq5-jeq > .aj5-fin { flex: 1 0 100%; justify-content: flex-start; margin: 0 0 0 calc(-1 * var(--e2)); gap: 0; }
 .u .eq5-sep { width: 1px; height: 20px; background: var(--color-linea); margin: 0 var(--e1, 4px); }
 .u .eq5-rojo { color: var(--color-error); }
-.u .eq5-btn-baja { background: var(--color-error); border-color: var(--color-error); color: var(--color-superficie); font-weight: 600; }
 .u .eq5-texto { margin: 0 0 var(--e4); font-size: 14px; }
 .u .eq5-mal { color: var(--color-error); }
 .u .eq5-pasara { border-top: 1px solid var(--color-linea); padding-top: var(--e3); margin-top: var(--e2); }
@@ -2101,12 +2100,6 @@ body.va-mirando .sx:not(.va-sx) { display: none; }
 .u .eq5.eq5-mirando > :not(#eq-area) { display: none; }
 .u .ma-r-nada { color: var(--color-suave); }
 .u .hy-error { color: var(--color-error); font-size: 12px; font-weight: 600; min-height: 1em; margin: var(--e1) 0 0; }
-/* Cargando: bloques con la forma de lo que va a salir (sin rueda), con un pulso suave si el móvil no pide menos movimiento. */
-.u .hy-esq { display: grid; gap: var(--e2); }
-.u .hy-esq i { display: block; height: 52px; border-radius: var(--radio); background: var(--color-bloque); }
-.u .hy-esq i.hy-esq-t { height: 14px; width: 30%; margin-top: var(--e2); }
-@media (prefers-reduced-motion: no-preference) { .u .hy-esq i { animation: hy-pulso 1.4s ease-in-out infinite; } }
-@keyframes hy-pulso { 50% { opacity: .55; } }
 
 /* «Tu perfil» (en el Perfil del marco) y «Su perfil» (mirando como otra): apartados con la etiqueta a la izquierda y la cifra a la derecha. */
 .u .hy-perfil { margin: 0 0 var(--e4); max-width: 560px; }
@@ -2268,9 +2261,6 @@ body.va-mirando .sx:not(.va-sx) { display: none; }
 .u .ma-t-n { text-align: right; font-size: 13px; color: var(--color-suave); }
 .u .ma-t-n b { font: 800 18px var(--fuente-titulos); color: var(--color-texto); }
 .u .ma-t-n small { display: block; font-size: 12px; }
-.u .ma-esq i { display: block; height: 56px; border-radius: 12px; background: var(--color-bloque); margin: 0 0 var(--e2); }
-.u .ma-esq .ma-esq-seg { height: 46px; } .u .ma-esq .ma-esq-prox { height: 170px; }
-@media (prefers-reduced-motion: no-preference) { .u .ma-esq i { animation: hy-pulso 1.4s ease-in-out infinite; } }
 
 /* T0955 · «¿Vas?»: Voy / No puedo en el próximo (sobre el azul) y en la ficha (sobre blanco); la elegida, en rosa. En las
    listas, su respuesta: «Vas» en verde, «No vas» en gris y «¿Vas?» con el borde rosa (aún no lo ha dicho). */
