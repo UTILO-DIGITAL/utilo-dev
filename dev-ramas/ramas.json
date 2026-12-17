@@ -1304,9 +1304,9 @@
  },
  "bases": {
   "konamigas": {
-   "rama": "main y las ramas abiertas",
-   "commit": "29c9b9bb",
-   "fecha": "2026-12-16T14:54:31.353Z",
+   "rama": "T0832-dias-sin-equipo",
+   "commit": "5bf00fb5",
+   "fecha": "2026-12-17T07:35:49.896Z",
    "migraciones": [
     "20261105150000_latido.sql",
     "20261105170000_acceso.sql",
@@ -1418,7 +1418,10 @@
     "20261216100000_no_acepta_datos.sql",
     "20261216120000_pedir_sin_calendario.sql",
     "20261216120001_recuperar_dia_siguiente.sql",
-    "20261216150900_repetidas.sql"
+    "20261216150900_repetidas.sql",
+    "20261216200000_dias_no_pueden.sql",
+    "20261216215938_cobro_baja_tablas.sql",
+    "20261216215939_cobro_baja.sql"
    ]
   },
   "utilo": {
