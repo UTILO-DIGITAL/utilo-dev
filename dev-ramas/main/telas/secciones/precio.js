@@ -48,8 +48,36 @@
       if (isNaN(inr)) inr = aNum(d.COSTE_INR); // el del color si cuesta distinto; si no, el de su diseño (como Mis telas)
       if (!(inr > 0)) inr = NaN; // T0728: un coste de 0 o menos es que falta (como el envío a 0, T0678)
       var tec = nombre(D, 'TECNICAS', d.ID_TECNICA);
-      return { id: String(t.ID), nombre: [tec, t.COLOR].filter(Boolean).join(' · ') || String(t.ID), tec: tec, diseno: String(t.ID_DISENO || ''), inr: inr, ancho: aNum(d.ANCHO), gsm: aNum(d.GSM) };
+      // T0775: color y foto (la miniatura) para el selector, la barra del móvil y el resultado: se ve la tela, no solo su código.
+      return { id: String(t.ID), nombre: [tec, t.COLOR].filter(Boolean).join(' · ') || String(t.ID), tec: tec, color: String(t.COLOR || ''), foto: fotoMini(t.ENLACE_FOTO),
+        diseno: String(t.ID_DISENO || ''), inr: inr, ancho: aNum(d.ANCHO), gsm: aNum(d.GSM) };
     }).sort(function (a, b) { return a.id.localeCompare(b.id, 'es'); });
+  }
+  /**
+   * T0775 · La miniatura de la foto de una tela, como la de Mis telas (imagen() de la sección Listado): un archivo de Drive, por
+   * su miniatura; una del almacén de Supabase («…/public/fotos/…-g.jpg»), la de 640 px («-m»); otra dirección, tal cual; '' si no hay.
+   */
+  function fotoMini(v) {
+    v = String(v === undefined || v === null ? '' : v).trim();
+    var d = /^https?:\/\/(?:drive|docs)\.google\.com\/(?:file\/d\/|open\?(?:[^#]*&)?id=|uc\?(?:[^#]*&)?id=)([\w-]{10,})/i.exec(v);
+    if (d) return 'https://drive.google.com/thumbnail?id=' + d[1] + '&sz=w200';
+    if (/\/storage\/v1\/object\/public\/[\w-]+\/[\w\/-]+-g\.(?:jpe?g|png|webp)$/i.test(v)) return v.replace(/-g\.(\w+)$/, '-m.$1');
+    return /^https?:/i.test(v) ? v : '';
+  }
+  /** T0775 · La segunda línea de una tela en el selector: «Block print, burdeos, hojas» (técnica y color, sin «·»). */
+  function detalleTela(t) {
+    var c = String(t.color || '').trim();
+    return [t.tec, c ? c.charAt(0).toLowerCase() + c.slice(1) : ''].filter(Boolean).join(', ');
+  }
+  /**
+   * T0775 · Las cuentas, en una línea: «1.950 ₹ son 17,73 € + 5,00 € de envío + 8,00 € que ganas = 30,73 €/m». Sin lo que
+   * gana (o perdiendo), hasta lo que cuesta: «… + 5,00 € de envío = 22,73 €/m».
+   */
+  function cuentas(t, r) {
+    if (!t || isNaN(r.base) || isNaN(r.envio)) return '';
+    var origen = !isNaN(t.inr) && isNaN(t.eur) ? cifra(t.inr, 0) + ' ₹ son ' + cifra(r.base) + ' €' : cifra(r.base) + ' €';
+    var gana = !isNaN(r.precio) && !r.perdida && r.gana > 0;
+    return origen + ' + ' + cifra(r.envio) + ' € de envío' + (gana ? ' + ' + cifra(r.gana) + ' € que ganas = ' + cifra(r.precio) : ' = ' + cifra(r.coste)) + ' €/m';
   }
   /**
    * Lo que cuesta en euros, sin envío: las rupias entre el cambio (redondeado a céntimos, como Mis telas) o los euros escritos.
@@ -227,7 +255,7 @@
     return p && !isNaN(p.gana) ? p : null;
   }
 
-  var CALC = { vendido: vendido, sueles: sueles, SUELES: SUELES, whatsapp: whatsapp, copiable: copiable, paganHoy: paganHoy, frenteA: frenteA, propuesta: propuesta, aNum: aNum, cifra: cifra, ajustes: ajustes, telas: telas, costeEur: costeEur, envioMetro: envioMetro,
+  var CALC = { fotoMini: fotoMini, detalleTela: detalleTela, cuentas: cuentas, vendido: vendido, sueles: sueles, SUELES: SUELES, whatsapp: whatsapp, copiable: copiable, paganHoy: paganHoy, frenteA: frenteA, propuesta: propuesta, aNum: aNum, cifra: cifra, ajustes: ajustes, telas: telas, costeEur: costeEur, envioMetro: envioMetro,
     precioDe: precioDe, ganaDe: ganaDe, comparativa: comparativa, quePrecio: quePrecio, calcular: calcular, ofrecer: ofrecer };
   if (typeof window === 'undefined' || !window.UN) { if (typeof module !== 'undefined') module.exports = CALC; return; }
 
@@ -247,7 +275,7 @@
       var url = new URLSearchParams(location.search);
       var S = { marca: url.get('marca') || '', tela: url.get('tela') || '', modo: 'precio', envioModo: 'metro', envioTocado: false };
 
-      el.innerHTML = '<p class="u-nota n-ayuda">Lo que te cuesta una tela y lo que le cobras a un cliente. Si quieres, lo guardas en su ficha o lo copias para WhatsApp.</p>' +
+      el.innerHTML = '<p class="u-nota n-ayuda">Lo que te cuesta una tela y lo que le cobras a un cliente. Al copiarlo para WhatsApp, queda en la ficha de la marca.</p>' +
         '<div class="pr-barra" id="pr-barra" aria-hidden="true"></div>' +
         '<div class="pr-calc">' +
         '<section class="pr-caja u-campos" aria-label="Datos">' +
@@ -284,8 +312,11 @@
           '<optgroup label="Clientes">' + grupo(true).sort(orden).map(op).join('') + '</optgroup>' +
           '<optgroup label="Prospección">' + grupo(false).sort(orden).map(op).join('') + '</optgroup>';
         $('pr-marca').value = S.marca;
+        var a = ajustes(D);
         $('pr-tela').innerHTML = '<option value="">Elige una tela</option>' + telas(D).map(function (t) {
-          return '<option value="' + texto(t.id) + '">' + texto(t.id + ' · ' + t.nombre) + (isNaN(t.inr) ? ' (sin coste)' : '') + '</option>';
+          // T0775: el código en negrita, debajo técnica y color, su muestra y lo que le cuesta (elegir.js: data-foto, data-sub, data-cifra).
+          var c = costeEur(t, a.rupias), cuesta = isNaN(c) || isNaN(a.envio) ? '' : 'te cuesta ' + eur(r2(c + a.envio));
+          return '<option value="' + texto(t.id) + '" data-foto="' + texto(t.foto) + '" data-sub="' + texto(detalleTela(t)) + '" data-cifra="' + texto(isNaN(t.inr) ? 'sin coste aún' : cuesta) + '">' + texto(t.id) + '</option>';
         }).join('') + '<option value="otra" data-siempre>Otra: escribo el coste</option>';
         $('pr-tela').value = S.tela;
         if (S.tela && $('pr-tela').value !== S.tela) S.tela = ''; // una tela que ya no está (descartada) no se queda puesta
@@ -330,8 +361,9 @@
         if (desde !== 'gana' && S.modo === 'precio') $('pr-gana').value = isNaN(r.gana) ? '' : cifra(r.gana);
         if (desde !== 'precio' && S.modo === 'gana') $('pr-precio').value = isNaN(r.precio) ? '' : cifra(r.precio);
 
-        var marca = S.marca ? D.fila('MARCAS', S.marca) : null, para = marca ? String(marca.NOMBRE || marca.ID) : 'el cliente', h = '';
-        h += '<span class="u-etiqueta">Precio para ' + texto(para) + '</span>';
+        var marca = S.marca ? D.fila('MARCAS', S.marca) : null, para = marca ? String(marca.NOMBRE || marca.ID) : 'el cliente', h = '', cc = '';
+        // T0775: la muestra de la tela al lado del precio, para ver que es esa.
+        h += '<div class="pr-cab">' + (t && !t.otra ? muestra(t, 'pr-muestra') : '') + '<div><span class="u-etiqueta">Precio para ' + texto(para) + '</span>';
         if (!t) h += '<p class="u-vacio">Elige una tela de Mis telas o «Otra: escribo el coste».</p>';
         else if (isNaN(r.base)) h += '<p class="u-vacio">' + (t.otra || t.escrito ? 'Falta el coste: escríbelo para calcular.' : 'Falta el cambio de rupias en Ajustes.') + '</p>';
         else if (isNaN(r.envio)) h += '<p class="u-vacio">Falta el envío: escríbelo arriba. Sin él no se sabe lo que te cuesta.</p>';
@@ -340,29 +372,30 @@
           else if (isNaN(r.precio)) h += '<p class="pr-grande pr-nada">— <small>pon lo que quieres ganar o un precio</small></p>';
           else {
             h += '<p class="pr-grande u-cifra">' + cifra(r.precio) + ' <small>€/m sin IVA</small></p>';
-            h += r.perdida ? '<p class="u-mal">Pierdes ' + eur(-r.gana) + '</p>' : '<p class="u-cifra">Ganas <b>' + eur(r.gana) + '</b></p>';
+            if (r.perdida) h += '<p class="u-mal">Pierdes ' + eur(-r.gana) + '</p>'; // T0775: lo que gana ya va en las cuentas
             if (r.perdida) h += '<p class="pr-aviso pr-mal">Por debajo de lo que te cuesta (' + eur(r.coste) + ').</p>';
           }
-          var origen = !isNaN(t.inr) && isNaN(t.eur) ? cifra(t.inr, 0) + ' ₹ → ' + eur(r.base, false) : eur(r.base, false);
-          // T0678: lo que cuesta y lo que gana, cada uno en su línea (en una, «+ ganas» parecía parte del coste).
-          h += '<p class="pr-cuentas u-cifra">Te cuesta <b>' + eur(r.coste) + '</b>: ' + origen + ' + envío ' + eur(r.envio, false) + '</p>' +
-            (!isNaN(r.precio) && !r.perdida ? '<p class="pr-cuentas u-cifra">' + eur(r.coste, false) + ' + ganas ' + eur(r.gana, false) + ' = ' + eur(r.precio) + '</p>' : '');
-          if (factura && !isNaN(r.precio) && t.id) {
-            var href = '?s=economia&factura=nueva&articulo=' + encodeURIComponent(t.id) + '&precio=' + encodeURIComponent(r.precio) + (S.marca ? '&cliente=' + encodeURIComponent('ID_MARCA:' + S.marca) : '');
-            h += '<a class="u-btn pr-fac" href="' + texto(href) + '" data-sx="ECONOMIA">Llevar a una factura</a>';
-          }
+          // T0775: las cuentas en una sola línea, sin flechas («1.950 ₹ son 17,73 € + 5,00 € de envío + 8,00 € que ganas = 30,73 €/m»).
+          cc = cuentas(t, r);
         }
-        // T0687: guardar en la ficha de la marca (necesita marca y una tela de Mis telas) o copiarlo para WhatsApp. T0728: sin
-        // un precio de verdad (o, con «Otra», sin el nombre para el cliente), los botones salen apagados; y lo ya guardado (este
-        // precio, a esta marca y con esta tela, hoy) no se guarda dos veces: «Guardado ✓» hasta que cambie algo.
+        h += '</div></div>' + (cc ? '<p class="pr-cuentas u-cifra">' + texto(cc) + '</p>' : '');
+        // T0775 (maqueta aprobada por Javi, opción 2): un solo botón principal, «Copiar para WhatsApp», que además guarda la
+        // propuesta en la ficha de la marca (si hay marca y la tela es de Mis telas), con «Deshacer». T0728: sin un precio de
+        // verdad (o, con «Otra», sin el nombre para el cliente), apagado; lo ya guardado hoy (este precio, a esta marca y con esta
+        // tela) no se guarda dos veces. «Llevar a una factura», un enlace debajo.
         if (t) {
           var prop = propuesta(S.marca, t, r, ''), ultima = S.marca && t.id ? ultimaPropuesta(S.marca, t.id) : null;
           var ya = !!prop && (S.guardado === claveGuardado(t, r) || (!!ultima && String(ultima.FECHA).slice(0, 10) === hoyISO() && Math.abs(aNum(ultima.PRECIO) - r.precio) < 0.005));
+          var hecho = S.hecho && S.hecho.clave === claveGuardado(t, r) ? S.hecho : null;
           h += '<div class="pr-acciones">' +
-            (S.marca && t.id ? '<button type="button" class="u-btn u-btn-accion" data-guardar' + (prop && !ya ? '' : ' disabled') + '>' + (ya ? 'Guardado ✓' : 'Guardar en la ficha de ' + texto(para)) + '</button>' : '') +
-            '<button type="button" class="u-btn" data-whatsapp' + (copiable(t, r) ? '' : ' disabled') + '>Copiar para WhatsApp</button></div>' +
+            (hecho ? '<p class="pr-hecho" role="status"><span>Copiado' + (hecho.id ? ' y guardado en la ficha de ' + texto(para) : '') + '</span>' +
+              (hecho.id ? '<button type="button" class="u-btn-texto" data-deshacer>Deshacer</button>' : '') + '</p>' : '') +
+            '<button type="button" class="u-btn u-btn-accion" data-whatsapp' + (copiable(t, r) ? '' : ' disabled') + '>Copiar para WhatsApp</button>' +
+            (prop && !ya ? '<p class="u-nota">Al copiar, la propuesta queda en la ficha de ' + texto(para) + '.</p>' : '') +
+            (factura && !isNaN(r.precio) && t.id ? '<a class="pr-fac" href="' + texto('?s=economia&factura=nueva&articulo=' + encodeURIComponent(t.id) + '&precio=' + encodeURIComponent(r.precio) +
+              (S.marca ? '&cliente=' + encodeURIComponent('ID_MARCA:' + S.marca) : '')) + '" data-sx="ECONOMIA">Llevar a una factura</a>' : '') + '</div>' +
             (t.otra && !t.nombre ? '<p class="u-nota">Escribe el nombre para el cliente y podrás copiarlo.</p>' : '') +
-            (!S.marca ? '<p class="u-nota">Elige para quién y podrás guardarlo en su ficha.</p>' : !t.id ? '<p class="u-nota">Una tela que no está en Mis telas no se guarda: cópialo.</p>' : '') +
+            (!S.marca ? '<p class="u-nota">Elige para quién y, al copiarlo, quedará en su ficha.</p>' : !t.id ? '<p class="u-nota">Una tela que no está en Mis telas no se guarda en la ficha: solo se copia.</p>' : '') +
             (ultima && !ya ? '<p class="u-nota u-cifra">La última vez le propusiste ' + eur(aNum(ultima.PRECIO)) + ' (' + texto(fechaCorta(ultima.FECHA)) + ').</p>' : '');
         }
         $('pr-res').innerHTML = h;
@@ -404,13 +437,22 @@
         return isNaN(d) ? String(f || '') : d.toLocaleDateString('es-ES', { day: 'numeric', month: 'long' });
       }
       function hoyISO() { var d = new Date(); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
-      /** T0687 · En el móvil, el precio arriba y fijo mientras se escribe (abajo lo tapa el teclado). */
+      /** T0775 · La muestra de la tela, su foto pequeña; sin foto, nada (un cuadro vacío junto al precio no dice nada). */
+      function muestra(t, cls) {
+        return t && t.foto ? '<span class="' + cls + '" aria-hidden="true"><img src="' + texto(t.foto) + '" alt="" loading="lazy"></span>' : '';
+      }
+      /**
+       * T0687 · En el móvil, el precio arriba y fijo mientras se escribe (abajo lo tapa el teclado). T0775 (maqueta aprobada por
+       * Javi, opción A): con la muestra de la tela y «Copiar» al lado, para copiar sin bajar hasta el final.
+       */
       function pintarBarra(t, r) {
         var b = $('pr-barra');
-        if (!t || isNaN(r.coste)) { b.innerHTML = '<span class="u-nota">Te cuesta —</span>'; return; }
-        b.innerHTML = '<span class="u-nota u-cifra">Te cuesta ' + eur(r.coste) + '</span>' + (isNaN(r.precio) ? '' :
-          '<span class="pr-barra-p u-cifra">' + cifra(r.precio) + ' €/m</span>' +
-          (r.perdida ? '<span class="u-mal u-cifra">Pierdes ' + eur(-r.gana, false) + '</span>' : '<span class="u-cifra">Ganas ' + eur(r.gana, false) + '</span>'));
+        if (!t || isNaN(r.coste)) { b.innerHTML = '<span class="u-nota">Elige la tela y sale aquí el precio.</span>'; return; }
+        var sub = isNaN(r.precio) ? 'Pon lo que ganas' : r.perdida ? 'Te cuesta ' + cifra(r.coste) + ' y pierdes ' + cifra(-r.gana) : 'Te cuesta ' + cifra(r.coste) + ' y ganas ' + cifra(r.gana);
+        b.innerHTML = (t.otra ? '' : muestra(t, 'pr-barra-m')) +
+          '<span class="pr-barra-c"><b class="pr-barra-p u-cifra">' + (isNaN(r.precio) ? 'Te cuesta ' + cifra(r.coste) : cifra(r.precio)) + ' <small>€/m</small></b>' +
+          '<span class="u-nota u-cifra' + (r.perdida ? ' u-mal' : '') + '">' + texto(sub) + '</span></span>' +
+          (copiable(t, r) ? '<button type="button" class="u-btn u-btn-accion pr-barra-b" data-whatsapp>Copiar</button>' : '');
       }
       function copiar(txt, hecho) {
         var aMano = function () {
@@ -477,18 +519,35 @@
         else if (id === 'pr-envio') { S.envioTocado = true; pintar(); }
         else if (['pr-etotal', 'pr-metros', 'pr-mcoste', 'pr-mancho', 'pr-mnombre'].indexOf(id) >= 0) pintar();
       });
+      /**
+       * T0775 · Copiar para WhatsApp y, si hay marca y la tela es de Mis telas, guardar la propuesta en su ficha (lo que se manda
+       * por WhatsApp es lo que le propone). Lo ya guardado hoy con este precio no se guarda otra vez (T0728). «Deshacer» la borra.
+       */
+      function copiarYGuardar() {
+        var t = ultimo.t, r = ultimo.r, para = ultimo.para, clave = claveGuardado(t, r);
+        copiar(whatsapp(t, r.precio, ultimo.envio), 'Copiado: pégalo en WhatsApp.');
+        var fila = propuesta(S.marca, t, r, hoyISO()), ultima = S.marca && t.id ? ultimaPropuesta(S.marca, t.id) : null;
+        var ya = S.guardado === clave || (!!ultima && String(ultima.FECHA).slice(0, 10) === hoyISO() && Math.abs(aNum(ultima.PRECIO) - r.precio) < 0.005);
+        if (!fila || ya) { S.hecho = { clave: clave, id: '' }; pintar(); return; }
+        S.guardado = clave; // T0728: un segundo toque mientras se guarda no crea otra
+        Promise.resolve(T.crear('PROPUESTAS', fila, { callado: true })).then(function (x) {
+          S.hecho = { clave: clave, id: x && x.id ? String(x.id) : '' };
+          ctx.aviso('Copiado y guardado en la ficha de ' + para + ': ' + eur(fila.PRECIO) + '.');
+          if (ctx.abierta()) pintar();
+        }, function (er) {
+          if (S.guardado === clave) S.guardado = '';
+          ctx.aviso('Copiado, pero no se ha guardado en la ficha: ' + String((er && er.message) || er).replace(/^\w+:\s*/, ''));
+          if (ctx.abierta()) pintar();
+        });
+      }
       el.addEventListener('click', function (e) {
         var w = e.target.closest('[data-whatsapp]');
-        if (w && ultimo) { if (!w.disabled && copiable(ultimo.t, ultimo.r)) copiar(whatsapp(ultimo.t, ultimo.r.precio, ultimo.envio), 'Copiado: pégalo en WhatsApp.'); return; }
-        var g = e.target.closest('[data-guardar]');
-        if (g && ultimo) {
-          var fila = propuesta(S.marca, ultimo.t, ultimo.r, hoyISO()), para = ultimo.para;
-          if (!fila || g.disabled) return;
-          g.disabled = true;
-          var clave = claveGuardado(ultimo.t, ultimo.r);
-          S.guardado = clave; // T0728: un segundo toque mientras se guarda no crea otra
-          Promise.resolve(T.crear('PROPUESTAS', fila)).then(function () { ctx.aviso('Guardado en la ficha de ' + para + ': ' + eur(fila.PRECIO) + '.'); if (ctx.abierta()) pintar(); },
-            function (er) { if (S.guardado === clave) S.guardado = ''; g.disabled = false; ctx.aviso('No se ha guardado: ' + ((er && er.message) || er)); });
+        if (w && ultimo) { if (!w.disabled && copiable(ultimo.t, ultimo.r)) copiarYGuardar(); return; }
+        var dz = e.target.closest('[data-deshacer]');
+        if (dz && S.hecho && S.hecho.id) {
+          var h0 = S.hecho; dz.disabled = true;
+          Promise.resolve(T.borrar('PROPUESTAS', h0.id)).then(function () { S.hecho = null; S.guardado = ''; ctx.aviso('Deshecho: ya no está en la ficha.'); if (ctx.abierta()) pintar(); },
+            function (er) { dz.disabled = false; ctx.aviso('No se ha deshecho: ' + String((er && er.message) || er).replace(/^\w+:\s*/, '')); });
           return;
         }
         var su = e.target.closest('[data-sueles]');

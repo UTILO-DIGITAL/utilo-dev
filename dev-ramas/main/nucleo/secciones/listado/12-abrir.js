@@ -145,7 +145,8 @@
         var cp = campo(a, c), t = verTexto(cp, f, VAL, PROHIB), enTabla = conEnlaces === 'tabla';
         if (c === a.codigo && t) return '<span class="li-cod">' + texto(t) + '</span>';
         // T0731 (R67, R71): en una lista (no en los datos de la ficha), lo vacío con «siVacio» lo dice en palabras, en suave.
-        if (t === '') return cp.siVacio && conEnlaces !== true ? '<span class="li-sinvalor">' + texto(cp.siVacio) + '</span>' : '<span class="li-nada">—</span>';
+        if (t === '') return cp.siVacio && conEnlaces !== true ? '<span class="li-sinvalor">' + texto(cp.siVacio) + '</span>'
+          : cp.enBlanco && conEnlaces !== true ? '<span class="li-nada li-comun"></span>' : '<span class="li-nada">—</span>'; // T0775: enBlanco
         // T0679: en la lista, lo de siempre («Tarea», «Pendiente») no se repite en cada fila: solo sale lo que es distinto.
         if (conEnlaces !== true && cp.comun && lista(cp.comun).indexOf(t) >= 0) return '<span class="li-nada li-comun"></span>';
         var v = f[c];
@@ -163,6 +164,11 @@
         if (cp.tipo === 'estado' || cp.colores) {
           var col = (cp.colores || {})[String(v)] || '';
           return '<span class="u-chip li-estado' + (col ? ' li-' + texto(col) : '') + '">' + texto(t) + '</span>';
+        }
+        // T0775: con «fin», en una lista, las dos fechas en palabras («Del 6 al 9 de enero») y debajo cuándo («En 20 días»).
+        if (cp.tipo === 'fecha' && cp.fin && conEnlaces !== true) {
+          var hf = hoyIso(), rg = rangoFechas(v, f[cp.fin], hf), cf = cuando(v, hf);
+          if (rg) return '<span class="li-cuando-1">' + texto(rg.charAt(0).toUpperCase() + rg.slice(1)) + '</span>' + (cf ? '<span class="u-nota li-fecha-d">' + texto(cf.charAt(0).toUpperCase() + cf.slice(1)) + '</span>' : '');
         }
         // T0679: primero cuándo, en palabras («hace 9 días»); debajo, el día, pequeño («mar 10/11»).
         if (cp.tipo === 'fecha') { var hy = hoyIso(), cu = cuando(v, hy); return cu ? '<span class="li-cuando-1">' + texto(cu.charAt(0).toUpperCase() + cu.slice(1)) + '</span><span class="u-nota li-fecha-d">' + texto(fechaDia(v, hy)) + '</span>' : texto(t); }

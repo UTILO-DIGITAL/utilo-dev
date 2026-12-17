@@ -4,10 +4,10 @@
    "tarea": "",
    "titulo": "Lo fusionado (aún no publicado)",
    "pr": null,
-   "commit": "124981be",
-   "ultimo": "Merge pull request #613 from UTILO-DIGITAL/T1018-para-mi-margen",
+   "commit": "b22915ce",
+   "ultimo": "Merge pull request #610 from UTILO-DIGITAL/T0901-sin-senal-lista-espera",
    "quien": "",
-   "fecha": "2026-12-17T11:17:14.918Z",
+   "fecha": "2026-12-17T11:39:56.085Z",
    "toca": [],
    "comun": false,
    "paginas": [
@@ -94,6 +94,40 @@
      ],
      "entrar": [
       "google"
+     ],
+     "cambia": true
+    },
+    {
+     "ruta": "dev/telas/plataforma/",
+     "nombre": "Telas sobre la base",
+     "iniciativa": "telas",
+     "proyecto": "telas/plataforma",
+     "carga": [
+      "web/estilos/nucleo-2.css",
+      "web/estilos/nucleo.css",
+      "web/kanban4/tablas.js",
+      "web/nucleo/acceso-supabase.js",
+      "web/nucleo/elegir.js",
+      "web/nucleo/nucleo.js",
+      "web/nucleo/secciones/listado.js",
+      "web/nucleo/supabase.js",
+      "web/telas/marca.css",
+      "web/telas/plataforma/montaje.js",
+      "web/telas/secciones/precio.js"
+     ],
+     "clave": "dev-telas-plataforma",
+     "supabase": {
+      "url": "https://kwrbgqozivazacbnipnp.supabase.co",
+      "clave": "sb_publishable_J4f3mRq_JWYif1GitUVs2A_61LZ0Fcx",
+      "nombre": "telas-dev"
+     },
+     "perfiles": [
+      "admin",
+      "equipo",
+      "ayuda"
+     ],
+     "entrar": [
+      "codigo"
      ],
      "cambia": true
     },
@@ -361,7 +395,9 @@
      "20261216150900_repetidas.sql",
      "20261216200000_dias_no_pueden.sql",
      "20261216215938_cobro_baja_tablas.sql",
-     "20261216215939_cobro_baja.sql"
+     "20261216215939_cobro_baja.sql",
+     "20261217082022_espera_tablas.sql",
+     "20261217082023_sin_senal_en_espera.sql"
     ],
     "telas": [
      "20261105150000_latido.sql",
@@ -376,7 +412,8 @@
      "20261211100100_sin_contrasenas.sql",
      "20261211170000_codigos_con_limite.sql",
      "20261211200000_fotos.sql",
-     "20261212210000_cron_limpiar.sql"
+     "20261212210000_cron_limpiar.sql",
+     "20261217120000_ids.sql"
     ],
     "utilo": [
      "20261105150000_latido.sql",

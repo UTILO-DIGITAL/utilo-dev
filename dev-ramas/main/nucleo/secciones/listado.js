@@ -525,6 +525,10 @@
       ir: d.ir && d.ir.seccion ? { seccion: String(d.ir.seccion), texto: d.ir.texto || '' } : null, // T0651: un «de» que lleva a su fila
       genero: d.genero === 'f' ? 'f' : '', // T0724 (R38): «Todas» en su filtro (Fase, Prioridad)
       siVacio: d.siVacio ? String(d.siVacio) : '', // T0731 (R67, R71): lo que dice en una lista si está vacío («Contacto», «Sin nada pendiente»)
+      // T0775 (revisión T0844): en una lista, una fecha con su fin en otra columna sale como «Del 6 al 9 de enero» y debajo
+      // «En 20 días» (fin); el título de su columna puede ser otro que el de la ficha (columna: «Cuándo»); y un campo vacío
+      // puede no decir nada en vez de «—» (enBlanco: «¿Vas?» hasta que decide).
+      fin: d.fin ? String(d.fin) : '', columna: d.columna ? String(d.columna) : '', enBlanco: !!d.enBlanco,
       mayuscula: !!d.mayuscula, // T0751: lo escrito, con la primera letra en mayúscula al enseñarlo (lo guardado no cambia)
       soloAlta: !!d.soloAlta }; // T0651: se elige al dar de alta y después no se cambia (el diseño de una tela: su código sale de él)
   }
@@ -2413,7 +2417,8 @@
         var cp = campo(a, c), t = verTexto(cp, f, VAL, PROHIB), enTabla = conEnlaces === 'tabla';
         if (c === a.codigo && t) return '<span class="li-cod">' + texto(t) + '</span>';
         // T0731 (R67, R71): en una lista (no en los datos de la ficha), lo vacío con «siVacio» lo dice en palabras, en suave.
-        if (t === '') return cp.siVacio && conEnlaces !== true ? '<span class="li-sinvalor">' + texto(cp.siVacio) + '</span>' : '<span class="li-nada">—</span>';
+        if (t === '') return cp.siVacio && conEnlaces !== true ? '<span class="li-sinvalor">' + texto(cp.siVacio) + '</span>'
+          : cp.enBlanco && conEnlaces !== true ? '<span class="li-nada li-comun"></span>' : '<span class="li-nada">—</span>'; // T0775: enBlanco
         // T0679: en la lista, lo de siempre («Tarea», «Pendiente») no se repite en cada fila: solo sale lo que es distinto.
         if (conEnlaces !== true && cp.comun && lista(cp.comun).indexOf(t) >= 0) return '<span class="li-nada li-comun"></span>';
         var v = f[c];
@@ -2431,6 +2436,11 @@
         if (cp.tipo === 'estado' || cp.colores) {
           var col = (cp.colores || {})[String(v)] || '';
           return '<span class="u-chip li-estado' + (col ? ' li-' + texto(col) : '') + '">' + texto(t) + '</span>';
+        }
+        // T0775: con «fin», en una lista, las dos fechas en palabras («Del 6 al 9 de enero») y debajo cuándo («En 20 días»).
+        if (cp.tipo === 'fecha' && cp.fin && conEnlaces !== true) {
+          var hf = hoyIso(), rg = rangoFechas(v, f[cp.fin], hf), cf = cuando(v, hf);
+          if (rg) return '<span class="li-cuando-1">' + texto(rg.charAt(0).toUpperCase() + rg.slice(1)) + '</span>' + (cf ? '<span class="u-nota li-fecha-d">' + texto(cf.charAt(0).toUpperCase() + cf.slice(1)) + '</span>' : '');
         }
         // T0679: primero cuándo, en palabras («hace 9 días»); debajo, el día, pequeño («mar 10/11»).
         if (cp.tipo === 'fecha') { var hy = hoyIso(), cu = cuando(v, hy); return cu ? '<span class="li-cuando-1">' + texto(cu.charAt(0).toUpperCase() + cu.slice(1)) + '</span><span class="u-nota li-fecha-d">' + texto(fechaDia(v, hy)) + '</span>' : texto(t); }
@@ -2877,8 +2887,8 @@
         var th = function (c) {
           var cp = campo(a, c), o = S.orden === c ? 'ascending' : (S.orden === '-' + c ? 'descending' : '');
           if (cp.tipo === 'foto') return '<th scope="col"><span class="u-oculto">' + texto(cp.titulo) + '</span></th>';
-          return '<th scope="col"' + (num(cp) ? ' class="num"' : '') + (o ? ' aria-sort="' + o + '"' : '') + '><button type="button" class="li-ord' + (o ? ' li-ord-on' : '') + '" data-orden="' + texto(c) + '" title="Ordenar por ' + texto(cp.titulo.toLowerCase()) + '">' +
-            texto(cp.titulo) + '<span class="li-ord-f" aria-hidden="true">' + (o === 'ascending' ? '↑' : (o === 'descending' ? '↓' : '↕')) + '</span></button></th>';
+          return '<th scope="col"' + (num(cp) ? ' class="num"' : '') + (o ? ' aria-sort="' + o + '"' : '') + '><button type="button" class="li-ord' + (o ? ' li-ord-on' : '') + '" data-orden="' + texto(c) + '" title="Ordenar por ' + texto((cp.columna || cp.titulo).toLowerCase()) + '">' +
+            texto(cp.columna || cp.titulo) + '<span class="li-ord-f" aria-hidden="true">' + (o === 'ascending' ? '↑' : (o === 'descending' ? '↓' : '↕')) + '</span></button></th>';
         };
         var filaMas = function (h) { return h ? '<tr class="li-mas-f"><td colspan="' + nCols + '">' + h + '</td></tr>' : ''; };
         var tabla = '<div class="u-solo-ancho li-tabla"><table class="u-tabla"><thead><tr>' + (conCi ? '<th scope="col" class="li-td-ci"><span class="u-oculto">' + texto(a.rapidas.hecha.valor) + '</span></th>' : '') + conCod.map(th).join('') +
@@ -2935,7 +2945,7 @@
         return r;
       }
       /** T0691 · Muestrario: una cuadrícula de fotos grandes, cada una con su título, lo de debajo (el color) y su cifra (lo
-       *  que cuesta). Sin foto, o con una que no se ve, un fondo neutro del mismo tamaño. Sin avisos: es para mirar y encontrar
+       *  que cuesta). Sin foto, un fondo neutro del mismo tamaño que dice «Sin foto» (T0775); con una que no se ve, el fondo solo. Sin avisos: es para mirar y encontrar
        *  una tela por cómo es (los avisos siguen arriba, para filtrar). Con «agrupar», un título por grupo. */
       function pintarGaleria(a, vista, gs, hoy) {
         var cli = !!vista.cliente, gl = vista.galeria || {}, fuera = ocultas(a, vista);
@@ -2954,7 +2964,8 @@
         var una = function (f) {
           var src = foto && !prohibido(f[foto], PROHIB).length ? imagen(f[foto], true) : '';
           return '<li><button type="button" class="li-gal-t" data-id="' + texto(f[a.clave]) + '">' +
-            '<span class="li-gal-foto">' + (src ? '<img class="li-gal-img" src="' + texto(src) + '" alt="" referrerpolicy="no-referrer" loading="lazy" decoding="async" data-li-foto>' : '') + '</span>' +
+            // T0775 (revisión T0844): sin foto, el cuadro lo dice («Sin foto»), en lugar de un gris liso que parece que no ha cargado.
+            '<span class="li-gal-foto">' + (src ? '<img class="li-gal-img" src="' + texto(src) + '" alt="" referrerpolicy="no-referrer" loading="lazy" decoding="async" data-li-foto>' : '<span class="li-gal-sinfoto">Sin foto</span>') + '</span>' +
             '<span class="li-gal-txt"><strong>' + txt(tit, f) + '</strong>' + deb.map(function (c) { var h = txt(c, f); return h ? '<span class="li-gal-d">' + h + '</span>' : ''; }).join('') +
             (cif ? (txt(cif, f) ? '<span class="li-gal-c">' + txt(cif, f) + '</span>' : sinCifra(f)) : '') + '</span></button></li>';
         };

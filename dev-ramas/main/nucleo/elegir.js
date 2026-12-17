@@ -12,6 +12,10 @@
  *   el id del select. Una opción con data-siempre («Otra: escribo el coste») sale siempre, al final, aunque no case.
  * - Las opciones de valor vacío («Cualquiera», «Sin elegir») salen arriba mientras no se escribe nada.
  * - Con 8 opciones o menos no hay buscador: es la misma lista, sin más.
+ * - T0775 · Una opción puede llevar su muestra y dos líneas: data-foto (la dirección de una imagen pequeña: en la lista y en
+ *   el botón, a la izquierda; con data-foto="" el hueco va vacío, para que las filas casen), data-sub (la segunda línea, en
+ *   pequeño; también se busca por ella) y data-cifra (a la derecha, en la lista: «te cuesta 22,73 €/m»). El texto de la
+ *   opción es la primera línea, en negrita. Así se ve la tela que eliges, no solo su código (Calcular precio de Telas).
  * - Sin este archivo (otra app), el <select> se queda como siempre: nada se rompe.
  * Se engancha solo: mira la página y mejora cada select[data-elegir] que aparece (window.UElegir.mejorar, a mano).
  * Lo carga el index.html de cada app que lo quiera, después de nucleo.js (hoy, Telas). Pruebas: herramientas/probar-elegir.js.
@@ -48,7 +52,11 @@
   function pintarBoton(sel) {
     var b = sel._elegir; if (!b) return;
     var o = sel.options[descIdx.get.call(sel)], vacio = !o || o.value === '';
-    b.querySelector('.u-elegir-t').textContent = o ? o.textContent : '';
+    // T0775: con muestra o segunda línea, el botón las enseña como la lista.
+    var rica = o && (o.hasAttribute('data-foto') || o.hasAttribute('data-sub'));
+    b.classList.toggle('u-elegir-rico', !!rica);
+    if (rica) b.querySelector('.u-elegir-t').innerHTML = dosLineas(o.textContent, o.getAttribute('data-sub'), o.getAttribute('data-foto'), '', texto(o.textContent));
+    else b.querySelector('.u-elegir-t').textContent = o ? o.textContent : '';
     b.classList.toggle('u-elegir-vacio', vacio);
     b.disabled = sel.disabled;
   }
@@ -82,8 +90,18 @@
   function opciones(sel) {
     return [].map.call(sel.options, function (o, i) {
       var g = o.parentNode && o.parentNode.tagName === 'OPTGROUP' ? o.parentNode.label : '';
-      return { i: i, valor: o.value, t: o.textContent, p: plano(o.textContent), grupo: g, siempre: o.hasAttribute('data-siempre'), off: o.disabled };
+      var sub = o.getAttribute('data-sub') || '';
+      // T0775: se busca también por la segunda línea (el color de una tela, no solo su código). p empieza por el texto de la
+      // opción, así resaltar sigue marcando bien lo que casa en él.
+      return { i: i, valor: o.value, t: o.textContent, p: plano(o.textContent + (sub ? ' ' + sub : '')), grupo: g, siempre: o.hasAttribute('data-siempre'), off: o.disabled,
+        sub: sub, foto: o.hasAttribute('data-foto') ? o.getAttribute('data-foto') || '' : null, cifra: o.getAttribute('data-cifra') || '' };
     });
+  }
+  /** T0775 · Una opción con su muestra a la izquierda, el texto en negrita y debajo su segunda línea (y la cifra a la derecha). */
+  function dosLineas(t, sub, foto, cifra, html) {
+    var f = foto === null || foto === undefined ? '' : '<span class="u-elegir-foto" aria-hidden="true">' + (foto && /^(https?:|data:image\/)/i.test(foto) ? '<img src="' + texto(foto) + '" alt="" loading="lazy">' : '') + '</span>';
+    return f + '<span class="u-elegir-dos"><span class="u-elegir-1">' + (html || texto(t)) + '</span>' + (sub ? '<span class="u-elegir-2">' + texto(sub) + '</span>' : '') + '</span>' +
+      (cifra ? '<span class="u-elegir-cifra">' + texto(cifra) + '</span>' : '');
   }
   /** Lo que casa con lo escrito: cada palabra en el nombre; primero lo que empieza por la primera palabra. */
   function filtrar(ops, q) {
@@ -108,7 +126,8 @@
     var fila = function (o, extra) {
       items.push(o);
       return '<li role="option" id="u-elegir-o' + (items.length - 1) + '" data-n="' + (items.length - 1) + '" class="u-elegir-op' + (o.valor === '' ? ' u-elegir-nada' : '') + (extra || '') +
-        '" aria-selected="' + (o.valor === sel) + '"' + (o.off ? ' aria-disabled="true"' : '') + '>' + (q ? resaltar(o, q) : texto(o.t)) + '</li>';
+        '" aria-selected="' + (o.valor === sel) + '"' + (o.off ? ' aria-disabled="true"' : '') + '>' +
+        (o.foto !== null || o.sub ? dosLineas(o.t, o.sub, o.foto, o.cifra, q ? resaltar(o, q) : '') : (q ? resaltar(o, q) : texto(o.t))) + '</li>';
     };
     var grupo = function (t) { return t ? '<li class="u-elegir-grupo" role="presentation">' + texto(t) + '</li>' : ''; };
     var f = filtrar(ops, q);

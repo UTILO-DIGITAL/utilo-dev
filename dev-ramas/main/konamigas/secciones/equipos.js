@@ -1269,20 +1269,23 @@
         }
         // Lo que debe, por partes.
         var lineas = '';
+        // T0901 · Solo en lista de espera: no se le pide nada hasta que le den liga.
+        var esp = si(e.ESPERA);
         if (num(e.SENAL) > 0) lineas += partePer('Señal', 'Sin IVA' + (e.SIN_SENAL ? '. Confirmado sin ella: ' + texto(e.SIN_SENAL) : ''),
-          num(e.SENAL_PAGADA) >= num(e.SENAL) ? 'Pagada, ' + texto(euros(e.SENAL)) : 'Faltan ' + texto(euros(num(e.SENAL) - num(e.SENAL_PAGADA))) + ' de ' + texto(euros(e.SENAL)), num(e.SENAL_PAGADA) >= num(e.SENAL) ? 'aj5-suave' : 'aj5-debe');
+          num(e.SENAL_PAGADA) >= num(e.SENAL) ? 'Pagada, ' + texto(euros(e.SENAL)) : esp ? 'Se pide al darle liga' : 'Faltan ' + texto(euros(num(e.SENAL) - num(e.SENAL_PAGADA))) + ' de ' + texto(euros(e.SENAL)),
+          num(e.SENAL_PAGADA) >= num(e.SENAL) || esp ? 'aj5-suave' : 'aj5-debe');
         if (si(e.SIN_TARIFA) || si(e.FALTA_IVA)) lineas += partePer('Inscripción', '', si(e.SIN_TARIFA) ? 'Sin tarifa: dila en Ajustes › Dinero' : 'Falta el IVA de su tarifa (Ajustes › Dinero)', 'eq5-pr');
         else if (num(e.INSCRIPCION) > 0 && lj) lineas += partePer('Inscripción, lo jugado',
           texto(euros(e.JUGADO) + ' de ' + euros(num(e.INSCRIPCION) - num(e.DESCUENTO)) + ': ' + num(e.BAJA_JUGADOS) + ' de ' + num(e.BAJA_PARTIDOS) + ' partidos' + (num(e.DESCUENTO) ? ', con su descuento' : '') + (num(e.SENAL) ? '; la señal, dentro' : '')) +
             '<span class="eq5-barra" aria-hidden="true"><i style="width:' + Math.round(100 * num(e.BAJA_JUGADOS) / Math.max(1, num(e.BAJA_PARTIDOS))) + '%"></i></span>',
           num(e.INSCRIPCION_PAGADA) >= num(e.RESTO) ? 'Pagada' : 'Faltan ' + texto(euros(num(e.RESTO) - num(e.INSCRIPCION_PAGADA))) + ' de ' + texto(euros(e.RESTO)), num(e.INSCRIPCION_PAGADA) >= num(e.RESTO) ? 'aj5-suave' : '');
         else if (num(e.INSCRIPCION) > 0) lineas += partePer('Inscripción', texto(euros(e.INSCRIPCION) + ' con IVA' + (num(e.DESCUENTO) ? ', menos ' + euros(e.DESCUENTO) + ' de descuento' : '') + (num(e.SENAL) ? '; la señal, aparte' : '')),
-          num(e.INSCRIPCION_PAGADA) >= num(e.RESTO) ? 'Pagada' : 'Faltan ' + texto(euros(num(e.RESTO) - num(e.INSCRIPCION_PAGADA))) + ' de ' + texto(euros(e.RESTO)), num(e.INSCRIPCION_PAGADA) >= num(e.RESTO) ? 'aj5-suave' : '');
+          num(e.INSCRIPCION_PAGADA) >= num(e.RESTO) ? 'Pagada' : esp ? 'Se pide al darle liga' : 'Faltan ' + texto(euros(num(e.RESTO) - num(e.INSCRIPCION_PAGADA))) + ' de ' + texto(euros(e.RESTO)), num(e.INSCRIPCION_PAGADA) >= num(e.RESTO) ? 'aj5-suave' : '');
         if (num(e.N_CAMISETAS) > 0) lineas += partePer(texto(plural(num(e.N_CAMISETAS), 'camiseta personalizada', 'camisetas personalizadas')), cb ? 'Sin IVA. Se cobran siempre' : 'Sin IVA',
-          num(e.CAMISETAS_PAGADAS) >= num(e.CAMISETAS) ? 'Pagadas, ' + texto(euros(e.CAMISETAS)) : 'Faltan ' + texto(euros(num(e.CAMISETAS) - num(e.CAMISETAS_PAGADAS))), num(e.CAMISETAS_PAGADAS) >= num(e.CAMISETAS) ? 'aj5-suave' : '');
+          num(e.CAMISETAS_PAGADAS) >= num(e.CAMISETAS) ? 'Pagadas, ' + texto(euros(e.CAMISETAS)) : esp ? 'Se piden al darle liga' : 'Faltan ' + texto(euros(num(e.CAMISETAS) - num(e.CAMISETAS_PAGADAS))), num(e.CAMISETAS_PAGADAS) >= num(e.CAMISETAS) ? 'aj5-suave' : '');
         if (num(e.A_CUENTA) > 0) lineas += partePer('A cuenta', 'Pagado de más: cubre lo siguiente que deba', texto(euros(e.A_CUENTA)), 'aj5-suave');
         pend.filter(function (p) { return p.TIPO === 'sancion'; }).forEach(function (p) { lineas += partePer(texto(p.QUE), 'Se cobra en Ligas', texto(euros(p.IMPORTE)), 'aj5-debe'); });
-        html += ap('Lo que debe', baja && !cb ? 'De baja: nada más' : num(e.DEBE) > 0 ? 'Debe ' + euros(e.DEBE) : 'Al día', lineas || '<p class="aj5-nota">Nada.</p>');
+        html += ap('Lo que debe', baja && !cb ? 'De baja: nada más' : esp && !(num(e.DEBE) > 0) ? 'En lista de espera: nada por ahora' : num(e.DEBE) > 0 ? 'Debe ' + euros(e.DEBE) : 'Al día', lineas || '<p class="aj5-nota">Nada.</p>');
         // T0299 · Sus descuentos, cada uno con su motivo; se quitan aquí.
         var descs = descuentosDe(id), puedeDesc = !baja && num(e.INSCRIPCION) > 0 && !si(e.SIN_TARIFA) && !si(e.FALTA_IVA);
         if (descs.length) html += ap('Descuentos', '', descs.map(function (d) {

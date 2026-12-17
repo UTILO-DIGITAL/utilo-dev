@@ -11,6 +11,10 @@
       ir: d.ir && d.ir.seccion ? { seccion: String(d.ir.seccion), texto: d.ir.texto || '' } : null, // T0651: un «de» que lleva a su fila
       genero: d.genero === 'f' ? 'f' : '', // T0724 (R38): «Todas» en su filtro (Fase, Prioridad)
       siVacio: d.siVacio ? String(d.siVacio) : '', // T0731 (R67, R71): lo que dice en una lista si está vacío («Contacto», «Sin nada pendiente»)
+      // T0775 (revisión T0844): en una lista, una fecha con su fin en otra columna sale como «Del 6 al 9 de enero» y debajo
+      // «En 20 días» (fin); el título de su columna puede ser otro que el de la ficha (columna: «Cuándo»); y un campo vacío
+      // puede no decir nada en vez de «—» (enBlanco: «¿Vas?» hasta que decide).
+      fin: d.fin ? String(d.fin) : '', columna: d.columna ? String(d.columna) : '', enBlanco: !!d.enBlanco,
       mayuscula: !!d.mayuscula, // T0751: lo escrito, con la primera letra en mayúscula al enseñarlo (lo guardado no cambia)
       soloAlta: !!d.soloAlta }; // T0651: se elige al dar de alta y después no se cambia (el diseño de una tela: su código sale de él)
   }

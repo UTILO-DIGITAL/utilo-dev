@@ -351,6 +351,7 @@
       var correo = bajo((leer() || {}).correo || S.correoLocal || '');
       var secciones = x[6].map(function (s) {
         var o = { id: s.id, titulo: tituloDe(s, mios), icono: s.icono, web: s.web, version: s.version, config: s.config || {} };
+        if (s.base) o.base = s.base; // T0775: una sección de otro módulo (Mis telas y Ferias, las dos de Listado) carga el JS de ese y se registra con su id
         if (s.enPerfil) o.enPerfil = true;
         if (s.perfil) o.perfil = true; // T0823: pinta también su bloque en el Perfil del marco (perfil(el, ctx) de su JS)
         if (s.menu === false) o.menu = false;
