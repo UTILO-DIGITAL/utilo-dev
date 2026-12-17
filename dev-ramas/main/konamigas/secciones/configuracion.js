@@ -442,11 +442,12 @@
           var baja = !si(p.ACTIVO);
           var caja = p.CAJA ? (num(p.SALDO) > 0 ? '<b class="' + (pide(p, h) ? 'aj5-debe' : '') + '">' + euros(p.SALDO) + '</b>' + (pide(p, h) ? '<small>' + texto(hace(p.SALDO_DESDE, h)) + '</small>' : '') : euros(0)) : '—';
           return '<tr tabindex="0" data-sel="' + texto(p.ID) + '"' + (S.sel === p.ID ? ' aria-current="true"' : '') + (baja ? ' class="aj5-baja"' : '') + '>' +
-            '<td class="u-tabla-t">' + texto(p.NOMBRE) + '<small class="aj5-movil">' + texto(queHace(p)) + (mn.t && mn.t !== 'Al día' ? ' · ' + texto(mn.t + (mn.mas ? ' ' + mn.mas : '')) : '') + '</small></td><td>' + texto(queHace(p)) + '</td>' +
+            '<td class="u-tabla-t">' + texto(p.NOMBRE) + '<small class="aj5-movil">' + texto(queHace(p)) + (mn.t && mn.t !== 'Al día' ? ' · ' + texto(mn.t + (mn.mas ? ' ' + mn.mas : '')) : '') +
+              (p.ENTRAR === 'Invitado' ? ' · ' + texto(invitado(p, h)) : '') + '</small></td><td>' + texto(queHace(p)) + '</td>' +
             '<td>' + (p.ENTRAR === 'Invitado' ? pill(invitado(p, h), 'pr') : '<span class="aj5-suave">' + texto(p.ENTRAR) + '</span>') + '</td>' +
             '<td>' + (!mn.t ? '—' : mn.t === 'Al día' ? '<span class="aj5-suave">Al día</span>' : pill(mn.t, 'pr') + (mn.mas ? '<small>' + texto(mn.mas) + '</small>' : '')) + '</td>' +
             '<td class="num">' + caja + '</td></tr>';
-        }, vacio(S.busca ? 'Nadie con ese nombre' : 'Aún no hay nadie', S.busca ? '' : 'Añade a los socios, los gestores y los árbitros: cada uno entrará con su Google.'), 'aj5-ocultar2 aj5-ocultar4');
+        }, vacio(S.busca ? 'Nadie con ese nombre' : 'Aún no hay nadie', S.busca ? '' : 'Añade a los socios, los gestores y los árbitros: cada uno entrará con su Google.'), 'aj5-ocultar2 aj5-ocultar3 aj5-ocultar4');
         var p = M.personas.filter(function (x) { return x.ID === S.sel; })[0];
         return busca + marco(l, p ? fichaPersona(p, h) : '');
       }
@@ -514,10 +515,11 @@
         var l = lista([{ t: 'Instalación y campos' }, { t: M.temp ? 'Temporada ' + M.temp.NOMBRE : 'Temporada' }, { t: 'Precio por hora', r: 1 }], grupos, function (f) {
           var col = { Contratado: 'co', Negociando: 'pr', Candidato: 'ni', Descartado: 'x' }[f.uso];
           return '<tr tabindex="0" data-sel="' + texto(f.i.ID) + '"' + (S.sel === f.i.ID ? ' aria-current="true"' : '') + (f.uso === 'Descartado' || !f.uso ? ' class="aj5-baja"' : '') + '>' +
-            '<td><b>' + texto(f.i.NOMBRE) + '</b><small>' + texto(f.cs.map(function (c) { return c.NOMBRE; }).join(', ') || 'Sin campos') + '</small></td>' +
+            '<td><b>' + texto(f.i.NOMBRE) + '</b><small>' + texto(f.cs.map(function (c) { return c.NOMBRE; }).join(', ') || 'Sin campos') + '</small>' +
+              (f.uso === 'Negociando' || f.uso === 'Candidato' ? '<small class="aj5-movil">' + pill(f.uso, col) + '</small>' : '') + '</td>' +
             '<td>' + (f.uso ? pill(f.uso, col) : '<span class="aj5-suave">No se usa</span>') + '</td>' +
             '<td class="num">' + (isNaN(f.precio) ? '—' : euros(f.precio) + (f.sube ? '<small>' + texto(f.sube) + '</small>' : '')) + '</td></tr>';
-        }, vacio('Aún no hay instalaciones', 'Añade los polideportivos donde se juega, con sus campos.'));
+        }, vacio('Aún no hay instalaciones', 'Añade los polideportivos donde se juega, con sus campos.'), 'aj5-ocultar2'); // T0859 · en el móvil lo dice su grupo
         var i = M.ins.filter(function (x) { return x.ID === S.sel; })[0];
         return marco(l, i ? fichaInstalacion(i, h) : '');
       }

@@ -1451,6 +1451,9 @@ html.gs-sin-scroll, html.gs-sin-scroll body { overflow: hidden !important; }
   /* T0950 · Menores: en el móvil, bajo el nombre (con lo que hace) */
   .u .aj5-ocultar4 th:nth-child(4), .u .aj5-ocultar4 td:nth-child(4) { display: none; }
   .u .aj5-ocultar4 .aj5-grp td { display: table-cell; }
+  /* T0859 · Entrar (Personas): en el móvil no cabía con «Su caja»; si aún no ha entrado, lo dice bajo el nombre */
+  .u .aj5-ocultar3 th:nth-child(3), .u .aj5-ocultar3 td:nth-child(3) { display: none; }
+  .u .aj5-ocultar3 .aj5-grp td { display: table-cell; }
 }
 @media (min-width: 900px) { .u .aj5-movil { display: none !important; } }
 
