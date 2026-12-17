@@ -35,7 +35,7 @@
     ajustes_temporada_quitar: ['TEMPORADAS', 'COMPETICIONES', 'COMPETICIONES_ORIGEN', 'LIGAS', 'HUECOS', 'CAMPOS_TEMPORADA', 'CAMPOS_PRECIOS', 'CALENDARIO', 'TARIFAS'],
     ajustes_arbitro_horario: ['HUECOS'],
     temporada_repartir: ['INSCRIPCIONES_EQUIPOS', 'TEMPORADA_NIVELES', 'EQUIPOS_AVISOS'],
-    temporada_calendario: ['PARTIDOS', 'TEMPORADA_CALENDARIOS_ANTERIORES'],
+    temporada_calendario: ['PARTIDOS', 'TEMPORADA_CALENDARIOS_ANTERIORES'], ligas_dias_no_pueden_liga: [], // T0832, solo leer
     temporada_calendario_deshacer: ['PARTIDOS', 'TEMPORADA_CALENDARIOS_ANTERIORES'],
     temporada_avisar: ['INSCRIPCIONES_EQUIPOS'],
     kopa_grupos: ['LIGAS', 'INSCRIPCIONES_EQUIPOS'], kopa_calendario: ['PARTIDOS'], kopa_calendario_quitar: ['PARTIDOS'], kopa_mover_dia: ['PARTIDOS', 'DIAS_COMPETICION']
@@ -418,8 +418,11 @@
    * el día de la liga desde su inicio (o el de su competición), sin festivos ni descansos, con una semana para recuperar cada
    * DESCANSO_CADA jornadas. Cada jornada usa los primeros huecos por preferencia que estén abiertos ese día (un campo cerrado
    * deja su sitio al siguiente libre) y deja libres los demás; cada equipo pasa por todos (las horas rotan). Un partido lleva el
-   * árbitro de su hueco si puede ese día. o: { liga, orden (ID de HUECOS por preferencia), semilla, hoy }.
-   * { equipos, huecos (con USA), jornadas: [{ n, fecha, partidos, descansa }], saltados, problemas, avisos, bien, partidos }.
+   * árbitro de su hueco si puede ese día. o: { liga, orden (ID de HUECOS por preferencia), semilla, hoy, noPueden }.
+   * T0832 · noPueden: [{ equipo, fecha, gratis }] (ligas_dias_no_pueden_liga): los días gratis que no puede un equipo. Con
+   * descanso (liga impar), las jornadas se ordenan para que descanse ese día; si no, su partido de ese día va a la semana
+   * para recuperar siguiente (jornada.movidos y saltado.partidos); si no queda ninguna, se queda en su día y lo dice.
+   * { equipos, huecos (con USA), jornadas: [{ n, fecha, partidos, descansa, movidos }], saltados, problemas, avisos, bien, partidos }.
    */
   function generar(M, o) {
     var l = M.ligas.filter(function (x) { return x.ID === o.liga; })[0], c = l ? M.ixComp[l.ID_COMPETICION] || {} : {};
@@ -451,10 +454,20 @@
     var ocupado = {}; M.partidos.forEach(function (p) { if (p.ID_LIGA !== l.ID && ['Anulado', 'Aplazado', 'Suspendido'].indexOf(p.ESTADO) < 0) ocupado[p.FECHA + '|' + hora(p.HORA) + '|' + p.ID_CAMPO] = p; });
     var ultH = r.huecos.filter(function (h) { return h.USA; }).map(function (h) { return h.HORA; }).sort().pop() || '', antes = {};
     var veces = {}, cada = entero(c.DESCANSO_CADA), choques = [], cerrados = {}, sinArb = {};
+    // T0832 · los días que no puede un equipo: np[fecha][equipo], los gratis; los demás, para decir que no se respetan
+    var np = {}, deMas = {}, ord = [], pend = [];
+    (o.noPueden || []).forEach(function (x) {
+      if (eqs.indexOf(x.equipo) < 0) return;
+      if (x.gratis) (np[x.fecha] = np[x.fecha] || {})[x.equipo] = 1; else (deMas[x.equipo] = deMas[x.equipo] || []).push(x.fecha);
+    });
+    var choca = function (ronda, fe) { return !!np[fe] && ronda.some(function (x) { return np[fe][x[0]] || np[fe][x[1]]; }); };
     for (var j = 0; j < total && R.length; j++) {
       for (var s = 0; cal[f] && s < 60; s++) { r.saltados.push({ fecha: f, motivo: cal[f].MOTIVO || (si(cal[f].FESTIVO) ? 'Festivo' : 'Descanso') }); f = sumarDias(f, 7); }
-      var espejo = Math.floor(j / R.length) % 2 === 1, juegan = {};
-      var ronda = R[j % R.length].map(function (x) { return espejo ? [x[1], x[0]] : x; });
+      var espejo = Math.floor(j / R.length) % 2 === 1, juegan = {}, pos = j % R.length;
+      if (!pos) ord = R.map(function (x, i) { return i; });
+      // T0832 · si ese día no puede alguien que juega, se trae la primera ronda que queda en la que descansa (liga impar)
+      if (choca(R[ord[pos]], f)) for (var k = pos + 1; k < R.length; k++) if (!choca(R[ord[k]], f)) { var t0 = ord[pos]; ord[pos] = ord[k]; ord[k] = t0; break; }
+      var ronda = R[ord[pos]].map(function (x) { return espejo ? [x[1], x[0]] : x; });
       var abiertos = hs.filter(function (h) { return campoAbierto(M, temp, h.ID_CAMPO, f, h.HORA, mins); });
       var usa = abiertos.slice(0, porJ);
       hs.slice(0, porJ).forEach(function (h) { if (usa.indexOf(h) < 0) { var k = nomCampo(h.ID_CAMPO); (cerrados[k] = cerrados[k] || []).push(f); } });
@@ -473,10 +486,32 @@
         if (otro) choques.push(fecha(f, true) + ' a las ' + p.HORA + ' en ' + nomCampo(p.ID_CAMPO) + ' (' + ((M.ligas.filter(function (q) { return q.ID === otro.ID_LIGA; })[0] || {}).NOMBRE || 'otra liga') + ')');
         return p;
       }).filter(Boolean);
-      r.jornadas.push({ n: j + 1, fecha: f, partidos: partidos, descansa: eqs.filter(function (e) { return !juegan[e]; }) });
+      // T0832 · el partido de quien no puede ese día sale de la jornada y espera a la semana para recuperar
+      var movidos = choca(partidos.map(function (p) { return [p.LOCAL, p.VISITANTE]; }), f) ? partidos.filter(function (p) { return np[f][p.LOCAL] || np[f][p.VISITANTE]; }) : [];
+      if (movidos.length) { partidos = partidos.filter(function (p) { return movidos.indexOf(p) < 0; }); movidos.forEach(function (p) { pend.push({ p: p, j: j, fecha: f }); }); }
+      r.jornadas.push({ n: j + 1, fecha: f, partidos: partidos, descansa: eqs.filter(function (e) { return !juegan[e]; }), movidos: movidos });
       r.partidos = r.partidos.concat(partidos);
       f = sumarDias(f, 7);
-      if (cada && (j + 1) % cada === 0 && j + 1 < total) { r.saltados.push({ fecha: f, motivo: 'Descanso para recuperar', recuperar: true }); f = sumarDias(f, 7); }
+      if (cada && (j + 1) % cada === 0 && j + 1 < total) {
+        var sal = { fecha: f, motivo: 'Descanso para recuperar', recuperar: true, partidos: [] };
+        if (pend.length) pend = recuperarEn(sal, pend);
+        r.saltados.push(sal); f = sumarDias(f, 7);
+      }
+    }
+    // T0832 · lo que no ha cabido en ninguna semana para recuperar se queda en su día (con el hueco que tenía)
+    var noCaben = pend.map(function (x) { var jj = r.jornadas[x.j]; jj.partidos.push(x.p); jj.movidos.splice(jj.movidos.indexOf(x.p), 1); r.partidos.push(x.p); return x; });
+    function recuperarEn(sal, lista) {
+      var fr = sal.fecha, juega = {}, libres = hs.filter(function (h) { return campoAbierto(M, temp, h.ID_CAMPO, fr, h.HORA, mins) && !ocupado[fr + '|' + hora(h.HORA) + '|' + h.ID_CAMPO]; });
+      return lista.filter(function (x) {
+        var p = x.p, mio = libres.filter(function (h) { return h.ID === p.ID_HUECO; })[0] || libres[0];
+        if (!mio || juega[p.LOCAL] || juega[p.VISITANTE] || (np[fr] && (np[fr][p.LOCAL] || np[fr][p.VISITANTE]))) return true;
+        libres.splice(libres.indexOf(mio), 1); juega[p.LOCAL] = juega[p.VISITANTE] = 1;
+        var arb = mio.ID_ARBITRO || '';
+        if (arb && !arbitroPuede(M, arb, fr, mio.HORA)) arb = '';
+        p.FECHA = fr; p.HORA = hora(mio.HORA); p.ID_CAMPO = mio.ID_CAMPO; p.ID_HUECO = mio.ID; p.ID_ARBITRO = arb;
+        sal.partidos.push(p); r.partidos.push(p);
+        return false;
+      });
     }
     var ultima = r.jornadas.length ? r.jornadas[r.jornadas.length - 1].fecha : '';
     if (fin && ultima > fin) r.problemas.push('No cabe: la última jornada sería el ' + fecha(ultima) + ' y la competición acaba el ' + fecha(fin) + '.');
@@ -506,6 +541,33 @@
     Object.keys(sinArb).forEach(function (a) {
       var fs = sinArb[a], ap = (M.ixStaff[a] || {}).APODO || a;
       r.avisos.push({ t: ap + ' no puede ' + (fs.length === 1 ? 'el ' + fecha(fs[0], true) : pl(fs.length, 'día', 'días')), d: pl(fs.length, 'partido sale', 'partidos salen') + ' sin árbitro: ponlo luego en Ligas.' });
+    });
+    // T0832 · cómo ha quedado cada equipo que no puede algún día
+    var npEq = {};
+    Object.keys(np).forEach(function (fe) { Object.keys(np[fe]).forEach(function (e) { (npEq[e] = npEq[e] || []).push(fe); }); });
+    var primera = r.jornadas.length ? r.jornadas[0].fecha : '', ultimaJ = r.jornadas.length ? r.jornadas[r.jornadas.length - 1].fecha : '';
+    var enLaLiga = function (fe) { return fe >= primera && fe <= ultimaJ; };
+    var unir = function (l) { return l.length > 1 ? l.slice(0, -1).join(', ') + ' y ' + l[l.length - 1] : l[0] || ''; };
+    var rival = function (p, e) { return nomEq[p.LOCAL === e ? p.VISITANTE : p.LOCAL] || ''; };
+    Object.keys(npEq).sort().forEach(function (e) {
+      var fs = npEq[e].filter(enLaLiga).sort(), nc = noCaben.filter(function (x) { return x.p.LOCAL === e || x.p.VISITANTE === e; });
+      if (!fs.length) return;
+      var mov = [], movF = [];
+      r.jornadas.forEach(function (jj) { jj.movidos.forEach(function (p) { if ((p.LOCAL === e || p.VISITANTE === e) && npEq[e].indexOf(jj.fecha) >= 0) { movF.push(jj.fecha); mov.push('el del ' + fecha(jj.fecha, true) + ' va al ' + fecha(p.FECHA, true) + ', contra ' + rival(p, e)); } }); });
+      var bien = fs.filter(function (fe) { return !nc.some(function (x) { return x.fecha === fe; }); }), descansan = bien.filter(function (fe) { return movF.indexOf(fe) < 0; });
+      if (bien.length) r.bien.push({ t: (nomEq[e] || e) + ', sin partido el ' + unir(bien.map(function (fe) { return fecha(fe, true); })),
+        d: [mov.length ? (mov.length === 1 ? 'Su partido ' + mov[0].slice(3) + ', en la semana para recuperar.' : 'En las semanas para recuperar: ' + unir(mov) + '.') : '',
+            descansan.length ? 'Descansan el ' + unir(descansan.map(function (fe) { return fecha(fe, true); })) + '.' : ''].filter(Boolean).join(' ') });
+      nc.forEach(function (x) {
+        r.avisos.push({ t: (nomEq[e] || e) + ' juegan el ' + fecha(x.fecha, true) + ' aunque no pueden', d: 'No cabe en ninguna semana para recuperar: si no pueden, aplazan ese partido con su carta.' });
+      });
+    });
+    Object.keys(deMas).sort().forEach(function (e) {
+      var no = deMas[e].filter(enLaLiga).sort(), si2 = (npEq[e] || []).filter(enLaLiga).sort();
+      if (!no.length) return;
+      var lista = function (l) { return unir(l.map(function (fe) { return 'el ' + fecha(fe, true); })); };
+      r.avisos.push(si2.length ? { t: (nomEq[e] || e) + ' piden ' + (si2.length + no.length) + ' días: caben ' + si2.length, d: 'Cuentan ' + lista(si2) + '. ' + lista(no).replace(/^e/, 'E') + ', no: si no pueden, aplazan con su carta.' }
+        : { t: (nomEq[e] || e) + ' no pueden ' + lista(no), d: 'Se apuntaron con el calendario ya hecho o pasan de los que caben: si no pueden, aplazan con su carta.' });
     });
     var sinA = hs.slice(0, porJ).filter(function (h) { return !h.ID_ARBITRO; }).length;
     if (sinA) r.avisos.push({ t: pl(sinA, 'horario sin árbitro', 'horarios sin árbitro'), d: 'Sus partidos salen sin árbitro: ponlo en el horario (paso Ligas) antes de guardar, o luego en Ligas.' });
@@ -1464,8 +1526,14 @@
               }), [], n === '1');
             }).join('') + '</div>';
         }
-        var g = generar(M, { liga: l.ID, orden: S.cal.orden, semilla: S.cal.semilla, hoy: hoy() });
-        S.cal.g = g;
+        // T0832 · los días que no pueden sus equipos, de la base: hasta tenerlos, no se guarda
+        if (S.cal.np === undefined) {
+          S.cal.np = null;
+          var cal0 = S.cal;
+          ctx.llamar('ligas_dias_no_pueden_liga', [{ liga: l.ID }]).then(function (x) { cal0.np = x || []; }, function () { cal0.np = []; }).then(function () { if (S.cal === cal0) pintar(); });
+        }
+        var g = generar(M, { liga: l.ID, orden: S.cal.orden, semilla: S.cal.semilla, hoy: hoy(), noPueden: S.cal.np || [] });
+        S.cal.g = S.cal.np ? g : null;
         var usa = g.huecos.filter(function (h) { return h.USA; }).length;
         var huecos = '<section class="tp-huecos"><h3>Horarios, por preferencia</h3>' + (g.huecos.length ? g.huecos.map(function (h, i) {
           return (i === usa && usa < g.huecos.length ? '<div class="tp-corte">' + pl(usa, 'partido', 'partidos') + ' por jornada; los demás, para recuperar</div>' : '') +
@@ -1478,27 +1546,34 @@
             (g.fase.descansa ? ' (la ' + g.fase.descansa + '.ª no la juega)' : '') + '.</div>' + g.fase.semanas.map(function (sm) { return jornadaHtml(sm.jornada, sm.partidos, [], false); }).join('') : '') + '</section>';
         var avs = '<section class="tp-avs"><h3>' + (g.problemas.length ? 'No se puede guardar' : g.avisos.length ? 'Lo que no ha podido cumplir' : 'Todo cuadra') + '</h3>' +
           g.problemas.map(function (t) { return aviso({ t: t }, 'bl'); }).join('') + g.avisos.map(function (x) { return aviso(x, 'pr'); }).join('') + g.bien.map(function (x) { return aviso(x, 'co'); }).join('') + '</section>';
-        var guardar = g.problemas.length ? '' : '<button type="button" class="u-btn u-btn-accion" data-cal-guardar>' + (ya.length ? 'Guardar este calendario' : 'Guardar el calendario') + '</button>';
+        var guardar = g.problemas.length ? '' : !S.cal.np ? '<button type="button" class="u-btn u-btn-accion" disabled>Mirando los días que no pueden…</button>' : '<button type="button" class="u-btn u-btn-accion" data-cal-guardar>' + (ya.length ? 'Guardar este calendario' : 'Guardar el calendario') + '</button>';
         return cab('Calendario de ' + l.NOMBRE, (ya.length ? 'Sin guardar: el guardado sigue hasta que guardes este. ' : 'Sin guardar. ') + pl(g.equipos.length, 'equipo', 'equipos') + ' y ' + c.PARTIDOS_EQUIPO + ' partidos cada uno.',
             '<div class="n-botones">' + (ya.length ? '<button type="button" class="u-btn u-btn-texto" data-cal-volver>Dejar el guardado</button>' : '') +
             '<button type="button" class="u-btn" data-cal-sorteo>Otro sorteo</button>' + guardar + '</div>') +
           '<div class="tp-cal">' + huecos + jors + avs + '</div>';
       }
-      function jornadaHtml(n, ps, descansa, abierta) {
+      function jornadaHtml(n, ps, descansa, abierta, movidos) {
         var fase = ps.length && ps.every(function (p) { return !!p.FASE; }) ? (ps.every(function (p) { return p.RONDA === 'Semifinal'; }) ? 'Semifinales' : 'Finales') : '';
         return '<details class="tp-jor"' + (abierta ? ' open' : '') + '><summary><b>' + (fase || 'Jornada ' + texto(n)) + '</b><span>' + texto(ps.length ? diaSemana(ps[0].FECHA).toLowerCase() + ' ' + fecha(ps[0].FECHA, true) : '') +
           (descansa.length ? ' · descansa ' + texto(descansa.map(nomEq).join(', ')) : '') + '</span></summary>' +
           ps.slice().sort(function (a, b) { return orden(a.HORA + a.ID_CAMPO, b.HORA + b.ID_CAMPO); }).map(function (p) {
             return '<div class="tp-p"><span>' + texto(p.HORA) + '</span><span>' + texto(nomCampo(p.ID_CAMPO)) + '</span><span>' + texto(p.FASE && !(p.LOCAL && p.VISITANTE) ? p.FASE + ' · ' + (p.RONDA === 'Semifinal' ? '' : p.RONDA.toLowerCase() + ': ') + ladoFase(p, 'l') + ' – ' + ladoFase(p, 'v') : nomEq(p.LOCAL) + ' – ' + nomEq(p.VISITANTE)) + '</span>' +
               '</div>';
+          }).join('') + (movidos || []).map(function (p) {
+            // T0832 · el partido de quien no puede ese día, en la semana para recuperar
+            return '<div class="tp-p tp-p-mov"><span>—</span><span></span><span>' + texto(nomEq(p.LOCAL) + ' – ' + nomEq(p.VISITANTE) + ', el ' + fecha(p.FECHA, true)) + '</span></div>';
           }).join('') + '</details>';
       }
       function jornadasConSaltos(g) {
         var sal = g.saltados.slice(), out = '';
         g.jornadas.forEach(function (j, i) {
           var antes = sal.filter(function (s) { return s.fecha < j.fecha; }); sal = sal.filter(function (s) { return s.fecha >= j.fecha; });
-          if (antes.length) out += '<div class="tp-salto">' + texto(antes.map(function (s) { return diaSemana(s.fecha).toLowerCase() + ' ' + fecha(s.fecha, true) + ': ' + (s.recuperar ? 'descanso para recuperar' : s.motivo); }).join('. ')) + '</div>';
-          out += jornadaHtml(j.n, j.partidos, j.descansa, i === 0);
+          if (antes.length) out += '<div class="tp-salto">' + texto(antes.map(function (s) {
+            return diaSemana(s.fecha).toLowerCase() + ' ' + fecha(s.fecha, true) + ': ' + (s.recuperar ? 'descanso para recuperar' + (s.partidos || []).map(function (p) {
+              return '. ' + nomEq(p.LOCAL) + ' – ' + nomEq(p.VISITANTE) + ', a las ' + p.HORA + ' en ' + nomCampo(p.ID_CAMPO); // T0832
+            }).join('') : s.motivo);
+          }).join('. ')) + '</div>';
+          out += jornadaHtml(j.n, j.partidos, j.descansa, i === 0, j.movidos);
         });
         return out;
       }

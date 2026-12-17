@@ -2286,3 +2286,9 @@ body.va-mirando .sx:not(.va-sx) { display: none; }
 .u .ma-noms-sin .ma-nom { color: var(--color-suave); }
 .u .ma-recordar { margin: 0 0 var(--e3); }
 .u .ma-recordar .u-btn { margin-top: var(--e2); width: 100%; background: var(--color-superficie); }
+/* T0832 · en el calendario, el partido de quien no puede ese día, que va a la semana para recuperar */
+.u .tp-p-mov > span:last-child { color: var(--estado-pr); font-weight: 600; }
+/* T0832 · en la ficha del equipo, los días que no puede: el día delante, con ancho fijo */
+.u .eq5-np > span:nth-child(2) { flex: 1 1 auto; min-width: 0; }
+.u .eq5-np b { display: block; }
+.u .eq5-np > span.eq5-np-f { flex: 0 0 4.5em; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }

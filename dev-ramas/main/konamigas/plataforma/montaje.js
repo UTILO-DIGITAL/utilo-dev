@@ -19,7 +19,7 @@ window.NUCLEO_MONTAJE = {
    "titulo": "Hoy",
    "icono": "<rect x=\"3.5\" y=\"5\" width=\"17\" height=\"15.5\" rx=\"2\"/><path d=\"M3.5 9.5h17M8 3v4M16 3v4M9 14.5l2 2 4-4\"/>",
    "web": "konamigas/secciones/hoy.js",
-   "version": "78283e3647",
+   "version": "5069e4e32d",
    "perfiles": [
     "socio",
     "gestor",
@@ -101,7 +101,7 @@ window.NUCLEO_MONTAJE = {
    "titulo": "Equipos",
    "icono": "<circle cx=\"9\" cy=\"8\" r=\"3.2\"/><path d=\"M3 19.5c.6-3.3 3-5.2 6-5.2s5.4 1.9 6 5.2\"/><circle cx=\"17\" cy=\"9\" r=\"2.5\"/><path d=\"M16.5 14.3c2.4.1 4 1.7 4.5 4.6\"/>",
    "web": "konamigas/secciones/equipos.js",
-   "version": "b25083d049",
+   "version": "819dc746f3",
    "perfiles": [
     "socio",
     "gestor"
@@ -109,6 +109,11 @@ window.NUCLEO_MONTAJE = {
    "config": {},
    "api": [
     "ligas_cambiar_liga",
+    "ligas_dias_no_pueden",
+    "ligas_dia_no_pueden",
+    "ligas_dia_no_pueden_quitar",
+    "ligas_dia_no_pueden_opciones",
+    "ligas_dia_no_pueden_mover",
     "ligas_deshacer_cambio",
     "equipos_aviso",
     "equipos_aviso_deshacer",
@@ -266,12 +271,13 @@ window.NUCLEO_MONTAJE = {
    "titulo": "Temporada",
    "icono": "<circle cx=\"5.5\" cy=\"18\" r=\"2\"/><circle cx=\"18.5\" cy=\"6\" r=\"2\"/><path d=\"M7.5 18h7a3 3 0 0 0 0-6h-5a3 3 0 0 1 0-6h7\"/>",
    "web": "konamigas/secciones/temporada.js",
-   "version": "05fc301082",
+   "version": "30d73dc9af",
    "perfiles": [
     "socio"
    ],
    "config": {},
    "api": [
+    "ligas_dias_no_pueden_liga",
     "ajustes_temporada_nueva",
     "ajustes_traer_temporada",
     "ajustes_temporada_quitar",
