@@ -1941,9 +1941,9 @@
    ]
   },
   "telas": {
-   "rama": "main y las ramas abiertas",
-   "commit": "f2d47823",
-   "fecha": "2026-12-17T10:30:35.258Z",
+   "rama": "T0775-telas-precio-ferias",
+   "commit": "1b1524ea",
+   "fecha": "2026-12-17T11:17:57.260Z",
    "migraciones": [
     "20261105150000_latido.sql",
     "20261105170000_acceso.sql",
@@ -1957,7 +1957,8 @@
     "20261211100100_sin_contrasenas.sql",
     "20261211170000_codigos_con_limite.sql",
     "20261211200000_fotos.sql",
-    "20261212210000_cron_limpiar.sql"
+    "20261212210000_cron_limpiar.sql",
+    "20261217120000_ids.sql"
    ]
   }
  },
