@@ -8,6 +8,9 @@
  *   pide nada. Si no, un botón «Entrar con Google».
  * - Filtros por técnica, buscador (color, código, composición, uso) y, al tocar una tela, su ficha con los otros colores
  *   del mismo diseño.
+ * - T1019 · La misma página en la app sobre Supabase (telas/plataforma/catalogo/, con nucleo/acceso-supabase.js): lo pide a
+ *   la base (catalogo_telas, que da lo mismo que catalogoTelas) con la sesión de la app. Sin sesión, a entrar en la app.
+ *   Sin manejadores en línea, «onerror» (la CSP de la plataforma no los deja): la foto que no carga la cambia un solo escuchador.
  * Las funciones de cálculo (filtrar, grupos, filasFicha) se exportan para las pruebas en node (probar-catalogo.js).
  */
 (function () {
@@ -74,10 +77,12 @@
   var C = window.KANBAN || {};
   var $ = function (id) { return document.getElementById(id); };
   var datos = null, tecnica = 'Todas', buscado = '';
+  var UG = window.UG || {};
+  var SB = !!UG.supabase; // T1019: la app sobre Supabase
 
   function foto(t, alt, pequena) {
     // Si la foto no carga (borrada en Drive, sin permiso, sin conexión), «Sin foto» en lugar del hueco.
-    return t.foto ? '<img src="' + texto(pequena ? mini(t.foto) : t.foto) + '" alt="' + texto(alt || '') + '" loading="lazy" referrerpolicy="no-referrer" onerror="this.outerHTML=\'<span class=&quot;ca-sin&quot;>Sin foto</span>\'">' : '<span class="ca-sin">Sin foto</span>';
+    return t.foto ? '<img src="' + texto(pequena ? mini(t.foto) : t.foto) + '" alt="' + texto(alt || '') + '" loading="lazy" referrerpolicy="no-referrer">' : '<span class="ca-sin">Sin foto</span>';
   }
 
   function pintarFiltros() {
@@ -117,7 +122,7 @@
       '<h3 id="ca-ficha-titulo">' + texto(t.color || t.id) + '</h3><div class="ca-codigo">' + texto(t.id) + '</div>' +
       (hermanas.length > 1 ? '<div class="ca-colores"><p>' + hermanas.length + ' colores de este diseño</p><div class="ca-muestras">' + hermanas.map(function (h) {
         return '<button class="ca-muestra" type="button" data-id="' + texto(h.id) + '" aria-label="' + texto(h.color || h.id) + '" aria-current="' + (h.id === t.id) + '">' +
-          (h.foto ? '<img src="' + texto(mini(h.foto)) + '" alt="" referrerpolicy="no-referrer" onerror="this.outerHTML=\'' + texto(h.id.slice(-2)) + '\'">' : texto(h.id.slice(-2))) + '</button>';
+          (h.foto ? '<img src="' + texto(mini(h.foto)) + '" alt="" referrerpolicy="no-referrer">' : texto(h.id.slice(-2))) + '</button>';
       }).join('') + '</div></div>' : '') +
       '<dl class="ca-tecnico">' + filasFicha(t).map(function (x) { return '<dt>' + texto(x[0]) + '</dt><dd>' + texto(x[1]) + '</dd>'; }).join('') + '</dl>';
     f.hidden = false; $('ca-velo').hidden = false;
@@ -127,23 +132,30 @@
 
   function entrar(error) {
     $('ca-barra').hidden = true;
+    // T1019: en la app sobre Supabase se entra con un código al correo, en la app (en local, el selector de personas).
+    if (SB && !UG.sesionLocal) {
+      $('ca-principal').innerHTML = '<div class="ca-entrar">' + (error ? '<p class="ca-error">' + texto(error) + '</p>' : '') +
+        '<p>Entra en la app de Telas y vuelve a abrir el catálogo desde Perfil.</p><a class="ca-boton ca-principal-b" href="../">Abrir Telas</a></div>';
+      return;
+    }
     $('ca-principal').innerHTML = '<div class="ca-entrar">' + (error ? '<p class="ca-error">' + texto(error) + '</p>' : '') +
       '<p>Entra con tu cuenta de Google para ver el catálogo.</p><button class="ca-boton ca-principal-b" type="button" id="ca-entrar">Entrar con Google</button></div>';
     $('ca-entrar').onclick = function () {
       this.disabled = true;
-      window.UG.entrar().then(cargar, function (e) { entrar(e.message); });
+      UG.entrar().then(cargar, function (e) { entrar(e.message); });
     };
   }
 
   function cargar() {
     $('ca-principal').innerHTML = '<p class="ca-nota">Cargando el catálogo…</p>';
-    return window.UG.seccion(C.api, { fn: 'catalogoTelas', args: [] }, 'nucleo_' + (C.clave || 'telas')).then(function (r) {
+    var pedir = SB ? { fn: 'catalogo_telas', args: [{}] } : { fn: 'catalogoTelas', args: [] };
+    return UG.seccion(C.api, pedir, 'nucleo_' + (C.clave || 'telas')).then(function (r) {
       datos = { tecnicas: (r && r.tecnicas) || [], telas: (r && r.telas) || [] };
       $('ca-barra').hidden = !datos.telas.length;
       pintarFiltros(); pintar();
     }, function (e) {
       var m = String(e.message || '');
-      if (/caducad|google/i.test(m)) return entrar(m);
+      if (/caducad|google|entra /i.test(m)) return entrar(m);
       $('ca-barra').hidden = true;
       $('ca-principal').innerHTML = '<p class="ca-error">No se ha podido abrir el catálogo.</p><p class="ca-nota">' + texto(m) + '</p>';
     });
@@ -154,7 +166,15 @@
   $('ca-principal').addEventListener('click', function (e) { var b = e.target.closest('.ca-tarjeta'); if (b) abrir(b.getAttribute('data-id')); });
   $('ca-ficha').addEventListener('click', function (e) { if (e.target.closest('[data-cerrar]')) return cerrar(); var m = e.target.closest('.ca-muestra'); if (m) abrir(m.getAttribute('data-id')); });
   $('ca-velo').addEventListener('click', cerrar);
+  // Si una foto no carga (borrada, sin permiso, sin conexión): «Sin foto» en la tarjeta y la ficha; en los colores, su número.
+  document.addEventListener('error', function (e) {
+    var img = e.target;
+    if (!img || img.tagName !== 'IMG') return;
+    var m = img.closest('.ca-muestra');
+    if (m) { img.outerHTML = texto(String(m.getAttribute('data-id') || '').slice(-2)); return; }
+    img.outerHTML = '<span class="ca-sin">Sin foto</span>';
+  }, true);
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !$('ca-ficha').hidden) cerrar(); });
 
-  if (window.UG && (window.UG.llave() || window.UG.tieneSesion())) cargar(); else entrar('');
+  if (UG.llave && (UG.llave() || UG.tieneSesion())) cargar(); else entrar('');
 })();

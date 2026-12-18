@@ -13,6 +13,8 @@
  *   que apunta herramientas/vigilar-tablas.js como eventos «cambio»). Si Marta solo trabaja desde Claude, sale igual.
  * - Dónde se atasca: los avisos en rojo y los errores, juntos por texto (cuántas veces, en cuántos días, la última) y las
  *   esperas largas (cuántas, la más larga y la mediana).
+ * - Tiempos (T0780): lo que tardan las listas (cada lectura del motor) y las fotos, contra su objetivo (listas en menos de
+ *   1 s, fotos en menos de medio): 9 de cada 10 en cuánto, la mediana, cuántas se pasan y las secciones más lentas.
  * - Día a día: cada visita (de qué hora a qué hora, aparato, avisos y errores y la ruta de secciones); un día sin visitas
  *   entre dos con visitas, «No entró».
  * No cuentan los correos de NO_CUENTAN (los de Utilo). Los cálculos (CALC) son puros, con «ahora» de argumento: los prueba
@@ -248,6 +250,62 @@
     return r;
   }
 
+  /** T0780 · Lo que tienen que tardar, como mucho: las listas, menos de 1 s; las fotos, menos de medio. */
+  var OBJETIVO = { listas: 1000, fotos: 500 };
+  var MIN_MEDIDAS = 5; // con menos, no hay señal: una sola lectura lenta no dice nada
+  /** El percentil 90 (lo que tardan 9 de cada 10), por rango: null si no hay ninguno. */
+  function p90(xs) {
+    var v = (xs || []).filter(function (x) { return typeof x === 'number' && !isNaN(x); }).sort(function (a, b) { return a - b; });
+    return v.length ? v[Math.max(0, Math.ceil(v.length * 0.9) - 1)] : null;
+  }
+  /** Un tiempo corto, a la española: «0,45 s» por debajo del segundo; si no, como segundos() («2,4 s»). */
+  function seg(x) {
+    if (typeof x !== 'number' || isNaN(x)) return '';
+    return x < 1000 ? String(Math.round(x / 10) / 100).replace('.', ',') + ' s' : segundos(x);
+  }
+  /**
+   * T0780 · Los tiempos de las listas (los «tiempo» de una lectura del motor; sin sección, «Al entrar») y de las fotos (los
+   * «tiempo» con que «foto»), contra su objetivo: { listas, fotos }, cada uno { n, mediana, casiTodas (9 de cada 10),
+   * max, pasan, objetivo, lento (con MIN_MEDIDAS o más y 9 de cada 10 por encima del objetivo), secciones: [lo mismo, por
+   * sección, la más lenta primero] }.
+   */
+  function tiempos(ev) {
+    var tit = titulos(ev), xs = { listas: [], fotos: [] };
+    ev.forEach(function (e) {
+      if (e.tipo !== 'tiempo' || typeof e.ms !== 'number' || e.ms < 0) return;
+      xs[e.que === 'foto' ? 'fotos' : 'listas'].push(e);
+    });
+    function grupo(es, obj) {
+      var v = es.map(function (e) { return e.ms; }), c = p90(v);
+      return {
+        n: v.length, mediana: mediana(v), casiTodas: c, max: v.length ? Math.max.apply(null, v) : null, objetivo: obj,
+        pasan: v.filter(function (x) { return x > obj; }).length, lento: v.length >= MIN_MEDIDAS && c > obj
+      };
+    }
+    function cuenta(k) {
+      var es = xs[k], obj = OBJETIVO[k], por = {}, orden = [];
+      es.forEach(function (e) {
+        var s = e.seccion ? tit[e.seccion] || e.seccion : 'Al entrar';
+        if (!por[s]) { por[s] = []; orden.push(s); }
+        por[s].push(e);
+      });
+      var g = grupo(es, obj);
+      g.secciones = orden.map(function (s) { var x = grupo(por[s], obj); x.seccion = s; return x; })
+        .sort(function (a, b) { return (b.casiTodas - a.casiTodas) || (b.n - a.n) || a.seccion.localeCompare(b.seccion); });
+      return g;
+    }
+    return { listas: cuenta('listas'), fotos: cuenta('fotos') };
+  }
+  /** «9 de cada 10, en 0,8 s o menos · la mediana, 0,4 s · 2 de 40 pasan de 1 s» (o con una sola medida, lo que tardó). */
+  function fraseTiempo(g) {
+    if (!g.n) return '';
+    if (g.n === 1) return 'Una sola medida: ' + seg(g.max) + '.';
+    return '9 de cada 10, en ' + seg(g.casiTodas) + ' o menos · la mediana, ' + seg(g.mediana) + ' · ' +
+      (g.pasan ? g.pasan + ' de ' + g.n + ' pasan de ' + seg(g.objetivo) : 'ninguna de ' + g.n + ' pasa de ' + seg(g.objetivo)) + '.';
+  }
+  var NOMBRE_TIEMPO = { listas: 'Listas', fotos: 'Fotos' };
+  var OBJETIVO_EN_PALABRAS = { listas: 'menos de 1 segundo', fotos: 'menos de medio segundo' };
+
   /**
    * T0719 · Lo que se cambia en las tablas de la app, por sección: los eventos «cambio» (cada línea nueva de sus LOG, que
    * apunta herramientas/vigilar-tablas.js), desde la App o desde Claude. { lista: [{ seccion, app, claude }] (lo más
@@ -280,7 +338,7 @@
     var ev = todo.filter(function (e) { return e.tipo !== 'cambio'; }); // T0719: los cambios de las tablas no son visitas
     return {
       app: datos.app || '', nombre: datos.nombre || datos.app || '', desde: datos.desde || '', dias: n, ahora: ahora,
-      vacio: !todo.length, sinVisitas: !ev.length, cambios: cambios(todo), personas: personas(ev, ahora, n), secciones: secciones(ev, n, o.menu), tropiezos: tropiezos(ev), diaADia: diaADia(ev, ahora)
+      vacio: !todo.length, sinVisitas: !ev.length, cambios: cambios(todo), personas: personas(ev, ahora, n), secciones: secciones(ev, n, o.menu), tropiezos: tropiezos(ev), tiempos: tiempos(ev), diaADia: diaADia(ev, ahora)
     };
   }
 
@@ -289,7 +347,8 @@
 
   /**
    * Lo que llama la atención, en frases: quien no entra desde hace 7 días o más, secciones nunca abiertas, avisos o errores
-   * que se repiten 3 veces o más y esperas de más de 5 segundos. Vacío si no hay nada.
+   * que se repiten 3 veces o más, esperas de más de 5 segundos y (T0780) listas o fotos que pasan de su objetivo. Vacío si no
+   * hay nada.
    */
   function senales(r) {
     var s = [];
@@ -303,6 +362,13 @@
       var m = r.tropiezos.esperas.max;
       s.push('Esperas de más de 5 segundos: la más larga, ' + segundos(m.ms) + (m.seccion ? ' en ' + m.seccion : '') + (m.que ? ' (' + m.que + ')' : '') + '.');
     }
+    ['listas', 'fotos'].forEach(function (k) {
+      var g = r.tiempos && r.tiempos[k];
+      if (!g || !g.lento) return;
+      var peor = g.secciones[0];
+      s.push(NOMBRE_TIEMPO[k] + ' lentas: 9 de cada 10 tardan hasta ' + seg(g.casiTodas) + ' y tendrían que tardar ' + OBJETIVO_EN_PALABRAS[k] +
+        (peor && g.secciones.length > 1 ? '; la que más, ' + peor.seccion + ' (' + seg(peor.casiTodas) + ')' : '') + '.');
+    });
     return s;
   }
   function lista(xs) { return xs.length < 2 ? xs.join('') : xs.slice(0, -1).join(', ') + ' y ' + xs[xs.length - 1]; }
@@ -345,6 +411,15 @@
     if (e.n) L.push('- Esperas de más de 3 segundos: ' + e.n + '; la más larga, ' + segundos(e.max.ms) + (e.max.seccion ? ' en ' + e.max.seccion : '') + (e.max.que ? ' (' + e.max.que + ')' : '') + '; la mediana, ' + segundos(e.mediana) + '.');
     if (!r.tropiezos.lista.length && !e.n) L.push('- Ningún aviso, error ni espera larga.');
     L.push('');
+    L.push(h('Tiempos'));
+    ['listas', 'fotos'].forEach(function (k) {
+      var g = r.tiempos[k];
+      L.push('- ' + b(NOMBRE_TIEMPO[k]) + ' (' + OBJETIVO_EN_PALABRAS[k] + '): ' + (g.n ? fraseTiempo(g) : 'aún sin medir.'));
+      if (g.n) g.secciones.filter(function (x) { return x.pasan; }).slice(0, 5).forEach(function (x) {
+        L.push('  - ' + x.seccion + ': ' + (x.n === 1 ? seg(x.max) + ', una vez' : '9 de cada 10 en ' + seg(x.casiTodas) + ' o menos · ' + x.pasan + ' de ' + x.n + ' pasan'));
+      });
+    });
+    L.push('');
     L.push(h('Día a día'));
     r.diaADia.forEach(function (d) {
       var nom = d.nombre.cuando + (d.nombre.debajo ? ' (' + d.nombre.debajo + ')' : '');
@@ -377,7 +452,7 @@
     sinFuncion: sinFuncion, falloEnPalabras: falloEnPalabras, nombres: nombres,
     diaDe: diaDe, diasHasta: diasHasta, mediana: mediana, duracion: duracion, segundos: segundos, haceCuanto: haceCuanto, nombreDia: nombreDia,
     filtrar: filtrar, visitas: visitas, personas: personas, secciones: secciones, tropiezos: tropiezos, diaADia: diaADia,
-    resumen: resumen, senales: senales, informe: informe, cambios: cambios
+    resumen: resumen, senales: senales, informe: informe, cambios: cambios, tiempos: tiempos, p90: p90, seg: seg, fraseTiempo: fraseTiempo, OBJETIVO: OBJETIVO
   };
   if (typeof window === 'undefined' || !window.UN) { if (typeof module !== 'undefined') module.exports = CALC; return; }
 
@@ -502,6 +577,19 @@
         }
         return '<section class="us-b"><h2>Dónde se atasca</h2>' + (li.length ? '<ul class="us-tr">' + li.join('') + '</ul>' : '<p class="us-vacio">Ni avisos, ni errores, ni esperas largas.</p>') + '</section>';
       }
+      /** T0780 · Tiempos: listas y fotos contra su objetivo, con las secciones que se pasan (como mucho 5). */
+      function bloqueTiempos(r) {
+        var filas = ['listas', 'fotos'].map(function (k) {
+          var g = r.tiempos[k];
+          var pill = !g.n ? '' : '<span class="us-pill ' + (g.lento ? 'aviso' : 'bien') + '">' + (g.lento ? 'Lentas' : g.n < MIN_MEDIDAS ? 'Pocas medidas' : 'Rápidas') + '</span>';
+          var lentas = g.secciones.filter(function (x) { return x.pasan; }).slice(0, 5);
+          return '<div class="us-pers"><div><b>' + NOMBRE_TIEMPO[k] + '</b> <small>· ' + texto(OBJETIVO_EN_PALABRAS[k]) + '</small></div>' + pill +
+            '<p class="us-frase">' + texto(g.n ? fraseTiempo(g) : 'Aún sin medir.') + '</p>' +
+            (lentas.length ? '<p class="us-frase">' + texto('Se pasan en ' + lista(lentas.map(function (x) { return x.seccion + ' (' + seg(x.n === 1 ? x.max : x.casiTodas) + ')'; }))) + '.</p>' : '') + '</div>';
+        });
+        // La cifra y su «s», juntas: en el móvil, «2,1 / s» no se parte en dos líneas.
+        return '<section class="us-b"><h2>Tiempos</h2>' + filas.join('').replace(/(\d) s\b/g, '$1&nbsp;s') + '</section>';
+      }
       function bloqueDias(r) {
         var ds = todos ? r.diaADia : r.diaADia.slice(0, DIAS_VISTA);
         return '<section class="us-b"><h2>Día a día</h2>' + ds.map(function (d) {
@@ -535,7 +623,7 @@
           $cont.innerHTML = '<section class="us-b"><p class="us-vacio">Aún no ha entrado nadie en la app' + (r.desde ? ' desde el ' + texto(fechaEs(r.desde)) : '') + '.</p></section>' + bloqueCambios(r);
           return;
         }
-        $cont.innerHTML = bloquePersonas(r) + bloqueSecciones(r) + bloqueCambios(r) + bloqueTropiezos(r) + bloqueDias(r) +
+        $cont.innerHTML = bloquePersonas(r) + bloqueSecciones(r) + bloqueCambios(r) + bloqueTropiezos(r) + bloqueTiempos(r) + bloqueDias(r) +
           '<p class="us-nota">' + texto('No cuentan tus entradas con las cuentas de Utilo ni lo que veas «como» otra persona. ' + desde) + '</p>';
       }
 

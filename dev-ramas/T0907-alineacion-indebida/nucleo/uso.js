@@ -22,6 +22,9 @@
  * - espera: una llamada al motor de más de 3 segundos · que: la función · ms: lo que tardó.
  *   T0988 · Solo cuenta el rato con la página a la vista: lo que ha estado en segundo plano (el móvil bloqueado, otra app)
  *   no es esperar. Antes, una lectura que empezó, se bloqueó el móvil y volvió 43 minutos después salía como espera de 2563 s.
+ * - tiempo (T0780): lo que tarda cada lectura del motor (que: la función; las que guardan, no) y las primeras fotos de cada
+ *   sección (que: «foto») · ms: lo que tardó a la vista. Para medir «inmediato»: listas en menos de 1 s y fotos en menos de
+ *   medio. Como mucho 6 fotos por sección abierta (las que se ven primero) y 60 tiempos por visita, para no llenar la base.
  * - salir: al dejar la página o pasarla a segundo plano · ms: lo que lleva la visita (la última de cada visita, lo que duró).
  * Cada evento lleva la visita (sesion), quién (correo, persona, perfil), el aparato (movil u ordenador) y la sección en la
  * que estaba. Nada de lo que hay en las tablas: ni lo que escribe ni lo que lee.
@@ -37,6 +40,13 @@
   var OTRA_VISITA = 30 * 60000;
   var REPETIDO = 10000;      // el mismo aviso dentro de 10 s cuenta una vez
   var FALLOS_PAGINA = 5;
+  var FOTOS_SECCION = 6;     // T0780: las fotos que se miden por sección abierta (las primeras, las que se ven)
+  var TIEMPOS_VISITA = 60;   // T0780: los «tiempo» de una visita, como mucho
+  // T0780: las llamadas que guardan, crean o mandan algo no son una lista: su tiempo no se apunta (su espera, sí).
+  var GUARDA = /crear|editar|borrar|actualizar|apuntar|subir|emitir|adjuntar|aplicar|firmar|guardar|mover|enviar|correo|pdf|ticket|cambiar|quitar|anadir|añadir|pagar|cobrar|conectar/i;
+
+  /** T0780 · ¿Es una lectura (una lista, una ficha, opciones)? Lo que guarda algo, no. */
+  function lectura(fn) { return !!fn && !GUARDA.test(String(fn)); }
 
   function aparato(nav, ancho) {
     var ua = String((nav && nav.userAgent) || '');
@@ -58,7 +68,7 @@
     var traer = o.fetch || (typeof fetch === 'function' ? function (u, x) { return fetch(u, x); } : null);
     var cola = [], reintento = [], temporizador = null, pronto = false, actual = '', ultimaSeccion = { id: '', t: 0 };
     var sesion = azar(), inicio = ahora(), fuera = 0, salido = false, fallosPagina = 0, parado = false;
-    var avisos = {}, titulos = {}, ocultoAntes = 0;
+    var avisos = {}, titulos = {}, ocultoAntes = 0, tiempos = 0, fotos = 0;
     var local = o.local ? (raiz.NUCLEO_USO && raiz.NUCLEO_USO.local) || [] : null;
 
     function evento(tipo, x) {
@@ -116,6 +126,7 @@
       if (titulo && titulo !== actual) titulos[actual] = titulo;
       if (ultimaSeccion.id === actual && t - ultimaSeccion.t < 5000) return; // el marco se repinta: la misma, una vez
       ultimaSeccion = { id: actual, t: t };
+      fotos = 0;
       evento('seccion', { seccion: actual, que: titulos[actual] || titulo || id });
     }
     function aviso(texto) {
@@ -133,6 +144,19 @@
       else if (error) evento('error', { que: limpio(error) + (fn ? ' (' + fn + ')' : '') });
       var vista = ms - (oculto > 0 ? oculto : 0);
       if (vista > LENTO) evento('espera', { que: fn || '', ms: vista });
+      if (!error && vista >= 0 && lectura(fn)) tiempo(fn, vista);
+    }
+    /** T0780 · Un tiempo (una lectura o una foto), si quedan en esta visita. */
+    function tiempo(que, ms) {
+      if (parado || salido || typeof ms !== 'number' || isNaN(ms) || ms < 0 || tiempos >= TIEMPOS_VISITA) return;
+      tiempos++;
+      evento('tiempo', { que: que, ms: ms });
+    }
+    /** T0780 · Lo que tardó una foto en llegar: solo las primeras de cada sección abierta y con la página a la vista. */
+    function foto(ms) {
+      if (salido || fotos >= FOTOS_SECCION || typeof ms !== 'number' || isNaN(ms) || ms < 0) return;
+      fotos++;
+      tiempo('foto', ms);
     }
     /** T0988 · Lo que la página lleva en segundo plano desde que se creó el uso (también el rato de ahora, si sigue fuera). */
     function oculto() { return ocultoAntes + (salido ? ahora() - fuera : 0); }
@@ -153,7 +177,7 @@
       salido = false;
       ocultoAntes += ahora() - fuera;
       if (ahora() - fuera > OTRA_VISITA) {
-        sesion = azar(); inicio = ahora(); ultimaSeccion = { id: '', t: 0 };
+        sesion = azar(); inicio = ahora(); ultimaSeccion = { id: '', t: 0 }; tiempos = 0;
         evento('entrar', { que: o.version || '' });
         if (actual) seccion(actual, '');
       }
@@ -163,7 +187,7 @@
 
     evento('entrar', { que: o.version || '', seccion: '' });
     return {
-      correo: o.correo || '', evento: evento, seccion: seccion, aviso: aviso, medido: medido, oculto: oculto, falloPagina: falloPagina,
+      correo: o.correo || '', evento: evento, seccion: seccion, aviso: aviso, medido: medido, oculto: oculto, falloPagina: falloPagina, foto: foto,
       salir: salir, volver: volver, parar: parar, enviar: enviar,
       pendientes: function () { return cola.slice(); }, sesion: function () { return sesion; }
     };
@@ -214,6 +238,33 @@
     return ob;
   }
 
-  raiz.NUCLEO_USO = { crear: crear, envolver: envolver, vigilarAvisos: vigilarAvisos, aparato: aparato, local: (raiz.NUCLEO_USO && raiz.NUCLEO_USO.local) || [],
-    LENTO: LENTO, CADA: CADA, PRONTO: PRONTO, OTRA_VISITA: OTRA_VISITA };
+  /** T0780 · ¿Esta entrada de PerformanceObserver es una foto? Las imágenes (img), sin los iconos (svg) ni lo de memoria. */
+  function esFoto(e) {
+    return !!e && e.initiatorType === 'img' && typeof e.duration === 'number' && !/^(data|blob):/i.test(String(e.name || '')) &&
+      !/\.svg(?:[?#]|$)/i.test(String(e.name || ''));
+  }
+  /**
+   * T0780 · Lo que tardan las fotos en llegar (PerformanceObserver de «resource»): cada imagen que carga va a u().foto(ms).
+   * Con buffered, también las que llegaron antes de cargar uso.js (las de la primera sección). Las que empezaron antes de
+   * volver a la vista o llegan con la página oculta no cuentan: ese rato no es esperar.
+   */
+  function vigilarFotos(w, u) {
+    if (!w || typeof w.PerformanceObserver !== 'function') return null;
+    var doc = w.document, desde = 0;
+    var ahoraPerf = function () { return w.performance && typeof w.performance.now === 'function' ? w.performance.now() : 0; };
+    if (doc && doc.addEventListener) doc.addEventListener('visibilitychange', function () { if (doc.visibilityState === 'visible') desde = ahoraPerf(); });
+    var ob;
+    try {
+      ob = new w.PerformanceObserver(function (lista) {
+        var x = u();
+        if (!x || (doc && doc.visibilityState === 'hidden')) return;
+        lista.getEntries().forEach(function (e) { if (esFoto(e) && e.startTime >= desde) x.foto(e.duration); });
+      });
+      ob.observe({ type: 'resource', buffered: true });
+    } catch (e) { return null; }
+    return ob;
+  }
+
+  raiz.NUCLEO_USO = { crear: crear, envolver: envolver, vigilarAvisos: vigilarAvisos, vigilarFotos: vigilarFotos, esFoto: esFoto, lectura: lectura, aparato: aparato, local: (raiz.NUCLEO_USO && raiz.NUCLEO_USO.local) || [],
+    LENTO: LENTO, CADA: CADA, FOTOS_SECCION: FOTOS_SECCION, TIEMPOS_VISITA: TIEMPOS_VISITA, PRONTO: PRONTO, OTRA_VISITA: OTRA_VISITA };
 })(typeof window !== 'undefined' ? window : globalThis);

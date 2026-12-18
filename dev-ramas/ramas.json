@@ -910,10 +910,10 @@
    "tarea": "T0907",
    "titulo": "Dar un partido por perdido por alineación indebida, con su multa",
    "pr": 634,
-   "commit": "e1ef5d71",
-   "ultimo": "T0907: La alineación indebida da el partido por perdido con su multa, sin «No presentado»",
+   "commit": "064095ed",
+   "ultimo": "T0907: Al día con main (T0780, T0903, T0839, T0926, T0877, T0701, T0873, T1019, T0920)",
    "quien": "Javi Canela",
-   "fecha": "2026-12-18T10:20:28.951Z",
+   "fecha": "2026-12-18T12:44:00.740Z",
    "toca": [
     "konamigas"
    ],
@@ -1021,6 +1021,7 @@
       "web/nucleo/supabase.js",
       "web/telas/marca.css",
       "web/telas/plataforma/montaje.js",
+      "web/telas/secciones/catalogo.js",
       "web/telas/secciones/precio.js"
      ],
      "clave": "dev-telas-plataforma",
@@ -1309,6 +1310,7 @@
      "20261217082023_sin_senal_en_espera.sql",
      "20261217120000_telefono_al_volver.sql",
      "20261217140000_permisos_finos.sql",
+     "20261218100000_camiseta_sigue_inscripcion.sql",
      "20261218150000_alineacion_indebida.sql"
     ],
     "telas": [
@@ -1325,7 +1327,8 @@
      "20261211170000_codigos_con_limite.sql",
      "20261211200000_fotos.sql",
      "20261212210000_cron_limpiar.sql",
-     "20261217120000_ids.sql"
+     "20261217120000_ids.sql",
+     "20261217140000_catalogo.sql"
     ],
     "utilo": [
      "20261105150000_latido.sql",
@@ -1385,7 +1388,9 @@
      "20261212210000_cron_limpiar.sql",
      "20261214060027_revisar_luego_tablas.sql",
      "20261214060028_revisar_luego.sql",
-     "20261216170000_avance.sql"
+     "20261216170000_avance.sql",
+     "20261218100000_retirar_plan_pruebas.sql",
+     "20261218120000_uso_tiempos.sql"
     ]
    },
    "rama": "T0907-alineacion-indebida"
