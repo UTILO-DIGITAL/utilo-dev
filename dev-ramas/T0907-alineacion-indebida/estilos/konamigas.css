@@ -1604,6 +1604,8 @@ html.gs-sin-scroll, html.gs-sin-scroll body { overflow: hidden !important; }
 .u .tp-pest button, .u .tp-cu-modo .u-pestanas button { min-height: 44px; background: none; border: 0; border-bottom: 2px solid transparent; padding: 0 var(--e3); font: inherit; cursor: pointer; }
 .u .tp-pest [aria-selected="true"], .u .tp-cu-modo [aria-selected="true"] { font-weight: 700; border-bottom-color: var(--color-accion); }
 .u .tp-link { background: none; border: 0; padding: 0; font: inherit; color: var(--color-principal); text-decoration: underline; cursor: pointer; }
+/* T0909 · «Traer los equipos de …» en el paso Inscribir de una incluida, debajo de lo que dice. */
+.u .aj5-paso .tp-link { display: block; margin-top: var(--e1); padding: 0; text-align: left; }
 .u .tp-aviso { border: 1px solid var(--color-linea); border-left: 4px solid var(--c); border-radius: var(--radio); padding: var(--e2) var(--e3); margin: var(--e2) 0; font-size: 14px; background: var(--color-superficie); }
 .u .tp-aviso b { display: block; }
 .u .tp-aviso span { color: var(--color-suave); }

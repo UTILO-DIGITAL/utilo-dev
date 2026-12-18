@@ -911,10 +911,10 @@
    "tarea": "T0907",
    "titulo": "Dar un partido por perdido por alineación indebida, con su multa",
    "pr": 634,
-   "commit": "064095ed",
-   "ultimo": "T0907: Al día con main (T0780, T0903, T0839, T0926, T0877, T0701, T0873, T1019, T0920)",
+   "commit": "26b4e1c7",
+   "ultimo": "T0907: Al día con main (T0909)",
    "quien": "Javi Canela",
-   "fecha": "2026-12-18T12:44:00.740Z",
+   "fecha": "2026-12-18T13:02:31.240Z",
    "toca": [
     "konamigas"
    ],
@@ -1312,6 +1312,7 @@
      "20261217120000_telefono_al_volver.sql",
      "20261217140000_permisos_finos.sql",
      "20261218100000_camiseta_sigue_inscripcion.sql",
+     "20261218140909_traer_equipos_incluida.sql",
      "20261218150000_alineacion_indebida.sql"
     ],
     "telas": [
