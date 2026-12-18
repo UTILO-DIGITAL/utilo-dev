@@ -1391,10 +1391,10 @@
    "tarea": "T0780",
    "titulo": "Los tiempos de carga de las listas y las fotos, en la revisión del uso",
    "pr": 631,
-   "commit": "efec4b53",
-   "ultimo": "T0780: Al día con main (T0701, T0873, T1019, T0920)",
+   "commit": "e209df02",
+   "ultimo": "T0780: T-04 de Telas, en cuarentena con T1026 (falla a ratos en iPhone)",
    "quien": "Javi Canela",
-   "fecha": "2026-12-18T11:08:53.443Z",
+   "fecha": "2026-12-18T11:16:51.462Z",
    "toca": [
     "utilo"
    ],
