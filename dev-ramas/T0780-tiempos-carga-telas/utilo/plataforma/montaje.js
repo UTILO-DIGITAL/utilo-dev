@@ -32,7 +32,7 @@ window.NUCLEO_MONTAJE = {
    "titulo": "Tareas",
    "icono": "<rect x=\"3\" y=\"4\" width=\"5\" height=\"16\" rx=\"1\"/><rect x=\"10\" y=\"4\" width=\"5\" height=\"11\" rx=\"1\"/><rect x=\"17\" y=\"4\" width=\"4\" height=\"7\" rx=\"1\"/>",
    "web": "utilo/secciones/tablero.js",
-   "version": "23b947d5d7",
+   "version": "57bda80f92",
    "perfiles": "todos",
    "config": {
     "VISTA": "ocho",
@@ -540,10 +540,6 @@ window.NUCLEO_MONTAJE = {
       "tipo": "texto"
      },
      {
-      "nombre": "PLAN_PRUEBAS",
-      "tipo": "texto"
-     },
-     {
       "nombre": "PUBLICAR",
       "tipo": "booleano"
      },
@@ -1032,10 +1028,6 @@ window.NUCLEO_MONTAJE = {
      },
      {
       "nombre": "VER_EN_DEV",
-      "tipo": "texto"
-     },
-     {
-      "nombre": "PLAN_PRUEBAS",
       "tipo": "texto"
      },
      {

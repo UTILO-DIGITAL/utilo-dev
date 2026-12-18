@@ -110,7 +110,7 @@
     ENTREGA: 'Entrega', DEADLINE: 'Fecha límite', DISPONIBLE_DESDE: 'No empezar antes del', FECHA_CIERRE: 'Cerrada el', REVISAR_EL: 'Se vuelve a mirar el',
     DESCRIPCION: 'Qué hay que hacer', DOCUMENTOS_RELEVANTES: 'Documentos', CONCLUSIONES: 'Conclusiones', PREGUNTA: 'Pregunta', MOTIVO: 'Motivo',
     MOTIVO_BLOQUEO: 'Motivo del bloqueo', HERRAMIENTA: 'Herramienta', EMPLEADO: 'Empleado IA', TITULO: 'Título', DEPENDE: 'Espera a',
-    AUTONOMA: 'Autónoma', QUE_MIRAR: 'Qué mirar', MAQUETA: 'Maqueta', PLAN_PRUEBAS: 'Plan de pruebas' };
+    AUTONOMA: 'Autónoma', QUE_MIRAR: 'Qué mirar', MAQUETA: 'Maqueta' };
   var OBLIGA = { TITULO: 'Título', DESCRIPCION: 'Qué hay que hacer', INICIATIVA: 'Iniciativa', ASIGNADO: 'Asignada a', P: 'Prioridad', T: 'Tamaño' };
   /** T0074: la épica que se sugiere a una tarea nueva de la entrega e: la que más llevan sus tareas (sin las descartadas); a
    *  igualdad, la de la tarea más reciente. '' sin entrega o si ninguna de sus tareas tiene épica. */
@@ -1801,7 +1801,7 @@
           var ver = t.COMPROBAR === 'DEV' && VER_EN_DEV.indexOf(t.ESTADO) >= 0 && !/\/dev-ramas\//.test(location.pathname)
             ? '<div class="pie"><a class="u-btn fver-dev" href="' + texto(enlaceDev(id, t.VER_EN_DEV)) + '" target="_blank" rel="noopener">Verlo en DEV</a></div>' : '';
           // T0916 · Sin el plan de pruebas plegado ni su «Copiar» (T0457): desde T0888 el plan son las pruebas de pantalla de la
-          // PR y desde T0892 no se pega nada en otra sesión. Las tareas viejas con PLAN_PRUEBAS no lo enseñan: era para Chrome.
+          // PR y desde T0892 no se pega nada en otra sesión.
           if (cmp || qm || ver) revision = '<div class="bloque frevision"><h3>Qué mirar</h3>' + cmp + qm + ver + '</div>';
         }
         // T0957 · La maqueta que espera: el enlace, qué decidir y dónde se contesta (en su sesión, no aquí).
