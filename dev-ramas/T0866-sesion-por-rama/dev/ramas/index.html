@@ -21,6 +21,9 @@
      T0866 · Cada pestaña con su persona: al abrir una web, la pestaña apunta de quién es (sb_<clave>_dev_pestana, en
      sessionStorage) y la sesión de cada persona va aparte (sb_<clave>_dev_<correo>); así dos ramas o dos personas a la vez
      en el mismo navegador no se pisan (nucleo/acceso-supabase.js).
+     T0851 · La línea DEV abre ?probar&rama=…&web=… (la página de donde viene): la hoja empieza en esa rama y esa web aunque
+     la pestaña no recuerde nada (la app instalada en el móvil, al volver a abrirla). Y lo que se va eligiendo en la hoja es
+     de esta pestaña: lo que se abre en otra no la hace saltar de rama ni de persona.
      T0456 · DEV cerrado: las personas de prueba y el buzón de pruebas solo se leen con la «llave», tu sesión de Google en
      el Supabase de DEV de esa iniciativa (una persona de verdad con rol). Se pide una vez por dispositivo en «Entrar como»
      y se guarda aparte («dev_llaves», por Supabase), también para el botón del buzón de pruebas de las páginas. -->
@@ -129,6 +132,7 @@
   'use strict';
   var CLAVE = 'dev_app';                 // lo que recuerda la app en este dispositivo (lo comparte con marco.js)
   var PESTANA = 'dev_app_pestana';       // T0877: lo que ha abierto esta pestaña (sessionStorage: no lo ven las otras)
+  var ELIGE = 'dev_app_eleccion';        // T0851: lo que se va eligiendo en la hoja de esta pestaña (sessionStorage)
   var NOMBRES = { utilo: 'Utilo', konamigas: 'Konamigas' };
   var VERSION = '__SELECTOR__';          // la pone dev-ramas.js selector; ramas.json dice la publicada
   var ACCION = 'https://github.com/UTILO-DIGITAL/utilo-apps/actions/workflows/supabase.yml';
@@ -140,6 +144,12 @@
     return tarea ? { tarea: tarea, web: p.get('web') || '', como: String(p.get('como') || '').toLowerCase() } : null;
   }
   var PEDIDO = pedido(location.search);
+  /** T0851 · De qué página viene la línea DEV (marco.js): { carpeta, ruta } o null. */
+  function desdeLinea(q) {
+    var p = new URLSearchParams(q || ''), c = p.get('rama') || '', r = p.get('web') || '';
+    return !p.get('tarea') && c && r ? { carpeta: c, ruta: r } : null;
+  }
+  var LINEA = desdeLinea(location.search);
   var hoja = document.getElementById('hoja'), cab = document.getElementById('cab'), pie = document.getElementById('pie');
   var estado = document.getElementById('estado'), btnAbrir = document.getElementById('abrir');
   var datos = null, vista = 'probar', filtro = '', verTodas = false, ocupado = false, primera = true;
@@ -160,6 +170,8 @@
   function ponerLS(k, v) { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) {} }
   function leer() { try { return JSON.parse(leerLS(CLAVE) || 'null') || {}; } catch (e) { return {}; } }
   function guardar(E) { ponerLS(CLAVE, JSON.stringify(E)); }
+  function leerSS(k) { try { return JSON.parse(sessionStorage.getItem(k) || 'null'); } catch (e) { return null; } }
+  function ponerSS(k, v) { try { sessionStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
   function nombre(ini) { return NOMBRES[ini] || (ini ? ini.charAt(0).toUpperCase() + ini.slice(1) : ''); }
   function ahora() { return Math.floor(Date.now() / 1000); }
   function quienDe(x) { return x && x.como && x.como.tipo === 'prueba' ? x.como.correo : x && x.como && x.como.tipo === 'local' ? 'local:' + x.como.id : 'yo'; }
@@ -267,7 +279,7 @@
 
   /** La elección de ahora, completa y válida con lo que hay en ramas.json (lo que falta: lo de antes o lo primero). */
   function eleccion() {
-    var E = leer(), x = Object.assign({}, E.eleccion || {});
+    var E = leer(), x = Object.assign({}, leerSS(ELIGE) || E.eleccion || {}); // T0851: primero lo de esta pestaña
     var inis = iniciativas();
     if (inis.indexOf(x.ini) < 0) x.ini = inis[0] || '';
     if (!x.carpeta || !rama(x.carpeta) || !paginasDe(rama(x.carpeta), x.ini).length) {
@@ -295,6 +307,7 @@
     else if (cambio.como) { E.comoDe = E.comoDe || {}; E.comoDe[x.ini] = cambio.como; }
     E.eleccion = x;
     guardar(E);
+    ponerSS(ELIGE, x);
   }
   function pagina(x) { return webs(x.carpeta, x.ini).filter(function (p) { return p.ruta === x.ruta; })[0] || null; }
   function quienTexto(x, p) { return p && p.publica ? 'sin entrar' : esLocal(p) ? (x.como && x.como.nombre) || 'tal cual' : x.como && x.como.tipo === 'prueba' ? (x.como.nombre || x.como.correo) + (x.como.rol ? ' · ' + x.como.rol : '') : 'Yo'; }
@@ -516,7 +529,8 @@
       E.recientes = [x].concat((E.recientes || []).filter(function (y) { return sello(y) !== sello(x); })).slice(0, 5);
       E.ultima = new URL(url).pathname;
       guardar(E);
-      try { sessionStorage.setItem(PESTANA, JSON.stringify(x)); } catch (e) {}
+      ponerSS(PESTANA, x);
+      ponerSS(ELIGE, x);
     }
     if (esLocal(p)) { if (x.como && x.como.tipo === 'local' && x.como.id) url += '#' + encodeURIComponent(x.como.id); apuntar(); location.assign(url); return; }
     if (p.publica || !p.clave || !p.supabase) { apuntar(); location.assign(url); return; }
@@ -569,12 +583,24 @@
   /** T0877 · La línea DEV de una página abre aquí en la misma pestaña: la hoja empieza por lo que tiene abierto esa pestaña
    *  (su rama, su web y su persona), no por lo último que se eligió en otra (salía la rama de otra tarea). */
   function desdeLaPestana() {
-    var y = null;
-    try { y = JSON.parse(sessionStorage.getItem(PESTANA) || 'null'); } catch (e) {}
-    if (!y || !y.carpeta || !pagina(y)) return;
-    var E = leer();
+    var y = leerSS(PESTANA), E = leer();
+    // T0851: si la línea dice de qué página viene, esa manda; lo de la pestaña (o lo último abierto) solo si es esa misma.
+    if (LINEA) {
+      var mismo = function (z) { return z && z.carpeta === LINEA.carpeta && z.ruta === LINEA.ruta ? z : null; };
+      var w = (rama(LINEA.carpeta) ? rama(LINEA.carpeta).paginas || [] : []).filter(function (p) { return p.ruta === LINEA.ruta; })[0];
+      var z = mismo(y) || mismo(E.actual);
+      y = w ? { ini: w.iniciativa, carpeta: LINEA.carpeta, ruta: LINEA.ruta } : null;
+      if (y && z && z.ini === y.ini && z.como) y.como = z.como;
+      LINEA = null;
+      history.replaceState(null, '', location.pathname + '?probar');
+    }
+    if (!y || !y.carpeta || !rama(y.carpeta) || !paginasDe(rama(y.carpeta), y.ini).length) return; // su rama ya no está
+    y = { ini: y.ini, carpeta: y.carpeta, ruta: y.ruta, como: y.como };
+    if (!pagina(y)) delete y.ruta; // una web que esta rama no cambia: la rama, con su primera web
+    if (!y.como) delete y.como;
     E.eleccion = y;
     guardar(E);
+    ponerSS(ELIGE, y);
   }
 
   function aviso(t, error) { estado.textContent = t || ''; estado.className = 'estado' + (error ? ' error' : ''); }

@@ -3859,10 +3859,10 @@
    "tarea": "T0866",
    "titulo": "En Utilo DEV, cada pestaña con su persona",
    "pr": 648,
-   "commit": "bd048a23",
-   "ultimo": "T0866: En Utilo DEV, cada pestaña con su persona: dos ramas o dos personas a la vez en el mismo navegador ya no se pisan",
+   "commit": "02284a77",
+   "ultimo": "Merge branch 'main' of https://github.com/UTILO-DIGITAL/utilo-apps into T0866-sesion-por-rama",
    "quien": "Javi Canela",
-   "fecha": "2026-12-18T18:02:50.559Z",
+   "fecha": "2026-12-18T22:45:51.429Z",
    "toca": [],
    "comun": true,
    "paginas": [
