@@ -912,10 +912,10 @@
    "tarea": "T0980",
    "titulo": "Un toque mientras carga un área ya no se pierde, y Filtros de Ligas se rehace al llegar las ligas",
    "pr": 642,
-   "commit": "cadba7dd",
-   "ultimo": "T0980: Rehacer los montajes de Konamigas con la huella nueva de competicion.js",
+   "commit": "729ac957",
+   "ultimo": "T0980: Al día con main (T0596, T1007, T1026, T0851, T0215)",
    "quien": "Javi Canela",
-   "fecha": "2026-12-18T18:02:27.315Z",
+   "fecha": "2026-12-18T22:24:07.365Z",
    "toca": [
     "konamigas"
    ],
