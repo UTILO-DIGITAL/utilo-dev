@@ -151,7 +151,22 @@
       if (ia >= 0 || ib >= 0) return (ia < 0 ? 1e6 : ia) - (ib < 0 ? 1e6 : ib);
       return a.localeCompare(b, 'es', { numeric: true });
     });
-    return orden.map(function (k) { return { id: k, titulo: k ? mostrar(campo(ap, c), k) : 'Sin ' + campo(ap, c).titulo.toLowerCase(), filas: grupos[k] }; });
+    var gs = orden.map(function (k) { return { id: k, titulo: k ? mostrar(campo(ap, c), k) : 'Sin ' + campo(ap, c).titulo.toLowerCase(), filas: grupos[k] }; });
+    return vista.sueltos ? juntarSueltos(gs, filas, String(vista.sueltos)) : gs;
+  }
+  /**
+   * T1017 · «sueltos» de una vista agrupada por valor («Otros»): un grupo de una sola fila hace casi tanto ruido como la
+   * fila; los de una y los que no tienen valor van juntos al final con ese título, en el orden de la lista (su valor sale
+   * debajo del nombre: SUELTOS). Si ningún grupo llega a dos, la lista va sin grupos.
+   */
+  var SUELTOS = '__sueltos';
+  function juntarSueltos(gs, filas, tituloSueltos) {
+    var grandes = gs.filter(function (g) { return g.id !== '' && g.filas.length > 1; });
+    if (!grandes.length) return [{ titulo: '', filas: filas }];
+    var resto = gs.filter(function (g) { return grandes.indexOf(g) < 0; });
+    if (!resto.length) return gs;
+    var sueltas = filas.filter(function (f) { return resto.some(function (g) { return g.filas.indexOf(f) >= 0; }); });
+    return grandes.concat([{ id: SUELTOS, titulo: tituloSueltos, filas: sueltas }]);
   }
   /** T0691 · «juntar»: con quién va esta fila, de varias tablas a la vez, una línea por cada uno con lo más fuerte que
    *  hay con él (el orden de juntar: comprada antes que propuesta, propuesta antes que interesada). Cada fuente:

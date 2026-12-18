@@ -18,7 +18,19 @@
       // en pastillas (sigue en Filtrar). Telas, para que la cabecera de cada sección tenga lo mismo y poco ruido.
       ayuda: cfg.AYUDA !== false, rapido: cfg.RAPIDO !== false,
       // T0651: borrar (dentro de «Más»), el código de una fila nueva (sin prefijo en su tabla) y los prefijos que da montar.js.
-      borrar: borrarDe(cfg.BORRAR), nuevoId: cfg.NUEVO_ID || '', prefijos: cfg._prefijos || {} };
+      borrar: borrarDe(cfg.BORRAR), nuevoId: cfg.NUEVO_ID || '', prefijos: cfg._prefijos || {},
+      muestras: muestrasCfg(cfg.MUESTRAS) }; // T1017
+  }
+  /**
+   * T1017 · MUESTRAS: las fotos de lo que va con cada fila, pequeñas debajo de su nombre en la lista (las telas que le
+   * interesan a una marca). { tabla, campo, con, foto, si, max }: las filas de «tabla» cuyo «campo» es el «con» de esta
+   * (ID si no lo dice) y que cumplen «si»; «foto», la ruta a su foto («ID_TELA.ENLACE_FOTO»); como mucho «max» (3) y «+N».
+   * Sin tabla, campo o foto, no va.
+   */
+  function muestrasCfg(x) {
+    if (!x || typeof x !== 'object' || !x.tabla || !x.campo || !x.foto) return null;
+    return { tabla: String(x.tabla), campo: String(x.campo), con: x.con ? String(x.con) : 'ID', foto: String(x.foto), si: lista(x.si),
+      max: typeof x.max === 'number' && x.max > 0 ? Math.floor(x.max) : 3 };
   }
   /**
    * T0710 · ARRIBA: lo de otra tabla que pide una decisión, arriba de la lista (las ferias a 45 días sin decidir, en Hoy).

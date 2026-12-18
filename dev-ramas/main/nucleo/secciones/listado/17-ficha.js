@@ -14,7 +14,7 @@
         // T0651: en una ficha que ya está y guarda sola, cada campo se lee como texto y se edita tocándolo.
         var tocar = !nueva && !cli && a.guardar === 'solo';
         var grupos = a.ficha.length ? a.ficha : [{ titulo: '', campos: columnasDe(a, vista) }];
-        var avs = nueva || cli ? [] : avisosDe(a, f, hoy);
+        var avs = nueva || cli ? [] : avisosDe(a, f, hoy).filter(function (x) { return x.ficha !== false; }); // T1017: «ficha: false», solo en la lista
         // T0706: los botones de ACCIONES que se recomiendan ahora; el aviso que dice lo mismo («recomendar».aviso) no sale dos veces.
         var acc = nueva || cli ? [] : accionesDe(a, f, hoy).filter(function (x) { return !x.ir || veo[String(x.ir).toUpperCase()]; });
         var accRec = acc.filter(function (x) { return !x.ir && recomendacionDe(x, f, hoy); });
@@ -67,7 +67,7 @@
           }).join('');
           // T0642: en «Sin rellenar», solo lo que se puede rellenar aquí (lo demás, vacío, no sale: no se puede tocar).
           var aRellenar = rp.vacios.filter(function (c) { return ed.indexOf(c) >= 0; });
-          var linea = aRellenar.length ? '<p class="li-vacios"><span class="u-etiqueta">Sin rellenar</span>' + aRellenar.map(function (c) {
+          var linea = aRellenar.length ? '<p class="li-vacios">' + aRellenar.map(function (c) {
             var t = texto(campo(a, c).titulo);
             return ed.indexOf(c) >= 0 ? '<button type="button" class="li-rellenar" data-rellenar="' + texto(c) + '" aria-label="Rellenar ' + t + '">' + t + '</button>' : '<span class="li-vacio">' + t + '</span>';
           }).join('') + '</p>' : '';
@@ -104,7 +104,9 @@
         // R45, así «Calcular precio» pesa igual en todas las fichas y no hay dos botones llenos con «Añadir»); lo que
         // cambia la fila («Pasar a Prospección»), dentro de «Más», lejos de lo del día a día.
         var solo = !nueva && a.guardar === 'solo';
-        var conBoton = ed.length && !solo, accIr = acc.filter(function (x) { return x.ir; }), accPoner = acc.filter(function (x) { return !x.ir && accRec.indexOf(x) < 0; });
+        var conBoton = ed.length && !solo, accIr = acc.filter(function (x) { return x.ir; }).map(function (x) { return Object.assign({}, x, { principal: esPrincipal(x, f, hoy) }); })
+          // T1017: la principal, la primera
+          .sort(function (x, y) { return (y.principal ? 1 : 0) - (x.principal ? 1 : 0); }), accPoner = acc.filter(function (x) { return !x.ir && accRec.indexOf(x) < 0; });
         var pie = '';
         if (conBoton || accIr.length) pie += '<div class="li-pie"><div class="n-botones">' + (conBoton ? '<button type="submit" form="li-form" class="u-btn u-btn-accion">' + (nueva ? 'Añadir' : 'Guardar') + '</button>' : '') +
           accIr.map(function (x) { return '<a class="u-btn' + (!conBoton && x.principal ? ' u-btn-accion' : '') + '" href="' + texto(irA(x, f.__crudo || f)) + '" data-sx="' + texto(String(x.ir).toUpperCase()) + '">' + texto(x.titulo) + '</a>'; }).join('') + '</div>' +
@@ -121,6 +123,8 @@
         if (!nueva && !cli) historiaDe(a, crudo).then(function (nuevo) { if (nuevo && abierta && String(abierta.id) === String(id)) rehacer(); });
         // T0692: sus ventas (de Pedidos), antes de lo relacionado; si aún no han llegado, su sitio, que se rellena al llegar.
         if (!nueva && !cli && VENTAS) h += '<div id="li-ventas">' + htmlVentasDe(crudo, hoy) + '</div>';
+        // T1017: lo relacionado vacío que se puede añadir no lleva su caja con «0» y «Nada todavía»: un enlace en «Añadir».
+        var porAnadir = [];
         // Lo relacionado (el seguimiento de un cliente): cada fila lleva a su sección, con su ficha abierta.
         if (!nueva && !cli) a.relacionados.filter(function (r) { return veRelacionado(r, ctx); }).forEach(function (r) {
           if (r.juntar) { h += pintarJuntar(a, r, f); return; } // T0691: las marcas de una tela, de varias tablas, una vez cada una
@@ -156,6 +160,12 @@
           var soloAlta = !!r.tarjeta && e.crear && !!T.crear;
           if (conEd || soloAlta) relAps[ri] = enriquecer(apartado({ TABLA: r.tabla, CLAVE: e.clave, CAMPOS: r.campos || {}, COLUMNAS: cols, _refs: a.refs }), D);
           var claveDe = function (x) { return (x.__crudo || x)[e.clave]; };
+          // T1017: con «foto» (la ruta a su foto: «ID_TELA.ENLACE_FOTO»), cada fila empieza por su miniatura; sin foto, un cuadro gris.
+          var fotoRel = function (x) {
+            if (!r.foto) return '';
+            var src = imagen(seguirCrudo(a, D, r.tabla, x.__crudo || x, r.foto), true);
+            return src ? '<img class="li-mini" src="' + texto(src) + '" alt="" referrerpolicy="no-referrer" loading="lazy" data-li-foto>' : '<span class="li-mini li-mini-vacia" aria-hidden="true"></span>';
+          };
           if (!rs.length) cuerpo = '<p class="u-vacio">' + texto(r.vacio || 'Nada todavía.') + '</p>';
           else if (r.tarjeta) cuerpo = tarjetas(r, otro, rs, max);
           else if (conEd && r.datos) {
@@ -168,7 +178,7 @@
                 else if (!vac) { var cpo = campo(otro, c); llenas.push('<div class="li-dato' + (cpo.tipo === 'nota' ? ' u-ancho' : '') + '"><span class="u-etiqueta">' + texto(cpo.titulo) + '</span><span class="li-valor">' + t + '</span></div>'); }
               });
               var hs = vacias.map(function (hh) { return hh.replace('<div class="li-dato li-ed', '<div hidden data-rel-hueco class="li-dato li-ed'); });
-              var linea = vacias.length ? '<p class="li-vacios"><span class="u-etiqueta">Sin rellenar</span>' + cols.filter(function (c) { return e.editar.indexOf(c) >= 0 && celda(otro, c, x, true).indexOf('class="li-nada"') >= 0; }).map(function (c) {
+              var linea = vacias.length ? '<p class="li-vacios">' + cols.filter(function (c) { return e.editar.indexOf(c) >= 0 && celda(otro, c, x, true).indexOf('class="li-nada"') >= 0; }).map(function (c) {
                 return '<button type="button" class="li-rellenar" data-rel-rellenar="' + texto(c) + '">' + texto(campo(otro, c).titulo) + '</button>';
               }).join('') + '</p>' : '';
               return '<div class="li-rel-datos-ed" data-rel-fila="' + texto(k) + '"' + (i >= max ? ' hidden data-resto' : '') + '><div class="u-campos li-rel-datos">' + llenas.join('') + hs.join('') + '</div>' + linea +
@@ -178,13 +188,13 @@
             // Cada fila: lo de siempre en una línea; con «editar», se abre debajo con sus datos para tocarlos (y «Abrir en …» y
             // «Quitar»); solo con «quitar», su ✕ al lado (y sigue llevando a su sección).
             cuerpo = '<ul class="li-rel li-rel-ed">' + rs.map(function (x, i) {
-              var k = claveDe(x), kIr = (x.__crudo || x)[otro.clave], dentro = cols.map(function (c, j) { var t = celda(otro, c, x, false); return t.indexOf('class="li-nada"') >= 0 ? '' : '<span' + (j ? '' : ' class="li-rel-n"') + '>' + t + '</span>'; }).join('');
+              var k = claveDe(x), kIr = (x.__crudo || x)[otro.clave], fo = fotoRel(x), dentro = cols.map(function (c, j) { var t = celda(otro, c, x, false); return t.indexOf('class="li-nada"') >= 0 ? '' : '<span' + (j ? '' : ' class="li-rel-n"') + '>' + t + '</span>'; }).join('');
               var ix = irA(x), abre = !!relAbiertas[ri + '|' + k], ir = ix ? '<a class="li-rel-ir" href="?s=' + encodeURIComponent(ix.sec.toLowerCase()) + '&ficha=' + encodeURIComponent(kIr) + '" data-sx="' + texto(ix.sec) + '">Abrir en ' + texto(ix.va) + ' ›</a>' : '';
               var li;
-              if (e.editar.length) li = '<button type="button" class="li-rel-f li-rel-abre" data-rel-abre aria-expanded="' + abre + '"><span class="li-rel-dentro">' + dentro + '</span>' + ICONO_FLECHA.replace('li-flecha', 'li-flecha li-rel-chev') + '</button>' +
+              if (e.editar.length) li = '<button type="button" class="li-rel-f li-rel-abre" data-rel-abre aria-expanded="' + abre + '">' + fo + '<span class="li-rel-dentro">' + dentro + '</span>' + ICONO_FLECHA.replace('li-flecha', 'li-flecha li-rel-chev') + '</button>' +
                 '<div class="li-rel-d"' + (abre ? '' : ' hidden') + '><div class="u-campos">' + e.editar.map(function (c) { return datoRel(ri, k, c, x); }).join('') + '</div>' +
                 (ir || e.quitar ? '<div class="li-rel-acc">' + ir + (e.quitar ? '<button type="button" class="u-btn u-btn-texto li-rel-quitar" data-rel-quitar>Quitar</button>' : '') + '</div>' : '') + '</div>';
-              else li = '<div class="li-rel-linea">' + (ix ? '<a class="li-rel-f" href="?s=' + encodeURIComponent(ix.sec.toLowerCase()) + '&ficha=' + encodeURIComponent(kIr) + '" data-sx="' + texto(ix.sec) + '">' + dentro + '<span class="li-ir">' + texto(ix.va) + ' ›</span></a>' : '<div class="li-rel-f">' + dentro + '</div>') +
+              else li = '<div class="li-rel-linea">' + (ix ? '<a class="li-rel-f" href="?s=' + encodeURIComponent(ix.sec.toLowerCase()) + '&ficha=' + encodeURIComponent(kIr) + '" data-sx="' + texto(ix.sec) + '">' + fo + dentro + '<span class="li-ir">' + texto(ix.va) + ' ›</span></a>' : '<div class="li-rel-f">' + dentro + '</div>') +
                 (e.quitar ? '<button type="button" class="u-btn u-btn-icono li-rel-x" data-rel-quitar aria-label="' + texto('Quitar ' + String(k)) + '">' + ICONO_X + '</button>' : '') + '</div>';
               return '<li data-rel-fila="' + texto(k) + '"' + (i >= max ? ' hidden data-resto' : '') + '>' + li + '</li>';
             }).join('') + '</ul>';
@@ -206,13 +216,20 @@
           if (resto > 0) cuerpo += '<button type="button" class="li-vermas li-vertodo" data-ver-todo>Ver todo <span class="u-nota">· ' + num(rs.length) + ' en total</span></button>';
           // T0651: «+ Añadir persona de contacto» (o eligiendo: «+ Añadir tela que le interesa»), aquí mismo.
           var an = (conEd || soloAlta) && e.crear && !(e.clave === r.campo && rs.length) ? '<button type="button" class="li-rel-anadir" data-rel-nueva>+ Añadir ' + texto(e.filas[0]) + '</button>' : '';
-          var secH = '<section class="li-fgrupo"' + (conEd || soloAlta ? ' data-rel="' + ri + '"' : '') + '>' + cab + cuerpo + an + nv + '</section>';
+          // T1017: vacío y con algo que añadir, a «Añadir» (con «+ Persona de contacto» se abre aquí mismo su apartado).
+          if (!rs.length && (an || nv)) {
+            porAnadir.push(an ? '<button type="button" class="li-rellenar" data-rel-mostrar="' + ri + '">' + texto(primeraMayuscula(e.filas[0])) + '</button>'
+              : nv.replace('class="u-btn u-btn-texto li-rel-nueva"', 'class="li-rellenar"').replace('>+ ', '>'));
+            if (!an) return;
+          }
+          var secH = '<section class="li-fgrupo"' + (conEd || soloAlta ? ' data-rel="' + ri + '"' : '') + (!rs.length && an ? ' hidden data-rel-sin' : '') + '>' + cab + cuerpo + an + nv + '</section>';
           // T0731 (R68): con «tras», justo detrás de ese apartado de la ficha («Su seguimiento», tras «En qué punto está»); si no
           // está (la vista para un cliente, un alta), en su sitio de siempre.
           var gTras = r.tras === undefined ? -1 : grupos.map(function (g) { return g.titulo; }).indexOf(r.tras), marca = '<!--li-tras-' + gTras + '-->';
           if (gTras >= 0 && h.indexOf(marca) >= 0) h = h.replace(marca, function () { return secH + marca; }); else h += secH;
         });
         h = h.replace(/<!--li-tras-\d+-->/g, '');
+        if (porAnadir.length) h += '<section class="li-fgrupo li-anadir"><h3 class="li-fg-t">Añadir</h3><p class="li-vacios">' + porAnadir.join('') + '</p></section>';
         // T0630: «Copiar para Claude», al final: arriba va lo que se decide. T0642: dentro de «Más», que no es para el día a día.
         // T0689: con lo que cambia la fila de ACCIONES («Pasar a Prospección»), también sin código.
         // T0651: borrar, lo último (lejos de lo del día a día).

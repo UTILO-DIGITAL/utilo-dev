@@ -39,6 +39,13 @@
       return !ya && (!x.si || cumple(f, x.si, { hoy: hoy }));
     });
   }
+  /** T1017 · Si un botón de ACCIONES es la acción principal de esta fila: «principal»: true, siempre; { si }, cuando cumple
+   *  (en una marca que aún no compra, «Nueva tarea»; desde el primer pedido, «Hacer una factura»). */
+  function esPrincipal(x, f, hoy) {
+    var p = x && x.principal;
+    if (p === true) return true;
+    return !!(p && typeof p === 'object' && lista(p.si).length && cumple(f, p.si, { hoy: hoy }));
+  }
   /** T0706 · Si un botón de ACCIONES se recomienda para esta fila: el primero de su «recomendar» ({ si, texto }) que cumple, o null. */
   function recomendacionDe(x, f, hoy) {
     return lista(x.recomendar).filter(function (r) { return r && cumple(f, r.si, { hoy: hoy }); })[0] || null;

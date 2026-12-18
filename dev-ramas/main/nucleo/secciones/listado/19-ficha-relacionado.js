@@ -178,3 +178,14 @@
             if (dt && ev.target === dt && (ev.key === 'Enter' || ev.key === ' ')) { ev.preventDefault(); abrirRel(dt); }
           });
         });
+        // T1017: en «Añadir», «+ Persona de contacto» abre aquí su apartado (escondido mientras está vacío) con su alta ya abierta.
+        var secAn = vent.querySelector('.li-anadir');
+        if (secAn) secAn.addEventListener('click', function (ev) {
+          var b = ev.target.closest('[data-rel-mostrar]'); if (!b) return;
+          var s = vent.querySelector('section[data-rel="' + b.getAttribute('data-rel-mostrar') + '"]'); if (!s) return;
+          s.hidden = false; s.removeAttribute('data-rel-sin');
+          var vac = s.querySelector('.u-vacio'); if (vac) vac.remove();
+          var p = b.parentNode; b.remove(); if (!p.querySelector('.li-rellenar')) secAn.remove();
+          var nq = s.querySelector('[data-rel-nueva]'); if (nq) nuevaRel(nq);
+          if (s.scrollIntoView) s.scrollIntoView({ block: 'nearest' });
+        });

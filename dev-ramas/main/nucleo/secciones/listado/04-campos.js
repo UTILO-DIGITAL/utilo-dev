@@ -111,6 +111,7 @@
     lista(ap.filtro).forEach(function (c) { t.push(c.campo); });
     ap.avisos.forEach(function (a) { t = t.concat(camposCond(a.si)); });
     lista(ap.acciones).forEach(function (x) { lista(x.recomendar).forEach(function (r) { t = t.concat(camposCond(r && r.si)); }); }); // T0706
+    lista(ap.acciones).forEach(function (x) { if (x.principal && typeof x.principal === 'object') t = t.concat(camposCond(x.principal.si)); }); // T1017
     Object.keys(ap.campos).forEach(function (c) {
       var d = ap.campos[c]; t.push(c);
       if (d.calculo) t = t.concat(usa(expandir(d.calculo, ap.campos, [c])));

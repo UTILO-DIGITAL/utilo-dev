@@ -183,10 +183,10 @@ body.u { box-sizing: border-box; min-height: 100vh; min-height: 100dvh; }
 .u .li-vacios { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--e1) var(--e2); margin: 0; font-size: var(--letra); color: var(--color-suave); }
 .u .li-vacios .u-etiqueta { color: var(--color-suave); margin-right: var(--e1); }
 .u .li-vacios .li-vacio:not(:last-child)::after { content: ' ·'; }
-.u .li-rellenar { min-height: 32px; padding: 0 var(--e2); border: 1px dashed var(--color-linea); border-radius: var(--radio-peq); background: none;
-  color: var(--color-principal-oscuro); font: 400 var(--letra) / 1 var(--fuente-texto); cursor: pointer; }
-.u .li-rellenar::before { content: '+ '; }
-.u .li-rellenar:focus-visible { border-style: solid; background: var(--color-superficie); } @media (hover: hover) { .u .li-rellenar:hover { border-style: solid; background: var(--color-superficie); } }
+.u .li-rellenar { display: inline-flex; align-items: center; min-height: 32px; padding: 0; border: 0; background: none; text-decoration: none;
+  color: var(--color-enlace); font: 500 var(--letra)/1 var(--fuente-texto); cursor: pointer; } /* T1017: un enlace, sin borde de puntos */
+.u .li-rellenar::before { content: '+ '; white-space: pre; }
+.u .li-rellenar:focus-visible { text-decoration: underline; } @media (hover: hover) { .u .li-rellenar:hover { text-decoration: underline; } }
 .u .li-claude .u-btn { min-height: 36px; font-size: var(--letra); padding: 0 var(--e3); }
 .u .li-volver { align-self: flex-start; padding-left: 0; text-decoration: none; margin-bottom: calc(var(--e3) * -1); }
 .u a.li-rel-f { text-decoration: none; }
@@ -267,8 +267,8 @@ body.u { box-sizing: border-box; min-height: 100vh; min-height: 100dvh; }
 @media (hover: hover) { .u .li-rel-x:hover { color: var(--color-error); } }
 .u .li-rel-datos-ed { display: flex; flex-direction: column; gap: var(--e2); }
 .u .li-rel-datos-ed + .li-rel-datos-ed { border-top: 1px solid var(--linea-fila); padding-top: var(--e3); }
-.u .li-rel-anadir { align-self: flex-start; display: inline-flex; align-items: center; min-height: 32px; padding: 0 var(--e3); border: 1px dashed var(--color-linea); border-radius: var(--radio); background: none; font: 500 var(--letra) var(--fuente-texto); color: var(--color-principal-oscuro); cursor: pointer; }
-.u .li-rel-anadir:focus-visible { border-style: solid; background: var(--color-superficie); } @media (hover: hover) { .u .li-rel-anadir:hover { border-style: solid; background: var(--color-superficie); } }
+.u .li-rel-anadir { align-self: flex-start; display: inline-flex; align-items: center; min-height: 32px; padding: 0; border: 0; background: none; font: 500 var(--letra) var(--fuente-texto); color: var(--color-enlace); cursor: pointer; } /* T1017: un enlace */
+.u .li-rel-anadir:focus-visible { text-decoration: underline; } @media (hover: hover) { .u .li-rel-anadir:hover { text-decoration: underline; } }
 .u .li-rel-alta, .u .li-rel-elegir { display: flex; flex-direction: column; gap: var(--e2); padding: var(--e3); border: 1px solid var(--color-borde-campo); border-radius: var(--radio); background: var(--color-superficie); }
 .u .li-rel-opc { list-style: none; margin: 0; padding: 0; max-height: 240px; overflow-y: auto; border: 1px solid var(--linea-fila); border-radius: var(--radio-peq); }
 .u .li-rel-opc > li + li { border-top: 1px solid var(--linea-fila); }
@@ -1491,3 +1491,16 @@ body.u-con-barra .u-cab h1 { color: var(--color-texto); }
   .u select, .u input:not([type=checkbox], [type=radio], [type=hidden], [type=range], [type=color], [type=file]) { min-height: 44px; }
   .u .eco-per select, .u .eco-filtro-des select { min-height: 44px; height: 44px; }
 }
+
+/* ---------- T1017 · Marcas y Referentes sin ruido ----------
+ * Las muestras de una fila (MUESTRAS) debajo de su nombre, pequeñas; el tipo de los sueltos («Otros») debajo del nombre; y
+ * con la ficha abierta en el móvil, sin el «+» flotante (sería otro botón con el color de acción junto al principal). */
+.u .li-muestras { display: flex; align-items: center; gap: 4px; margin-top: 4px; }
+.u .li-muestra { width: 20px; height: 20px; flex: none; display: block; border-radius: var(--radio-peq); object-fit: cover; border: 1px solid var(--color-linea); background: var(--color-bloque); }
+.u .li-muestra-mas { font-size: var(--letra-p); color: var(--color-suave); margin-left: 2px; }
+.u .li-tarjeta .li-muestras { margin: 2px 0; }
+.u .li-sub { display: block; margin-top: 2px; font-size: var(--letra-p); font-weight: 400; color: var(--color-suave); }
+.u .li-anadir .li-vacios { gap: var(--e1) var(--e4); }
+.u .li-mini-vacia { background: var(--color-bloque); }
+.u .li-rel-f > .li-mini { flex: none; margin-right: var(--e3); }
+@media (max-width: 639px) { html:has(.u-velo.abierto) .u .li-barra .li-nueva { display: none; } }
