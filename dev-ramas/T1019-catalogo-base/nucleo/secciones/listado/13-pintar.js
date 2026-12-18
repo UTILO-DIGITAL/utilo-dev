@@ -60,9 +60,9 @@
           html += '<div class="li-rapido" role="group" aria-label="' + texto(rap.titulo) + '"><span class="li-rapido-t">' + texto(rap.titulo) + '</span>' +
             '<button type="button" class="li-fop" data-rapido="' + texto(rap.campo) + '" data-v="" aria-pressed="' + (!xr.es && !xr.vacio) + '">' + palabraTodos(rap.cp) + '</button>' + rap.opciones.map(function (o) {
               return '<button type="button" class="li-fop" data-rapido="' + texto(rap.campo) + '" data-v="' + texto(o) + '" aria-pressed="' + (xr.es !== undefined && norm(xr.es) === norm(o)) + '">' + texto(mostrar(rap.cp, o)) + '</button>';
-            }).join('') + (rap.vacios ? (function () { // T0730 (R42): las que no lo tienen («Sin proveedor · 21»), con cuántas son
+            }).join('') + (rap.vacios ? (function () { // T0730 (R42): las que no lo tienen («21 sin proveedor»: la cifra delante, sin «·», T1011), con cuántas son
               var n = deVista.filter(function (f) { return nada(valorDe(a, rap.campo, f, VAL)); }).length;
-              return '<button type="button" class="li-fop" data-rapido="' + texto(rap.campo) + '" data-v="!" aria-pressed="' + !!xr.vacio + '">Sin ' + texto(rap.titulo.toLowerCase()) + ' · ' + n + '</button>';
+              return '<button type="button" class="li-fop" data-rapido="' + texto(rap.campo) + '" data-v="!" aria-pressed="' + !!xr.vacio + '"><b>' + n + '</b> sin ' + texto(rap.titulo.toLowerCase()) + '</button>';
             })() : '') + '</div>';
         }
         // Los filtros puestos, a la vista: cada uno se quita con su ✕, o todos a la vez. El del filtro rápido ya se ve en sus
@@ -72,7 +72,7 @@
           return '<button type="button" class="li-fchip' + (rap && d.campo === rap.campo ? ' li-fchip-rap' : '') + '" data-quitar="' + texto(d.campo) + '" aria-label="Quitar el filtro ' + texto(t) + '">' + texto(t) + ICONO_X + '</button>';
         }).join('') + '<button type="button" class="u-btn u-btn-texto li-fquitar" data-quitar="">Quitar filtros</button></div>';
         if (avs.length) html += '<div class="li-avisos" role="group" aria-label="Avisos">' + avs.map(function (x) {
-          return '<button type="button" class="li-av li-' + texto(x.a.nivel || 'medio') + '" data-aviso="' + texto(x.a.id) + '" aria-pressed="' + (S.aviso === x.a.id) + '"><b>' + x.n + '</b> ' + texto(x.a.titulo) + '</button>';
+          return '<button type="button" class="li-av li-' + texto(x.a.nivel || 'medio') + '" data-aviso="' + texto(x.a.id) + '" aria-pressed="' + (S.aviso === x.a.id) + '"><b>' + x.n + '</b> ' + texto(conCifra(x.a, x.n)) + '</button>';
         }).join('') + (S.aviso ? '<button type="button" class="u-btn u-btn-texto" data-aviso="">Ver todas</button>' : '') + '</div>';
         // T0710: lo de otra tabla que pide una decisión (la feria a 45 días sin decidir), arriba, con sus botones. T0752: debajo
         // de la cabecera (vistas, buscar y avisos), justo encima de la lista: la cabecera es igual en todas las secciones.
@@ -81,14 +81,14 @@
             var l = lineaArriba(x, f, hoy), id = f[x.clave];
             html += '<div class="li-arriba-av" role="group" aria-label="' + texto(l.titulo) + '">' +
               '<div class="li-arriba-tx">' + (l.etiqueta ? '<span class="li-arriba-et">' + texto(l.etiqueta) + '</span>' : '') +
-              '<strong>' + texto(l.titulo) + '</strong>' + (l.debajo ? '<span class="u-nota">' + texto(l.debajo) + '</span>' : '') + '</div>' +
+              '<strong>' + texto(l.titulo) + '</strong>' + l.debajo.map(function (d) { return '<span class="u-nota">' + texto(d) + '</span>'; }).join('') + '</div>' +
               '<div class="li-arriba-bt">' + x.botones.map(function (b, ib) {
                 return '<button type="button" class="u-btn' + (ib ? '' : ' u-btn-accion') + '" data-arriba="' + ix + '" data-arriba-b="' + ib + '" data-arriba-id="' + texto(id) + '">' + texto(b.titulo) + '</button>';
               }).join('') + (x.ver && x.seccion && veo[x.seccion.toUpperCase()] ? '<a class="u-btn" href="?s=' + encodeURIComponent(x.seccion) + '&ficha=' + encodeURIComponent(id) + '" data-sx="' + texto(x.seccion.toUpperCase()) + '">' + texto(x.ver) + '</a>' : '') + '</div></div>';
           });
         });
         if (!todas.length) html += '<p class="u-vacio">' + texto(a.vacio || 'Todavía no hay nada en ' + (a.titulo || '').toLowerCase() + '.') + '</p>';
-        else if (!fs.length) html += '<p class="u-vacio">' + (S.q ? 'Nada con «' + texto(S.q) + '»' + (nf ? ' y estos filtros.' : '.') : (nf ? 'Nada con estos filtros.' : 'Nada en esta vista.')) + '</p>';
+        else if (!fs.length) html += S.q || nf ? vacioBuscando(S.q, nf, !!(a.crear && editables(a).length && !vista.cliente)) : '<p class="u-vacio">Nada en esta vista.</p>';
         else if (vista.tablero) html += pintarTablero(a, vista, fs, hoy);
         else if (vista.galeria) html += pintarGaleria(a, vista, agrupar(a, vista, fs, hoy), hoy);
         else html += pintarGrupos(a, vista, agrupar(a, vista, fs, hoy), hoy);

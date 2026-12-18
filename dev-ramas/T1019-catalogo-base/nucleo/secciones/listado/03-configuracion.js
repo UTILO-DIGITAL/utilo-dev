@@ -18,7 +18,19 @@
       // en pastillas (sigue en Filtrar). Telas, para que la cabecera de cada sección tenga lo mismo y poco ruido.
       ayuda: cfg.AYUDA !== false, rapido: cfg.RAPIDO !== false,
       // T0651: borrar (dentro de «Más»), el código de una fila nueva (sin prefijo en su tabla) y los prefijos que da montar.js.
-      borrar: borrarDe(cfg.BORRAR), nuevoId: cfg.NUEVO_ID || '', prefijos: cfg._prefijos || {} };
+      borrar: borrarDe(cfg.BORRAR), nuevoId: cfg.NUEVO_ID || '', prefijos: cfg._prefijos || {},
+      muestras: muestrasCfg(cfg.MUESTRAS) }; // T1017
+  }
+  /**
+   * T1017 · MUESTRAS: las fotos de lo que va con cada fila, pequeñas debajo de su nombre en la lista (las telas que le
+   * interesan a una marca). { tabla, campo, con, foto, si, max }: las filas de «tabla» cuyo «campo» es el «con» de esta
+   * (ID si no lo dice) y que cumplen «si»; «foto», la ruta a su foto («ID_TELA.ENLACE_FOTO»); como mucho «max» (3) y «+N».
+   * Sin tabla, campo o foto, no va.
+   */
+  function muestrasCfg(x) {
+    if (!x || typeof x !== 'object' || !x.tabla || !x.campo || !x.foto) return null;
+    return { tabla: String(x.tabla), campo: String(x.campo), con: x.con ? String(x.con) : 'ID', foto: String(x.foto), si: lista(x.si),
+      max: typeof x.max === 'number' && x.max > 0 ? Math.floor(x.max) : 3 };
   }
   /**
    * T0710 · ARRIBA: lo de otra tabla que pide una decisión, arriba de la lista (las ferias a 45 días sin decidir, en Hoy).
@@ -53,13 +65,18 @@
     if (d.getMonth() === e.getMonth()) return 'del ' + d.getDate() + ' al ' + dm(e) + anio(e);
     return 'del ' + dm(d) + ' al ' + dm(e) + anio(e);
   }
-  /** T0710 · Lo que se enseña de una fila de ARRIBA (ya como se ve): etiqueta, título, debajo. */
+  /** T0710 · Lo que se enseña de una fila de ARRIBA (ya como se ve): etiqueta, título y las líneas de debajo.
+   *  T1011: sin datos encadenados con «·» (PROTOCOLO_DISENO, punto 18): lo que manda (la primera columna de «titulo») en
+   *  negrita y, debajo, una línea con lo demás del título y las fechas («Bilbao, del 31 de enero al 3 de febrero») y otra
+   *  por cada columna de «debajo». */
   function lineaArriba(x, f, hoy) {
     var d = x.fecha ? diasHasta(f[x.fecha], hoy) : null;
     var et = x.etiqueta.replace(/\{dias\}/g, d === null ? '' : String(d)).replace(/\ben 1 días\b/, 'mañana').replace(/\ben 0 días\b/, 'hoy');
     var r = x.fecha ? rangoFechas(f[x.fecha], x.fin ? f[x.fin] : '', hoy) : '';
-    var debajo = (r ? [r.charAt(0).toUpperCase() + r.slice(1)] : []).concat(x.debajo.map(function (c) { return vacio(f[c]) ? '' : String(f[c]); }).filter(Boolean));
-    return { etiqueta: et, titulo: x.titulo.map(function (c) { return vacio(f[c]) ? '' : String(f[c]); }).filter(Boolean).join(' · '), debajo: debajo.join(' · ') };
+    var tits = x.titulo.map(function (c) { return vacio(f[c]) ? '' : String(f[c]); }).filter(Boolean);
+    var donde = tits.slice(1).concat(r ? [r] : []).join(', ');
+    var debajo = (donde ? [donde.charAt(0).toUpperCase() + donde.slice(1)] : []).concat(x.debajo.map(function (c) { return vacio(f[c]) ? '' : String(f[c]); }).filter(Boolean));
+    return { etiqueta: et, titulo: tits[0] || '', debajo: debajo };
   }
   /** T0708 · RESUMEN de la configuración: { cifras: [{ tabla, filas: [singular, plural] }], texto }; null sin ninguna cifra. */
   function resumenCifras(r) {

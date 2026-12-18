@@ -14,10 +14,14 @@
  * Qué apunta (tipo · seccion · que · ms):
  * - entrar: al abrir la app, y al volver a ella tras más de 30 minutos fuera (otra visita) · que: la versión que se ve.
  * - seccion: cada sección que abre (no la misma dos veces seguidas) · que: su título.
+ *   T0988 · Si llega sin título (al volver tras 30 minutos se apunta otra vez la que estaba), el último que se le vio, para
+ *   que «Qué usa» no la parta en dos («ECONOMIA» y «Economía»).
  * - aviso: lo que una sección dice en rojo (un .u-error que se enseña: «Falta el CIF del cliente»), una vez por texto en 10 s.
  * - error: una llamada al motor que falla (que: el mensaje y la función) y los fallos de la página (como mucho 5 por visita).
  *   T0771 · Lo que el motor le dice a la persona («VALIDAR: Elige una marca») no es un error: va como aviso.
  * - espera: una llamada al motor de más de 3 segundos · que: la función · ms: lo que tardó.
+ *   T0988 · Solo cuenta el rato con la página a la vista: lo que ha estado en segundo plano (el móvil bloqueado, otra app)
+ *   no es esperar. Antes, una lectura que empezó, se bloqueó el móvil y volvió 43 minutos después salía como espera de 2563 s.
  * - salir: al dejar la página o pasarla a segundo plano · ms: lo que lleva la visita (la última de cada visita, lo que duró).
  * Cada evento lleva la visita (sesion), quién (correo, persona, perfil), el aparato (movil u ordenador) y la sección en la
  * que estaba. Nada de lo que hay en las tablas: ni lo que escribe ni lo que lee.
@@ -54,7 +58,7 @@
     var traer = o.fetch || (typeof fetch === 'function' ? function (u, x) { return fetch(u, x); } : null);
     var cola = [], reintento = [], temporizador = null, pronto = false, actual = '', ultimaSeccion = { id: '', t: 0 };
     var sesion = azar(), inicio = ahora(), fuera = 0, salido = false, fallosPagina = 0, parado = false;
-    var avisos = {};
+    var avisos = {}, titulos = {}, ocultoAntes = 0;
     var local = o.local ? (raiz.NUCLEO_USO && raiz.NUCLEO_USO.local) || [] : null;
 
     function evento(tipo, x) {
@@ -109,9 +113,10 @@
     function seccion(id, titulo) {
       var t = ahora();
       actual = id || '';
+      if (titulo && titulo !== actual) titulos[actual] = titulo;
       if (ultimaSeccion.id === actual && t - ultimaSeccion.t < 5000) return; // el marco se repinta: la misma, una vez
       ultimaSeccion = { id: actual, t: t };
-      evento('seccion', { seccion: actual, que: titulo || id });
+      evento('seccion', { seccion: actual, que: titulos[actual] || titulo || id });
     }
     function aviso(texto) {
       var q = limpio(texto), t = ahora();
@@ -119,12 +124,18 @@
       avisos[q] = t;
       evento('aviso', { que: q });
     }
-    /** Una llamada al motor: lo que tardó y, si falló, el error. */
-    function medido(fn, ms, error) {
+    /**
+     * Una llamada al motor: lo que tardó y, si falló, el error. oculto (T0988): de ese rato, lo que la página estuvo en
+     * segundo plano (lo da oculto() al empezar y al acabar), que no cuenta como espera.
+     */
+    function medido(fn, ms, error, oculto) {
       if (error && /^VALIDAR:/.test(String((error && error.message) || error))) aviso(error);
       else if (error) evento('error', { que: limpio(error) + (fn ? ' (' + fn + ')' : '') });
-      if (ms > LENTO) evento('espera', { que: fn || '', ms: ms });
+      var vista = ms - (oculto > 0 ? oculto : 0);
+      if (vista > LENTO) evento('espera', { que: fn || '', ms: vista });
     }
+    /** T0988 · Lo que la página lleva en segundo plano desde que se creó el uso (también el rato de ahora, si sigue fuera). */
+    function oculto() { return ocultoAntes + (salido ? ahora() - fuera : 0); }
     function falloPagina(m) {
       if (++fallosPagina > FALLOS_PAGINA) return;
       evento('error', { que: 'Fallo de la página: ' + limpio(m) });
@@ -140,6 +151,7 @@
     function volver() {
       if (!salido) return;
       salido = false;
+      ocultoAntes += ahora() - fuera;
       if (ahora() - fuera > OTRA_VISITA) {
         sesion = azar(); inicio = ahora(); ultimaSeccion = { id: '', t: 0 };
         evento('entrar', { que: o.version || '' });
@@ -151,7 +163,7 @@
 
     evento('entrar', { que: o.version || '', seccion: '' });
     return {
-      correo: o.correo || '', evento: evento, seccion: seccion, aviso: aviso, medido: medido, falloPagina: falloPagina,
+      correo: o.correo || '', evento: evento, seccion: seccion, aviso: aviso, medido: medido, oculto: oculto, falloPagina: falloPagina,
       salir: salir, volver: volver, parar: parar, enviar: enviar,
       pendientes: function () { return cola.slice(); }, sesion: function () { return sesion; }
     };
@@ -167,12 +179,14 @@
       if (typeof f !== 'function' || f.usoMedida) return;
       var g = function (api, c) {
         if (midiendo) return f.apply(this, arguments);
-        var x = u(), t0 = Date.now(), p, fn = (c && c.fn) || k;
+        // T0988: con lo que la página lleva en segundo plano al empezar, para no contar como espera el rato oculta.
+        var x = u(), t0 = Date.now(), h0 = x && x.oculto ? x.oculto() : 0, p, fn = (c && c.fn) || k;
         midiendo = true;
         try { p = f.apply(this, arguments); } finally { midiendo = false; }
         if (!x || !p || typeof p.then !== 'function') return p;
-        return p.then(function (r) { x.medido(fn, Date.now() - t0); return r; },
-          function (e) { x.medido(fn, Date.now() - t0, e); throw e; });
+        var fuera = function () { return x.oculto ? x.oculto() - h0 : 0; };
+        return p.then(function (r) { x.medido(fn, Date.now() - t0, null, fuera()); return r; },
+          function (e) { x.medido(fn, Date.now() - t0, e, fuera()); throw e; });
       };
       g.usoMedida = true;
       UG[k] = g;

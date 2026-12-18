@@ -1,4 +1,4 @@
-      function tarjeta(a, f, det, cli, hoy, arrastrar, tituloGrupo, foto, plazo, rap, vista) {
+      function tarjeta(a, f, det, cli, hoy, arrastrar, tituloGrupo, foto, plazo, rap, vista, sub) {
         var avs = cli ? [] : avisosDe(a, f, hoy, vista), mar = sinMarcas(vista) ? [] : sinRepetir(avs, tituloGrupo, plazo);
         // T0652: con quién es, debajo de la tarjeta y aparte, para abrir su resumen (en el tablero, no: ahí se arrastra).
         var cx = !cli && !arrastrar && a.contexto && contextoCol(a, f.__crudo) ? a.contexto.campo : '';
@@ -10,7 +10,7 @@
         // T0633: con foto, a la izquierda (sin foto, un hueco igual, para que los nombres caigan en línea).
         var src = foto && !prohibido(f[foto], PROHIB).length ? imagen(f[foto], true) : '';
         var img = !foto ? '' : (src ? '<img class="li-mini li-t-img" src="' + texto(src) + '" alt="" referrerpolicy="no-referrer" loading="lazy" data-li-foto>' : '<span class="li-t-img li-t-vacia" aria-hidden="true"></span>');
-        var cuerpo = '<strong>' + titulo2(a, f, cli) + '</strong>' +
+        var cuerpo = '<strong>' + titulo2(a, f, cli) + '</strong>' + (cli ? '' : htmlMuestras(a, f)) + (sub || '') +
           (dets.length ? '<span class="li-det">' + dets.map(function (h) { return '<span>' + h + '</span>'; }).join('') + '</span>' : '') +
           (mar.length ? '<span class="li-marcas">' + marcas(mar) + '</span>' : '');
         // T0643: con lo de un toque, el círculo a la izquierda y «Pasar» a la derecha, encima de la tarjeta (no dentro: un botón no va dentro de otro).
@@ -18,6 +18,21 @@
         var bc = cx ? botonCtx(a, f, celda(a, cx, f, false, cli)) : '';
         return '<li' + (ci || pa || bc ? ' class="li-t-rap' + (ci ? ' li-t-ci' : '') + (pa ? ' li-t-pa' : '') + (bc ? ' li-t-ctx' : '') + '"' : '') + '>' + ci + '<button type="button" class="li-tarjeta' + (foto ? ' li-con-foto' : '') + (franja(avs) ? ' li-f-' + texto(franja(avs)) : '') + '" data-id="' + texto(f[a.clave]) + '"' + (arrastrar ? ' data-mover' : '') + '>' +
           (foto ? img + '<span class="li-t-txt">' + cuerpo + '</span>' : cuerpo) + '</button>' + pa + bc + '</li>';
+      }
+      /** T1017 · Las muestras de una fila (MUESTRAS) debajo de su nombre: hasta «max» fotos pequeñas y «+N»; sin foto, el
+       *  cuadro en gris liso. Sin ninguna, nada. */
+      function htmlMuestras(a, f) {
+        var m = muestrasDe(a, D, f);
+        if (!m.fotos.length) return '';
+        return '<span class="li-muestras" aria-label="' + texto((m.fotos.length + m.mas) + ' ' + (m.fotos.length + m.mas === 1 ? 'muestra' : 'muestras')) + '">' + m.fotos.map(function (src) {
+          return src ? '<img class="li-muestra" src="' + texto(src) + '" alt="" referrerpolicy="no-referrer" loading="lazy" data-li-foto>' : '<span class="li-muestra li-muestra-vacia" aria-hidden="true"></span>';
+        }).join('') + (m.mas ? '<span class="li-muestra-mas" aria-hidden="true">+' + m.mas + '</span>' : '') + '</span>';
+      }
+      /** T1017 · En el grupo de los sueltos («Otros»), el valor por el que se agrupa, debajo del nombre (su tipo). */
+      function subSuelto(a, vista, g, f) {
+        if (!g || g.id !== SUELTOS) return '';
+        var c = columnaDelGrupo(vista), t = c ? verTexto(campo(a, c), f, VAL, PROHIB) : '';
+        return t ? '<span class="li-sub">' + texto(t) + '</span>' : '';
       }
       /** T0610 · Los grupos de una vista. En el ordenador, UNA tabla: la cabecera una vez y cada grupo como una fila con su
        *  título, así las columnas caen igual en todos y se ajustan a lo que llevan. En el móvil, una lista de tarjetas por grupo. */
@@ -54,6 +69,7 @@
             var h = fechaAviso(a, c, celda(a, c, f, 'tabla', cli), avs);
             if (!cli && a.contexto && c === a.contexto.campo) h = botonCtx(a, f, h);
             if (principal) h += etPara(f); // T0689: en «Todas», para quién es la que no es mía
+            if (principal && !cli) h += htmlMuestras(a, f) + subSuelto(a, vista, g, f); // T1017
             var corta = !principal && (num(cp) || /^(fecha|estado|sino)$/.test(cp.tipo) || h.replace(/<[^>]*>/g, '').length <= 14);
             return '<td class="' + (num(cp) ? 'num' : '') + (corta ? ' li-td-corta' : '') + (cp.tipo === 'fecha' ? ' li-td-fecha' : '') + (cp.tipo === 'estado' || cp.colores ? ' li-td-estado' : '') + (principal ? ' u-tabla-t' : '') + (c === a.codigo ? ' li-td-cod' : '') + '">' + h +
               (principal && mar.length ? '<div class="li-marcas">' + marcas(mar) + '</div>' : '') + '</td>';
@@ -75,7 +91,7 @@
         }).join('') + '</table></div>';
         var foto = fotoDeTarjeta(a, cols);
         var tarjetas = '<div class="u-solo-movil">' + gs.map(function (g, i) {
-          var tz = trozos[i], lis = function (xs) { return xs.map(function (f) { return tarjeta(a, f, det, cli, hoy, false, g.titulo, foto, plazo, rap, vista); }).join(''); };
+          var tz = trozos[i], lis = function (xs) { return xs.map(function (f) { return tarjeta(a, f, det, cli, hoy, false, g.titulo, foto, plazo, rap, vista, subSuelto(a, vista, g, f)); }).join(''); };
           var li = function (h) { return h ? '<li class="li-mas-f">' + h + '</li>' : ''; };
           return '<section class="li-grupo' + (plazo && g.id === 'pasado' ? ' li-g-tarde' : '') + '">' + (g.titulo ? cabG(g) : '') + '<ul class="li-tarjetas">' +
             lis(tz.abiertas) + li(tz.masA) + li(tz.plegar) + lis(tz.hechas) + li(tz.masH) + li(tz.antes) + '</ul></section>';
@@ -96,7 +112,7 @@
       /** T0690 · «Ver N más»: cuántas quedan y el botón que enseña otras tantas (data-mas con su clave en S.mas). */
       function botonMas(k, quedan, paso) {
         return '<button type="button" class="li-vermas" data-mas="' + texto(k) + '" data-paso="' + paso + '">Ver ' + (quedan > paso ? paso + ' más' : (quedan === 1 ? 'la que queda' : 'las ' + quedan + ' que quedan')) +
-          (quedan > paso ? ' <span class="u-nota">· quedan ' + num(quedan) + '</span>' : '') + '</button>';
+          (quedan > paso ? ' <span class="u-nota">Quedan ' + num(quedan) + '</span>' : '') + '</button>'; // T1011: debajo, sin «·»
       }
       /** Las primeras de una lista (S.mas[k] o «paso») y su «Ver más». */
       function primeras(k, xs, paso) {

@@ -445,7 +445,7 @@
 
   // T0662 · Lo que la sección no dice llega a la web con el defecto de motor/modulos/listado/modulo.json, como lo monta
   // montar.js (RAPIDAS, ALTA y CONTEXTO, {}): así se ve aquí lo mismo que en la app de verdad. probar-listado.js comprueba que son esos.
-  var DEFECTOS = {"TABLA":"","CLAVE":"ID","CODIGO":"","NOMBRE":"","COLUMNAS":[],"DETALLE":[],"ORDEN":"","FILTRO":[],"BUSCAR":[],"CAMPOS":{},"FICHA":[],"RELACIONADOS":[],"VISTAS":[],"AVISOS":[],"EDITAR":[],"CREAR":false,"NUEVO_ID":"","BORRAR":{},"ACCIONES":[],"GUARDAR":"solo","MIAS":{},"AYUDA":true,"RAPIDO":true,"NUEVA":{},"RAPIDAS":{},"ALTA":{},"DEDUCIR":{},"CONTEXTO":{},"RESUMEN":{},"ARRIBA":[],"OBLIGATORIAS":[],"FILTROS":[],"TEXTO":"","FILAS":[],"VACIO":"","ANTIGUO":false,"VALORES":{},"PROHIBIDO":["CONTRASENA","CUENTA","DNI"],"SOLO_LEER":[],"PERSONALIZAN":[],"VENTAS":{},"PREFERENCIAS":""};
+  var DEFECTOS = {"TABLA":"","CLAVE":"ID","CODIGO":"","NOMBRE":"","COLUMNAS":[],"DETALLE":[],"ORDEN":"","FILTRO":[],"BUSCAR":[],"CAMPOS":{},"FICHA":[],"RELACIONADOS":[],"VISTAS":[],"AVISOS":[],"EDITAR":[],"CREAR":false,"NUEVO_ID":"","BORRAR":{},"ACCIONES":[],"GUARDAR":"solo","MIAS":{},"AYUDA":true,"RAPIDO":true,"NUEVA":{},"RAPIDAS":{},"ALTA":{},"DEDUCIR":{},"CONTEXTO":{},"RESUMEN":{},"ARRIBA":[],"OBLIGATORIAS":[],"FILTROS":[],"TEXTO":"","FILAS":[],"VACIO":"","ANTIGUO":false,"VALORES":{},"PROHIBIDO":["CONTRASENA","CUENTA","DNI"],"SOLO_LEER":[],"PERSONALIZAN":[],"VENTAS":{},"MUESTRAS":{},"PREFERENCIAS":""};
   Object.keys(SECCIONES).forEach(function (n) {
     var c = SECCIONES[n].config;
     Object.keys(DEFECTOS).forEach(function (k) { if (!(k in c)) c[k] = JSON.parse(JSON.stringify(DEFECTOS[k])); });

@@ -905,10 +905,10 @@
    "tarea": "T1019",
    "titulo": "El Catálogo para marcas, también en la app de Telas sobre Supabase",
    "pr": 621,
-   "commit": "611b7534",
-   "ultimo": "Merge origin/main en T1019",
+   "commit": "c3abfbd6",
+   "ultimo": "T1019: Al día con main (T1017, T1010, T0947, T1011, T0988, T0949, T1009, T0902)",
    "quien": "Javi Canela",
-   "fecha": "2026-12-17T16:21:39.021Z",
+   "fecha": "2026-12-18T08:37:39.028Z",
    "toca": [
     "telas"
    ],
@@ -1079,6 +1079,7 @@
       "web/estilos/base.css",
       "web/kanban4/tablas.js",
       "web/konamigas/competiciones/montaje.js",
+      "web/konamigas/competiciones/publica.css",
       "web/konamigas/icono-180.png",
       "web/konamigas/icono-192.png",
       "web/konamigas/marca.css",
@@ -1301,7 +1302,9 @@
      "20261216215938_cobro_baja_tablas.sql",
      "20261216215939_cobro_baja.sql",
      "20261217082022_espera_tablas.sql",
-     "20261217082023_sin_senal_en_espera.sql"
+     "20261217082023_sin_senal_en_espera.sql",
+     "20261217120000_telefono_al_volver.sql",
+     "20261217140000_permisos_finos.sql"
     ],
     "telas": [
      "20261105150000_latido.sql",

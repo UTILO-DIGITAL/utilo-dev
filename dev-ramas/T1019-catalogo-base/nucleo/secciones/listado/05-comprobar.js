@@ -25,6 +25,8 @@
     var ed = ap.editar === true ? [] : lista(ap.editar);
     ed.forEach(function (c) { hay(c, 'la columna que se edita'); if (calc.indexOf(c) >= 0) errores.push(donde + '«' + c + '» es calculado, no se edita.'); });
     // T0689: GUARDAR, «solo» (de entrada) o «boton»; MIAS, con su columna (el correo de la persona).
+    // T1017: MUESTRAS lleva tabla, campo y foto (la ruta a su foto); {} es que no las usa.
+    if (cfg.MUESTRAS && typeof cfg.MUESTRAS === 'object' && Object.keys(cfg.MUESTRAS).length && !ap.muestras) errores.push(donde + 'MUESTRAS lleva «tabla», «campo» (la columna que apunta a esta fila) y «foto» (la ruta a su foto: «ID_TELA.ENLACE_FOTO»).');
     if (cfg.GUARDAR !== undefined && ['solo', 'boton'].indexOf(cfg.GUARDAR) < 0) errores.push(donde + 'GUARDAR es «solo» (cada campo se guarda al cambiarlo) o «boton» (con «Guardar»), no «' + cfg.GUARDAR + '».');
     if (cfg.MIAS !== undefined && cfg.MIAS !== null && !(typeof cfg.MIAS === 'object' && !Array.isArray(cfg.MIAS) && !Object.keys(cfg.MIAS).length)) {
       if (!cfg.MIAS || typeof cfg.MIAS !== 'object' || !cfg.MIAS.campo) errores.push(donde + 'MIAS lleva «campo» (la columna con el correo de para quién es) y, si hace falta, «sinNadie» (los perfiles de los que es lo que no es de nadie).');
@@ -77,6 +79,9 @@
       if (!x.titulo) errores.push(donde + 'un botón de ACCIONES sin título.');
       if (x.ir && x.poner) errores.push(donde + 'el botón «' + (x.titulo || '') + '» lleva «ir» y «poner»: o lleva a otra sección o cambia la fila.');
       Object.keys(x.con || {}).forEach(function (k) { columnasCon(x.con[k]).forEach(function (c) { hay(c, 'el botón «' + (x.titulo || '') + '» usa'); }); }); // T0689: también las {COLUMNA} de una plantilla
+      // T1017: «principal», true o { si } (cuándo es la principal), y solo en uno que lleva a otra sección (va en el pie).
+      if (x.principal !== undefined && x.principal !== true && x.principal !== false && !(x.principal && typeof x.principal === 'object' && !Array.isArray(x.principal) && lista(x.principal.si).length)) errores.push(donde + 'el botón «' + (x.titulo || '') + '»: «principal» es true o { si: [condiciones] }.');
+      if (x.principal && typeof x.principal === 'object') camposCond(x.principal.si).forEach(function (c) { hay(c, 'el botón «' + (x.titulo || '') + '» es principal con'); });
       if (x.fijo && (typeof x.fijo !== 'object' || Array.isArray(x.fijo))) errores.push(donde + 'el botón «' + (x.titulo || '') + '»: «fijo» es { parámetro: valor }.');
       Object.keys(x.poner || {}).forEach(function (c) { if (ap.editar !== true && ed.indexOf(c) < 0) errores.push(donde + 'el botón «' + (x.titulo || '') + '» cambia ' + c + ', que no está en EDITAR.'); });
     });
@@ -87,6 +92,8 @@
       vids[v.id] = true;
       lista(v.filtro).forEach(function (cnd) { if (cnd.campo) hay(cnd.campo, 'el filtro de la vista «' + v.id + '» usa'); });
       if (v.agrupar) hay(v.agrupar.campo || v.agrupar, 'la vista «' + v.id + '» agrupa por');
+      if (v.sueltos !== undefined && (typeof v.sueltos !== 'string' || !v.sueltos.trim())) errores.push(donde + 'la vista «' + v.id + '»: «sueltos» es el título del grupo que junta los de una fila («Otros»).'); // T1017
+      if (v.sueltos !== undefined && (!v.agrupar || v.agrupar.por === 'plazo')) errores.push(donde + 'la vista «' + v.id + '» junta los sueltos, pero no agrupa por un valor.');
       // T0691: el muestrario, con columnas que existen; y no es además un tablero.
       if (v.galeria) {
         if (typeof v.galeria !== 'object' || Array.isArray(v.galeria)) errores.push(donde + 'el muestrario de la vista «' + v.id + '» es { "foto", "titulo", "debajo", "cifra" }.');

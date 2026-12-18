@@ -86,7 +86,7 @@
             var ya = relacionadas(r, f, filas(r.tabla)).map(function (y) { return (y.__crudo || y)[e.elegir]; });
             var pinta = function () {
               var os = paraElegir(a, D, r, ya, inp.value, 20);
-              ul.innerHTML = os.length ? os.map(function (o) { return '<li><button type="button" class="li-rel-opc-b" data-elegido="' + texto(o.id) + '">' + texto(o.texto) + '</button></li>'; }).join('') : '<li class="u-nota">' + (inp.value ? 'Nada con eso.' : 'Ya están todas.') + '</li>';
+              ul.innerHTML = os.length ? os.map(function (o) { return '<li><button type="button" class="li-rel-opc-b" data-elegido="' + texto(o.id) + '"><strong>' + texto(o.titulo) + '</strong>' + (o.debajo ? '<span class="u-nota">' + texto(o.debajo) + '</span>' : '') + '</button></li>'; }).join('') : '<li class="u-nota">' + (inp.value ? 'Nada con eso.' : 'Ya están todas.') + '</li>';
             };
             inp.addEventListener('input', pinta);
             ul.addEventListener('click', function (ev) {
@@ -177,4 +177,15 @@
             var dt = ev.target.closest && ev.target.closest('[data-rel-tocar]');
             if (dt && ev.target === dt && (ev.key === 'Enter' || ev.key === ' ')) { ev.preventDefault(); abrirRel(dt); }
           });
+        });
+        // T1017: en «Añadir», «+ Persona de contacto» abre aquí su apartado (escondido mientras está vacío) con su alta ya abierta.
+        var secAn = vent.querySelector('.li-anadir');
+        if (secAn) secAn.addEventListener('click', function (ev) {
+          var b = ev.target.closest('[data-rel-mostrar]'); if (!b) return;
+          var s = vent.querySelector('section[data-rel="' + b.getAttribute('data-rel-mostrar') + '"]'); if (!s) return;
+          s.hidden = false; s.removeAttribute('data-rel-sin');
+          var vac = s.querySelector('.u-vacio'); if (vac) vac.remove();
+          var p = b.parentNode; b.remove(); if (!p.querySelector('.li-rellenar')) secAn.remove();
+          var nq = s.querySelector('[data-rel-nueva]'); if (nq) nuevaRel(nq);
+          if (s.scrollIntoView) s.scrollIntoView({ block: 'nearest' });
         });

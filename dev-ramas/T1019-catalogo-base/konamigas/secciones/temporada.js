@@ -1831,7 +1831,7 @@
           return true;
         }
         if (t.closest('[data-k-quitar-cal]')) {
-          formulario('¿Quitar el calendario de ' + nomComp(c) + '?', 'Se borran todos sus partidos. Solo mientras no se haya jugado nada.', '', 'Quitarlo', function () {
+          confirmar('¿Quitar el calendario de ' + nomComp(c) + '?', 'Se borran todos sus partidos. Solo mientras no se haya jugado nada.', 'Quitar el calendario', function () {
             return llamar('kopa_calendario_quitar', { competicion: c.ID }).then(function (r) { S.cal = null; return 'Quitados ' + pl(r.quitados, 'partido', 'partidos'); });
           });
           return true;
@@ -2038,8 +2038,8 @@
         if (t.closest('[data-cal-guardar]') && S.cal && S.cal.g) {
           var lg = M.ixLiga[S.cal.liga], g2 = S.cal.g, ya = M.partidos.filter(function (q) { return q.ID_LIGA === lg.ID; }).length;
           var guardar = function () { return llamar('temporada_calendario', { liga: lg.ID, partidos: paraGuardar(g2), rehacer: ya > 0 }).then(function (n) { S.cal = null; return 'Guardado: ' + pl(n, 'partido', 'partidos'); }); };
-          if (ya) formulario('¿Generarlo otra vez?', 'Se cambian sus ' + ya + ' partidos y las capitanas verán el nuevo. No se ha jugado ninguno.',
-            '<p class="u-nota">El de ahora se guarda: «Deshacer» lo deja como estaba hasta que empiece la primera jornada.</p>', 'Sí, generarlo otra vez', guardar);
+          if (ya) confirmar('¿Generarlo otra vez?', 'Se cambian sus ' + ya + ' partidos y las capitanas verán el nuevo. No se ha jugado ninguno. ' +
+            'El de ahora se guarda: «Deshacer» lo deja como estaba hasta que empiece la primera jornada.', 'Generarlo otra vez', guardar);
           else guardar().then(function (m) { ctx.aviso(m); pintar(); }, function (e) { ctx.aviso(limpio(e)); });
           return true;
         }
@@ -2159,6 +2159,11 @@
           if (alAbrir) alAbrir(f);
         });
       }
+      /** T1009 · Lo que no tiene vuelta atrás (quitar, volver a generar), en la ventana común del núcleo (UN.confirmar):
+       *  «Cancelar» a la izquierda y la acción en el color de error. Al acabar, cierra la de aquí si estaba abierta. */
+      function confirmar(titulo, sub, boton, hacer) {
+        UN.confirmar({ titulo: titulo, texto: sub, accion: boton, hacer: hacer, hecho: function (msg) { cerrar(); if (msg) ctx.aviso(msg); pintar(); } });
+      }
       function staffOps(papel) {
         return M.staff.filter(function (s) { return si(s.ACTIVO) && si(papel === 'gestor' ? s.ES_GESTOR : s.ES_ARBITRO); })
           .map(function (s) { return [s.ID, s.APODO]; }).sort(function (a, b) { return a[1].localeCompare(b[1], 'es'); });
@@ -2265,7 +2270,12 @@
           });
         if (d) {
           vent.querySelector('.n-botones').insertAdjacentHTML('beforeend', '<button type="button" class="u-btn u-btn-texto" id="f-quitar">Quitar</button>');
-          vent.querySelector('#f-quitar').onclick = function () { Promise.all(d.fechas.map(function (x) { return T.borrar('CALENDARIO', x); })).then(function () { cerrar(); ctx.aviso('Quitado'); pintar(); }, function (e) { ctx.aviso(limpio(e)); }); };
+          // T1009 · Antes borraba sin preguntar.
+          vent.querySelector('#f-quitar').onclick = function () {
+            confirmar('¿Quitar ' + d.motivo + '?', rango(d) + ': vuelven a ser días de juego.', 'Quitar los días', function () {
+              return Promise.all(d.fechas.map(function (x) { return T.borrar('CALENDARIO', x); })).then(function () { return 'Quitado'; });
+            });
+          };
         }
       }
       function formArbitro(h) {
@@ -2300,14 +2310,18 @@
         var l = M.ligas.filter(function (x) { return x.ID === S.liga; })[0];
         if (t.closest('[data-liga-editar]') && l) { formLiga(l); return; }
         if (t.closest('[data-liga-quitar]') && l) {
-          formulario('¿Quitar ' + l.NOMBRE + '?', 'Con sus horarios. Si ya tiene equipos o partidos, no se puede.', '', 'Quitar', function () {
+          confirmar('¿Quitar ' + l.NOMBRE + '?', 'Con sus horarios. Si ya tiene equipos o partidos, no se puede.', 'Quitar la liga', function () {
             return Promise.all(horarios(M.huecos, l.ID).map(function (h) { return T.borrar('HUECOS', h.ID); })).then(function () { return T.borrar('LIGAS', l.ID); }).then(function () { S.liga = ''; return 'Quitada'; });
           });
           return;
         }
         if ((b = t.closest('[data-hueco-arb]'))) { formArbitro(M.huecos.filter(function (h) { return h.ID === b.getAttribute('data-hueco-arb'); })[0]); return; }
         if ((b = t.closest('[data-hueco-quitar]'))) {
-          T.borrar('HUECOS', b.getAttribute('data-hueco-quitar')).then(function () { ctx.aviso('Horario quitado'); pintar(); }, function (er) { ctx.aviso(limpio(er)); });
+          // T1009 · Antes borraba sin preguntar.
+          var hq = M.huecos.filter(function (h) { return h.ID === b.getAttribute('data-hueco-quitar'); })[0], cq = hq && M.ixCampos[hq.ID_CAMPO];
+          if (hq) confirmar('¿Quitar el horario?', hq.DIA_SEMANA + ' a las ' + hora(hq.HORA) + (cq ? ', ' + cq.NOMBRE : '') + '. Se quita de la liga.', 'Quitar el horario', function () {
+            return T.borrar('HUECOS', hq.ID).then(function () { return 'Horario quitado'; });
+          });
           return;
         }
         if (t.closest('[data-dia-nuevo]')) { formDias(null); return; }

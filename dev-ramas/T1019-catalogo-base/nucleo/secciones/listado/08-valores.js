@@ -79,6 +79,17 @@
     return /^(https?:|data:image\/)/i.test(v) ? v : '';
   }
 
+  /**
+   * T1017 · Las muestras de una fila (MUESTRAS): { fotos: [src o '' si no tiene foto o no se ve], mas: cuántas más }, de lo
+   * que va con ella y cumple «si», en el orden de su tabla. Sin MUESTRAS o sin ninguna, { fotos: [], mas: 0 }.
+   */
+  function muestrasDe(ap, D, f) {
+    var m = ap && ap.muestras, crudo = (f && f.__crudo) || f || {}, v = m ? norm(crudo[m.con]) : '';
+    if (!m || !v) return { fotos: [], mas: 0 };
+    var xs = (D.filas(m.tabla) || []).filter(function (x) { return norm(x[m.campo]) === v && (!m.si.length || cumple(x, m.si, {})); });
+    return { fotos: xs.slice(0, m.max).map(function (x) { return imagen(seguirCrudo(ap, D, m.tabla, x, m.foto), true); }), mas: Math.max(0, xs.length - m.max) };
+  }
+
   /** T0642 · Una cuenta de Instagram como se escribe («@marca», «marca», «instagram.com/marca/», el enlace entero) →
    *  «@marca»; '' si no lo parece. instagramUrl da su dirección. */
   function cuentaInstagram(v) {
