@@ -1875,10 +1875,10 @@
    "tarea": "T0903",
    "titulo": "El dorsal y la talla nuevos pasan a la camiseta; si ya está hecha, aviso",
    "pr": 635,
-   "commit": "6d1d27d3",
-   "ultimo": "T0903: El dorsal y la talla nuevos pasan a la camiseta; si ya está hecha, aviso",
+   "commit": "b18682b8",
+   "ultimo": "T0903: Al día con main",
    "quien": "Javi Canela",
-   "fecha": "2026-12-18T09:49:36.900Z",
+   "fecha": "2026-12-18T11:08:32.513Z",
    "toca": [
     "konamigas"
    ],
@@ -1986,6 +1986,7 @@
       "web/nucleo/supabase.js",
       "web/telas/marca.css",
       "web/telas/plataforma/montaje.js",
+      "web/telas/secciones/catalogo.js",
       "web/telas/secciones/precio.js"
      ],
      "clave": "dev-telas-plataforma",
@@ -2290,7 +2291,8 @@
      "20261211170000_codigos_con_limite.sql",
      "20261211200000_fotos.sql",
      "20261212210000_cron_limpiar.sql",
-     "20261217120000_ids.sql"
+     "20261217120000_ids.sql",
+     "20261217140000_catalogo.sql"
     ],
     "utilo": [
      "20261105150000_latido.sql",
@@ -2350,7 +2352,8 @@
      "20261212210000_cron_limpiar.sql",
      "20261214060027_revisar_luego_tablas.sql",
      "20261214060028_revisar_luego.sql",
-     "20261216170000_avance.sql"
+     "20261216170000_avance.sql",
+     "20261218100000_retirar_plan_pruebas.sql"
     ]
    },
    "rama": "T0903-camiseta-dorsal-talla"

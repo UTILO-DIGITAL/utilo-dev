@@ -55,7 +55,7 @@
     'Entregada': 'co', 'Aplazada': 'x', 'Descartada': 'x' };
   var CERRADOS = ['Entregada', 'Descartada'];
   /** T0440 · Cómo se llama cada estado en la pantalla: Aprobada es «Por publicar» (fusionada, falta llevarla a producción). */
-  var NOMBRE = { 'Aprobada': 'Por publicar' };
+  var NOMBRE = { 'Aprobada': 'Por publicar', 'Entregada': 'Publicada' };   // T0920: Entregada es «Publicada» (el estado del DAILY no cambia)
   function nom(e) { return NOMBRE[e] || e; }
   /** A qué estados se puede pasar desde cada uno (los de gestion.pasos() de la base, que es la que manda). */
   var PASOS = {
@@ -78,8 +78,8 @@
     'Necesita tu respuesta': 'Parada hasta que quien la pidió conteste una pregunta concreta.',
     'Bloqueada': 'Parada por algo de fuera: material del cliente, un acceso, un problema técnico o un tercero.',
     'Para revisar': 'Hecha: falta que quien la revisa la mire y la apruebe (Aprobar fusiona su PR) o pida cambios.',
-    'Aprobada': 'Aprobada y fusionada: falta publicarla o enviarla. Si no lleva nada que publicar, pasa sola a Entregada.',
-    'Entregada': 'Hecha y funcionando. Se cierra con su fecha.',
+    'Aprobada': 'Aprobada y fusionada: falta publicarla o enviarla. Si no lleva nada que publicar, pasa sola a Publicada.',
+    'Entregada': 'Publicada: hecha y funcionando en producción. Se cierra con su fecha.',
     'Aplazada': 'Se deja para más adelante: se vuelve a mirar en la fecha que diga.',
     'Descartada': 'No se va a hacer.'
   };
@@ -103,14 +103,14 @@
       { id: 'Atascadas', titulo: 'Atascadas', estados: ['Necesita tu respuesta', 'Bloqueada'], color: 'bl' },
       { id: 'Para revisar', titulo: 'Para revisar', estados: ['Para revisar'] },
       { id: 'Aprobada', titulo: 'Por publicar', estados: ['Aprobada'] },   // T0440: en su propia columna
-      { id: 'Entregada', titulo: 'Entregada', estados: ['Entregada'] }
+      { id: 'Entregada', titulo: 'Publicada', estados: ['Entregada'] }
     ] }
   };
   var ETIQUETA = { ASIGNADO: 'Asignada a', PIDE: 'La pide', REVISA: 'La revisa', EPICA: 'Épica', P: 'Prioridad', T: 'Tamaño', INICIATIVA: 'Iniciativa',
     ENTREGA: 'Entrega', DEADLINE: 'Fecha límite', DISPONIBLE_DESDE: 'No empezar antes del', FECHA_CIERRE: 'Cerrada el', REVISAR_EL: 'Se vuelve a mirar el',
     DESCRIPCION: 'Qué hay que hacer', DOCUMENTOS_RELEVANTES: 'Documentos', CONCLUSIONES: 'Conclusiones', PREGUNTA: 'Pregunta', MOTIVO: 'Motivo',
     MOTIVO_BLOQUEO: 'Motivo del bloqueo', HERRAMIENTA: 'Herramienta', EMPLEADO: 'Empleado IA', TITULO: 'Título', DEPENDE: 'Espera a',
-    AUTONOMA: 'Autónoma', QUE_MIRAR: 'Qué mirar', MAQUETA: 'Maqueta', PLAN_PRUEBAS: 'Plan de pruebas' };
+    AUTONOMA: 'Autónoma', QUE_MIRAR: 'Qué mirar', MAQUETA: 'Maqueta' };
   var OBLIGA = { TITULO: 'Título', DESCRIPCION: 'Qué hay que hacer', INICIATIVA: 'Iniciativa', ASIGNADO: 'Asignada a', P: 'Prioridad', T: 'Tamaño' };
   /** T0074: la épica que se sugiere a una tarea nueva de la entrega e: la que más llevan sus tareas (sin las descartadas); a
    *  igualdad, la de la tarea más reciente. '' sin entrega o si ninguna de sus tareas tiene épica. */
@@ -454,14 +454,14 @@
     var g = {}, orden = [];
     (ts || []).forEach(function (t) {
       var p = porPublicar(t), k, tit, nota, peso;
-      if (p.que === 'sin-pr') { k = '~sin-pr'; tit = 'Sin PR: se envía o se publica a mano'; nota = 'Cuando esté, pásala a Entregada.'; peso = 90; }
+      if (p.que === 'sin-pr') { k = '~sin-pr'; tit = 'Sin PR: se envía o se publica a mano'; nota = 'Cuando esté, pásala a Publicada.'; peso = 90; }
       else if (p.que === 'sin-calcular') { k = '~sin-calcular'; tit = 'Calculando qué les falta'; nota = 'Sale en un minuto, al fusionar su PR.'; peso = 80; }
       else if (!p.faltan.length && p.dudas.length) { k = '~dudas'; tit = 'Algo no cuadra con su PR'; nota = 'Lo dice su ficha.'; peso = 70; }
-      else if (!p.faltan.length) { k = '~ya'; tit = 'Ya están en su sitio'; nota = 'Pasan solas a Entregada con la próxima publicación.'; peso = 60; }
+      else if (!p.faltan.length) { k = '~ya'; tit = 'Ya están en su sitio'; nota = 'Pasan solas a Publicada con la próxima publicación.'; peso = 60; }
       else {
         var bs = botonesQuePulsar(p.faltan).botones.map(function (x) { return x.boton; });
         k = bs.join(' + '); tit = 'Con ' + bs.join(', ').replace(/, (?=[^,]*$)/, ' y '); peso = bs.length;
-        nota = bs.length > 1 ? 'Hacen falta los ' + (bs.length === 2 ? 'dos' : bs.length) + ' botones; con el último, pasan a Entregada.' : 'Al acabar, pasan solas a Entregada.';
+        nota = bs.length > 1 ? 'Hacen falta los ' + (bs.length === 2 ? 'dos' : bs.length) + ' botones; con el último, pasan a Publicada.' : 'Al acabar, pasan solas a Publicada.';
         if (bs.some(function (b) { return /^A mano/.test(b); })) { nota = 'Lo de «A mano» se le pide a Claude.'; peso += 10; } // después de las de botón
       }
       if (!g[k]) { g[k] = { clave: k, titulo: tit, nota: nota, peso: peso, ts: [] }; orden.push(g[k]); }
@@ -637,7 +637,7 @@
             var vs = f.vs();
             return vs.length ? grupoHoja({ k: f.k, t: f.t, vs: vs, sel: F[f.k], varias: true, abierto: ABIERTOS[f.k], buscar: f.buscar }) : '';
           }).join('') +
-          grupoHoja({ k: 'dias', t: 'Entregadas y descartadas', vs: dias.map(function (d) { return [d, 'Últimos ' + d + ' días']; }), sel: F.dias }) +
+          grupoHoja({ k: 'dias', t: 'Publicadas y descartadas', vs: dias.map(function (d) { return [d, 'Últimos ' + d + ' días']; }), sel: F.dias }) +
           '<div class="botones"><button type="button" class="sec" data-quitar-filtros' + (cuenta() ? '' : ' disabled') + '>Quitar filtros</button>' +
           '<button type="submit" class="pri">' + (n === 1 ? 'Ver 1 tarea' : 'Ver ' + n + ' tareas') + '</button></div>';
       }
@@ -969,7 +969,7 @@
         var id = String(t.ID), args = { tarea: id, estado: nuevo }, local = { ESTADO: nuevo };
         ['motivo', 'motivo_bloqueo', 'pregunta', 'revisar_el'].forEach(function (k) { if (x[k]) { args[k] = x[k]; local[k.toUpperCase()] = x[k]; } });
         ctx.tablas.actualizar(T, id, local, { fn: 'mover_tarea', args: [args] }).then(function (r) {
-          if (ctx.abierta() && typeof r === 'string' && r !== nuevo) ctx.aviso(id + ' ha pasado a ' + r + (r === 'Entregada' ? ': no había nada que publicar.' : '.'));
+          if (ctx.abierta() && typeof r === 'string' && r !== nuevo) ctx.aviso(id + ' ha pasado a ' + r + (r === 'Entregada' ? ': no había nada que publicar (queda Publicada).' : '.'));
           return alDia(id);
         }, function () {});
       }
@@ -1095,7 +1095,7 @@
           campo('DOCUMENTOS_RELEVANTES', 'Documentos', '<textarea id="tb-f-DOCUMENTOS_RELEVANTES" rows="3">' + texto(val('DOCUMENTOS_RELEVANTES')) + '</textarea>', true, 'Uno por línea: «Nombre: enlace».') +
           (nueva ? '' : campo('CONCLUSIONES', 'Conclusiones', '<textarea id="tb-f-CONCLUSIONES" rows="3">' + texto(val('CONCLUSIONES')) + '</textarea>', true)) +
           '<div class="campo"><label><input type="checkbox" id="tb-f-PUBLICAR"' + (t.PUBLICAR ? ' checked' : '') + '> Al aprobarla, hay que publicarla o enviarla</label>' +
-          '<div class="ayuda">Si no, al aprobarla pasa sola a Entregada.</div></div>';
+          '<div class="ayuda">Si no, al aprobarla pasa sola a Publicada.</div></div>';
       }
       /** T0074: en Nueva tarea, la épica de la entrega elegida, si quien crea la tarea no ha elegido otra. */
       function sugerirEpica(f) {
@@ -1399,7 +1399,7 @@
         } else if (a.paso === 'confirmar' || a.paso === 'aprobando') {
           var entrega = r.publicar === false || (r.publicar == null && !t.PUBLICAR);
           h = lista + '<p>' + (abiertas ? (abiertas === 1 ? 'Se fusiona la PR' : 'Se fusionan las ' + abiertas + ' PR') + ' y ' + id : (prs.length ? '' : 'No tiene PR: ') + id) +
-            (entrega ? ' pasa a Entregada: no lleva nada que publicar.' : ' pasa a Por publicar.') + '</p>' +
+            (entrega ? ' pasa a Publicada: no lleva nada que publicar.' : ' pasa a Por publicar.') + '</p>' +
             (lasDesbloquea(id) ? '<p class="fap-des">' + texto(lasDesbloquea(id)) + '</p>' : '') +
             '<div class="fcl-b">' + bot(a.paso === 'aprobando' ? (abiertas ? 'Fusionando…' : 'Aprobando…') : (abiertas ? 'Aprobar y fusionar' : 'Aprobar'),
               'data-aprobar-si' + (a.paso === 'aprobando' ? ' disabled' : ''), 'u-btn-accion') +
@@ -1456,7 +1456,7 @@
 
       /** T0617 · Si, al quedar Por publicar, la función ha lanzado «Por publicar» para ver si ya está publicada. */
       function porPublicarYa(r) {
-        return r.estado === 'Aprobada' && r.comprobar === 'lanzada' ? ' Si ya está publicada, pasa a Entregada en un par de minutos.' : '';
+        return r.estado === 'Aprobada' && r.comprobar === 'lanzada' ? ' Si ya está publicada, pasa a Publicada en un par de minutos.' : '';
       }
       function pedirAprobar(id, probar) {
         var a = aprob[id] = { paso: probar ? 'mirando' : 'aprobando', r: (aprob[id] || {}).r };
@@ -1468,7 +1468,7 @@
           delete aprob[id];
           var n = r.fusionadas || 0, des = lasDesbloquea(id); // T0890: lo que desbloquea, leído antes de que cambie
           if (ctx.abierta()) ctx.aviso(id + ' aprobada' + (n ? ' y ' + (n === 1 ? 'su PR, fusionada' : 'sus ' + n + ' PR, fusionadas') : '') +
-            (r.estado === 'Entregada' ? ': no lleva nada que publicar, queda Entregada.' : ': queda Por publicar.') + porPublicarYa(r) + (r.simulada ? ' (En local no sale nada hacia GitHub.)' : '') + (des ? ' ' + des : ''));
+            (r.estado === 'Entregada' ? ': no lleva nada que publicar, queda Publicada.' : ': queda Por publicar.') + porPublicarYa(r) + (r.simulada ? ' (En local no sale nada hacia GitHub.)' : '') + (des ? ' ' + des : ''));
           return alDia(id);
         }, function (e) {
           if (aprob[id] !== a) return;
@@ -1681,7 +1681,7 @@
       /** T0466 · El bloque «Para entregarla» de una tarea Por publicar. */
       function htmlPorPublicar(t) {
         var p = porPublicar(t), h = '';
-        if (p.que === 'sin-pr') h = '<p>No tiene PR: falta enviarla o publicarla a mano. Cuando esté, pásala a Entregada.</p>';
+        if (p.que === 'sin-pr') h = '<p>No tiene PR: falta enviarla o publicarla a mano. Cuando esté, pásala a Publicada.</p>';
         else if (p.que === 'sin-calcular') h = '<p>Calculando qué le falta: sale en un minuto, al fusionar su PR.</p>';
         else {
           // T0613 · Los botones que hay que pulsar (los menos), cada uno con lo que solo lleva él y por qué.
@@ -1696,10 +1696,10 @@
             texto(q.comunes.map(function (f) { return sitioTexto(f, ''); }).join('; ')) + '.</p>';
           if (p.ya.length) h += '<p><b>Ya está:</b> ' + texto(p.ya.join(', ')) + '</p>';
           if (p.dudas.length) h += p.dudas.map(function (d) { return '<p class="fpp-duda"><b>Ojo:</b> ' + texto(d) + '</p>'; }).join('');
-          if (!p.faltan.length && !p.dudas.length) h += '<p>Ya está en todos sus sitios: pasa sola a Entregada con la próxima publicación.</p>';
+          if (!p.faltan.length && !p.dudas.length) h += '<p>Ya está en todos sus sitios: pasa sola a Publicada con la próxima publicación.</p>';
           else if (p.faltan.length) h += '<p class="u-nota">' + (q.botones.some(function (x) { return /^A mano/.test(x.boton); })
             ? 'Lo de «A mano» se le pide a Claude. ' : '') + (q.botones.some(function (x) { return enlaceBoton(x.boton); })
-            ? 'Cada botón abre su acción en GitHub con todo puesto: pulsa «Run workflow». ' : '') + 'Cuando esté todo, pasa sola a Entregada.' + (horaLocal(p.el) ? ' Mirado el ' + texto(horaLocal(p.el)) + '.' : '') + '</p>';
+            ? 'Cada botón abre su acción en GitHub con todo puesto: pulsa «Run workflow». ' : '') + 'Cuando esté todo, pasa sola a Publicada.' + (horaLocal(p.el) ? ' Mirado el ' + texto(horaLocal(p.el)) + '.' : '') + '</p>';
         }
         return '<div class="bloque fpp"><h3>Para entregarla</h3>' + h + '</div>';
       }
@@ -1801,7 +1801,7 @@
           var ver = t.COMPROBAR === 'DEV' && VER_EN_DEV.indexOf(t.ESTADO) >= 0 && !/\/dev-ramas\//.test(location.pathname)
             ? '<div class="pie"><a class="u-btn fver-dev" href="' + texto(enlaceDev(id, t.VER_EN_DEV)) + '" target="_blank" rel="noopener">Verlo en DEV</a></div>' : '';
           // T0916 · Sin el plan de pruebas plegado ni su «Copiar» (T0457): desde T0888 el plan son las pruebas de pantalla de la
-          // PR y desde T0892 no se pega nada en otra sesión. Las tareas viejas con PLAN_PRUEBAS no lo enseñan: era para Chrome.
+          // PR y desde T0892 no se pega nada en otra sesión.
           if (cmp || qm || ver) revision = '<div class="bloque frevision"><h3>Qué mirar</h3>' + cmp + qm + ver + '</div>';
         }
         // T0957 · La maqueta que espera: el enlace, qué decidir y dónde se contesta (en su sesión, no aquí).
