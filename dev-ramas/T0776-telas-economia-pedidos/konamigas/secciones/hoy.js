@@ -2,8 +2,9 @@
  * Hoy de la plataforma de Konamigas · T0823 (K6) · clientes/konamigas/modulos/hoy de utilo-apps
  *
  * Lo primero que ve cada persona del staff al entrar, como la maqueta aprobada en T0813 (partes 1 y 5):
- * - Lo que le pide algo, de todas las secciones, por urgencia: «Atrasado y de hoy», «Esta semana» (con sus partidos y las
- *   jornadas que gestiona), «Esperando a otros» y «Más adelante» (plegado). Rojo, solo lo atrasado y lo que vence en 3
+ * - Lo que le pide algo, de todas las secciones, por urgencia: «Lo primero» (T1007), «Atrasado», «Esta semana» (con sus partidos y las
+ *   jornadas que gestiona), «Esperando a otros» y «Más adelante» (plegado). T1007: en el ordenador, a la izquierda «Lo primero» (lo que para algo de hoy o mañana, lo
+ *   primero en grande con su botón) y lo atrasado (sin rojo, por sección); a la derecha, la semana, la caja y las tareas. Rojo, solo lo de «Lo primero» y lo que vence en 3
  *   días. Al tocar una fila, a su ficha (Ligas, Equipos, Camisetas, Economía, Tareas; T0864: el paso que toca de cada
  *   competición, a su tarjeta de Temporada). Muchas cosas iguales (las 102
  *   señales sin pagar de una socia), en una fila que lo dice y lleva a su lista.
@@ -15,7 +16,7 @@
  * - Las socias: «Ver lo que ve» otra persona, solo para mirar (su Hoy y su perfil, con una franja que no se pasa por alto). Se
  *   abre desde su ficha de Ajustes › Personas (?s=hoy&como=<persona>, T0863); en Hoy no hay lista para elegir (T0868).
  * - T0875 · A las socias, los premios por entregar: una fila por competición («Kopa di Mondo 2026: 3 premios por entregar»),
- *   roja en «Atrasado y de hoy» si la competición acabó («Acabó hace 14 días»); si sigue, en «Más adelante». Lleva a
+ *   en «Atrasado» si la competición acabó («Acabó hace 14 días»); si sigue, en «Más adelante». Lleva a
  *   Ligas › Premios de esa competición (maqueta aprobada por Javi el 13/12/2026, opción A).
  * Todo lo calcula la base (public.hoy, 20261207123317_hoy.sql); aquí solo se ordena y se pinta. Se pinta al momento con lo
  * guardado en este dispositivo y se pone al día por detrás. Prueba: herramientas/probar-hoy.js.
@@ -28,7 +29,7 @@
   var DIAS = ['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb'];
   var DIAS_L = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
   var MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
-  var GRUPOS = [['atrasado', 'Atrasado y de hoy'], ['semana', 'Esta semana'], ['esperando', 'Esperando a otros'], ['adelante', 'Más adelante']];
+  var GRUPOS = [['atrasado', 'Atrasado'], ['semana', 'Esta semana'], ['esperando', 'Esperando a otros'], ['adelante', 'Más adelante']];
   var JUNTAR = 3; // más de 3 cosas iguales en un grupo: una fila que lo dice y lleva a su lista
   /** Cómo se llama un montón de cosas iguales (tipo → [uno, varios]); lo que no está aquí, con su título. */
   var MONTON = {
@@ -43,6 +44,14 @@
     avisar_cambio: ['cambio de hora sin avisar', 'cambios de hora sin avisar'], // T0831
     no_puede_dia: ['equipo que no puede y juega', 'equipos que no pueden y juegan'] // T0832
   };
+  /**
+   * T1007 · Lo que para algo de hoy o mañana (un partido sin árbitro, una jornada sin gestor, un cambio sin avisar…), con el
+   * botón de lo que toca hacer; va arriba, en «Lo primero», con lo que más para en grande.
+   */
+  var BLOQUEA = { sin_arbitro: 'Buscar árbitro', doble_arbitro: 'Cambiar el árbitro', doble_equipo: 'Mover el partido', sin_gestor: 'Poner gestor',
+    avisar_cambio: 'Avisar del cambio', no_puede_dia: 'Mover el partido' };
+  /** T1007 · El orden de las secciones en lo atrasado y cómo se llaman. */
+  var SECCIONES = [['LIGAS', 'Ligas'], ['EQUIPOS', 'Equipos'], ['CAMISETAS', 'Camisetas'], ['ECONOMIA', 'Economía'], ['TEMPORADA', 'Temporada'], ['TAREAS', 'Tareas']];
   /** Adónde lleva un montón (la lista de su sección). */
   var LISTA = { EQUIPOS: { seccion: 'EQUIPOS', vista: 'cobros' } };
 
@@ -161,6 +170,32 @@
   }
 
   /**
+   * T1007 · Si un aviso va en «Lo primero»: lo que para algo de hoy o mañana (BLOQUEA), el paso de una competición que empieza
+   * hoy o mañana (o ya ha empezado) y lo que vence hoy. Lo que espera a otros, nunca.
+   */
+  function esPrimero(a, h) {
+    if (!a || a.grupo === 'esperando' || !a.cuando) return false;
+    var d = dias(h, a.cuando);
+    if (d == null) return false;
+    if (BLOQUEA[a.tipo]) return d >= 0 && d <= 1;
+    if (a.tipo === 'temporada') return d <= 1;
+    return d === 0;
+  }
+
+  /** T1007 · Las filas de lo atrasado, por sección (en el orden de SECCIONES; lo demás, al final), cada una con su `sec`. */
+  function porSeccion(fs) {
+    var orden = SECCIONES.map(function (s) { return s[0]; });
+    var nom = {}; SECCIONES.forEach(function (s) { nom[s[0]] = s[1]; });
+    var xs = fs.map(function (f, i) {
+      var k = String((f.ir || {}).seccion || '').toUpperCase(), j = orden.indexOf(k);
+      return { f: Object.assign({}, f, { rojo: false, sec: nom[k] || 'Otras' }), j: j < 0 ? orden.length : j, i: i };
+    });
+    xs.sort(function (a, b) { return a.j - b.j || a.i - b.i; });
+    var varias = xs.some(function (x) { return x.f.sec !== xs[0].f.sec; });
+    return xs.map(function (x) { if (!varias) delete x.f.sec; return x.f; });
+  }
+
+  /**
    * Los grupos de Hoy, en orden: [{ id, titulo, cifra, filas, plegado }]. Dentro de cada uno, lo rojo arriba y por fecha;
    * en «Esta semana», detrás de los avisos, su agenda por día. Un grupo sin nada no sale.
    */
@@ -168,8 +203,18 @@
     h = h || d.hoy || hoyIso();
     var por = {};
     GRUPOS.forEach(function (g) { por[g[0]] = []; });
-    (d.avisos || []).forEach(function (a) { (por[a.grupo] || por.adelante).push(a); });
+    // T1007 · Lo que para algo de hoy o mañana sale aparte, en «Lo primero»; no se repite en su grupo.
+    var pri = [];
+    (d.avisos || []).forEach(function (a) { if (esPrimero(a, h)) pri.push(a); else (por[a.grupo] || por.adelante).push(a); });
     var r = [];
+    if (pri.length) {
+      pri.sort(function (a, b) {
+        return (BLOQUEA[b.tipo] ? 1 : 0) - (BLOQUEA[a.tipo] ? 1 : 0) || String(a.cuando).localeCompare(String(b.cuando)) ||
+          String(a.hora || '99').localeCompare(String(b.hora || '99')) || String(a.id).localeCompare(String(b.id));
+      });
+      r.push({ id: 'primero', titulo: 'Lo primero', cifra: plural(pri.length, 'cosa de hoy y mañana', 'cosas de hoy y mañana'), plegado: false,
+        boton: BLOQUEA[pri[0].tipo] || 'Abrir', filas: pri.map(function (a) { var f = fila(a, h); f.rojo = true; return f; }) });
+    }
     GRUPOS.forEach(function (g) {
       // Lo rojo arriba; lo atrasado, lo más reciente primero (lo de hace días se junta en su montón); lo demás, lo más cercano.
       var atr = g[0] === 'atrasado';
@@ -177,9 +222,12 @@
       var k = function (x) { return String((x.tipo === 'temporada' ? h : x.cuando) || '9999'); };
       var xs = por[g[0]].slice().sort(function (a, b) {
         var f = k(a).localeCompare(k(b));
-        return (b.rojo ? 1 : 0) - (a.rojo ? 1 : 0) || (atr ? -f : f) || String(a.id).localeCompare(String(b.id));
+        // T1007 · En lo atrasado ya no manda el rojo (lo urgente está en «Lo primero»): lo más reciente primero.
+        return (atr ? 0 : (b.rojo ? 1 : 0) - (a.rojo ? 1 : 0)) || (atr ? -f : f) || String(a.id).localeCompare(String(b.id));
       });
       var fs = juntar(xs.map(function (a) { return fila(a, h); }), xs, h);
+      // T1007 · Lo atrasado, sin rojo y por sección (Ligas, Equipos…), con el nombre de la sección encima si hay más de una.
+      if (atr) fs = porSeccion(fs);
       var cifra = '';
       if (g[0] === 'semana') {
         var ag = (d.semana || []).slice().sort(function (a, b) { return String(a.cuando).localeCompare(String(b.cuando)) || String(a.hora || '').localeCompare(String(b.hora || '')); })
@@ -286,7 +334,7 @@
         '<p class="hy-error" role="alert"></p><button type="button" class="u-btn u-btn-accion" data-hy-aceptar="' + texto(c.version) + '" disabled>Aceptar</button>') + '</section>';
   }
 
-  var CALC = { htmlCompromiso: htmlCompromiso, grupos: grupos, fila: fila, cuando: cuando, juntar: juntar, filaSemana: filaSemana, cobroMes: cobroMes, nivel: nivel, porQue: porQue,
+  var CALC = { htmlCompromiso: htmlCompromiso, grupos: grupos, esPrimero: esPrimero, porSeccion: porSeccion, BLOQUEA: BLOQUEA, fila: fila, cuando: cuando, juntar: juntar, filaSemana: filaSemana, cobroMes: cobroMes, nivel: nivel, porQue: porQue,
     papeles: papeles, mensajeCobro: mensajeCobro, enlaceWhatsApp: enlaceWhatsApp, euros: euros, diaCorto: diaCorto, nombreMes: nombreMes, JUNTAR: JUNTAR };
   if (typeof window === 'undefined' || !window.UN) { if (typeof module !== 'undefined') module.exports = CALC; return; }
 
@@ -345,21 +393,43 @@
   }
   function htmlGrupo(g, ves) {
     var cab = '<span>' + texto(g.titulo) + '</span>' + (g.cifra && !g.plegado ? '<span class="hy-cifra">' + texto(g.cifra) + '</span>' : '');
-    var lista = '<ul class="hy-lista">' + g.filas.map(function (f) { return htmlFila(f, ves); }).join('') + '</ul>';
+    var ult = '';
+    var lista = '<ul class="hy-lista">' + g.filas.map(function (f) {
+      // T1007 · El nombre de la sección encima de sus filas (lo atrasado, con más de una sección).
+      var cab = f.sec && f.sec !== ult ? '<li class="hy-sec">' + texto(f.sec) + '</li>' : '';
+      if (f.sec) ult = f.sec;
+      return cab + htmlFila(f, ves);
+    }).join('') + '</ul>';
     if (g.plegado) return '<details class="hy-grupo hy-plegado"><summary class="hy-grupo-t">' + cab + '<span class="hy-abajo">' + ICO_ABAJO + '</span></summary>' + lista + '</details>';
     return '<section class="hy-grupo" aria-label="' + texto(g.titulo) + '"><h2 class="hy-grupo-t">' + cab + '</h2>' + lista + '</section>';
+  }
+  /**
+   * T1007 · «Lo primero»: lo que más para, en grande, con el botón de lo que toca (en el color de acción salvo que la pantalla
+   * ya tenga otro, el del compromiso); debajo, lo demás de hoy y mañana. La palabra (Hoy, Mañana) dice la urgencia sin el rojo.
+   */
+  function htmlPrimero(g, ves, accion) {
+    var f = g.filas[0], sec = f.ir && f.ir.seccion, ir = sec && ves(sec);
+    var uno = '<div class="hy-uno">' + (f.der ? '<span class="hy-uno-c">' + texto(f.der) + '</span>' : '') + '<b>' + texto(f.titulo) + '</b>' +
+      (f.detalle ? '<span class="hy-uno-d">' + texto(f.detalle) + '</span>' : '') +
+      (ir ? '<a class="u-btn' + (accion ? ' u-btn-accion' : '') + '" href="' + texto(href(f.ir)) + '" data-sx="' + texto(sec) + '">' + texto(g.boton) + '</a>' : '') + '</div>';
+    var resto = g.filas.slice(1);
+    return '<section class="hy-primero" aria-labelledby="hy-pri-t"><h2 class="hy-primero-t" id="hy-pri-t"><span>' + texto(g.titulo) + '</span><span class="hy-cifra">' + texto(g.cifra) + '</span></h2>' +
+      uno + (resto.length ? '<ul class="hy-lista">' + resto.map(function (x) { return htmlFila(x, ves); }).join('') + '</ul>' : '') + '</section>';
   }
   function esqueleto() {
     return window.UN.esqueleto('bloques', ['t', 52, 52, 't', 52], 'Buscando lo tuyo…'); // T0990: el común del núcleo
   }
 
   /** Hoy de una persona (d), en el. ves(id): si quien mira ve esa sección (para el enlace). */
-  function htmlHoy(d, ves, ctx) {
-    var h = d.hoy, gs = grupos(d, h), p = d.persona || {}, html = '';
+  function htmlHoy(d, ves, ctx, accion) {
+    var h = d.hoy, gs = grupos(d, h), p = d.persona || {}, html = '', izq = '';
     // El árbitro que no pita esta semana: lo dice y le da el siguiente (o que aún no tiene).
     var pita = (d.semana || []).some(function (x) { return x.tipo === 'pitas'; });
     var atrasado = gs.filter(function (g) { return g.id === 'atrasado'; })[0];
-    if (atrasado) html += htmlGrupo(atrasado, ves); // lo urgente, siempre arriba
+    // T1007 · Lo que hay que hacer, a la izquierda: «Lo primero» y lo atrasado. Lo que se consulta, a la derecha (en el móvil, debajo).
+    var primero = gs.filter(function (g) { return g.id === 'primero'; })[0];
+    if (primero) izq += htmlPrimero(primero, ves, accion !== false);
+    if (atrasado) izq += htmlGrupo(atrasado, ves); // lo urgente, siempre arriba
     if (p.arbitro && !pita) {
       var pr = d.proximo;
       html += '<div class="hy-nada"><b>Esta semana no pitas</b><span>' + (pr ?
@@ -367,8 +437,7 @@
           ' a las ' + hora(pr.hora) + (pr.campo ? ', en ' + texto(pr.campo) : '') + ': ' + texto(pr.detalle) + '.' :
         'No tienes ningún partido más asignado. Cuando te asignen uno, sale aquí.') + '</span></div>';
     }
-    html += gs.filter(function (g) { return g.id !== 'adelante' && g.id !== 'atrasado'; }).map(function (g) { return htmlGrupo(g, ves); }).join('');
-    // Su caja, hasta que la entrega.
+    // Su caja, hasta que la entrega. T1007: arriba de la semana, que puede ser larga: son pocas filas y es dinero suyo.
     var cj = d.caja;
     if (cj && Number(cj.saldo) !== 0) {
       var pe = cj.por_entregar || [];
@@ -380,6 +449,7 @@
           '<li><div class="hy-fila"><span class="hy-tx"><b>Guardas ' + euros(cj.saldo) + ' de Konamigas</b><span>Entrégalo a una socia.</span></span></div></li>') +
         '</ul></section>';
     }
+    html += gs.filter(function (g) { return g.id !== 'adelante' && g.id !== 'atrasado' && g.id !== 'primero'; }).map(function (g) { return htmlGrupo(g, ves); }).join('');
     // Lo que cobra este mes (árbitro y gestor): «Diciembre: 4 partidos, 72 €», con «Ver por partido».
     var cm = cobroMes(d.cobro), mes = mayus(nombreMes(h));
     if (p.staff && (p.arbitro || (p.gestor && cm.partidos))) { // sin nada este mes, solo al árbitro (la maqueta: «Este mes no has pitado»)
@@ -402,10 +472,11 @@
     }
     var adelante = gs.filter(function (g) { return g.id === 'adelante'; })[0];
     if (adelante) html += htmlGrupo(adelante, ves);
-    if (!html) {
-      html = '<div class="hy-nada hy-todo">' + ICO_HOY + '<b>Todo al día</b><span>No hay nada que te pida algo. Lo que llegue (un acta, un cobro, una tarea) sale aquí, lo más urgente arriba.</span></div>';
+    if (!html && !izq) {
+      return '<div class="hy-nada hy-todo">' + ICO_HOY + '<b>Todo al día</b><span>No hay nada que te pida algo. Lo que llegue (un acta, un cobro, una tarea) sale aquí, lo más urgente arriba.</span></div>';
     }
-    return html;
+    // T1007 · Con las dos partes, dos columnas en el ordenador (konamigas.css); con una sola, como siempre.
+    return izq && html ? '<div class="hy-cols"><div class="hy-col">' + izq + '</div><div class="hy-col">' + html + '</div></div>' : izq + html;
   }
 
   /** «Tu perfil» de una persona: sus papeles, lo que cobra y por qué, lo que se le debe, su caja, sus pagos y sus datos. */
@@ -505,7 +576,7 @@
         S.d = d;
         $('hy-franja').innerHTML = S.como ? '<div class="hy-franja" role="status"><span>Estás viendo lo que ve <b>' + texto((d.persona || {}).nombre) + '</b>. No puedes cambiar nada.</span>' +
           '<button type="button" class="u-btn" data-hy-volver>' + (S.desde ? 'Volver a ' + texto(S.desde.titulo) : 'Volver a lo tuyo') + '</button></div>' : '';
-        $('hy-cuerpo').innerHTML = htmlCompromiso(d.compromiso, !!S.como) + htmlHoy(d, ves, ctx) +
+        $('hy-cuerpo').innerHTML = htmlCompromiso(d.compromiso, !!S.como) + htmlHoy(d, ves, ctx, !(d.compromiso && d.compromiso.texto && !S.como)) +
           (S.como && (d.persona || {}).staff ? '<section class="hy-grupo hy-suyo"><h2 class="hy-grupo-t"><span>Su perfil</span></h2><div class="hy-perfil">' + htmlPerfil(d, { como: true }) + '</div></section>' : '');
       }
       function cargar() {

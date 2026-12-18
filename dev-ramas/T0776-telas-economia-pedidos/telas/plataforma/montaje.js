@@ -15,7 +15,7 @@ window.NUCLEO_MONTAJE = {
    "titulo": "Mis telas",
    "icono": "<path d=\"M4 5h12a3 3 0 0 1 0 6H8a3 3 0 0 0 0 6h12\"/><path d=\"M4 5v14\"/>",
    "web": "nucleo/secciones/listado.js",
-   "version": "4fc21ea2e8",
+   "version": "d4a0ec7405",
    "perfiles": [
     "equipo"
    ],
@@ -863,7 +863,7 @@ window.NUCLEO_MONTAJE = {
    "titulo": "Ferias",
    "icono": "<rect x=\"3\" y=\"5\" width=\"18\" height=\"16\" rx=\"2\"/><path d=\"M3 10h18M8 3v4M16 3v4\"/>",
    "web": "nucleo/secciones/listado.js",
-   "version": "4fc21ea2e8",
+   "version": "d4a0ec7405",
    "perfiles": [
     "equipo"
    ],
@@ -1118,7 +1118,7 @@ window.NUCLEO_MONTAJE = {
    "titulo": "Documentos",
    "icono": "<path d=\"M6 3h8l4 4v14H6z\"/><path d=\"M14 3v4h4M9 12h6M9 16h6\"/>",
    "web": "nucleo/secciones/listado.js",
-   "version": "4fc21ea2e8",
+   "version": "d4a0ec7405",
    "perfiles": [
     "equipo"
    ],
@@ -1242,7 +1242,7 @@ window.NUCLEO_MONTAJE = {
    "titulo": "Referentes",
    "icono": "<circle cx=\"11\" cy=\"11\" r=\"6\"/><path d=\"M20 20l-4.5-4.5\"/>",
    "web": "nucleo/secciones/listado.js",
-   "version": "4fc21ea2e8",
+   "version": "d4a0ec7405",
    "perfiles": [
     "equipo"
    ],

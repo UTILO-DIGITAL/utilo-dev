@@ -2877,10 +2877,10 @@
    "tarea": "T0776",
    "titulo": "Economía, Pedidos, Documentos y Referentes de Telas, sobre la base",
    "pr": 649,
-   "commit": "f0918057",
-   "ultimo": "T0776: el nombre del ticket con UN.plano, el montaje al día y la prueba de las pestañas en una línea",
+   "commit": "3eba70df",
+   "ultimo": "Merge main en T0776-telas-economia-pedidos (huellas del montaje de Telas rehechas)",
    "quien": "Javi Canela",
-   "fecha": "2026-12-18T18:01:30.934Z",
+   "fecha": "2026-12-18T22:46:11.347Z",
    "toca": [
     "telas"
    ],
