@@ -4,10 +4,10 @@
    "tarea": "",
    "titulo": "Lo fusionado (aún no publicado)",
    "pr": null,
-   "commit": "efae5c93",
-   "ultimo": "Merge pull request #631 from UTILO-DIGITAL/T0780-tiempos-carga-telas",
+   "commit": "9a306052",
+   "ultimo": "Merge pull request #632 from UTILO-DIGITAL/T0909-equipos-de-origen",
    "quien": "",
-   "fecha": "2026-12-18T12:08:47.997Z",
+   "fecha": "2026-12-18T12:54:13.399Z",
    "toca": [],
    "comun": false,
    "paginas": [
@@ -402,7 +402,8 @@
      "20261217082023_sin_senal_en_espera.sql",
      "20261217120000_telefono_al_volver.sql",
      "20261217140000_permisos_finos.sql",
-     "20261218100000_camiseta_sigue_inscripcion.sql"
+     "20261218100000_camiseta_sigue_inscripcion.sql",
+     "20261218140909_traer_equipos_incluida.sql"
     ],
     "telas": [
      "20261105150000_latido.sql",

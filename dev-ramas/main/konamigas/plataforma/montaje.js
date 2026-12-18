@@ -272,7 +272,7 @@ window.NUCLEO_MONTAJE = {
    "titulo": "Temporada",
    "icono": "<circle cx=\"5.5\" cy=\"18\" r=\"2\"/><circle cx=\"18.5\" cy=\"6\" r=\"2\"/><path d=\"M7.5 18h7a3 3 0 0 0 0-6h-5a3 3 0 0 1 0-6h7\"/>",
    "web": "konamigas/secciones/temporada.js",
-   "version": "64e6c77259",
+   "version": "a609f42ead",
    "perfiles": [
     "socio"
    ],
@@ -287,6 +287,7 @@ window.NUCLEO_MONTAJE = {
     "temporada_calendario",
     "temporada_calendario_deshacer",
     "temporada_avisar",
+    "temporada_traer_equipos",
     "kopa_grupos",
     "kopa_calendario",
     "kopa_calendario_quitar",
