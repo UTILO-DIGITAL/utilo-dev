@@ -805,7 +805,7 @@
 
       el.classList.add('kb', 'tb');
       el.innerHTML = '<div class="filtros tb-fil">' +
-          '<label class="busca"><span class="u-oculto">Buscar un equipo o una jugadora</span><input type="search" id="lg-busca" placeholder="Buscar un equipo o una jugadora" autocomplete="off"></label>' +
+          '<label class="busca"><span class="u-oculto">Buscar un equipo o una jugadora</span><input type="search" id="lg-busca" placeholder="Buscar equipo o jugadora" autocomplete="off"></label>' +
           '<button id="lg-fil" class="sec en-filtros" type="button" aria-haspopup="dialog">' + ICO_FILTROS + '<span>Filtros</span><span id="lg-fil-n" class="k-fil-n" hidden></span></button>' +
         '</div><div class="lg-cuerpo"><p class="lg-viendo" id="lg-viendo"><span class="u-esq"><i class="lg-esq-txt"></i><i class="lg-esq-txt lg-esq-corto"></i></span></p>' +
         '<div class="u-pestanas" role="tablist">' + Object.keys(PESTANAS).filter(function (p) { return p !== 'PREMIOS' || conPremios; }).map(function (p) { return '<button type="button" role="tab" data-tab="' + p + '"' + (p === 'CUADRO' ? ' hidden' : '') + '>' + PESTANAS[p] + '</button>'; }).join('') + '</div>' +

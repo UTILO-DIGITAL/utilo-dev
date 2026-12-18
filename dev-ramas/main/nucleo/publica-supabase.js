@@ -13,7 +13,8 @@
  *   por detrás. Al volver a la pestaña se refresca solo y, mientras se mira, cada dos minutos (sin entrar no hay Realtime).
  * - El entorno, como en nucleo/acceso-supabase.js: el Supabase local (npm run local), DEV (utilo-web/dev-rama/ o, T0441, dev-ramas/<rama>/, y la banda dice la rama) o producción.
  *
- * window.KANBAN = { clave, marca, nombreApp } y window.NUCLEO_MONTAJE (montaje.js) van antes; después, kanban4/tablas.js,
+ * window.KANBAN = { clave, marca, nombreApp } (T1010: y, para la cabecera y el pie con la marca, logo, inicio, palabra y pie)
+ * y window.NUCLEO_MONTAJE (montaje.js) van antes; después, kanban4/tablas.js,
  * nucleo/supabase.js y este archivo. La página tiene un <main id="pub"> donde se pinta.
  */
 (function () {
@@ -72,10 +73,20 @@
     T.en('cambio', function (tabla, info) { oyentes.forEach(function (f) { try { f(tabla, info); } catch (e) { if (window.console) console.error(e); } }); });
     var titulo = S.titulo || C.nombreApp || M.nombreApp || '';
     var dev = ENTORNO === 'prod' ? '' : (ENTORNO === 'dev' ? 'DEV' : 'Local') + (RAMA ? ' · ' + decodeURIComponent(RAMA) : '') + ' · Supabase ' + (P.nombre || 'de pruebas') + ' · sin entrar';
-    document.body.innerHTML = (dev && !APP_DEV ? '<div role="status" class="pub-dev">' + texto(dev) + '</div>' : '') +
-      '<header class="u-cab n-cab pub-cab"><h1 id="pub-titulo">' + texto(titulo) + '</h1>' +
-      (C.nombreApp || M.nombreApp ? '<span class="pub-marca">' + texto(C.nombreApp || M.nombreApp) + '</span>' : '') + '</header>' +
-      '<main class="u-main n-main" id="pub"></main><div class="u-aviso" id="pub-aviso" role="status" hidden></div>';
+    var nombre = C.nombreApp || M.nombreApp || '';
+    // T1010 · Con logo (KANBAN.logo), la cabecera de una página pública con su marca: el logo y el nombre a la izquierda (vuelven
+    // a C.inicio) y, a la derecha, el título o la palabra de la cabecera (KANBAN.palabra). Sin logo, como antes.
+    var cab = C.logo
+      ? '<header class="u-cab n-cab pub-cab pub-con-logo"><a class="pub-marca" href="' + texto(C.inicio || './') + '"><img src="' + texto(C.logo) + '" alt="" width="36" height="36">' +
+        '<span>' + texto(nombre) + '</span></a><h1 id="pub-titulo">' + texto(C.palabra || titulo) + '</h1></header>'
+      : '<header class="u-cab n-cab pub-cab"><h1 id="pub-titulo">' + texto(titulo) + '</h1>' +
+        (nombre ? '<span class="pub-marca">' + texto(nombre) + '</span>' : '') + '</header>';
+    // T1010 · El pie (KANBAN.pie: [[texto, enlace], …]), como el de la inscripción: lo primero, destacado.
+    var pie = (C.pie || []).length ? '<footer class="pub-pie">' + C.pie.map(function (x) {
+      return '<a href="' + texto(x[1]) + '"' + (/^https?:/.test(x[1]) ? ' rel="noopener"' : '') + '>' + texto(x[0]) + '</a>';
+    }).join('') + '</footer>' : '';
+    document.body.innerHTML = (dev && !APP_DEV ? '<div role="status" class="pub-dev">' + texto(dev) + '</div>' : '') + cab +
+      '<main class="u-main n-main" id="pub"></main>' + pie + '<div class="u-aviso" id="pub-aviso" role="status" hidden></div>';
     document.title = titulo + (C.nombreApp && C.nombreApp !== titulo ? ' · ' + C.nombreApp : '');
     var ctx = {
       id: S.id, titulo: titulo, persona: '', perfil: '', admin: false, config: S.config || {}, autor: '', como: null, verComo: null,
@@ -85,7 +96,7 @@
       alCambiar: function (f) { oyentes.push(f); },
       llamar: function () { return Promise.reject(new Error('SECCION: sin entrar solo se puede mirar.')); },
       aviso: aviso,
-      ponerTitulo: function (t) { var h = $('pub-titulo'); if (h) h.textContent = t; },
+      ponerTitulo: function (t) { var h = $('pub-titulo'); if (h && !C.palabra) h.textContent = t; },
       abierta: function () { return true; },
       enDirecto: null
     };
