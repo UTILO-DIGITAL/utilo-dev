@@ -70,6 +70,8 @@
         // T0689: Mías / Todas (se recuerda para esta persona en este dispositivo).
         var bm = ev.target.closest('[data-mias]');
         if (bm) { S.mias = bm.getAttribute('data-mias') === 'todas' ? 'todas' : 'mias'; guardado(KM, S.mias); pintar(); var bv = cont.querySelector('[data-mias="' + S.mias + '"]'); if (bv) bv.focus(); return; }
+        // T1011: «Borrar la búsqueda» de la lista vacía; el foco, al buscador.
+        if (ev.target.closest('[data-borrarq]')) { S.q = ''; pintar(); var iq = cont.querySelector('#li-q'); if (iq) iq.focus(); return; }
         var t = ev.target.closest('[data-vista],[data-aviso],[data-id],[data-pers],[data-qes],[data-nueva],[data-filtrar],[data-quitar]');
         if (!t) return;
         if (t.hasAttribute('data-filtrar')) { panelFiltros(); return; }

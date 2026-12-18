@@ -112,7 +112,7 @@
       /** T0690 · «Ver N más»: cuántas quedan y el botón que enseña otras tantas (data-mas con su clave en S.mas). */
       function botonMas(k, quedan, paso) {
         return '<button type="button" class="li-vermas" data-mas="' + texto(k) + '" data-paso="' + paso + '">Ver ' + (quedan > paso ? paso + ' más' : (quedan === 1 ? 'la que queda' : 'las ' + quedan + ' que quedan')) +
-          (quedan > paso ? ' <span class="u-nota">· quedan ' + num(quedan) + '</span>' : '') + '</button>';
+          (quedan > paso ? ' <span class="u-nota">Quedan ' + num(quedan) + '</span>' : '') + '</button>'; // T1011: debajo, sin «·»
       }
       /** Las primeras de una lista (S.mas[k] o «paso») y su «Ver más». */
       function primeras(k, xs, paso) {

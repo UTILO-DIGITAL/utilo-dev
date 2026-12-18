@@ -86,7 +86,7 @@
             var ya = relacionadas(r, f, filas(r.tabla)).map(function (y) { return (y.__crudo || y)[e.elegir]; });
             var pinta = function () {
               var os = paraElegir(a, D, r, ya, inp.value, 20);
-              ul.innerHTML = os.length ? os.map(function (o) { return '<li><button type="button" class="li-rel-opc-b" data-elegido="' + texto(o.id) + '">' + texto(o.texto) + '</button></li>'; }).join('') : '<li class="u-nota">' + (inp.value ? 'Nada con eso.' : 'Ya están todas.') + '</li>';
+              ul.innerHTML = os.length ? os.map(function (o) { return '<li><button type="button" class="li-rel-opc-b" data-elegido="' + texto(o.id) + '"><strong>' + texto(o.titulo) + '</strong>' + (o.debajo ? '<span class="u-nota">' + texto(o.debajo) + '</span>' : '') + '</button></li>'; }).join('') : '<li class="u-nota">' + (inp.value ? 'Nada con eso.' : 'Ya están todas.') + '</li>';
             };
             inp.addEventListener('input', pinta);
             ul.addEventListener('click', function (ev) {

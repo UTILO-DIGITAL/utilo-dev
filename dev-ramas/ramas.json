@@ -904,10 +904,10 @@
    "tarea": "T1017",
    "titulo": "Marcas y Referentes, sin ruido",
    "pr": 619,
-   "commit": "737c34b8",
-   "ultimo": "Merge remote-tracking branch 'origin/main' into T1017-ruido-marcas-referentes",
+   "commit": "0df0f2a4",
+   "ultimo": "T1017: Al día con main (letra de la escala en muestras y sueltos)",
    "quien": "Javi Canela",
-   "fecha": "2026-12-17T15:39:24.789Z",
+   "fecha": "2026-12-18T08:22:02.340Z",
    "toca": [
     "telas"
    ],
@@ -1299,7 +1299,9 @@
      "20261216215938_cobro_baja_tablas.sql",
      "20261216215939_cobro_baja.sql",
      "20261217082022_espera_tablas.sql",
-     "20261217082023_sin_senal_en_espera.sql"
+     "20261217082023_sin_senal_en_espera.sql",
+     "20261217120000_telefono_al_volver.sql",
+     "20261217140000_permisos_finos.sql"
     ],
     "telas": [
      "20261105150000_latido.sql",
