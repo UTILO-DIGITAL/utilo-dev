@@ -4478,9 +4478,9 @@
    ]
   },
   "telas": {
-   "rama": "T1019-catalogo-base",
-   "commit": "611b7534",
-   "fecha": "2026-12-17T15:51:11.289Z",
+   "rama": "main y las ramas abiertas",
+   "commit": "ea8a9005",
+   "fecha": "2026-12-18T10:02:13.580Z",
    "migraciones": [
     "20261105150000_latido.sql",
     "20261105170000_acceso.sql",
