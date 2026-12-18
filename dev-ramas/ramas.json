@@ -1391,10 +1391,10 @@
    "tarea": "T0780",
    "titulo": "Los tiempos de carga de las listas y las fotos, en la revisión del uso",
    "pr": 631,
-   "commit": "fc344ea7",
-   "ultimo": "T0780: Medir los tiempos de carga de las listas y las fotos",
+   "commit": "efec4b53",
+   "ultimo": "T0780: Al día con main (T0701, T0873, T1019, T0920)",
    "quien": "Javi Canela",
-   "fecha": "2026-12-18T09:49:15.599Z",
+   "fecha": "2026-12-18T11:08:53.443Z",
    "toca": [
     "utilo"
    ],
@@ -1502,6 +1502,7 @@
       "web/nucleo/supabase.js",
       "web/telas/marca.css",
       "web/telas/plataforma/montaje.js",
+      "web/telas/secciones/catalogo.js",
       "web/telas/secciones/precio.js"
      ],
      "clave": "dev-telas-plataforma",
@@ -1805,7 +1806,8 @@
      "20261211170000_codigos_con_limite.sql",
      "20261211200000_fotos.sql",
      "20261212210000_cron_limpiar.sql",
-     "20261217120000_ids.sql"
+     "20261217120000_ids.sql",
+     "20261217140000_catalogo.sql"
     ],
     "utilo": [
      "20261105150000_latido.sql",
