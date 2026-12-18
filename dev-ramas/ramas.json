@@ -1389,9 +1389,9 @@
  },
  "bases": {
   "konamigas": {
-   "rama": "T0909-equipos-de-origen",
-   "commit": "b91e3349",
-   "fecha": "2026-12-18T09:28:53.551Z",
+   "rama": "T0907-alineacion-indebida",
+   "commit": "e1ef5d71",
+   "fecha": "2026-12-18T09:36:22.116Z",
    "migraciones": [
     "20261105150000_latido.sql",
     "20261105170000_acceso.sql",
@@ -1511,7 +1511,8 @@
     "20261217082023_sin_senal_en_espera.sql",
     "20261217120000_telefono_al_volver.sql",
     "20261217140000_permisos_finos.sql",
-    "20261218140909_traer_equipos_incluida.sql"
+    "20261218140909_traer_equipos_incluida.sql",
+    "20261218150000_alineacion_indebida.sql"
    ]
   },
   "utilo": {
