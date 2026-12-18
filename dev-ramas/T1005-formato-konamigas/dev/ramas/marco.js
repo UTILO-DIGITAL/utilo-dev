@@ -10,6 +10,10 @@
  * Lo carga nucleo/nucleo.js (y nucleo/publica-supabase.js) de la rama cuando la página está en dev-ramas/<rama>/, desde
  * dev-ramas/marco.js: el de main, el mismo para todas las ramas. Lo que guarda es lo de la app DEV (dev-ramas/index.html):
  * localStorage «dev_app».
+ *
+ * T0851 · La línea abre «Probar en DEV» con la rama y la web de esta página (?probar&rama=…&web=…), para que la hoja no
+ * empiece en otra (main en el móvil). Y lo que es esta página (rama, persona) lo recuerda la pestaña (sessionStorage
+ * «dev_app_marco»): si otra pestaña abre otra cosa, al recargar esta sigue diciendo lo suyo.
  */
 (function () {
   'use strict';
@@ -24,8 +28,14 @@
   function guardar(o) { try { localStorage.setItem(CLAVE, JSON.stringify(o)); } catch (e) {} }
   function texto(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return '&#' + c.charCodeAt(0) + ';'; }); }
 
-  var E = leer();
-  var a = E.actual && E.actual.carpeta === CARPETA && E.actual.ruta === RUTA ? E.actual : null;
+  var E = leer(), MARCO = 'dev_app_marco';
+  var esta = function (x) { return x && x.carpeta === CARPETA && x.ruta === RUTA ? x : null; };
+  var a = esta(E.actual), ss = null;
+  try { ss = window.sessionStorage; } catch (e) {}
+  try {
+    if (a) ss.setItem(MARCO, JSON.stringify(a));
+    else a = esta(JSON.parse(ss.getItem(MARCO) || 'null'));
+  } catch (e) {}
 
   /** La sesión de esta página (la de acceso-supabase.js) → la de esa persona en la app DEV. */
   function guardarSesion() {
@@ -105,7 +115,7 @@
     if (t) t.setAttribute('content', AMARILLO);
     var d = document.createElement('div');
     d.id = 'dev-marco';
-    d.innerHTML = '<div class="dev-hueco"></div><a href="' + texto(APP) + '?probar" aria-label="' + texto(etiqueta()) + '. Abrir Probar en DEV">' +
+    d.innerHTML = '<div class="dev-hueco"></div><a href="' + texto(APP + '?probar&rama=' + encodeURIComponent(CARPETA) + '&web=' + encodeURIComponent(RUTA)) + '" aria-label="' + texto(etiqueta()) + '. Abrir Probar en DEV">' +
       '<span>' + texto(partes()[0]) + '</span>' + (partes()[1] ? '<span class="dev-quien">· ' + texto(partes()[1]) + '</span>' : '') + '<svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#1C1C1C" ' +
       'stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 15l6-6 6 6"/></svg></a>';
     document.body.appendChild(d);

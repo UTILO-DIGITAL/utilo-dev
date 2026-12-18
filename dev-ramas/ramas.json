@@ -3369,10 +3369,10 @@
    "tarea": "T1005",
    "titulo": "Arreglar los detalles de formato de Konamigas",
    "pr": 646,
-   "commit": "d3f92985",
-   "ultimo": "T1005: Arreglar los detalles de formato de Konamigas",
+   "commit": "b4932ffa",
+   "ultimo": "T1005: Al día con main (T0596, T1007, T1026, T0851, T0215)",
    "quien": "Javi Canela",
-   "fecha": "2026-12-18T18:09:43.984Z",
+   "fecha": "2026-12-18T22:16:48.068Z",
    "toca": [
     "konamigas"
    ],
