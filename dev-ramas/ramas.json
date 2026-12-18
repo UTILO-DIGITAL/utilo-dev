@@ -4,10 +4,10 @@
    "tarea": "",
    "titulo": "Lo fusionado (aún no publicado)",
    "pr": null,
-   "commit": "9b49bfa6",
-   "ultimo": "Merge pull request #637 from UTILO-DIGITAL/T0860-correo-ari-gus",
+   "commit": "b1cc8b23",
+   "ultimo": "Merge pull request #634 from UTILO-DIGITAL/T0907-alineacion-indebida",
    "quien": "",
-   "fecha": "2026-12-18T13:23:37.475Z",
+   "fecha": "2026-12-18T13:24:34.210Z",
    "toca": [],
    "comun": false,
    "paginas": [
@@ -403,7 +403,8 @@
      "20261217120000_telefono_al_volver.sql",
      "20261217140000_permisos_finos.sql",
      "20261218100000_camiseta_sigue_inscripcion.sql",
-     "20261218140909_traer_equipos_incluida.sql"
+     "20261218140909_traer_equipos_incluida.sql",
+     "20261218150000_alineacion_indebida.sql"
     ],
     "telas": [
      "20261105150000_latido.sql",

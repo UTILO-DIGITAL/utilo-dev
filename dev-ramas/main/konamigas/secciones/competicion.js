@@ -67,7 +67,7 @@
   /** La configuración de Ligas que lee la pantalla, de CONFIG de la base; sin ella (la jugadora no la ve), la de siempre. */
   var CONFIG_LIGAS = { PUNTOS: { GANAR: 3, EMPATAR: 1, PERDER: 0 }, RESULTADO_ANULADO: 5, CARTA_DIAS: 7, SIN_CLASIFICACION: ['Copa', 'Supercopa'],
     SANCION_MULTAS: { 'No presentado': { MULTA: 60, RIVAL: 50, ARBITRO: 10 }, 'Aplazamiento fuera de plazo': { MULTA: 60, RIVAL: 50, ARBITRO: 10 },
-      'Aplazamiento sin carta': { MULTA: 60, RIVAL: 50, ARBITRO: 10 } } };
+      'Aplazamiento sin carta': { MULTA: 60, RIVAL: 50, ARBITRO: 10 }, 'Alineación indebida': { MULTA: 60, RIVAL: 50, ARBITRO: 10 } } };
 
   /* ======================= cálculos (sin pantalla; se prueban en node) ======================= */
 
@@ -198,8 +198,12 @@
     });
     return l.sort(function (a, b) { return peso[a.tipo] - peso[b.tipo] || b.goles - a.goles; });
   }
-  /** Lo que es ahora un partido, con las claves de «Acta y estado» (las de PARTIDOS_DETALLE · PUEDE): la opción marcada. */
-  function queEs(p) {
+  /**
+   * Lo que es ahora un partido, con las claves de «Acta y estado» (las de PARTIDOS_DETALLE · PUEDE): la opción marcada.
+   * indebida (PARTIDOS_DETALLE · INDEBIDA, T0907): lo perdió su culpable por alineación indebida, no por no presentarse.
+   */
+  function queEs(p, indebida) {
+    if (p.ESTADO === 'Anulado' && p.ANULADO_POR && indebida) return 'indebida';
     if (p.ESTADO === 'Anulado' && p.APLAZADO_POR && p.APLAZADO_POR === p.ANULADO_POR) return 'aplazado'; // pidió aplazarlo y no se aceptó
     return { Jugado: 'jugado', Suspendido: 'suspendido', Aplazado: 'aplazado', Libre: 'libre' }[p.ESTADO] || (p.ESTADO === 'Anulado' ? (p.ANULADO_POR ? 'nopresentado' : 'anulado') : 'porjugar');
   }
@@ -1024,13 +1028,13 @@
 
       function chipEstado(p) {
         if (p._pendiente) return '<span class="u-chip">Guardando</span>';
-        return '<span class="n-estado n-e-' + (ESTADOS[p.ESTADO] || 'x') + '">' + texto(p.ESTADO === 'Anulado' && p.ANULADO_POR ? (p.APLAZADO_POR === p.ANULADO_POR ? 'Lo pierde' : 'No presentado') : p.ESTADO || 'Sin estado') + '</span>';
+        return '<span class="n-estado n-e-' + (ESTADOS[p.ESTADO] || 'x') + '">' + texto(p.ESTADO === 'Anulado' && p.ANULADO_POR ? (det(p).INDEBIDA ? 'Alineación indebida' : p.APLAZADO_POR === p.ANULADO_POR ? 'Lo pierde' : 'No presentado') : p.ESTADO || 'Sin estado') + '</span>';
       }
       /** Lo que hay que saber de un partido que no se juega como estaba, en una línea: { clase, texto } o null. */
       function avisoPartido(p) {
         var d = det(p);
         if (p.ESTADO === 'Anulado') return p.ANULADO_POR
-          ? { clase: 'lg-av-no', texto: (p.APLAZADO_POR === p.ANULADO_POR ? 'Aplazamiento no aceptado: ' + equipo(p.ANULADO_POR) + ' lo' : 'No presentado: ' + equipo(p.ANULADO_POR)) + ' pierde y paga su multa' }
+          ? { clase: 'lg-av-no', texto: (d.INDEBIDA ? 'Alineación indebida: ' + equipo(p.ANULADO_POR) + ' lo' : p.APLAZADO_POR === p.ANULADO_POR ? 'Aplazamiento no aceptado: ' + equipo(p.ANULADO_POR) + ' lo' : 'No presentado: ' + equipo(p.ANULADO_POR)) + ' pierde y paga su multa' }
           : { clase: 'lg-av-no', texto: 'Anulado: no se recuperará ni cuenta' };
         if (POR_RECUPERAR.indexOf(p.ESTADO) >= 0) return { clase: 'lg-av-si', texto: p.ESTADO + ': se recuperará ' +
           (d.RECUPERACION ? 'el ' + fechaDia(d.RECUPERA_FECHA).toLowerCase() + ' a las ' + d.RECUPERA_HORA + ' en ' + campo(d.RECUPERA_CAMPO) : '(pendiente de fecha)') };
@@ -2096,8 +2100,9 @@
        * notas. «Se jugó» sigue con el acta; lo demás lo escribe ligas_partido (que apunta sola la sanción del no presentado).
        */
       function formEstado(p) {
-        var ops = puede(p), ya = queEs(p), gestiona = !!det(p).GESTIONA, nAn = num(cfg.RESULTADO_ANULADO);
+        var ops = puede(p), ya = queEs(p, det(p).INDEBIDA), gestiona = !!det(p).GESTIONA, nAn = num(cfg.RESULTADO_ANULADO);
         var TXT = { jugado: p.ESTADO === 'Jugado' ? 'Se jugó: cambiar el acta' : 'Se jugó: cerrar el acta', nopresentado: 'Un equipo no se presentó o avisó demasiado tarde' + (nAn > 0 ? ' (pierde 0-' + nAn + ')' : '') + ' y paga su multa',
+          indebida: 'Un equipo jugó con una jugadora que no podía (alineación indebida)' + (nAn > 0 ? ': pierde 0-' + nAn : ': lo pierde') + ' y paga su multa',
           suspendido: 'Se suspendió por lluvia u otra causa (se vuelve a jugar otro día)', aplazado: 'Se aplaza a otro día (el equipo avisó con tiempo, u otra causa)',
           anulado: 'Anulado sin culpable, por algo excepcional (no cuenta)', porjugar: 'Por jugar', libre: 'Campo libre' };
         var dos = [p.ID_INSCRIPCION_LOCAL, p.ID_INSCRIPCION_VISITANTE].filter(Boolean).map(function (e) { return [e, equipo(e)]; });
@@ -2121,7 +2126,8 @@
           '<div class="lg-fila-chips lg-chips-liga lg-si-susp u-ancho" role="group" aria-label="Motivo">' + MOTIVOS_SUSPENDER.map(function (m) { return '<button type="button" data-motivo="' + texto(m) + '">' + texto(m) + '</button>'; }).join('') + '</div>' +
           (gestiona ? campoF('Árbitro', '<select id="lg-ID_ARBITRO">' + opciones(conStaff(function (s) { return s.ARBITRO; }, p.ID_ARBITRO), p.ID_ARBITRO, 'Sin asignar') + '</select>') +
             campoF('Notas', '<textarea id="lg-NOTAS" rows="2">' + texto(p.NOTAS) + '</textarea>', 'u-ancho') : '') + '</div>' +
-          '<p class="u-nota lg-si-jugado">Al seguir, el marcador y quién marcó cada gol.</p><p class="u-nota lg-si-np">Su sanción de no presentado se apunta sola, con la multa de la normativa.</p>' +
+          '<p class="u-nota lg-si-jugado">Al seguir, el marcador y quién marcó cada gol.</p><p class="u-nota lg-si-np lg-si-npsolo">Su sanción de no presentado se apunta sola, con la multa de la normativa.</p>' +
+          '<p class="u-nota lg-si-ind">Se le apunta su sanción de alineación indebida, con su multa, en vez de la de no presentado.</p>' +
           botones('<button type="button" class="u-btn u-btn-accion" id="lg-guardar">Guardar</button><button type="button" class="u-btn u-btn-texto" data-cerrar>Cancelar</button>'), function () {
           var g = vent.querySelector('#lg-guardar'), mo = vent.querySelector('#lg-MOTIVO');
           var que = function () { var r = vent.querySelector('input[name="lg-que"]:checked'); return r ? r.value : ''; };
@@ -2142,7 +2148,8 @@
           }
           function todo() {
             var q = que();
-            ver('.lg-si-np', q === 'nopresentado'); ver('.lg-si-motivo', ['nopresentado', 'suspendido', 'aplazado', 'anulado'].indexOf(q) >= 0); ver('.lg-si-susp', q === 'suspendido'); ver('.lg-si-jugado', q === 'jugado');
+            ver('.lg-si-np', q === 'nopresentado' || q === 'indebida'); ver('.lg-si-npsolo', q === 'nopresentado'); ver('.lg-si-ind', q === 'indebida');
+            ver('.lg-si-motivo', ['nopresentado', 'indebida', 'suspendido', 'aplazado', 'anulado'].indexOf(q) >= 0); ver('.lg-si-susp', q === 'suspendido'); ver('.lg-si-jugado', q === 'jugado');
             if (q === 'suspendido' && (!mo.value || mo.getAttribute('data-auto'))) { mo.value = MOTIVOS_SUSPENDER[0]; mo.setAttribute('data-auto', '1'); }
             else if (q !== 'suspendido' && mo.getAttribute('data-auto')) { mo.value = ''; mo.removeAttribute('data-auto'); }
             marcarMotivo(); verCarta();
@@ -2165,8 +2172,11 @@
               if (p.ESTADO === 'Anulado') guardar('ligas_partido', { partido: p.ID, cambios: { estado: 'Programado', anulado_por: '', motivo: '' } }, { tabla: 'PARTIDOS', id: p.ID, cambios: { ESTADO: 'Programado', ANULADO_POR: '', MOTIVO: '' } });
               formActa(T.fila('PARTIDOS', p.ID) || p); return;
             }
-            c.estado = { nopresentado: 'Anulado', suspendido: 'Suspendido', aplazado: 'Aplazado', anulado: 'Anulado', porjugar: 'Programado', libre: 'Libre' }[q];
-            c.anulado_por = q === 'nopresentado' ? val('lg-ANULADO_POR') : '';
+            c.estado = { nopresentado: 'Anulado', indebida: 'Anulado', suspendido: 'Suspendido', aplazado: 'Aplazado', anulado: 'Anulado', porjugar: 'Programado', libre: 'Libre' }[q];
+            c.anulado_por = q === 'nopresentado' || q === 'indebida' ? val('lg-ANULADO_POR') : '';
+            // T0907 · Por qué lo pierde: la base apunta la sanción de esa causa (y quita la otra, si no tiene nada pagado).
+            if (q === 'indebida') c.causa = 'Alineación indebida';
+            else if (q === 'nopresentado' && ya === 'indebida') c.causa = 'No presentado';
             if (gestiona) { c.id_arbitro = val('lg-ID_ARBITRO'); c.notas = val('lg-NOTAS'); c.aplazado_por = ''; c.aviso_aplazamiento = ''; }
             var pide = q === 'aplazado' && gestiona ? val('lg-APLAZADO_POR') : '';
             if (pide) {
@@ -2176,8 +2186,9 @@
               else if (cc.tipo && dec && dec.value === 'pierde') { c.estado = 'Anulado'; c.anulado_por = pide; }
               if (!motivo) motivo = 'Lo pide ' + equipo(pide);
             }
-            c.motivo = q === 'nopresentado' ? motivo || 'No se presentó' : ['suspendido', 'aplazado', 'anulado'].indexOf(q) >= 0 ? motivo : '';
+            c.motivo = q === 'nopresentado' ? motivo || 'No se presentó' : q === 'indebida' ? motivo || 'Jugó con una jugadora que no podía jugar' : ['suspendido', 'aplazado', 'anulado'].indexOf(q) >= 0 ? motivo : '';
             if (q === 'nopresentado' && !c.anulado_por) mal.push('Di qué equipo no se presentó.');
+            if (q === 'indebida' && !c.anulado_por) mal.push('Di qué equipo jugó con quien no podía.');
             if (['suspendido', 'aplazado', 'anulado'].indexOf(q) >= 0 && !motivo) mal.push('Di el motivo.');
             verError(mal);
             if (mal.length) return;
@@ -2186,7 +2197,7 @@
               return;
             }
             var pantalla = {};
-            Object.keys(c).forEach(function (k) { pantalla[k.toUpperCase()] = c[k]; });
+            Object.keys(c).forEach(function (k) { if (k !== 'causa') pantalla[k.toUpperCase()] = c[k]; });
             cerrar(true);
             guardar('ligas_partido', { partido: p.ID, cambios: c }, { tabla: 'PARTIDOS', id: p.ID, cambios: pantalla }).then(function (r) {
               if (ctx.abierta()) ctx.aviso(r && r.sanciones && c.estado === 'Anulado' ? 'Partido guardado: apuntada su sanción.' : 'Partido guardado.');
