@@ -4771,10 +4771,10 @@
    "tarea": "T0909",
    "titulo": "Apuntar en una incluida los equipos de su origen",
    "pr": 632,
-   "commit": "baf503cd",
-   "ultimo": "T0909: «1 ya estaba» en el aviso, en singular",
+   "commit": "b415475c",
+   "ultimo": "T0909: La prueba deja las reglas diferidas tras comprobar la capitana",
    "quien": "Javi Canela",
-   "fecha": "2026-12-18T10:20:55.202Z",
+   "fecha": "2026-12-18T10:48:29.174Z",
    "toca": [
     "konamigas"
    ],
