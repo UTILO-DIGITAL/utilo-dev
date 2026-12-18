@@ -3062,9 +3062,9 @@
    ]
   },
   "telas": {
-   "rama": "main y las ramas abiertas",
-   "commit": "ea8a9005",
-   "fecha": "2026-12-18T10:02:13.580Z",
+   "rama": "T0776-telas-economia-pedidos",
+   "commit": "c58b2085",
+   "fecha": "2026-12-18T16:27:47.395Z",
    "migraciones": [
     "20261105150000_latido.sql",
     "20261105170000_acceso.sql",
@@ -3080,7 +3080,8 @@
     "20261211200000_fotos.sql",
     "20261212210000_cron_limpiar.sql",
     "20261217120000_ids.sql",
-    "20261217140000_catalogo.sql"
+    "20261217140000_catalogo.sql",
+    "20261218170000_economia.sql"
    ]
   }
  },
