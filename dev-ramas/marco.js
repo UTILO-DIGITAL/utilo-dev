@@ -71,6 +71,11 @@
     // La barra de secciones del móvil, encima de la línea; sin su relleno de abajo (ahora lo pone la línea).
     'html.dev-app .u .sx,html.dev-app .sx.u-sx{bottom:var(--dev-abajo);padding-bottom:0}' +
     'html.dev-app .u .u-aviso,html.dev-app .u .rp-toast,html.dev-app .u .eco-fab,html.dev-app #alta-btn,html.dev-app #alta-aviso,html.dev-app #estado-aviso{translate:0 calc(-1 * var(--dev-linea))}' +
+    // T0701 · Lo que cubre la pantalla (velos de las hojas y ventanas, fichas y paneles laterales) acaba encima de la línea,
+    // para que sus botones del pie («Guardar», «Calcular precio», «Ver N telas») no queden debajo de ella.
+    'html.dev-app .u-velo,html.dev-app .gs-velo,html.dev-app .ec-velo,html.dev-app #alta-velo,html.dev-app .ver-velo,html.dev-app .sol-velo,html.dev-app .fv-velo,' +
+    'html.dev-app .u-elegir-velo,html.dev-app .bu-velo,html.dev-app .ca-velo,html.dev-app .ca-ficha,html.dev-app .li-ctx{bottom:var(--dev-abajo) !important}' +
+    'html.dev-app .u .u-velo,html.dev-app .u .gs-velo,html.dev-app .u #alta-velo,html.dev-app .u .ver-velo,html.dev-app .u .sol-velo,html.dev-app .u .fv-velo,html.dev-app .u .li-ctx{bottom:var(--dev-abajo) !important}' +
     '#dev-marco{position:fixed;inset:0;z-index:2147483000;pointer-events:none}' +
     // Una raya amarilla de 3px arriba, fija: desde iOS 26 la franja de la hora toma el color de lo que va fijo arriba (si
     // no, el de la cabecera de la app, que va pegada arriba).
