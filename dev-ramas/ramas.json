@@ -4284,9 +4284,9 @@
  },
  "bases": {
   "konamigas": {
-   "rama": "T0903-camiseta-dorsal-talla",
-   "commit": "6d1d27d3",
-   "fecha": "2026-12-18T09:44:47.707Z",
+   "rama": "main y las ramas abiertas",
+   "commit": "ea8a9005",
+   "fecha": "2026-12-18T10:06:07.543Z",
    "migraciones": [
     "20261105150000_latido.sql",
     "20261105170000_acceso.sql",
