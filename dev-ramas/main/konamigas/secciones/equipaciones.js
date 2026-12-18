@@ -73,6 +73,8 @@
   function porClave(filas, k) { var o = {}; (filas || []).forEach(function (f) { (o[f[k]] = o[f[k]] || []).push(f); }); return o; }
   /** «7M»: dorsal y talla juntos, como se dicen en el campo y en el pack. */
   function corto(d, t) { return (d == null || d === '' ? '' : String(d)) + (t || ''); }
+  /** T0903 · El dorsal y la talla que tendría su camiseta nueva: los de su inscripción si no coinciden, si no los suyos. */
+  function nueva(c) { return si(c.NO_COINCIDE) ? { d: c.DORSAL_INSCRIPCION || c.DORSAL, t: c.TALLA_INSCRIPCION || c.TALLA } : { d: c.DORSAL, t: c.TALLA }; }
   function ordenDorsal(a, b) {
     var x = parseInt(a.DORSAL, 10), y = parseInt(b.DORSAL, 10);
     x = isNaN(x) ? 9999 : x; y = isNaN(y) ? 9999 : y;
@@ -109,6 +111,7 @@
     if (n0(e.NO_APARECEN)) { var x = una('no_aparece'); l.push({ t: plural(n0(e.NO_APARECEN), 'no aparece', 'no aparecen'), d: x ? x.NOMBRE + (x.DORSAL ? ', dorsal ' + x.DORSAL : '') : '', c: 'bl' }); }
     if (n0(e.DEFECTUOSAS)) l.push({ t: plural(n0(e.DEFECTUOSAS), 'defectuosa', 'defectuosas'), d: 'Hay que pedirla otra vez', c: 'pr' });
     if (n0(e.QUITAR)) l.push({ t: plural(n0(e.QUITAR), 'por quitar', 'por quitar'), d: 'De jugadoras de baja', c: 'pr' });
+    if (n0(e.NO_COINCIDEN)) { var nc = noCoinciden(cams)[0]; l.push({ t: plural(n0(e.NO_COINCIDEN), 'no coincide', 'no coinciden'), d: nc ? nc.NOMBRE + ' se ha inscrito con otra' : 'Con lo que pusieron al inscribirse', c: 'pr' }); }
     if (n0(e.PREPARADAS) && e.ULTIMO_PARTIDO && e.ULTIMO_PARTIDO >= sumarDias(h, -14) && (!e.PROX_FECHA || e.PROX_FECHA > h)) {
       l.push({ t: plural(n0(e.PREPARADAS), 'sin entregar', 'sin entregar'), d: 'Jugaron el ' + fecha(e.ULTIMO_PARTIDO, true), c: 'pr' });
     }
@@ -118,6 +121,8 @@
     else if (n0(e.PEDIDAS)) l.push({ t: n0(e.PEDIDAS) + ' en camino', d: e.LLEGAN ? 'Llegan el ' + fecha(e.LLEGAN, true) : '', c: '' });
     return l;
   }
+  /** T0903 · Las camisetas que ya se pueden arreglar (no la pedida: hasta que llegue) y no coinciden con su inscripción. */
+  function noCoinciden(cams) { return (cams || []).filter(function (c) { return si(c.NO_COINCIDE) && c.ESTADO !== 'Pedida' && !si(c.BAJA); }); }
   /** ¿Pide algo (va arriba)? */
   function pideAlgo(e, h) { return queFalta(e, [], h).some(function (x) { return !!x.c; }) || (porEntregar(e) > 0 && !e.PROX_FECHA && !esBaja(e)); }
   /** El grupo de un equipo en Entregas. */
@@ -194,7 +199,8 @@
     if (c.QUE === 'quitar') { a('sin', 'Quitarla', c.ESTADO === 'Pedida' ? 'Su hueco en el pedido pasa a la siguiente que espera una igual' : 'Deja de contar como pendiente'); return l; }
     if (c.QUE === 'preparar') { a('Preparada', 'Preparar'); a('Entregada', 'Entregar ya'); a('talla', 'Talla equivocada'); a('Defectuosa', 'Defectuosa'); a('No llegó', 'No está en el local', 'Vuelve a estar por pedir'); }
     if (c.QUE === 'entregar') { a('Entregada', 'Entregar'); a('Por preparar', 'Quitar la marca', 'Vuelve a por preparar'); a('talla', 'Talla equivocada'); a('Defectuosa', 'Defectuosa'); a('reponer', 'Se ha perdido', 'Hacerle otra'); }
-    if (c.QUE === 'hecha') { a('No aparece', 'Dice que no la tiene'); a('Defectuosa', 'Defectuosa', 'Vuelve a estar por pedir'); a('talla', 'Talla equivocada'); a('Preparada', 'Quitar la marca', 'No se llegó a entregar'); }
+    if (c.QUE === 'hecha') { a('No aparece', 'Dice que no la tiene'); a('Defectuosa', 'Defectuosa', 'Vuelve a estar por pedir'); a('talla', 'Talla equivocada'); a('Preparada', 'Quitar la marca', 'No se llegó a entregar');
+      if (si(c.NO_COINCIDE)) a('reponer', 'Hacerle otra', 'Con lo que puso al inscribirse; la suya se la queda'); }
     if (c.QUE === 'no_aparece') { a('reponer', 'Hacerle otra'); }
     if (c.QUE === 'pedir') { a('talla', 'Cambiar la talla'); }
     if (['pedir', 'preparar', 'pedida'].indexOf(c.QUE) >= 0) a('sin', 'Sin camiseta', 'A esta jugadora no se le hace', true);
@@ -513,6 +519,7 @@
         M.cams = filas('CAMISETAS_LISTA').filter(deT);
         M.camsEq = porClave(M.cams, 'ID_INSCRIPCION_EQUIPO');
         M.ixEq = indice(M.equipos); M.ixCam = indice(M.cams);
+        M.equipos.forEach(function (e) { e.NO_COINCIDEN = noCoinciden(M.camsEq[e.ID]).length; });
         M.comps = filas('CAMISETAS_COMPETICIONES');
         M.compsT = M.comps.filter(deT);
         M.avisos = filas('CAMISETAS_AVISOS').filter(deT);
@@ -593,7 +600,7 @@
       function fichaEquipo(e) {
         var h = M.h, cams = (M.camsEq[e.ID] || []).slice().sort(ordenDorsal), ll = lleva(e, h);
         var act = cams.filter(function (c) { return c.QUE !== 'sin'; }), hechas = act.filter(function (c) { return c.QUE === 'hecha'; });
-        var ver = S.todas ? act : act.filter(function (c) { return c.QUE !== 'hecha'; });
+        var ver = S.todas ? act : act.filter(function (c) { return c.QUE !== 'hecha' || noCoinciden([c]).length; });
         var prep = cams.filter(function (c) { return c.QUE === 'entregar'; });
         var avs = M.avisos.filter(function (a) { return a.ID_INSCRIPCION_EQUIPO === e.ID; });
         return '<div class="aj5-fcab cm6-fcab" style="--m:' + texto(e.COLOR_HEX || 'transparent') + '"><div><h2>' + texto(e.NOMBRE) + '</h2><span class="aj5-suave">' +
@@ -625,6 +632,8 @@
         var c = M.ixCam[id]; if (!c) return;
         ventana('<div class="cm6-fcami">' + camiseta(c.COLOR_HEX, c.DORSAL) + '<h2 id="cm-vt">' + texto(c.NOMBRE) + '</h2></div><p class="u-nota">' + texto(c.EQUIPO + ', talla ' + c.TALLA + (c.COLOR ? ', ' + String(c.COLOR).toLowerCase() : '')) + '</p>' +
           '<p>' + pill(estadoTxt(c), COLOR_ESTADO[c.ESTADO]) + (si(c.PERSONALIZADA) ? ' ' + pill('Personalizada' + (c.PRECIO ? ', ' + euros(c.PRECIO) : ''), 'pr') : '') + '</p>' +
+          (si(c.NO_COINCIDE) ? '<p class="aj5-nota">Se ha inscrito con <b>' + texto(corto(nueva(c).d, nueva(c).t)) + '</b> y su camiseta es ' + texto(corto(c.DORSAL, c.TALLA)) + '.' +
+            (c.ESTADO === 'Pedida' ? ' Cuando llegue, decide qué hacer con ella.' : '') + '</p>' : '') +
           '<h3 class="cm6-h">Qué le pasó</h3><div id="cm-hist" class="cm6-hist"><p class="aj5-nota">Cargando…</p></div>' +
           (acciones(c).length ? '<h3 class="cm6-h">Qué hacer</h3><div class="cm6-acc">' + acciones(c).map(function (a) {
             return '<button type="button" class="u-btn' + (a.peligro ? ' cm6-peligro' : '') + '" data-acc="' + texto(a.id) + '"><span><b>' + texto(a.t) + '</b>' + (a.d ? '<small>' + texto(a.d) + '</small>' : '') + '</span></button>';
@@ -671,21 +680,25 @@
         RELOJ = setTimeout(function () { d.hidden = true; DESHACER = null; }, 15000);
       }
       function formTalla(c) {
-        formulario('Talla equivocada', c.NOMBRE + ', ' + corto(c.DORSAL, c.TALLA), campo('La talla buena', sel('f-talla', TALLAS.filter(function (t) { return t !== c.TALLA; }), '', 'Elige')) +
+        var n = nueva(c), otroDorsal = String(n.d || '') !== String(c.DORSAL || '');
+        formulario('Talla equivocada', c.NOMBRE + ', ' + corto(c.DORSAL, c.TALLA), campo('La talla buena', sel('f-talla', TALLAS.filter(function (t) { return otroDorsal || t !== c.TALLA; }), si(c.NO_COINCIDE) ? n.t : '', 'Elige')) +
+          (otroDorsal ? '<p class="aj5-nota">Pasa al ' + texto(n.d) + ', el dorsal con que se ha inscrito.</p>' : '') +
           (c.QUE === 'hecha' || c.QUE === 'entregar' || c.QUE === 'preparar' ? '<p class="aj5-nota">La de talla ' + texto(c.TALLA) + ' vuelve al local como libre y la buena queda por pedir (o se le da una del local si la hay).</p>' : ''),
           'Cambiar la talla', function () {
             if (!val('f-talla')) throw new Error('Elige la talla.');
-            return llamar('camisetas_talla', { id: c.ID, talla: val('f-talla') }).then(function () { return 'Talla ' + val('f-talla') + ', por pedir'; });
+            return llamar('camisetas_talla', { id: c.ID, talla: val('f-talla') }).then(function () { return (otroDorsal ? corto(n.d, val('f-talla')) : 'Talla ' + val('f-talla')) + ', por pedir'; });
           });
       }
       function formReponer(c) {
-        var libre = M.stock.some(function (s) { return s.ID_MODELO === c.ID_MODELO && s.ID_COLOR === c.ID_COLOR && String(s.DORSAL || '') === String(c.DORSAL || '') && s.TALLA === c.TALLA && n0(s.LIBRES) > 0; });
+        var n = nueva(c), nc = corto(n.d, n.t);
+        var libre = M.stock.some(function (s) { return s.ID_MODELO === c.ID_MODELO && s.ID_COLOR === c.ID_COLOR && String(s.DORSAL || '') === String(n.d || '') && s.TALLA === n.t && n0(s.LIBRES) > 0; });
         var cobra = seCobra(c);
         formulario('Hacerle otra', c.NOMBRE + ', ' + corto(c.DORSAL, c.TALLA),
-          radios('f-como', [['local', 'Darle una del local', libre ? 'Hay una ' + corto(c.DORSAL, c.TALLA) + ' libre' : 'No hay ninguna ' + corto(c.DORSAL, c.TALLA) + ' libre', !libre], ['pedir', 'Pedirla', 'Va en el próximo pedido']], libre ? 'local' : 'pedir') +
+          (si(c.NO_COINCIDE) ? '<p class="aj5-nota">La nueva, ' + texto(nc) + ', con lo que puso al inscribirse; la ' + texto(corto(c.DORSAL, c.TALLA)) + ' se la queda.</p>' : '') +
+          radios('f-como', [['local', 'Darle una del local', libre ? 'Hay una ' + nc + ' libre' : 'No hay ninguna ' + nc + ' libre', !libre], ['pedir', 'Pedirla', 'Va en el próximo pedido']], libre ? 'local' : 'pedir') +
           '<label class="aj5-check"><input type="checkbox" id="f-cobrar"' + (cobra ? ' checked' : '') + '><span>Cobrarla' + (c.PRECIO || M.ixEq[c.ID_INSCRIPCION_EQUIPO] ? ', ' + euros((M.ixEq[c.ID_INSCRIPCION_EQUIPO] || {}).PRECIO || c.PRECIO) : '') + '<small class="aj5-ayuda">' +
             (cobra ? 'Consta entregada el ' + fecha(c.FECHA_ENTREGA, true) + ': se cobra.' : 'No consta entregada: el error es nuestro, va gratis.') + '</small></span></label>' +
-          campo('Qué pasó', inp('f-motivo', c.ESTADO === 'No aparece' ? 'Dice que no la tiene' : 'Se ha perdido', 'text', ' maxlength="140"')),
+          campo('Qué pasó', inp('f-motivo', c.ESTADO === 'No aparece' ? 'Dice que no la tiene' : si(c.NO_COINCIDE) ? 'Se ha inscrito con ' + nc : 'Se ha perdido', 'text', ' maxlength="140"')),
           'Hacerle otra', function () {
             return llamar('camisetas_reponer', { id: c.ID, como: marcado('f-como') || 'pedir', cobrar: val('f-cobrar'), motivo: val('f-motivo') })
               .then(function (r) { return (marcado('f-como') === 'local' ? 'Una del local, por preparar' : 'Pedida en el próximo pedido') + (r && r.cobrar ? '; se cobra' : ''); });

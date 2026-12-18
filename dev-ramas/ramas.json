@@ -4,10 +4,10 @@
    "tarea": "",
    "titulo": "Lo fusionado (aún no publicado)",
    "pr": null,
-   "commit": "9ecb4534",
-   "ultimo": "Merge pull request #636 from UTILO-DIGITAL/T0839-xporty-al-dia",
+   "commit": "cd2d5e9c",
+   "ultimo": "Merge pull request #635 from UTILO-DIGITAL/T0903-camiseta-dorsal-talla",
    "quien": "",
-   "fecha": "2026-12-18T11:25:46.799Z",
+   "fecha": "2026-12-18T11:32:53.199Z",
    "toca": [],
    "comun": false,
    "paginas": [
@@ -401,7 +401,8 @@
      "20261217082022_espera_tablas.sql",
      "20261217082023_sin_senal_en_espera.sql",
      "20261217120000_telefono_al_volver.sql",
-     "20261217140000_permisos_finos.sql"
+     "20261217140000_permisos_finos.sql",
+     "20261218100000_camiseta_sigue_inscripcion.sql"
     ],
     "telas": [
      "20261105150000_latido.sql",
