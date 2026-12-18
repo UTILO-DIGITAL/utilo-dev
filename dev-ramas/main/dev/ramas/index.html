@@ -15,6 +15,9 @@
      (dev.utilo.digital), esta app no guarda ni lee la sesión del DAILY de producción.
      T0450 · «Verlo en DEV» de la ficha de una tarea: ?probar&tarea=T0xxx[&web=dev/plataforma/[&como=x@ejemplo.com]] elige
      la rama de esa tarea, esa web y esa persona (sin «como», tú con Google) y entra ya.
+     T0877 · Con varias pestañas (cada «Verlo en DEV» abre una): la línea DEV de una página abre la hoja con lo de esa
+     pestaña (sessionStorage) y la X vuelve a ella; una sesión guardada solo vale para la persona de su token. Que dos
+     pestañas de la misma web no compartan la sesión es la T0866.
      T0456 · DEV cerrado: las personas de prueba y el buzón de pruebas solo se leen con la «llave», tu sesión de Google en
      el Supabase de DEV de esa iniciativa (una persona de verdad con rol). Se pide una vez por dispositivo en «Entrar como»
      y se guarda aparte («dev_llaves», por Supabase), también para el botón del buzón de pruebas de las páginas. -->
@@ -122,6 +125,7 @@
 (function () {
   'use strict';
   var CLAVE = 'dev_app';                 // lo que recuerda la app en este dispositivo (lo comparte con marco.js)
+  var PESTANA = 'dev_app_pestana';       // T0877: lo que ha abierto esta pestaña (sessionStorage: no lo ven las otras)
   var NOMBRES = { utilo: 'Utilo', konamigas: 'Konamigas' };
   var VERSION = '__SELECTOR__';          // la pone dev-ramas.js selector; ramas.json dice la publicada
   var ACCION = 'https://github.com/UTILO-DIGITAL/utilo-apps/actions/workflows/supabase.yml';
@@ -156,6 +160,24 @@
   function nombre(ini) { return NOMBRES[ini] || (ini ? ini.charAt(0).toUpperCase() + ini.slice(1) : ''); }
   function ahora() { return Math.floor(Date.now() / 1000); }
   function quienDe(x) { return x && x.como && x.como.tipo === 'prueba' ? x.como.correo : x && x.como && x.como.tipo === 'local' ? 'local:' + x.como.id : 'yo'; }
+  /** T0877 · De quién es de verdad una sesión: el correo de su token. El que lleva guardado al lado se puede quedar con el
+   *  de otra persona cuando dos pestañas usan la misma web a la vez (comparten su sesión, T0866): entonces la línea DEV decía
+   *  una persona y la base contestaba como otra. Sin token legible (las pruebas), el guardado. */
+  function correoDe(s) {
+    if (!s) return '';
+    try {
+      var b = String(s.access_token || '').split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
+      var e = JSON.parse(atob(b + '==='.slice((b.length + 3) % 4))).email;
+      if (e) return String(e).toLowerCase();
+    } catch (x) {}
+    return String(s.correo || '').toLowerCase();
+  }
+  /** La sesión si es de esa persona («yo»: nunca una de @ejemplo.com), o null. */
+  function deQuien(s, quien) {
+    if (!s || !s.refresh_token) return null;
+    var c = correoDe(s);
+    return (quien === 'yo' ? !/@ejemplo\.com$/.test(c) : c === quien) ? s : null;
+  }
   /** T0654 · Una página sin Supabase (el ejemplo de Telas): se abre tal cual y «Entrar como» son sus propias personas. */
   function esLocal(p) { return !!(p && p.local); }
   function comoLocal(p, id) { var q = ((p && p.personas) || []).filter(function (y) { return y.id === id; })[0]; return q ? { tipo: 'local', id: q.id, nombre: q.nombre } : null; }
@@ -453,7 +475,7 @@
     var s = null;
     try { s = JSON.parse(leerLS('sb_' + a.clave + '_dev') || 'null'); } catch (e) {}
     var quien = quienDe(a);
-    if (!s || !s.refresh_token || (quien !== 'yo' && s.correo !== quien) || (quien === 'yo' && /@ejemplo\.com$/.test(s.correo || ''))) return;
+    if (!deQuien(s, quien)) return; // T0877: por el correo de su token, no por el que lleva al lado
     E.sesiones = E.sesiones || {};
     (E.sesiones[a.ini] = E.sesiones[a.ini] || {})[quien] = s;
     guardar(E);
@@ -474,6 +496,7 @@
       E.recientes = [x].concat((E.recientes || []).filter(function (y) { return sello(y) !== sello(x); })).slice(0, 5);
       E.ultima = new URL(url).pathname;
       guardar(E);
+      try { sessionStorage.setItem(PESTANA, JSON.stringify(x)); } catch (e) {}
     }
     if (esLocal(p)) { if (x.como && x.como.tipo === 'local' && x.como.id) url += '#' + encodeURIComponent(x.como.id); apuntar(); location.assign(url); return; }
     if (p.publica || !p.clave || !p.supabase) { apuntar(); location.assign(url); return; }
@@ -481,11 +504,12 @@
     var antes = null;
     try { antes = JSON.parse(leerLS(K) || 'null'); } catch (e) {}
     // «Yo» ya entrado en esa página con Google (antes de T0446, o desde dentro): vale.
-    var s0 = ((leer().sesiones || {})[x.ini] || {})[quien] || (quien === 'yo' && antes && antes.correo && !/@ejemplo\.com$/.test(antes.correo) ? antes : null);
+    // T0877: solo si de verdad es de esa persona (el correo de su token), no la de otra que se quedó con su nombre.
+    var s0 = deQuien(((leer().sesiones || {})[x.ini] || {})[quien], quien) || (quien === 'yo' && antes && antes.correo ? deQuien(antes, 'yo') : null);
     ocupado = true; btnAbrir.disabled = true;
     aviso(quien === 'yo' ? 'Entrando…' : 'Entrando como ' + (x.como.nombre || quien) + '…');
     vigente(sb, s0).then(function (s) {
-      if (s) return s;
+      if (deQuien(s, quien)) return s;
       if (quien === 'yo') {
         ponerLS(K, null); ponerLS('nucleo_' + p.clave, null);
         apuntar();
@@ -498,7 +522,11 @@
       (E.sesiones[x.ini] = E.sesiones[x.ini] || {})[quien] = s;
       guardar(E);
       // Otra persona que la que había en esa página: fuera lo que la página recordaba de la anterior (su menú y su nombre).
-      if (!antes || antes.correo !== s.correo) ponerLS('nucleo_' + p.clave, null);
+      // T0877: también si lo que recordaba la página es de otra (otra pestaña lo cambió), y el «ver como» de esta pestaña.
+      var n = null;
+      try { n = JSON.parse(leerLS('nucleo_' + p.clave) || 'null'); } catch (e) {}
+      if (!antes || correoDe(antes) !== correoDe(s) || (n && String(n.correo || '').toLowerCase() !== correoDe(s))) ponerLS('nucleo_' + p.clave, null);
+      try { sessionStorage.removeItem('nucleo_como_' + p.clave); } catch (e) {}
       ponerLS(K, JSON.stringify(s));
       apuntar();
       location.assign(url);
@@ -506,6 +534,26 @@
       ocupado = false; btnAbrir.disabled = false;
       aviso(e && e.message ? e.message : 'No se ha podido entrar.', true);
     });
+  }
+
+  /** T0877 · A dónde vuelve la X: la página de la que se ha venido en esta pestaña (la línea DEV, con su sección), no la
+   *  última que se ha movido en otra pestaña; si no se ha venido de una, la última. */
+  function volverA() {
+    try {
+      var u = new URL(document.referrer || '');
+      if (u.origin === location.origin && u.pathname.indexOf(location.pathname) === 0 && /\/dev-ramas\/[^/]+\/./.test(u.pathname)) return u.pathname + u.search + u.hash;
+    } catch (e) {}
+    return leer().ultima || '';
+  }
+  /** T0877 · La línea DEV de una página abre aquí en la misma pestaña: la hoja empieza por lo que tiene abierto esa pestaña
+   *  (su rama, su web y su persona), no por lo último que se eligió en otra (salía la rama de otra tarea). */
+  function desdeLaPestana() {
+    var y = null;
+    try { y = JSON.parse(sessionStorage.getItem(PESTANA) || 'null'); } catch (e) {}
+    if (!y || !y.carpeta || !pagina(y)) return;
+    var E = leer();
+    E.eleccion = y;
+    guardar(E);
   }
 
   function aviso(t, error) { estado.textContent = t || ''; estado.className = 'estado' + (error ? ' error' : ''); }
@@ -516,7 +564,7 @@
     if (atras) {
       cab.innerHTML = '<button type="button" class="icono" data-atras="1" aria-label="Volver">' + ICONOS.volver + '</button><h1>' + texto(titulo) + (sub ? '<small>' + texto(sub) + '</small>' : '') + '</h1>';
     } else {
-      cab.innerHTML = (leer().ultima ? '<button type="button" class="icono" data-cerrar="1" aria-label="Cerrar y volver a la app">' + ICONOS.cerrar + '</button>' : '<span class="hueco"></span>') +
+      cab.innerHTML = (volverA() ? '<button type="button" class="icono" data-cerrar="1" aria-label="Cerrar y volver a la app">' + ICONOS.cerrar + '</button>' : '<span class="hueco"></span>') +
         '<h1>' + texto(titulo) + '</h1><span class="hueco"></span>';
     }
     cab.className = atras ? '' : 'centro';
@@ -744,7 +792,7 @@
   document.addEventListener('click', function (ev) {
     var b = ev.target.closest('button');
     if (!b) return;
-    if (b.hasAttribute('data-cerrar')) { var u = leer().ultima; if (u) location.assign(u); return; }
+    if (b.hasAttribute('data-cerrar')) { var u = volverA(); if (u) location.assign(u); return; }
     if (b.hasAttribute('data-atras')) return atras();
     if (b.getAttribute('data-ir')) return ir(b.getAttribute('data-ir'));
     if (b.hasAttribute('data-web')) { elegir({ ruta: b.getAttribute('data-web') }); pintar(); return; }
@@ -783,6 +831,7 @@
         var u = leer().ultima, c = u && (/\/dev-ramas\/([^/]+)\//.exec(u) || [])[1];
         if (primera && !PROBAR && c && u.indexOf(location.pathname) === 0 && rama(decodeURIComponent(c))) { location.replace(u); return; }
         primera = false;
+        if (!PEDIDO && !CODIGO) desdeLaPestana(); // T0877: no si viene un enlace «Verlo en DEV» o la vuelta de la llave
         return canjearCodigo().then(function () { if (!verPedido()) pintar(); });
       })
       .catch(function () { cabecera('Probar en DEV'); hoja.innerHTML = '<p class="vacio">No se puede leer la lista de ramas. Comprueba la conexión y vuelve a abrir la app.</p>'; });

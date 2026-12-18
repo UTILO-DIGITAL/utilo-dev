@@ -56,7 +56,7 @@
   var M = { pad: 16, cab: 34, tit: 30, fila: 124, caja: 98, bandera: 20, min: 168, hueco: 12, pxMin: 5 };
   /** Los grupos de estados de las tareas, como en Entregas: en la barra (de lo hecho a lo que falta) y al desplegar. */
   var GRUPOS = [
-    { id: 'hecho', estados: ['Entregada'], cls: 's-co', una: 'entregada', varias: 'entregadas' },
+    { id: 'hecho', estados: ['Entregada'], cls: 's-co', una: 'publicada', varias: 'publicadas' },
     { id: 'revision', estados: ['Para revisar', 'Aprobada'], cls: 's-pr', una: 'en revisión', varias: 'en revisión' },
     { id: 'curso', estados: ['En curso'], cls: 's-ec', una: 'en curso', varias: 'en curso' },
     { id: 'atascada', estados: ['Necesita tu respuesta', 'Bloqueada'], cls: 's-bl', una: 'atascada', varias: 'atascadas' },
@@ -620,7 +620,7 @@
         var fecha = e.ESTADO === 'Entregada' ? 'Entregada' + (e.FECHA_ENTREGA ? ' el ' + fechaEs(e.FECHA_ENTREGA).slice(0, 5) : '') :
           e.FECHA_PREVISTA ? 'Límite ' + fechaEs(e.FECHA_PREVISTA).slice(0, 5) : 'Sin fecha límite';
         var estado = e.ESTADO === 'Planificada' && c.empezada ? 'Empezada' : e.ESTADO;
-        var aria = c.corto + ' · ' + e.NOMBRE + ' · ' + e.ESTADO + '. ' + (p.total ? p.hechas + ' de ' + p.total + ' tareas entregadas' : 'Sin tareas') + '. ' + fecha +
+        var aria = c.corto + ' · ' + e.NOMBRE + ' · ' + e.ESTADO + '. ' + (p.total ? p.hechas + ' de ' + p.total + ' tareas publicadas' : 'Sin tareas') + '. ' + fecha +
           (av.length ? '. ' + av.map(function (a) { return a.txt; }).join(', ') : '');
         var lim = c.limite ? '<span class="mp-lim' + (c.marcas.retraso ? ' vencida' : '') + '" style="left:' + c.limite.x + 'px;top:' + (c.y - M.bandera) + 'px;height:' + (c.h + M.bandera) + 'px" aria-hidden="true">' +
           '<span>' + ICO_BANDERA + fechaEs(c.limite.fecha).slice(0, 5) + '</span></span>' : '';
@@ -739,7 +739,7 @@
           var abiertas = ORDEN_TAREAS.filter(function (s) { return !CERRADA[s]; }), cerradas = ORDEN_TAREAS.filter(function (s) { return CERRADA[s]; });
           var grupo = function (s) {
             var de = c.tareas.filter(function (x) { return x.ESTADO === s; }).sort(function (a, b) { return String(a.ID).localeCompare(String(b.ID)); });
-            return de.length ? '<h5 class="' + (CLS[s] || 's-x') + '">' + texto(s) + ' · ' + de.length + '</h5><ul class="mp-ts">' + de.map(function (x) { return tareaLi(x, hoy); }).join('') + '</ul>' : '';
+            return de.length ? '<h5 class="' + (CLS[s] || 's-x') + '">' + texto(s === 'Entregada' ? 'Publicada' : s) + ' · ' + de.length + '</h5><ul class="mp-ts">' + de.map(function (x) { return tareaLi(x, hoy); }).join('') + '</ul>' : '';
           };
           var nc = c.tareas.filter(function (x) { return CERRADA[x.ESTADO]; }).length;
           h += '<h4 class="mp-dh">Tareas</h4>' + abiertas.map(grupo).join('') +
@@ -774,7 +774,7 @@
           '<div class="en-top"><span class="en-corto">' + texto(corto) + '</span><span class="en-est">' + texto(e.ESTADO) + '</span>' +
           (i && ctx.tablas.filas(TI).length > 1 ? '<span class="en-cli">' + texto(i.NOMBRE || i.ID) + '</span>' : '') + '</div>' +
           '<h3 class="en-t">' + texto(e.NOMBRE) + '</h3>' + bandaLista(e, p) +
-          '<div class="en-pct">' + (total ? '<b>' + hechas + ' de ' + total + '</b> ' + (total === 1 ? 'tarea entregada' : 'tareas entregadas') + '<span class="en-num">' + pct + ' %</span>' : 'Sin tareas todavía') + '</div>' +
+          '<div class="en-pct">' + (total ? '<b>' + hechas + ' de ' + total + '</b> ' + (total === 1 ? 'tarea publicada' : 'tareas publicadas') + '<span class="en-num">' + pct + ' %</span>' : 'Sin tareas todavía') + '</div>' +
           '<div class="en-barra" role="img" aria-label="' + texto(total ? pct + ' % entregado: ' + GRUPOS.filter(function (g) { return n[g.id]; }).map(function (g) { return cuantas(n[g.id], g); }).join(', ') : 'Sin tareas') + '">' +
             GRUPOS.map(function (g) { return n[g.id] ? '<span class="' + g.cls + '" style="flex-grow:' + n[g.id] + '" title="' + texto(cuantas(n[g.id], g)) + '"></span>' : ''; }).join('') + '</div>' +
           (total ? '<ul class="en-ley">' + GRUPOS.filter(function (g) { return n[g.id]; }).map(function (g) { return '<li class="' + g.cls + '">' + texto(cuantas(n[g.id], g)) + '</li>'; }).join('') + '</ul>' : '');
@@ -797,7 +797,7 @@
               var de = ts.filter(function (t) { return t.ESTADO === s; });
               if (!de.length) return '';
               de.sort(function (a, b) { return s === 'Entregada' ? String(b.FECHA_CIERRE || '').localeCompare(String(a.FECHA_CIERRE || '')) : String(a.ID).localeCompare(String(b.ID)); });
-              return '<h4 class="' + CLS[s] + '">' + texto(s) + ' · ' + de.length + '</h4><ul>' + de.map(function (t) {
+              return '<h4 class="' + CLS[s] + '">' + texto(s === 'Entregada' ? 'Publicada' : s) + ' · ' + de.length + '</h4><ul>' + de.map(function (t) {
                 return '<li><a href="?s=tablero&amp;t=' + encodeURIComponent(t.ID) + '" data-sx="TABLERO"><span class="id">' + texto(t.ID) + '</span> ' + texto(t.TITULO) + '</a>' +
                   (t.EN_MANOS_NOMBRE ? '<span class="en-quien">' + texto(t.EN_MANOS_NOMBRE) + '</span>' : '') + '</li>';
               }).join('') + '</ul>';
@@ -848,7 +848,7 @@
         if (!todoHecho(e, p)) return '';
         var puede = puedeEntregar(e, p);
         return '<div class="en-lista-banda"><span class="en-lista-ico" aria-hidden="true">✓</span><div class="en-lista-t"><b>Todo hecho</b>' +
-          '<span>' + (p.total === 1 ? 'Su tarea está entregada' : 'Sus ' + p.total + ' tareas están entregadas') + '. ' +
+          '<span>' + (p.total === 1 ? 'Su tarea está publicada' : 'Sus ' + p.total + ' tareas están publicadas') + '. ' +
           (puede ? 'Márcala entregada cuando se cumpla su criterio.' : 'Falta que la marque entregada quien la lleva.') + '</span></div>' +
           (puede ? '<button type="button" class="u-btn" data-entregar="' + texto(e.ID) + '">Marcar entregada</button>' : '') + '</div>';
       }
@@ -1133,7 +1133,7 @@
           };
           var grupo = function (s) {
             var de = ts.filter(function (x) { return x.ESTADO === s; }).sort(function (a, b) { return String(a.ID).localeCompare(String(b.ID)); });
-            return de.length ? '<h5 class="' + (CLS[s] || 's-x') + '">' + texto(s) + ' · ' + de.length + '</h5><ul class="mp-ts">' + de.map(li).join('') + '</ul>' : '';
+            return de.length ? '<h5 class="' + (CLS[s] || 's-x') + '">' + texto(s === 'Entregada' ? 'Publicada' : s) + ' · ' + de.length + '</h5><ul class="mp-ts">' + de.map(li).join('') + '</ul>' : '';
           };
           var nc = ts.filter(function (x) { return CERRADA[x.ESTADO]; }).length;
           tareasH = ORDEN_TAREAS.filter(function (s) { return !CERRADA[s]; }).map(grupo).join('') +
