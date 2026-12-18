@@ -4,10 +4,10 @@
    "tarea": "",
    "titulo": "Lo fusionado (aún no publicado)",
    "pr": null,
-   "commit": "cd2d5e9c",
-   "ultimo": "Merge pull request #635 from UTILO-DIGITAL/T0903-camiseta-dorsal-talla",
+   "commit": "efae5c93",
+   "ultimo": "Merge pull request #631 from UTILO-DIGITAL/T0780-tiempos-carga-telas",
    "quien": "",
-   "fecha": "2026-12-18T11:32:53.199Z",
+   "fecha": "2026-12-18T12:08:47.997Z",
    "toca": [],
    "comun": false,
    "paginas": [
@@ -480,7 +480,8 @@
      "20261214060027_revisar_luego_tablas.sql",
      "20261214060028_revisar_luego.sql",
      "20261216170000_avance.sql",
-     "20261218100000_retirar_plan_pruebas.sql"
+     "20261218100000_retirar_plan_pruebas.sql",
+     "20261218120000_uso_tiempos.sql"
     ]
    },
    "rama": "main"
