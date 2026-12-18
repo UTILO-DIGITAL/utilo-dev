@@ -1514,9 +1514,9 @@
    ]
   },
   "utilo": {
-   "rama": "main y las ramas abiertas",
-   "commit": "f2d47823",
-   "fecha": "2026-12-17T10:31:58.092Z",
+   "rama": "T0780-tiempos-carga-telas",
+   "commit": "fc344ea7",
+   "fecha": "2026-12-18T09:21:56.997Z",
    "migraciones": [
     "20261105150000_latido.sql",
     "20261105170000_acceso.sql",
@@ -1575,7 +1575,8 @@
     "20261212210000_cron_limpiar.sql",
     "20261214060027_revisar_luego_tablas.sql",
     "20261214060028_revisar_luego.sql",
-    "20261216170000_avance.sql"
+    "20261216170000_avance.sql",
+    "20261218120000_uso_tiempos.sql"
    ]
   },
   "telas": {
