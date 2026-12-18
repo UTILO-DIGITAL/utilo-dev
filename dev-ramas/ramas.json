@@ -1390,10 +1390,10 @@
    "tarea": "T0926",
    "titulo": "Retirar la columna PLAN_PRUEBAS y quien la lee",
    "pr": 630,
-   "commit": "c250bf4f",
-   "ultimo": "T0926: Retirar la columna PLAN_PRUEBAS y quien la lee",
+   "commit": "82d4c71b",
+   "ultimo": "T0926: Al día con main (T1019, T0920)",
    "quien": "Javi Canela",
-   "fecha": "2026-12-18T09:37:21.466Z",
+   "fecha": "2026-12-18T10:13:10.618Z",
    "toca": [
     "utilo"
    ],
@@ -1501,6 +1501,7 @@
       "web/nucleo/supabase.js",
       "web/telas/marca.css",
       "web/telas/plataforma/montaje.js",
+      "web/telas/secciones/catalogo.js",
       "web/telas/secciones/precio.js"
      ],
      "clave": "dev-telas-plataforma",
@@ -1804,7 +1805,8 @@
      "20261211170000_codigos_con_limite.sql",
      "20261211200000_fotos.sql",
      "20261212210000_cron_limpiar.sql",
-     "20261217120000_ids.sql"
+     "20261217120000_ids.sql",
+     "20261217140000_catalogo.sql"
     ],
     "utilo": [
      "20261105150000_latido.sql",
