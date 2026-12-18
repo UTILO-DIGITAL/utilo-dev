@@ -161,7 +161,7 @@ window.NUCLEO_MONTAJE = {
    "titulo": "Camisetas",
    "icono": "<path d=\"M9 3.5L4 6l-1.5 4.5 3 1V20.5h13V11.5l3-1L20 6l-5-2.5c-.4 1.5-1.6 2.5-3 2.5s-2.6-1-3-2.5z\"/>",
    "web": "konamigas/secciones/equipaciones.js",
-   "version": "80063295ac",
+   "version": "7023685c73",
    "perfiles": [
     "socio",
     "arbitro",
@@ -6203,6 +6203,18 @@ window.NUCLEO_MONTAJE = {
      {
       "nombre": "REPUESTA_POR",
       "tipo": "texto"
+     },
+     {
+      "nombre": "DORSAL_INSCRIPCION",
+      "tipo": "texto"
+     },
+     {
+      "nombre": "TALLA_INSCRIPCION",
+      "tipo": "texto"
+     },
+     {
+      "nombre": "NO_COINCIDE",
+      "tipo": "booleano"
      }
     ],
     "restricciones": {}

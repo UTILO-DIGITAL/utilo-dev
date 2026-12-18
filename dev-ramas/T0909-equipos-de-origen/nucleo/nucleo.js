@@ -204,7 +204,14 @@
     var c = { fn: fn, args: args || [] };
     if (cred && cred.como) c.como = cred.correo;
     // T0767: op.sinConectar (una lectura de fondo) no pide conectar un Excel; el error lleva conectar con su ID.
-    return window.UG.seccion(C.api, c, CLAVE, op).catch(function (e) {
+    var p = window.UG.seccion(C.api, c, CLAVE, op);
+    // T0780: mientras se carga nucleo/uso.js (la primera sección), lo que tarda se mide aquí y se apunta al cargar; después
+    // lo mide uso.js al envolver UG (las que empiezan antes no van envueltas: no sale dos veces).
+    if (!usoAhora && usoCargando && p && typeof p.then === 'function') {
+      var t0 = Date.now();
+      p.then(function () { var ms = Date.now() - t0; usar(function (u) { u.medido(fn, ms); }); }, function () {});
+    }
+    return p.catch(function (e) {
       if (/^COMO:/.test(e.message) && c.como && cred && cred.como && cred.correo === c.como) volver(e.message.replace(/^COMO:\s*/, ''));
       var x = new Error(String(e.message).replace(/^COMO:\s*/, ''));
       if (e.conectar) x.conectar = e.conectar;
@@ -1129,6 +1136,7 @@
       if (!usoOyentes) {
         usoOyentes = true;
         U.vigilarAvisos(document, function () { return usoAhora; });
+        if (U.vigilarFotos) U.vigilarFotos(window, function () { return usoAhora; }); // T0780: lo que tardan las fotos
         document.addEventListener('visibilitychange', function () { usar(function (u) { if (document.visibilityState === 'hidden') u.salir(); else u.volver(); }); });
         window.addEventListener('pagehide', function () { usar(function (u) { u.salir(); }); });
         window.addEventListener('error', function (e) { usar(function (u) { u.falloPagina(e && (e.message || e.error)); }); });
@@ -1139,7 +1147,7 @@
     setTimeout(function () {
       if (usoCargando !== c.correo) return;
       var sc = document.createElement('script');
-      sc.src = RAIZ + 'nucleo/uso.js?v=3'; // T0988: sin el rato en segundo plano (se arma aquí: la huella no lo cambia)
+      sc.src = RAIZ + 'nucleo/uso.js?v=4'; // T0780: con los tiempos de listas y fotos (se arma aquí: la huella no lo cambia)
       sc.onload = listo;
       sc.onerror = function () { if (usoCargando === c.correo) { usoCargando = false; usoPend = []; } };
       document.head.appendChild(sc);

@@ -32,7 +32,7 @@ window.NUCLEO_MONTAJE = {
    "titulo": "Tareas",
    "icono": "<rect x=\"3\" y=\"4\" width=\"5\" height=\"16\" rx=\"1\"/><rect x=\"10\" y=\"4\" width=\"5\" height=\"11\" rx=\"1\"/><rect x=\"17\" y=\"4\" width=\"4\" height=\"7\" rx=\"1\"/>",
    "web": "utilo/secciones/tablero.js",
-   "version": "82d1d3096e",
+   "version": "57bda80f92",
    "perfiles": "todos",
    "config": {
     "VISTA": "ocho",
@@ -58,7 +58,7 @@ window.NUCLEO_MONTAJE = {
    "titulo": "Entregas",
    "icono": "<path d=\"M3 7l9-4 9 4-9 4-9-4z\"/><path d=\"M3 7v10l9 4 9-4V7\"/><path d=\"M12 11v10\"/>",
    "web": "utilo/secciones/entregas.js",
-   "version": "1963536a8c",
+   "version": "234e377bbd",
    "perfiles": "todos",
    "config": {
     "VISTA": "Mapa",
@@ -125,7 +125,7 @@ window.NUCLEO_MONTAJE = {
    "titulo": "Uso",
    "icono": "<path d=\"M4 20V10\"/><path d=\"M10 20V4\"/><path d=\"M16 20v-7\"/><path d=\"M22 20H2\"/>",
    "web": "utilo/secciones/uso.js",
-   "version": "2053b2fdd6",
+   "version": "a15b4e54cf",
    "perfiles": [
     "admin",
     "responsable"
@@ -537,10 +537,6 @@ window.NUCLEO_MONTAJE = {
      },
      {
       "nombre": "VER_EN_DEV",
-      "tipo": "texto"
-     },
-     {
-      "nombre": "PLAN_PRUEBAS",
       "tipo": "texto"
      },
      {
@@ -1032,10 +1028,6 @@ window.NUCLEO_MONTAJE = {
      },
      {
       "nombre": "VER_EN_DEV",
-      "tipo": "texto"
-     },
-     {
-      "nombre": "PLAN_PRUEBAS",
       "tipo": "texto"
      },
      {
