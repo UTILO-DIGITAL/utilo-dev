@@ -131,12 +131,15 @@
        *  Pedidos. Antes salía la ventana «conecta el Excel ECONOMIA» en Marcas y la lectura esperaba al clic. */
       function leerVentas() {
         if (!VENTAS || !window.UN.seccion) return;
+        // T1026: mientras lee las ventas (de fondo), la lista se repinta al llegar: «data-leyendo» lo dice (las pruebas esperan a que se quite).
+        el.setAttribute('data-leyendo', 'ventas');
         window.UN.seccion(venSec).then(function (s) {
           return s && s.def && typeof s.def.ventasDe === 'function' ? s.def.ventasDe(T, s.config, VENTAS.campo, { sinConectar: true }) : null;
         }).then(function (o) { ponerVentas(o || {}); }, function () { ponerVentas({}); });
       }
       function ponerVentas(o) {
         D.ventas = o;
+        el.removeAttribute('data-leyendo');
         if (!ctx.abierta()) return;
         pintar();
         var sv = vent.querySelector('#li-ventas'), f = abierta && filaVista(ap(), abierta.id);

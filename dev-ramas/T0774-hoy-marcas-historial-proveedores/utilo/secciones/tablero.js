@@ -1551,6 +1551,7 @@
         pintarFicha();
         fv.classList.add('abierto');
         document.documentElement.classList.add('fv-abierta');
+        caja.scrollTop = 0; // T0596: una ficha que se abre empieza arriba, no donde dejó el scroll la anterior (repintar la misma no pasa por aquí)
         if (!sinUrl) urlFicha(id);
         var b = caja.querySelector('.volver'); if (b) b.focus();
         bitacora(id);
