@@ -1892,10 +1892,10 @@
    "tarea": "T1008",
    "titulo": "Konamigas con cuatro tamaños de letra, los colores comunes y carga con bloques",
    "pr": 647,
-   "commit": "577a1f77",
-   "ultimo": "T1008: Prueba de pantalla de letras, rosas y carga",
+   "commit": "1f499438",
+   "ultimo": "T1008: Une main (T1007 y otras); montaje.js y ?v= rehechos",
    "quien": "Javi Canela",
-   "fecha": "2026-12-18T17:46:57.357Z",
+   "fecha": "2026-12-18T22:32:11.713Z",
    "toca": [
     "konamigas",
     "telas",

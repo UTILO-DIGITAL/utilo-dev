@@ -260,14 +260,25 @@
       'div.picker-dialog-bg{background:#000!important;opacity:.45!important}' +
       '.picker-dialog{position:fixed!important;z-index:100002!important}';
     document.head.appendChild(st);
+    // T0215: al girar el móvil, se vuelve a ajustar (sin reintentos: si no está abierta, no hace nada).
+    window.addEventListener('resize', function () { centrarPicker(40); });
   }
+  /**
+   * T0215: en el móvil, Google pinta la ventana con el ancho entero de la pantalla (o más) y el borde; centrada con un
+   * margen de 8 px se salía por la derecha y el botón de elegir quedaba fuera. Si no cabe, se estrecha (y se acorta)
+   * hasta dejar 8 px a cada lado; el marco de dentro sigue al contenido (min-width:100%).
+   */
   function centrarPicker(n) {
     var d = document.querySelector('.picker-dialog'), c = d && d.querySelector('.picker-dialog-content');
     var r = c && c.getBoundingClientRect();
     if (!r || !r.width) { if ((n || 0) < 40) setTimeout(function () { centrarPicker((n || 0) + 1); }, 100); return; }
-    var alto = d.getBoundingClientRect().height || r.height;
-    d.style.setProperty('left', Math.max(8, Math.round((window.innerWidth - r.width) / 2)) + 'px', 'important');
-    d.style.setProperty('top', Math.max(8, Math.round((window.innerHeight - alto) / 2)) + 'px', 'important');
+    var M = 8, de = document.documentElement;
+    var anchoV = de.clientWidth || window.innerWidth, altoV = de.clientHeight || window.innerHeight;
+    var borde = Math.max(0, d.offsetWidth - c.offsetWidth), resto = Math.max(0, d.offsetHeight - c.offsetHeight);
+    if (c.offsetWidth + borde > anchoV - 2 * M) c.style.setProperty('width', (anchoV - 2 * M - borde) + 'px', 'important');
+    if (c.offsetHeight + resto > altoV - 2 * M) c.style.setProperty('height', Math.max(240, altoV - 2 * M - resto) + 'px', 'important');
+    d.style.setProperty('left', Math.max(M, Math.round((anchoV - d.offsetWidth) / 2)) + 'px', 'important');
+    d.style.setProperty('top', Math.max(M, Math.round((altoV - d.offsetHeight) / 2)) + 'px', 'important');
   }
 
   /**

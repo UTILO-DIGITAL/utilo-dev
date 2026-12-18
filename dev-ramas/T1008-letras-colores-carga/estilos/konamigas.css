@@ -2045,6 +2045,26 @@ html.gs-sin-scroll, html.gs-sin-scroll body { overflow: hidden !important; }
    Como la maqueta de T0813: grupos por urgencia con su título pequeño y su cifra, filas en dos líneas dentro de una caja,
    rojo solo lo atrasado y lo que vence en 3 días (una marca a la izquierda y el cuándo en rojo, no solo color). */
 .u .hy-hoy { max-width: 760px; }
+/* T1007 · En el ordenador, dos columnas: lo que hay que hacer («Lo primero» y lo atrasado) y lo que se consulta (semana, caja,
+   tareas). En el móvil, una sola, en ese orden. */
+@media (min-width: 1000px) {
+  .u .hy-hoy:has(.hy-cols) { max-width: 1240px; }
+  .u .hy-cols { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: var(--e6); align-items: start; }
+}
+.u .hy-primero { margin: 0 0 var(--e5); background: var(--color-superficie); border: 2px solid var(--color-principal); border-radius: var(--radio); overflow: hidden; }
+.u .hy-primero-t { display: flex; justify-content: space-between; align-items: baseline; gap: var(--e3); margin: 0; padding: var(--e3) var(--e4) 0;
+  font-family: var(--fuente-titulos); font-size: 16px; font-weight: 800; }
+.u .hy-primero-t .hy-cifra { font-family: var(--fuente-texto); font-size: 12px; font-weight: 600; }
+.u .hy-uno { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--e1) var(--e4); align-items: center; padding: var(--e3) var(--e4) var(--e4); }
+.u .hy-uno > b { grid-column: 1; font-size: 18px; font-weight: 700; line-height: 1.25; overflow-wrap: anywhere; }
+.u .hy-uno-c { grid-column: 1 / -1; font-size: 12px; font-weight: 700; color: var(--color-error); }
+.u .hy-uno-c::before, .u .hy-primero .hy-der.hy-rojo::before { content: ""; display: inline-block; width: 8px; height: 8px; margin-right: 6px; border-radius: 1px; background: var(--color-error); }
+.u .hy-uno-d { grid-column: 1; font-size: 14px; color: var(--color-suave); }
+.u .hy-uno .u-btn { grid-column: 2; grid-row: 2 / span 2; white-space: nowrap; }
+@media (max-width: 599px) { .u .hy-uno { grid-template-columns: minmax(0, 1fr); } .u .hy-uno .u-btn { grid-column: 1; grid-row: auto; margin-top: var(--e2); justify-content: center; } }
+.u .hy-primero .hy-lista { border: 0; border-top: 1px solid var(--color-linea); border-radius: 0; }
+.u .hy-primero .hy-marca { display: none; } /* la palabra y el cuadrado de la derecha ya lo dicen */
+.u .hy-lista > li.hy-sec { padding: var(--e1) var(--e3); background: var(--color-fondo); font-size: 12px; font-weight: 600; color: var(--color-suave); }
 .u .hy-grupo { margin: 0 0 var(--e4); }
 .u .hy-grupo-t { display: flex; justify-content: space-between; align-items: baseline; gap: var(--e3); margin: 0 2px var(--e2);
   font: 700 12px/1.4 var(--fuente-texto); color: var(--color-suave); text-transform: none; letter-spacing: 0; }
