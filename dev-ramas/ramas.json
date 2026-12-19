@@ -2100,9 +2100,9 @@
    ]
   },
   "telas": {
-   "rama": "T0774-hoy-marcas-historial-proveedores",
-   "commit": "41d8e276",
-   "fecha": "2026-12-19T03:59:35.391Z",
+   "rama": "T1027-pdf-facturas-telas",
+   "commit": "443d274a",
+   "fecha": "2026-12-19T07:34:36.912Z",
    "migraciones": [
     "20261105150000_latido.sql",
     "20261105170000_acceso.sql",
@@ -2120,7 +2120,8 @@
     "20261217120000_ids.sql",
     "20261217140000_catalogo.sql",
     "20261218160000_equipo.sql",
-    "20261218170000_economia.sql"
+    "20261218170000_economia.sql",
+    "20261219090000_factura_pdf.sql"
    ]
   }
  },
