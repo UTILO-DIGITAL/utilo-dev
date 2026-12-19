@@ -41,7 +41,10 @@
   function guardarSesion() {
     if (!a || !a.clave || a.publica) return;
     var s = null;
-    try { s = JSON.parse(localStorage.getItem('sb_' + a.clave + '_dev') || 'null'); } catch (e) {}
+    // T0866: la de esta pestaña (la persona que apunta), no la última que ha guardado otra pestaña.
+    var K = 'sb_' + a.clave + '_dev', c = '';
+    try { c = sessionStorage.getItem(K + '_pestana') || ''; } catch (e) {}
+    if (c !== '-') try { s = JSON.parse(localStorage.getItem(c ? K + '_' + c : K) || 'null'); } catch (e) {}
     if (!s || !s.refresh_token) return;
     var E2 = leer(), quien = a.como && a.como.tipo === 'prueba' ? a.como.correo : 'yo';
     // Si dentro se ha entrado con otra cuenta, no es la de esa persona.
