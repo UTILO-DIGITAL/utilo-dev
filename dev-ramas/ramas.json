@@ -1418,9 +1418,9 @@
  },
  "bases": {
   "konamigas": {
-   "rama": "main y las ramas abiertas",
-   "commit": "7511b151",
-   "fecha": "2026-12-19T09:43:41.647Z",
+   "rama": "T1034-iban-senal",
+   "commit": "0302e4fe",
+   "fecha": "2026-12-19T23:57:18.838Z",
    "migraciones": [
     "20261105150000_latido.sql",
     "20261105170000_acceso.sql",
@@ -1542,7 +1542,8 @@
     "20261217140000_permisos_finos.sql",
     "20261218100000_camiseta_sigue_inscripcion.sql",
     "20261218140909_traer_equipos_incluida.sql",
-    "20261218150000_alineacion_indebida.sql"
+    "20261218150000_alineacion_indebida.sql",
+    "20261220090000_iban_senal.sql"
    ]
   },
   "utilo": {
