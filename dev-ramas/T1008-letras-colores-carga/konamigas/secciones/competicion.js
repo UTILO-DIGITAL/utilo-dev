@@ -2589,6 +2589,10 @@
         altaVelo.classList.add('en-hoja'); abrirVelo();
         var b = altaForm.querySelector('.en-chip[aria-pressed=true]'); if (b) b.focus();
       };
+      /** T0980 · Si la hoja está abierta cuando llegan (o cambian) las ligas, se rehace con ellas sin perder lo buscado ni el foco. */
+      function rehacerHoja() {
+        if (altaVelo.classList.contains('abierto') && altaVelo.classList.contains('en-hoja')) repintarHoja(altaForm, pintarHoja, altaForm.contains(document.activeElement) ? '.en-chip[aria-pressed=true]' : '');
+      }
       var tBusca = 0;
       $('lg-busca').addEventListener('input', function () {
         var v = this.value; clearTimeout(tBusca);
@@ -2629,6 +2633,7 @@
       // Lo que cambia mientras se ve: la lista, o la ficha abierta (si no hay un formulario a medias).
       ctx.alCambiar(function (t) {
         if (TABLAS.indexOf(t) < 0 && DETALLE.indexOf(t) < 0 && TABLAS_PREMIOS.indexOf(t) < 0) return;
+        rehacerHoja();
         if (!velo.classList.contains('abierto')) pintar();
         else if (/^[PE]:/.test(abierta)) { preparar(); (abierta.charAt(0) === 'P' ? ficha : fichaEquipo)(abierta.slice(2)); }
       });
@@ -2636,7 +2641,7 @@
         S.leido = true;
         var p = pedido && T.fila('PARTIDOS', pedido);
         if (p) { F.liga = p.ID_LIGA; S.tab = 'PARTIDOS'; S.fecha = String(p.FECHA || ''); }
-        pintar();
+        pintar(); rehacerHoja();
         if (p) ficha(pedido); else if (pedido) ctx.aviso('Ese partido ya no está en Ligas.');
         // T0831 · Desde Hoy (?avisar=…): la lista de capitanas que faltan por avisar de ese cambio de hora.
         leerPendientes().then(function () {

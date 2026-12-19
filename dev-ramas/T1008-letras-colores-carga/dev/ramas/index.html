@@ -18,6 +18,9 @@
      T0877 · Con varias pestañas (cada «Verlo en DEV» abre una): la línea DEV de una página abre la hoja con lo de esa
      pestaña (sessionStorage) y la X vuelve a ella; una sesión guardada solo vale para la persona de su token. Que dos
      pestañas de la misma web no compartan la sesión es la T0866.
+     T0866 · Cada pestaña con su persona: al abrir una web, la pestaña apunta de quién es (sb_<clave>_dev_pestana, en
+     sessionStorage) y la sesión de cada persona va aparte (sb_<clave>_dev_<correo>); así dos ramas o dos personas a la vez
+     en el mismo navegador no se pisan (nucleo/acceso-supabase.js).
      T0851 · La línea DEV abre ?probar&rama=…&web=… (la página de donde viene): la hoja empieza en esa rama y esa web aunque
      la pestaña no recuerde nada (la app instalada en el móvil, al volver a abrirla). Y lo que se va eligiendo en la hoja es
      de esta pestaña: lo que se abre en otra no la hace saltar de rama ni de persona.
@@ -486,12 +489,29 @@
     var E = leer(), a = E.actual;
     if (!a || !a.clave || a.publica) return;
     var s = null;
-    try { s = JSON.parse(leerLS('sb_' + a.clave + '_dev') || 'null'); } catch (e) {}
+    s = sesionDeLaPestana('sb_' + a.clave + '_dev');
     var quien = quienDe(a);
     if (!deQuien(s, quien)) return; // T0877: por el correo de su token, no por el que lleva al lado
     E.sesiones = E.sesiones || {};
     (E.sesiones[a.ini] = E.sesiones[a.ini] || {})[quien] = s;
     guardar(E);
+  }
+
+  /** T0866 · La sesión de una web en esta pestaña (nucleo/acceso-supabase.js): la de la persona que apunta la pestaña;
+   *  si no apunta a nadie, la última del dispositivo. */
+  function sesionDeLaPestana(K) {
+    var c = '', s = null;
+    try { c = sessionStorage.getItem(K + '_pestana') || ''; } catch (e) {}
+    if (c === '-') return null;
+    try { s = JSON.parse(leerLS(c ? K + '_' + c : K) || 'null'); } catch (e) {}
+    return s;
+  }
+  /** T0866 · Esta pestaña pasa a ser de esa sesión (o de nadie): la página la recoge así, sin mirar las otras pestañas. */
+  function sesionALaPestana(K, s) {
+    var c = correoDe(s);
+    ponerLS(K, s ? JSON.stringify(s) : null);
+    if (c) ponerLS(K + '_' + c, JSON.stringify(s));
+    try { sessionStorage.setItem(K + '_pestana', c || '-'); } catch (e) {} // '-': de nadie hasta que entre (acceso-supabase.js)
   }
 
   function abrir(x) {
@@ -516,16 +536,17 @@
     if (p.publica || !p.clave || !p.supabase) { apuntar(); location.assign(url); return; }
     var sb = p.supabase, K = 'sb_' + p.clave + '_dev';
     var antes = null;
-    try { antes = JSON.parse(leerLS(K) || 'null'); } catch (e) {}
+    antes = sesionDeLaPestana(K);
     // «Yo» ya entrado en esa página con Google (antes de T0446, o desde dentro): vale.
     // T0877: solo si de verdad es de esa persona (el correo de su token), no la de otra que se quedó con su nombre.
-    var s0 = deQuien(((leer().sesiones || {})[x.ini] || {})[quien], quien) || (quien === 'yo' && antes && antes.correo ? deQuien(antes, 'yo') : null);
+    // T0866: también la de esta pestaña si ya es de esa persona (aunque la app no la tuviera apuntada).
+    var s0 = deQuien(((leer().sesiones || {})[x.ini] || {})[quien], quien) || (antes && (antes.correo || quien !== 'yo') ? deQuien(antes, quien) : null);
     ocupado = true; btnAbrir.disabled = true;
     aviso(quien === 'yo' ? 'Entrando…' : 'Entrando como ' + (x.como.nombre || quien) + '…');
     vigente(sb, s0).then(function (s) {
       if (deQuien(s, quien)) return s;
       if (quien === 'yo') {
-        ponerLS(K, null); ponerLS('nucleo_' + p.clave, null);
+        sesionALaPestana(K, null); ponerLS('nucleo_' + p.clave, null);
         apuntar();
         return aGoogle(sb, K, url);
       }
@@ -541,7 +562,7 @@
       try { n = JSON.parse(leerLS('nucleo_' + p.clave) || 'null'); } catch (e) {}
       if (!antes || correoDe(antes) !== correoDe(s) || (n && String(n.correo || '').toLowerCase() !== correoDe(s))) ponerLS('nucleo_' + p.clave, null);
       try { sessionStorage.removeItem('nucleo_como_' + p.clave); } catch (e) {}
-      ponerLS(K, JSON.stringify(s));
+      sesionALaPestana(K, s);
       apuntar();
       location.assign(url);
     }).catch(function (e) {

@@ -914,10 +914,10 @@
    "tarea": "T1008",
    "titulo": "Konamigas con cuatro tamaños de letra, los colores comunes y carga con bloques",
    "pr": 647,
-   "commit": "1f499438",
-   "ultimo": "T1008: Une main (T1007 y otras); montaje.js y ?v= rehechos",
+   "commit": "5c5871d4",
+   "ultimo": "T1008: Une main otra vez; montaje.js y ?v= rehechos",
    "quien": "Javi Canela",
-   "fecha": "2026-12-18T22:32:11.713Z",
+   "fecha": "2026-12-19T04:07:39.043Z",
    "toca": [
     "konamigas",
     "telas",
@@ -1023,6 +1023,7 @@
       "web/nucleo/acceso-supabase.js",
       "web/nucleo/elegir.js",
       "web/nucleo/nucleo.js",
+      "web/nucleo/secciones/economia.js",
       "web/nucleo/secciones/listado.js",
       "web/nucleo/supabase.js",
       "web/telas/marca.css",
@@ -1337,7 +1338,8 @@
      "20261211200000_fotos.sql",
      "20261212210000_cron_limpiar.sql",
      "20261217120000_ids.sql",
-     "20261217140000_catalogo.sql"
+     "20261217140000_catalogo.sql",
+     "20261218170000_economia.sql"
     ],
     "utilo": [
      "20261105150000_latido.sql",
