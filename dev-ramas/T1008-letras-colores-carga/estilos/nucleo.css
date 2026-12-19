@@ -780,6 +780,10 @@ body.sx-otra > *:not(.sx):not(#sx-panel):not(script):not(style):not(link):not(.v
 .u .eco-previa-hoja { flex: 1; background: #e8e5df; overflow: auto; display: flex; justify-content: center; }
 .u .eco-previa-hoja { align-items: flex-start; }
 .u .eco-previa-hoja iframe { border: 0; width: 794px; height: 1123px; flex: none; background: #fff; margin: var(--e2) 0; box-shadow: 0 2px 12px rgba(0, 0, 0, .15); }
+/* T1027 · Sobre la base, el borrador es un PDF: llena la ventana y, debajo, «Abrir el borrador» (en el móvil no todos lo pintan dentro). */
+.u .eco-previa-hoja.eco-previa-conpdf { flex-direction: column; align-items: stretch; overflow: hidden; }
+.u .eco-previa-hoja.eco-previa-conpdf iframe { width: 100%; height: auto; flex: 1; margin: 0; box-shadow: none; }
+.u .eco-previa-abrir { margin: 0; padding: var(--e2); text-align: center; background: var(--color-superficie); border-top: 1px solid var(--color-linea); }
 .u .eco-falta { color: var(--color-vencido); font-weight: 600; }
 /* T0627 · El total de la factura a la vista mientras se hace: base, IVA y el total en grande. */
 .u .eco-tot { margin-top: var(--e2); border: 1px solid var(--color-linea); border-radius: var(--radio); overflow: hidden; color: var(--color-texto); font-size: var(--letra-m); }

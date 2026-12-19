@@ -916,10 +916,10 @@
    "tarea": "T1008",
    "titulo": "Konamigas con cuatro tamaños de letra, los colores comunes y carga con bloques",
    "pr": 647,
-   "commit": "42813e28",
-   "ultimo": "T1008: Une main con la T1005: sus colores comunes con la escala de letras y los bloques de carga",
+   "commit": "3758fd7e",
+   "ultimo": "T1008: Al día con main (T1027, T0914)",
    "quien": "Javi Canela",
-   "fecha": "2026-12-19T07:12:28.396Z",
+   "fecha": "2026-12-19T08:41:35.651Z",
    "toca": [
     "konamigas",
     "telas",
@@ -1342,7 +1342,8 @@
      "20261217120000_ids.sql",
      "20261217140000_catalogo.sql",
      "20261218160000_equipo.sql",
-     "20261218170000_economia.sql"
+     "20261218170000_economia.sql",
+     "20261219090000_factura_pdf.sql"
     ],
     "utilo": [
      "20261105150000_latido.sql",
