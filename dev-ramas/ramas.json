@@ -1112,9 +1112,9 @@
    ]
   },
   "telas": {
-   "rama": "T1027-pdf-facturas-telas",
-   "commit": "443d274a",
-   "fecha": "2026-12-19T07:34:36.912Z",
+   "rama": "main y las ramas abiertas",
+   "commit": "7511b151",
+   "fecha": "2026-12-19T09:38:29.132Z",
    "migraciones": [
     "20261105150000_latido.sql",
     "20261105170000_acceso.sql",
