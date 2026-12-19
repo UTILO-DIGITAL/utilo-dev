@@ -468,7 +468,6 @@ body.sx-otra > *:not(.sx):not(#sx-panel):not(script):not(style):not(link):not(.v
 .u .pf-resumen { display: flex; flex-wrap: wrap; gap: var(--e1) var(--e4); margin-bottom: var(--e3); font-size: var(--letra); }
 .u .pf-vencida { color: var(--color-vencido); font-weight: 700; }
 .u .pf-fecha { white-space: nowrap; }
-.u .pf-carga { display: flex; flex-direction: column; align-items: center; gap: var(--e3); padding: var(--e6) 0; }
 .u .pf .u-perfil dl { margin-top: 0; }
 .u .pf-hora { margin: 0; }
 .u .pf-cifras { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: var(--e2); margin: 0 0 var(--e3); }

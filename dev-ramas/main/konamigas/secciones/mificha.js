@@ -40,7 +40,7 @@
       }
       ctx.alCambiar(function (t) { if (t === T) pintar(); });
       if (ctx.tablas.filas(T).length) pintar();
-      else el.innerHTML = '<div class="kz-centro" role="status"><div class="u-carga"></div></div>';
+      else el.innerHTML = window.UN.esqueleto('ficha', 5, 'Buscando tu ficha…');
       ctx.tablas.leer([T]).then(pintar, function (e) { if (ctx.abierta()) el.innerHTML = '<p class="kz-aviso">' + texto(e.message) + '</p>'; });
     }
   });

@@ -317,7 +317,7 @@
           return '<button type="button" role="tab" data-tab="' + p + '">' + PESTANAS[p] + (p === 'pendientes' ? ' <span class="ec5-n" id="ec-npend"></span>' : '') + '</button>'; }).join('') + '</div>' +
         '<label class="aj5-temp"><span class="u-oculto">Temporada</span><select id="ec-temp"></select></label>' +
         '<button type="button" class="u-btn u-btn-accion aj5-fab" id="ec-mas">' + ICO_MAS + '<span>Apuntar</span></button></div>' +
-        '<div class="aj5-cuerpo" id="ec-cuerpo"><div class="kz-centro" role="status"><div class="u-carga"></div></div></div>' +
+        '<div class="aj5-cuerpo" id="ec-cuerpo">' + window.UN.esqueleto('bloques', [62, 't', 52, 52, 52, 52], 'Buscando las cuentas…') + '</div>' +
         '<div class="u-velo" id="ec-velo"><div class="u-ventana" role="dialog" aria-modal="true" aria-labelledby="ec-vt"><div class="n-ventana" id="ec-vent"></div></div></div>';
       var $ = function (id) { return el.querySelector('#' + id); };
       var cuerpo = $('ec-cuerpo'), velo = $('ec-velo'), vent = $('ec-vent');

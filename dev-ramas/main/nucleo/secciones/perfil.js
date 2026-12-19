@@ -44,7 +44,8 @@
     return '<div class="u-perfil-quien"><strong>' + texto(ctx.persona) + '</strong>' + (p ? '<span>' + texto(p) + '</span>' : '') + '</div>';
   }
 
-  function cargando() { return '<div class="kz-centro pf-carga" role="status"><div class="u-carga"></div><span class="u-nota">Buscando lo tuyo…</span></div>'; }
+  /** T1008 · Cargando: bloques con la forma de lo que viene (lo de hoy y sus bloques), no la rueda. */
+  function cargando() { return window.UN.esqueleto('bloques', ['t', 52, 52, 't', 52], 'Buscando lo tuyo…'); }
 
   function htmlError(b) {
     return '<section class="pf-bloque"><h2 class="n-grupo">' + texto(b.titulo || 'Un bloque') + '</h2>' +

@@ -379,7 +379,7 @@
           return '<button type="button" role="tab" data-tab="' + p + '">' + PESTANAS[p] + '</button>'; }).join('') + '</div>' +
         '<label class="aj5-temp" id="aj-temp-l"><span class="u-oculto">Temporada</span><select id="aj-temp"></select></label>' +
         '<button type="button" class="u-btn u-btn-accion aj5-fab" id="aj-mas">' + ICO_MAS + '<span></span></button></div>' +
-        '<div class="aj5-cuerpo" id="aj-cuerpo"><div class="kz-centro" role="status"><div class="u-carga"></div></div></div>' +
+        '<div class="aj5-cuerpo" id="aj-cuerpo">' + window.UN.esqueleto('lista', 8) + '</div>' +
         '<div class="u-velo" id="aj-velo"><div class="u-ventana" role="dialog" aria-modal="true" aria-labelledby="aj-vt"><div class="n-ventana" id="aj-vent"></div></div></div>';
       var $ = function (id) { return el.querySelector('#' + id); };
       var cuerpo = $('aj-cuerpo'), velo = $('aj-velo'), vent = $('aj-vent');

@@ -4,10 +4,10 @@
    "tarea": "",
    "titulo": "Lo fusionado (aún no publicado)",
    "pr": null,
-   "commit": "8276d6cd",
-   "ultimo": "Merge pull request #650 from UTILO-DIGITAL/T1027-pdf-facturas-telas",
+   "commit": "589d4ab0",
+   "ultimo": "Merge pull request #647 from UTILO-DIGITAL/T1008-letras-colores-carga",
    "quien": "",
-   "fecha": "2026-12-19T08:40:54.468Z",
+   "fecha": "2026-12-19T09:09:56.812Z",
    "toca": [],
    "comun": false,
    "paginas": [
@@ -200,6 +200,8 @@
      "iniciativa": "konamigas",
      "proyecto": "konamigas/inscribir",
      "carga": [
+      "web/estilos/nucleo-2.css",
+      "web/estilos/nucleo.css",
       "web/konamigas/icono-180.png",
       "web/konamigas/icono-192.png",
       "web/konamigas/inscribir/inscripciones.css",

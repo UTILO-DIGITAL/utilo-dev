@@ -499,7 +499,7 @@
       el.classList.add('aj5', 'cm6');
       el.innerHTML = (SOCIO ? '<div class="aj5-barra cm6-barra"><div class="u-pestanas" role="tablist">' + PESTANAS.map(function (p) { return '<button type="button" role="tab" data-tab="' + p[0] + '">' + p[1] + '</button>'; }).join('') + '</div>' +
           '<label class="aj5-temp" id="cm-temp-l"><span class="u-oculto">Temporada</span><select id="cm-temp"></select></label></div>' : '') +
-        '<div class="aj5-cuerpo" id="cm-cuerpo"><div class="kz-centro" role="status"><div class="u-carga"></div></div></div>' +
+        '<div class="aj5-cuerpo" id="cm-cuerpo">' + window.UN.esqueleto('lista', 8, 'Buscando las camisetas…') + '</div>' +
         '<div class="cm6-deshacer" id="cm-deshacer" role="status" hidden></div>' +
         '<div class="u-velo" id="cm-velo"><div class="u-ventana" role="dialog" aria-modal="true" aria-labelledby="cm-vt"><div class="n-ventana" id="cm-vent"></div></div></div>';
       var $ = function (id) { return el.querySelector('#' + id); };

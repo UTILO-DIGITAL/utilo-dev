@@ -145,7 +145,7 @@
         '<section class="pd-lista" aria-labelledby="pd-t2">' +
         ' <div class="pd-lcab"><h2 id="pd-t2" class="pd-h">Lo que habéis pedido</h2><span class="u-nota" id="pd-hora"></span>' +
         '  <button type="button" class="u-btn" id="pd-act">Actualizar la lista</button></div>' +
-        ' <div id="pd-l"><div class="kz-centro" role="status"><div class="u-carga"></div></div></div>' +
+        ' <div id="pd-l">' + window.UN.esqueleto('lista', 4, 'Buscando lo que habéis pedido…') + '</div>' +
         '</section></div>';
 
       function $(id) { return el.querySelector('#' + id); }

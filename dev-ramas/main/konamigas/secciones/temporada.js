@@ -1179,7 +1179,7 @@
       el.innerHTML = '<div class="aj5-barra"><label class="aj5-temp"><span class="u-oculto">Temporada</span><select id="tp-temp"></select></label>' +
         '<div class="u-pestanas tp-modo" role="tablist" id="tp-modo" hidden><button type="button" role="tab" data-vista="">Pasos</button><button type="button" role="tab" data-vista="semana">Semana</button></div>' +
         '<button type="button" class="u-btn" id="tp-nueva">' + ICO_MAS + '<span>Temporada nueva</span></button></div>' +
-        '<div class="aj5-cuerpo" id="tp-cuerpo"><div class="kz-centro" role="status"><div class="u-carga"></div></div></div>' +
+        '<div class="aj5-cuerpo" id="tp-cuerpo">' + window.UN.esqueleto('bloques', ['t', 56, 56, 56, 56], 'Buscando la temporada…') + '</div>' +
         '<div class="u-velo" id="tp-velo"><div class="u-ventana" role="dialog" aria-modal="true" aria-labelledby="tp-vt"><div class="n-ventana" id="tp-vent"></div></div></div>';
       var $ = function (id) { return el.querySelector('#' + id); };
       var cuerpo = $('tp-cuerpo'), velo = $('tp-velo'), vent = $('tp-vent');

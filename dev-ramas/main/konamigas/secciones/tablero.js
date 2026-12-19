@@ -392,7 +392,7 @@
           '<button id="tk-fil" class="sec en-filtros" type="button" aria-haspopup="dialog">' + ICO_FILTROS + '<span>Filtros</span><span id="tk-fil-n" class="k-fil-n" hidden></span></button>' +
           '<div class="tk-vista" role="group" aria-label="Vista"><button type="button" data-vista="tablero">' + ICO_TABLERO + '<span>Tablero</span></button><button type="button" data-vista="calendario">' + ICO_CAL + '<span>Calendario</span></button></div>' +
           '<button type="button" class="u-btn u-btn-accion tk-anadir" id="tk-mas">' + ICO_MAS + '<span>Añadir tarea</span></button>' +
-        '</div><div class="aj5 tk-cuerpo" id="tk-cuerpo"><div class="kz-centro" role="status"><div class="u-carga"></div></div></div>' +
+        '</div><div class="aj5 tk-cuerpo" id="tk-cuerpo">' + (esMovil() ? window.UN.esqueleto('lista', 6, 'Buscando las tareas…') : '<div class="tk-cols">' + window.UN.esqueleto('tablero', 4, 'Buscando las tareas…') + '</div>') + '</div>' +
         '<button type="button" class="tk-fab" id="tk-fab" aria-label="Añadir tarea">' + ICO_MAS + '</button>' +
         '<div id="alta-velo"><form id="alta-form" novalidate></form></div>' +
         '<div class="u-velo" id="tk-velo"><div class="u-ventana" role="dialog" aria-modal="true" aria-labelledby="tk-vt"><div class="n-ventana aj5" id="tk-vent"></div></div></div>';
