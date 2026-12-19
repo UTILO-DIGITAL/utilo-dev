@@ -73,11 +73,20 @@
       var titulo = document.getElementById('n-titulo'), tituloAntes = titulo ? titulo.textContent : '';
       document.body.classList.add('va-mirando');
       el.classList.add('ma', 'va');
+      // T0980 · La franja y el menú se pintan una vez; después solo cambian el cuerpo, el nombre y la vista marcada. Si se
+      // volvieran a pintar al llegar los datos, un toque que cae justo entonces («Volver a Equipos», «Equipo») se perdería.
+      el.innerHTML = htmlFranja(S.nombre, o.textoVolver) + '<div class="va-cuerpo"></div>' + htmlMenu(S.vista);
+      var cuerpo = el.querySelector('.va-cuerpo'), nombreEl = el.querySelector('.va-franja b');
       function poner(h) {
         if (!S.abierta) return;
         var v = VISTAS.filter(function (x) { return x[0] === S.vista; })[0];
         if (titulo) titulo.textContent = v ? v[1] : tituloAntes;
-        el.innerHTML = htmlFranja(S.nombre, o.textoVolver) + '<div class="va-cuerpo">' + h + '</div>' + htmlMenu(S.vista);
+        var nombre = S.nombre || 'esta jugadora';
+        if (nombreEl && nombreEl.textContent !== nombre) nombreEl.textContent = nombre;
+        [].forEach.call(el.querySelectorAll('[data-va-vista]'), function (a) {
+          if (a.getAttribute('data-va-vista') === S.vista) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
+        });
+        cuerpo.innerHTML = h;
       }
       var CARGANDO = window.UN.esqueleto('bloques', [46, 170, 56, 56]); // T0990: el común del núcleo
       // Mientras carga, el menú ya responde: se queda con la vista y la pinta al llegar los datos.
