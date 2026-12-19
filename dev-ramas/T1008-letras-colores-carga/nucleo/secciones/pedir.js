@@ -132,7 +132,8 @@
             '<span><b>' + texto(t.v) + '</b><small>' + texto(t.ayuda) + '</small></span></label>';
         }).join('') + '</fieldset>' +
         ' <label class="u-campo"><span class="u-etiqueta">Cuéntanoslo</span>' +
-        '  <textarea id="pd-texto" rows="5" maxlength="' + MAX + '" placeholder="Qué quieres, dónde lo has visto o qué ha fallado. Si es un fallo, qué estabas haciendo."></textarea></label>' +
+        '  <textarea id="pd-texto" rows="5" maxlength="' + MAX + '" aria-describedby="pd-texto-ayuda"></textarea>' +
+        '  <small class="u-nota" id="pd-texto-ayuda">Qué quieres, dónde lo has visto o qué ha fallado. Si es un fallo, qué estabas haciendo.</small></label>' + // T1005: la ayuda, debajo
         ' <div class="pd-fila"><label class="pd-urg"><input type="checkbox" id="pd-urg"> Es urgente</label><span class="u-nota pd-cont" id="pd-cont">0 / ' + MAX + '</span></div>' +
         ' <div class="pd-captura" id="pd-captura">' +
         '  <label class="u-btn pd-elegir"><input type="file" id="pd-archivo" accept="image/*" class="u-oculto">Añadir una captura</label>' +

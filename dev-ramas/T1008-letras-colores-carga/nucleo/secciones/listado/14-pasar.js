@@ -156,8 +156,10 @@
             (e.nota ? '<small>' + texto(e.nota) + '</small>' : '') + '</span></button></li>';
         };
         var sec = r.seccion ? String(r.seccion).toUpperCase() : '', va = sec && veo[sec];
-        var h = enFicha ? '<h3 class="li-fg-t">Con ' + texto(r.nombre) + '</h3>' + (r.sub ? '<p class="li-ctx-sub">' + texto(r.sub) + '</p>' : '')
-          : '<div class="li-ctx-cab"><div><h2 id="li-ctx-t" tabindex="-1">' + texto(r.nombre) + '</h2>' + (r.sub ? '<p class="li-ctx-sub">' + texto(r.sub) + '</p>' : '') + '</div>' +
+        // T0774 (T0844): en la ficha, el nombre tal cual (no «CON …» en mayúsculas) y lo de debajo, cada cosa en su línea, sin «·».
+        var subs = (r.subs || []).map(function (x) { return '<p class="li-ctx-sub">' + texto(x) + '</p>'; }).join('');
+        var h = enFicha ? '<h3 class="li-fg-t li-ctx-n">' + texto(r.nombre) + '</h3>' + subs
+          : '<div class="li-ctx-cab"><div><h2 id="li-ctx-t" tabindex="-1">' + texto(r.nombre) + '</h2>' + subs + '</div>' +
             '<button type="button" class="u-btn u-btn-icono" data-ctx-cerrar aria-label="Cerrar">' + ICONO_X + '</button></div>';
         if (r.chips.length) h += '<p class="li-ctx-chips">' + r.chips.map(function (c) { return '<span class="u-chip">' + texto(c) + '</span>'; }).join('') + '</p>';
         if (r.nota) h += '<p class="li-ctx-nota">' + texto(r.nota) + '</p>';

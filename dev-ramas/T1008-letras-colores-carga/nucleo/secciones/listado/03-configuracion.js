@@ -25,24 +25,26 @@
    * T1017 · MUESTRAS: las fotos de lo que va con cada fila, pequeñas debajo de su nombre en la lista (las telas que le
    * interesan a una marca). { tabla, campo, con, foto, si, max }: las filas de «tabla» cuyo «campo» es el «con» de esta
    * (ID si no lo dice) y que cumplen «si»; «foto», la ruta a su foto («ID_TELA.ENLACE_FOTO»); como mucho «max» (3) y «+N».
+   * T0774: con «mas»: false, sin «+N» (en Hoy, una sola muestra pequeña por tarea).
    * Sin tabla, campo o foto, no va.
    */
   function muestrasCfg(x) {
     if (!x || typeof x !== 'object' || !x.tabla || !x.campo || !x.foto) return null;
     return { tabla: String(x.tabla), campo: String(x.campo), con: x.con ? String(x.con) : 'ID', foto: String(x.foto), si: lista(x.si),
-      max: typeof x.max === 'number' && x.max > 0 ? Math.floor(x.max) : 3 };
+      max: typeof x.max === 'number' && x.max > 0 ? Math.floor(x.max) : 3, mas: x.mas !== false };
   }
   /**
    * T0710 · ARRIBA: lo de otra tabla que pide una decisión, arriba de la lista (las ferias a 45 días sin decidir, en Hoy).
    * Cada uno: { tabla, seccion, si: [condiciones], dias, fecha, fin, titulo: [columnas], debajo: [columnas], etiqueta: «… {dias}
-   * …», botones: [{ titulo, poner: { COLUMNA: valor }, hecho }], ver }. «dias» es el de las condiciones con «dias»; {dias} en la
+   * …», botones: [{ titulo, poner: { COLUMNA: valor }, hecho }], ver, filas: [una, varias] }. T0774: «filas» nombra la línea
+   * plegable que las junta («3 ferias por decidir»). «dias» es el de las condiciones con «dias»; {dias} en la
    * etiqueta, los que faltan hasta «fecha». Sin tabla, no va.
    */
   function arribaDe(x) {
     return lista(x).filter(function (a) { return a && typeof a === 'object' && a.tabla; }).map(function (a) {
       return { tabla: a.tabla, seccion: a.seccion || '', clave: a.clave || 'ID', si: lista(a.si), dias: typeof a.dias === 'number' ? a.dias : 7,
         fecha: a.fecha || '', fin: a.fin || '', titulo: lista(a.titulo).length ? lista(a.titulo) : ['NOMBRE'], debajo: lista(a.debajo),
-        etiqueta: a.etiqueta || '', ver: a.ver || '', botones: lista(a.botones).filter(function (b) { return b && b.titulo && b.poner; }) };
+        etiqueta: a.etiqueta || '', ver: a.ver || '', filas: lista(a.filas).length === 2 ? lista(a.filas) : ['por decidir', 'por decidir'], botones: lista(a.botones).filter(function (b) { return b && b.titulo && b.poner; }) };
     });
   }
   /** T0710 · Las filas de un ARRIBA que tocan hoy, de la fecha más cercana a la más lejana (sin fecha, al final). */
@@ -92,8 +94,9 @@
       var fs = D.filas(x.tabla) || [], f = x.filas && x.filas.length === 2 ? x.filas : ['fila', 'filas'];
       var si = lista(x.si), rutas = camposCond(si).filter(function (c) { return c.indexOf('.') > 0; });
       if (si.length) fs = fs.filter(function (fila) {
-        var g = fila;
-        if (rutas.length) { g = {}; Object.keys(fila).forEach(function (k) { g[k] = fila[k]; }); rutas.forEach(function (r) { g[r] = seguirCrudo(ap, D, x.tabla, fila, r); }); }
+        // T0774: con los nombres de sus listas («Descartada», no ETE06), como los avisos: sobre Supabase la fila trae el código.
+        var g = conNombres(ap, D, x.tabla, fila);
+        rutas.forEach(function (r) { g[r] = seguirCrudo(ap, D, x.tabla, fila, r); });
         return cumple(g, si);
       });
       return si.length && !fs.length ? null : { n: fs.length, nombre: fs.length === 1 ? f[0] : f[1] };

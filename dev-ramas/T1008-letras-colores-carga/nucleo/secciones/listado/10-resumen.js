@@ -35,6 +35,7 @@
       return { titulo: l.titulo || '', texto: txt };
     }).filter(function (l) { return l.texto; });
     return { col: col, id: id, nombre: nombre, seccion: sec ? sec.id : '', sub: piezas(ap, d.tabla, x, d.sub, prohib),
+      subs: d.sub.map(function (p) { return pieza(ap, d.tabla, x, p, prohib); }).filter(String), // T0774: cada una en su línea, sin «·»
       chips: d.chips.map(function (p) { return pieza(ap, d.tabla, x, p, prohib); }).filter(String), nota: d.nota ? pieza(ap, d.tabla, x, d.nota, prohib) : '',
       ultimas: hechas.slice(0, cx.hechas).map(item), pendientes: pend.slice(0, cx.pendientes).map(item),
       masPendientes: Math.max(0, pend.length - cx.pendientes), lineas: lineas };

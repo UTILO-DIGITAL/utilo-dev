@@ -148,7 +148,7 @@
   };
   function llamar(fn, args) {
     var f = FUNCIONES[fn], cuerpo = {};
-    if (!f) return Promise.reject(new Error('No se ha podido.'));
+    if (!f) return Promise.reject(new Error(t('general.errorTecnico'))); // T1005: con qué hacer, no «No se ha podido.»
     f[1].forEach(function (n, i) { if (args && args[i] !== undefined) cuerpo[n] = args[i]; });
     // La dirección de esta página, para los enlaces de los correos (la base solo la acepta de konamigas.com, la web de Utilo
     // o localhost; si no, la suya): así los de local y DEV llevan a local y DEV.
@@ -174,7 +174,8 @@
    * elegido; lo demás (reglas.falla, en castellano, como los VALIDAR del motor), tal cual.
    */
   function errorBase(j, estado) {
-    var e = new Error(j.message || (estado === 429 ? t('avisos.limite') : 'No se ha podido.'));
+    var e = new Error(j.message || (estado === 429 ? t('avisos.limite') : t('general.errorTecnico')));
+    if (!j.message && estado !== 429) e.tecnico = true; // T1005: sin mensaje de la base, qué hacer y «Volver a intentarlo»
     e.hint = j.hint || '';
     // T0848 · Un fallo de la base que no es una regla (se le acaba el tiempo, se cae, no encuentra la función) no se enseña tal cual
     // («Canceling statement due to statement timeout»): se dice qué pasa y qué hacer, en el idioma de la página, con «Volver a intentarlo».

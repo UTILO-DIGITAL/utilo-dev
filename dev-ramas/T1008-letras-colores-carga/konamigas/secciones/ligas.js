@@ -493,7 +493,7 @@
     if (s.FECHA_PAGO && r > 0) t += s.FECHA_COMPENSACION ? ' · ' + euros(r) + ' dados a ' + (nomRival || 'el rival') + ' el ' + fecha(s.FECHA_COMPENSACION) : ' · debemos ' + euros(r) + ' a ' + (nomRival || 'el rival');
     return t;
   }
-  function euros(n) { n = Math.round(num(n) * 100) / 100; return (n % 1 ? n.toFixed(2).replace('.', ',') : String(n)) + ' €'; }
+  function euros(n) { n = Math.round(num(n) * 100) / 100 + 0; if (isNaN(n)) return ''; var p = Math.abs(n).toFixed(n % 1 ? 2 : 0).split('.'); return (n < 0 ? '−' : '') + p[0].replace(/\B(?=(\d{3})+(?!\d))/g, '.') + (p[1] ? ',' + p[1] : '') + ' €'; } // T1005: con el punto de los miles
 
   /**
    * T0274 · Cómo está la copia de los pagos y las tarifas del staff (ligasPagosStaff del motor): { ultima, noche, error } →
@@ -824,7 +824,7 @@
       function completa(ps) { var r = resumenDia(ps); return r.total > 0 && !r.pendiente && !r.aplazado; }
       /** Nombre de un día de juego en la tira: «J9», «JR» (solo recuperaciones) o, con todas las ligas, el día de la semana. */
       function nombreDia(x) {
-        if (todas) return DIAS[deIso(x.fecha).getDay()].slice(0, 3);
+        if (todas) return DIAS[deIso(x.fecha).getDay()].slice(0, 2).toLowerCase(); // T1005: «lu», «mi»
         return x.jr ? 'JR' : 'J' + x.jornadas.join('/');
       }
 

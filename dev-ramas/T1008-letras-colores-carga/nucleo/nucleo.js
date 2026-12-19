@@ -1188,7 +1188,7 @@
     return '<div class="u-perfil"><div class="u-perfil-quien"><strong>' + texto(cred.persona) + '</strong>' +
       '<span>' + texto(cred.admin ? (cred.perfil ? cred.perfil + ' · administras el negocio' : 'Administras el negocio') : cred.perfil) + '</span></div>' +
       (todas().some(function (s) { return s.perfil; }) ? '<div class="n-perfil-secc" id="n-perfil-secc"></div>' : '') + // T0823
-      '<dl><dt>Cuenta</dt><dd>' + texto(cred.correo || '') + '</dd>' +
+      '<dl><dt>Cuenta</dt><dd>' + texto(cred.correo || '').replace('@', '<wbr>@') + '</dd>' +
       '<dt>Secciones</dt><dd>' + texto(ves || 'Ninguna') + '</dd>' +
       '<dt>Dispositivo</dt><dd>' + (cred.como ? 'Viendo como ' + texto(cred.persona) + ' desde la cuenta de ' + texto(cred.como.persona) : 'Sesión guardada en este dispositivo') + '</dd></dl>' +
       (cred.como ? '<button type="button" class="u-btn" data-n-volver>Volver a mi cuenta</button>' :
@@ -1243,7 +1243,7 @@
       var pend = lista.filter(function (x) { return x.pendiente; });
       caja.innerHTML = '<h3>Tus correos</h3><p class="u-nota">Puedes entrar con cualquiera de ellos: siempre es tu misma cuenta.</p>' +
         '<ul class="n-correos-lista">' + lista.map(function (x) {
-          return '<li><span>' + texto(x.correo) + '</span><span class="u-nota">' + (x.principal ? 'principal' : x.pendiente ? 'por confirmar' : '') + '</span>' +
+          return '<li><span>' + texto(x.correo).replace('@', '<wbr>@') + '</span><span class="u-nota">' + (x.principal ? 'principal' : x.pendiente ? 'por confirmar' : '') + '</span>' +
             (x.principal ? '' : '<button type="button" class="u-btn" data-n-quitar="' + texto(x.correo) + '">Quitar</button>') + '</li>';
         }).join('') + '</ul>' +
         pend.map(function (x) {

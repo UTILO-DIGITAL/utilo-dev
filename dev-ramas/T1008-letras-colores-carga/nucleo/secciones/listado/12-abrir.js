@@ -62,6 +62,8 @@
         var t = e.target; if (!t || !t.hasAttribute || !t.hasAttribute('data-li-foto') || !t.parentNode) return;
         // T0691: en el muestrario, una foto que no se ve deja su fondo neutro, como una tela sin foto (sin «No se ve»).
         if (/\bli-gal-img\b/.test(t.className)) { t.parentNode.removeChild(t); return; }
+        // T0774: una muestra pequeña (MUESTRAS) que no se ve, el cuadro gris de una tela sin foto (un «No se ve» la agrandaba).
+        if (/\bli-muestra\b/.test(t.className)) { var mv = document.createElement('span'); mv.className = 'li-muestra li-muestra-vacia'; mv.setAttribute('aria-hidden', 'true'); t.parentNode.replaceChild(mv, t); return; }
         var grande = /\bli-foto\b/.test(t.className), s = document.createElement('span');
         s.className = 'li-nofoto' + (grande ? ' li-nofoto-g' : '') + (/\bli-t-img\b/.test(t.className) ? ' li-t-img' : '');
         s.textContent = grande ? SIN_FOTO.largo : SIN_FOTO.corto;

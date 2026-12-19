@@ -197,7 +197,7 @@
   function htmlCuenta(ctx) {
     var ves = (ctx.secciones || []).filter(function (s) { return s.id !== 'PERFIL' && !s.enPerfil; }).map(function (s) { return s.titulo; }).join(', ');
     return '<section class="pf-bloque u-perfil"><h2 class="n-grupo">Tu cuenta</h2><dl>' +
-      '<dt>Cuenta</dt><dd>' + texto(ctx.correo || '') + '</dd>' +
+      '<dt>Cuenta</dt><dd>' + texto(ctx.correo || '').replace('@', '<wbr>@') + '</dd>' +
       '<dt>Secciones</dt><dd>' + texto(ves || 'Solo Perfil') + '</dd>' +
       '<dt>Dispositivo</dt><dd>' + (ctx.como ? 'Viendo como ' + texto(ctx.persona) + ' desde la cuenta de ' + texto(ctx.como.persona) : 'Sesión guardada en este dispositivo') + '</dd></dl>' +
       // T0273: quien administra puede entrar como otra persona (el marco abre la ventana); viéndola, solo volver a su cuenta.

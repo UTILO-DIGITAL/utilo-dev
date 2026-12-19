@@ -35,7 +35,7 @@
   var TAMANO = { XS: 'Muy pequeña', S: 'Pequeña', M: 'Mediana', L: 'Grande', XL: 'Muy grande' };
   var ORDENES = { recomendado: 'Recomendado', prioridad: 'Prioridad', fecha: 'Fecha límite', recientes: 'Más recientes', antiguas: 'Más antiguas' };
   var DIAS_COMPLETADAS = [7, 30, 90, 365];
-  var DIAS = ['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb'];
+  var DIAS = ['do', 'lu', 'ma', 'mi', 'ju', 'vi', 'sá']; // T1005 · protocolo de diseño: dos letras y en minúscula
   var MAX_TITULO = 50;
   var SEMANAS = 6;
 
@@ -388,7 +388,7 @@
 
       el.classList.add('tk');
       el.innerHTML = '<div class="filtros tb-fil tk-barra">' +
-          '<label class="busca"><span class="u-oculto">Buscar por número o palabra</span><input type="search" id="tk-busca" placeholder="Buscar por número o palabra" autocomplete="off"></label>' +
+          '<label class="busca"><span class="u-oculto">Buscar por número o palabra</span><input type="search" id="tk-busca" placeholder="Buscar" autocomplete="off"></label>' +
           '<button id="tk-fil" class="sec en-filtros" type="button" aria-haspopup="dialog">' + ICO_FILTROS + '<span>Filtros</span><span id="tk-fil-n" class="k-fil-n" hidden></span></button>' +
           '<div class="tk-vista" role="group" aria-label="Vista"><button type="button" data-vista="tablero">' + ICO_TABLERO + '<span>Tablero</span></button><button type="button" data-vista="calendario">' + ICO_CAL + '<span>Calendario</span></button></div>' +
           '<button type="button" class="u-btn u-btn-accion tk-anadir" id="tk-mas">' + ICO_MAS + '<span>Añadir tarea</span></button>' +
@@ -502,7 +502,7 @@
             return '<section class="tk-grupo"><div class="tk-grupo-t' + (d.hoy ? ' hoy' : '') + '"><span>' + (d.hoy ? 'Hoy, ' : '') + diaCorto(d.fecha, M.h) + '</span></div><div class="tk-caja tk-cal-dia">' + d.cosas.map(ev).join('') + '</div></section>';
           }).join('') : '<div class="aj5-vacio"><b>Nada en estas semanas</b><span>Ni vence nada, ni se puede empezar nada, ni se ha cerrado nada.</span></div>');
         }
-        return nav + '<div class="tk-cal" role="grid">' + ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'].map(function (d) { return '<div class="tk-dh" role="columnheader">' + d + '</div>'; }).join('') +
+        return nav + '<div class="tk-cal" role="grid">' + ['lu', 'ma', 'mi', 'ju', 'vi', 'sá', 'do'].map(function (d) { return '<div class="tk-dh" role="columnheader">' + d + '</div>'; }).join('') +
           dias.map(function (d) {
             return '<div class="tk-d' + (d.hoy ? ' hoy' : '') + (d.pasado ? ' pas' : '') + '" role="gridcell"><span class="tk-nd">' + Number(d.fecha.slice(8)) + (d.fecha.slice(8) === '01' || d === dias[0] ? ' ' + ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'][Number(d.fecha.slice(5, 7)) - 1] : '') + '</span>' + d.cosas.map(ev).join('') + '</div>';
           }).join('') + '</div><p class="aj5-nota">Seis semanas, desde la pasada. Los títulos se acortan: el entero está en la ficha.</p>';
@@ -552,7 +552,7 @@
             (verH.length ? verH.map(function (x) {
               var c = String(x.CUANDO || ''), d = deIso(c.slice(0, 10)), hh = c.slice(11, 16);
               var quien = x.QUIEN ? (x.QUIEN === yo ? 'Tú' : M.nombres[x.QUIEN] || x.NOMBRE) : x.NOMBRE;
-              return '<div class="aj5-per tk-h"><span><small>' + (d ? DIAS[d.getDay()].charAt(0).toUpperCase() + DIAS[d.getDay()].slice(1) + ' ' + d.getDate() + '/' + (d.getMonth() + 1) + (hh ? ', ' + hh : '') : '') + '</small>' +
+              return '<div class="aj5-per tk-h"><span><small>' + (d ? DIAS[d.getDay()] + ' ' + d.getDate() + '/' + (d.getMonth() + 1) + (hh ? ', ' + hh : '') : '') + '</small>' +
                 '<b>' + texto(quien) + '</b> ' + texto(x.TEXTO) + '</span></div>';
             }).join('') : '<p class="aj5-nota">Sin cambios todavía.</p>') +
             (hist.length > 3 || (S.verHistorial && ti.por.length > 1) ? '<div class="aj5-bots">' + (S.verHistorial && ti.por.length > 1 ? '<p class="aj5-nota" style="margin:0 0 8px">Tiempo en cada estado: ' + ti.por.map(function (x) { return x[0] + ', ' + duracion(x[1]); }).join('; ') + '.</p>' : '') +
@@ -618,8 +618,8 @@
         var masAbierto = t && (t.DEADLINE || t.DISPONIBLE_DESDE || deps.length || t.DOCUMENTOS_RELEVANTES);
         formulario(t ? 'Editar ' + t.ID : 'Añadir tarea', t ? '' : 'Entra en No iniciada.',
           campo('Qué hay que hacer', '<textarea id="f-desc" rows="4">' + texto(t ? t.DESCRIPCION : '') + '</textarea>') +
-          campo('Título', '<input id="f-tit" type="text" maxlength="' + MAX_TITULO + '" autocomplete="off" value="' + texto(t ? t.TITULO : '') + '"' + (t ? '' : ' placeholder="Lo propone la app si lo dejas vacío"') + '>',
-            '<span id="f-tit-n">' + (t ? t.TITULO.length : 0) + '</span>/' + MAX_TITULO + '. Empieza por un verbo: «Cerrar los grupos de la Kopa».') +
+          campo('Título', '<input id="f-tit" type="text" maxlength="' + MAX_TITULO + '" autocomplete="off" value="' + texto(t ? t.TITULO : '') + '">',
+            '<span id="f-tit-n">' + (t ? t.TITULO.length : 0) + '</span>/' + MAX_TITULO + '. Empieza por un verbo: «Cerrar los grupos de la Kopa».' + (t ? '' : ' Si lo dejas vacío, lo propone la app.')) + // T1005: la ayuda, debajo
           '<div class="aj5-dos">' + campo('Épica', '<select id="f-epica">' + opciones(M.epicas.map(function (e) { return [e.EPICA, epicaBonita(e.EPICA)]; }), t ? t.EPICA : '', 'Elige…') + '</select>') +
           campo('Para', '<select id="f-para">' + (M.miNivel >= 3 ? '<option value="">Sin asignar</option>' : '') + opciones(asignables.map(function (p) { return [p.ID, p.ID === yo ? 'Ti' : p.NOMBRE]; }), para) + '</select>') + '</div>' +
           '<div class="u-campo"><span class="u-etiqueta">Prioridad</span>' + seg('f-p', [['!', 'Baja'], ['!!', 'Media'], ['!!!', 'Alta'], ['!!!!', 'Urgente']], t ? t.P : '!!') + '</div>' +
@@ -630,7 +630,7 @@
             '<div class="u-campo"><span class="u-etiqueta">Depende de</span><div class="tk-deps" id="f-deps">' + deps.map(function (d) { return chipDep(d); }).join('') + '</div>' +
               '<select id="f-dep-mas"><option value="">Añadir una tarea…</option>' + opciones(candidatas.map(function (x) { return [x.ID, x.ID + ' ' + x.TITULO + (abierta(x) ? '' : ' (' + x.ESTADO.toLowerCase() + ')')]; }), '') + '</select>' +
               '<small class="aj5-ayuda">Mientras alguna no esté completada, la tarea espera en Bloqueada.</small></div>' +
-            campo('Documentos', '<textarea id="f-docs" rows="2" placeholder="Nombre: enlace (uno por línea)">' + texto(t ? t.DOCUMENTOS_RELEVANTES || '' : '') + '</textarea>') +
+            campo('Documentos', '<textarea id="f-docs" rows="2">' + texto(t ? t.DOCUMENTOS_RELEVANTES || '' : '') + '</textarea>', 'Uno por línea: «Nombre: enlace».') +
           '</div></details>',
           t ? 'Guardar' : 'Guardar tarea', function () {
             var d = { descripcion: val('f-desc'), titulo: val('f-tit'), epica: val('f-epica'), asignado: val('f-para') || null, p: radio('f-p'), t: radio('f-t'),

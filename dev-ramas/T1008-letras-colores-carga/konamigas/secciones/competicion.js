@@ -89,7 +89,7 @@
   function indice(filas, k) { var o = {}; (filas || []).forEach(function (f) { o[String(f[k || 'ID'])] = f; }); return o; }
   function cuando(p) { return String(p.FECHA || '') + ' ' + String(p.HORA || ''); }
   /** 60 → «60 €»; 20.5 → «20,50 €». */
-  function euros(n) { n = Math.round(num(n) * 100) / 100; return (n % 1 ? n.toFixed(2).replace('.', ',') : String(n)) + ' €'; }
+  function euros(n) { n = Math.round(num(n) * 100) / 100 + 0; if (isNaN(n)) return ''; var p = Math.abs(n).toFixed(n % 1 ? 2 : 0).split('.'); return (n < 0 ? '−' : '') + p[0].replace(/\B(?=(\d{3})+(?!\d))/g, '.') + (p[1] ? ',' + p[1] : '') + ' €'; } // T1005: con el punto de los miles
 
   /* ---------- la configuración ---------- */
 
@@ -1604,7 +1604,7 @@
         var campeonas = ps.filter(function (p) { return p.RONDA === 'Final' && conMarcador(p) && ganaK(p); }).sort(function (a, b) { return (a.FASE === 'Consolación') - (b.FASE === 'Consolación') || orden(String(a.CRUCE), String(b.CRUCE)); })
           .map(function (p) {
             var id = ganaK(p) === 'l' ? p.ID_INSCRIPCION_LOCAL : p.ID_INSCRIPCION_VISITANTE, dia = diaDe(p.CRUCE);
-            return '<p class="lg-k-campeona"><span aria-hidden="true">🏆</span> <span>' + texto(p.FASE === 'Consolación' ? 'Gana la consolación' + (dia ? ' del ' + dia.toLowerCase() : '') : 'Campeona' + (k.cat ? ' ' + k.cat : '')) + ': <b>' + texto(equipo(id)) + '</b>' + deQuien(id) + '</span></p>';
+            return '<p class="lg-k-campeona"><span>' + texto(p.FASE === 'Consolación' ? 'Gana la consolación' + (dia ? ' del ' + dia.toLowerCase() : '') : 'Campeona' + (k.cat ? ' ' + k.cat : '')) + ': <b>' + texto(equipo(id)) + '</b>' + deQuien(id) + '</span></p>';
           }).join('');
         return cabKopa() + campeonas + rondasCuadro(ps).map(function (f) {
           return '<h2 class="n-grupo">' + texto(f.fase === 'Consolación' ? (f.dia ? f.dia + ', consolación' : 'Consolación') : f.dia ? f.dia + ': hasta semifinales' : 'Fase final') + '</h2><div class="lg-cu">' + f.rondas.map(function (r) {
@@ -2212,7 +2212,7 @@
       /** El resumen de un cambio y cuántas capitanas habrá que avisar, antes de guardar. */
       function htmlCambios(cambios) {
         var eqs = equiposDe(cambios.map(function (c) { return c.p; }));
-        var deA = function (a, b) { return [a.FECHA !== b.FECHA ? fechaDia(a.FECHA) : '', a.HORA, campo(a.ID_CAMPO)].filter(String).join(' ') + ' → ' + [a.FECHA !== b.FECHA ? fechaDia(b.FECHA) : '', b.HORA, campo(b.ID_CAMPO)].filter(String).join(' '); };
+        var deA = function (a, b) { return [a.FECHA !== b.FECHA ? fechaDia(a.FECHA) : '', a.HORA, campo(a.ID_CAMPO)].filter(String).join(' ') + ' → ' + [a.FECHA !== b.FECHA ? fechaDia(b.FECHA).toLowerCase() : '', b.HORA, campo(b.ID_CAMPO)].filter(String).join(' '); };
         return '<div class="lg-cambios"><h3 class="lg-sub">Qué cambia</h3><ul>' + cambios.map(function (c) {
           return '<li><b>' + texto(titulo(c.p) + ' (J' + c.p.JORNADA + ')') + '</b><span class="u-cifra">' + texto((c.recupera ? 'Aplazado ' : '') + deA(c.antes, c.nuevo)) + '</span></li>';
         }).join('') + '</ul></div><div class="lg-avisar-ya" role="note"><b>Tendrás que avisar a ' + eqs.length + (eqs.length === 1 ? ' capitana' : ' capitanas') + '</b>' +

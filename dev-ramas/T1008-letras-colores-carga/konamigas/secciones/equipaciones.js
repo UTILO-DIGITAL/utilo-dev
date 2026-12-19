@@ -54,18 +54,18 @@
   function diaAntes(s) { return sumarDias(s, -1); }
   /** «12/01/2027»; corta: «12/01». */
   function fecha(s, corta) { var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(s || '')); return m ? m[3] + '/' + m[2] + (corta ? '' : '/' + m[1]) : String(s || ''); }
-  /** «mié 9/12», como en la maqueta; hoy y mañana, en palabras. */
+  /** «mi 9/12» (dos letras, en minúscula: T1005); hoy y mañana, en palabras. */
   function diaCorto(s, h) {
     var d = deIso(s); if (!d) return '';
     if (h && s === h) return 'Hoy';
     if (h && s === sumarDias(h, 1)) return 'Mañana';
     var t = DIAS[(d.getDay() + 6) % 7];
-    return t.charAt(0).toUpperCase() + t.slice(1, 3) + ' ' + d.getDate() + '/' + (d.getMonth() + 1);
+    return t.slice(0, 2) + ' ' + d.getDate() + '/' + (d.getMonth() + 1);
   }
   function hora(h) { return String(h || '').slice(0, 5); }
   function num(v) { return typeof v === 'number' ? v : String(v == null ? '' : v).trim() === '' ? NaN : Number(String(v).replace(',', '.')); }
   function n0(v) { var x = num(v); return isNaN(x) ? 0 : x; }
-  function euros(n) { n = Math.round(num(n) * 100) / 100; return isNaN(n) ? '' : (n % 1 ? n.toFixed(2).replace('.', ',') : String(n).replace(/\B(?=(\d{3})+(?!\d))/g, '.')) + ' €'; }
+  function euros(n) { n = Math.round(num(n) * 100) / 100 + 0; if (isNaN(n)) return ''; var p = Math.abs(n).toFixed(n % 1 ? 2 : 0).split('.'); return (n < 0 ? '−' : '') + p[0].replace(/\B(?=(\d{3})+(?!\d))/g, '.') + (p[1] ? ',' + p[1] : '') + ' €'; } // T1005: con el punto de los miles
   function si(v) { return v === true || v === 'true'; }
   function norm(s) { return String(s == null ? '' : s).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').trim(); }
   function plural(n, uno, varios) { return n + ' ' + (n === 1 ? uno : varios); }
@@ -570,7 +570,7 @@
         if (S.F.comp && !comps.some(function (c) { return c.ID === S.F.comp; })) S.F.comp = '';
         var cab = '<div class="cm6-cifras">' + cifra(r.entregar, 'camisetas por entregar') + cifra(r.pedir, 'por pedir') + cifra(r.recuperar, 'por recuperar de bajas', '', r.recuperar ? 'cm6-mal' : '') +
           cifra(r.camino, 'en camino' + (r.llegan ? ', llegan el ' + fecha(r.llegan, true) : '')) + '</div>';
-        var mandos = '<div class="cm6-mandos"><label class="aj5-busca cm6-busca"><span class="u-oculto">Buscar</span><input type="search" id="cm-busca" autocomplete="off" placeholder="Equipo, jugadora, color o «7M»" value="' + texto(S.busca) + '"></label>' +
+        var mandos = '<div class="cm6-mandos"><label class="aj5-busca cm6-busca"><span class="u-oculto">Buscar equipo, jugadora, color o «7M»</span><input type="search" id="cm-busca" autocomplete="off" placeholder="Equipo o jugadora" value="' + texto(S.busca) + '"></label>' +
           '<button type="button" class="u-btn" data-filtros>' + ICO.filtro + '<span>Filtros' + (nFiltros() ? ' (' + nFiltros() + ')' : '') + '</span></button></div>';
         M.compsCon = comps;
         var cu = cuentas(M.equipos, S.F, S.busca, M.camsEq, h);

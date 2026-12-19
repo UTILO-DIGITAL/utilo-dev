@@ -292,24 +292,26 @@
    * T1017 · MUESTRAS: las fotos de lo que va con cada fila, pequeñas debajo de su nombre en la lista (las telas que le
    * interesan a una marca). { tabla, campo, con, foto, si, max }: las filas de «tabla» cuyo «campo» es el «con» de esta
    * (ID si no lo dice) y que cumplen «si»; «foto», la ruta a su foto («ID_TELA.ENLACE_FOTO»); como mucho «max» (3) y «+N».
+   * T0774: con «mas»: false, sin «+N» (en Hoy, una sola muestra pequeña por tarea).
    * Sin tabla, campo o foto, no va.
    */
   function muestrasCfg(x) {
     if (!x || typeof x !== 'object' || !x.tabla || !x.campo || !x.foto) return null;
     return { tabla: String(x.tabla), campo: String(x.campo), con: x.con ? String(x.con) : 'ID', foto: String(x.foto), si: lista(x.si),
-      max: typeof x.max === 'number' && x.max > 0 ? Math.floor(x.max) : 3 };
+      max: typeof x.max === 'number' && x.max > 0 ? Math.floor(x.max) : 3, mas: x.mas !== false };
   }
   /**
    * T0710 · ARRIBA: lo de otra tabla que pide una decisión, arriba de la lista (las ferias a 45 días sin decidir, en Hoy).
    * Cada uno: { tabla, seccion, si: [condiciones], dias, fecha, fin, titulo: [columnas], debajo: [columnas], etiqueta: «… {dias}
-   * …», botones: [{ titulo, poner: { COLUMNA: valor }, hecho }], ver }. «dias» es el de las condiciones con «dias»; {dias} en la
+   * …», botones: [{ titulo, poner: { COLUMNA: valor }, hecho }], ver, filas: [una, varias] }. T0774: «filas» nombra la línea
+   * plegable que las junta («3 ferias por decidir»). «dias» es el de las condiciones con «dias»; {dias} en la
    * etiqueta, los que faltan hasta «fecha». Sin tabla, no va.
    */
   function arribaDe(x) {
     return lista(x).filter(function (a) { return a && typeof a === 'object' && a.tabla; }).map(function (a) {
       return { tabla: a.tabla, seccion: a.seccion || '', clave: a.clave || 'ID', si: lista(a.si), dias: typeof a.dias === 'number' ? a.dias : 7,
         fecha: a.fecha || '', fin: a.fin || '', titulo: lista(a.titulo).length ? lista(a.titulo) : ['NOMBRE'], debajo: lista(a.debajo),
-        etiqueta: a.etiqueta || '', ver: a.ver || '', botones: lista(a.botones).filter(function (b) { return b && b.titulo && b.poner; }) };
+        etiqueta: a.etiqueta || '', ver: a.ver || '', filas: lista(a.filas).length === 2 ? lista(a.filas) : ['por decidir', 'por decidir'], botones: lista(a.botones).filter(function (b) { return b && b.titulo && b.poner; }) };
     });
   }
   /** T0710 · Las filas de un ARRIBA que tocan hoy, de la fecha más cercana a la más lejana (sin fecha, al final). */
@@ -359,8 +361,9 @@
       var fs = D.filas(x.tabla) || [], f = x.filas && x.filas.length === 2 ? x.filas : ['fila', 'filas'];
       var si = lista(x.si), rutas = camposCond(si).filter(function (c) { return c.indexOf('.') > 0; });
       if (si.length) fs = fs.filter(function (fila) {
-        var g = fila;
-        if (rutas.length) { g = {}; Object.keys(fila).forEach(function (k) { g[k] = fila[k]; }); rutas.forEach(function (r) { g[r] = seguirCrudo(ap, D, x.tabla, fila, r); }); }
+        // T0774: con los nombres de sus listas («Descartada», no ETE06), como los avisos: sobre Supabase la fila trae el código.
+        var g = conNombres(ap, D, x.tabla, fila);
+        rutas.forEach(function (r) { g[r] = seguirCrudo(ap, D, x.tabla, fila, r); });
         return cumple(g, si);
       });
       return si.length && !fs.length ? null : { n: fs.length, nombre: fs.length === 1 ? f[0] : f[1] };
@@ -2043,6 +2046,7 @@
       return { titulo: l.titulo || '', texto: txt };
     }).filter(function (l) { return l.texto; });
     return { col: col, id: id, nombre: nombre, seccion: sec ? sec.id : '', sub: piezas(ap, d.tabla, x, d.sub, prohib),
+      subs: d.sub.map(function (p) { return pieza(ap, d.tabla, x, p, prohib); }).filter(String), // T0774: cada una en su línea, sin «·»
       chips: d.chips.map(function (p) { return pieza(ap, d.tabla, x, p, prohib); }).filter(String), nota: d.nota ? pieza(ap, d.tabla, x, d.nota, prohib) : '',
       ultimas: hechas.slice(0, cx.hechas).map(item), pendientes: pend.slice(0, cx.pendientes).map(item),
       masPendientes: Math.max(0, pend.length - cx.pendientes), lineas: lineas };
@@ -2412,6 +2416,8 @@
         var t = e.target; if (!t || !t.hasAttribute || !t.hasAttribute('data-li-foto') || !t.parentNode) return;
         // T0691: en el muestrario, una foto que no se ve deja su fondo neutro, como una tela sin foto (sin «No se ve»).
         if (/\bli-gal-img\b/.test(t.className)) { t.parentNode.removeChild(t); return; }
+        // T0774: una muestra pequeña (MUESTRAS) que no se ve, el cuadro gris de una tela sin foto (un «No se ve» la agrandaba).
+        if (/\bli-muestra\b/.test(t.className)) { var mv = document.createElement('span'); mv.className = 'li-muestra li-muestra-vacia'; mv.setAttribute('aria-hidden', 'true'); t.parentNode.replaceChild(mv, t); return; }
         var grande = /\bli-foto\b/.test(t.className), s = document.createElement('span');
         s.className = 'li-nofoto' + (grande ? ' li-nofoto-g' : '') + (/\bli-t-img\b/.test(t.className) ? ' li-t-img' : '');
         s.textContent = grande ? SIN_FOTO.largo : SIN_FOTO.corto;
@@ -2597,11 +2603,15 @@
         if (ayuda) html += '<button type="button" class="u-btn u-btn-icono li-qes" data-qes aria-expanded="' + !!S.qes + '" aria-controls="li-texto" aria-label="Qué es esta vista">' + ICONO_INFO + '</button>';
         html += '</div>';
         if (ayuda) html += '<p class="u-nota li-texto' + (S.qes ? ' li-abierto' : '') + '" id="li-texto">' + texto(ayuda) + '</p>';
-        // T0708: el resumen de todo lo que hay (no solo lo de la vista): «203 telas · 39 diseños», con su frase.
+        // T0708: el resumen de todo lo que hay (no solo lo de la vista), con su frase. T0774 (PROTOCOLO_DISENO, punto 20): una
+        // sola cifra protagonista, la primera («882 telas»); las demás, en la línea de debajo, en letra normal («21 sin proveedor»).
         var cifras = vista.cliente ? [] : cifrasResumen(a, D);
-        if (cifras.length) html += '<div class="li-resumen" role="group" aria-label="Resumen">' + cifras.map(function (x) {
-          return '<span class="li-cifra"><b>' + texto(num(x.n, 0)) + '</b> ' + texto(x.nombre) + '</span>';
-        }).join('') + (a.resumen.texto ? '<span class="li-resumen-t">' + texto(a.resumen.texto) + '</span>' : '') + '</div>';
+        if (cifras.length) {
+          var resto = cifras.slice(1).map(function (x) { return '<b>' + texto(num(x.n, 0)) + '</b> ' + texto(x.nombre); }).join(', ');
+          var linea = [resto, a.resumen.texto ? texto(a.resumen.texto) : ''].filter(Boolean).join('. ');
+          html += '<div class="li-resumen" role="group" aria-label="Resumen"><span class="li-cifra"><b>' + texto(num(cifras[0].n, 0)) + '</b> ' +
+            texto(cifras[0].nombre) + '</span>' + (linea ? '<span class="li-resumen-t">' + linea + '</span>' : '') + '</div>';
+        }
         if (vista.cliente) {
           var nombres = []; ocultas(a, vista).forEach(function (c) { var t = campo(a, c).titulo; if (nombres.indexOf(t) < 0) nombres.push(t); });
           html += '<p class="li-cliente">Vista para enseñar a un cliente: sin avisos y sin ' + (nombres.length ? nombres.map(function (t) { return t.toLowerCase(); }).join(', ').replace(/, ([^,]*)$/, ' ni $1') : 'los datos privados') + '.</p>';
@@ -2647,16 +2657,24 @@
         }).join('') + (S.aviso ? '<button type="button" class="u-btn u-btn-texto" data-aviso="">Ver todas</button>' : '') + '</div>';
         // T0710: lo de otra tabla que pide una decisión (la feria a 45 días sin decidir), arriba, con sus botones. T0752: debajo
         // de la cabecera (vistas, buscar y avisos), justo encima de la lista: la cabecera es igual en todas las secciones.
+        // T0774 (T0844): plegadas en una línea («3 ferias por decidir»), abierta de entrada en el ordenador y cerrada en el móvil,
+        // para que no tapen lo que viene a hacer; sin el color de acción en sus botones (ese es el de «Añadir»).
         if (!vista.cliente) a.arriba.forEach(function (x, ix) {
-          filasArriba(x, filas(x.tabla), hoy).forEach(function (f) {
+          var fsa = filasArriba(x, filas(x.tabla), hoy);
+          if (!fsa.length) return;
+          var abierta = S.arribaAbierta && S.arribaAbierta[ix] !== undefined ? S.arribaAbierta[ix] : !(window.matchMedia && window.matchMedia('(max-width: 640px)').matches);
+          html += '<details class="li-arriba-pl" data-arriba-pl="' + ix + '"' + (abierta ? ' open' : '') + '><summary><b>' + num(fsa.length, 0) + '</b> ' +
+            texto(fsa.length === 1 ? x.filas[0] : x.filas[1]) + '</summary>';
+          fsa.forEach(function (f) {
             var l = lineaArriba(x, f, hoy), id = f[x.clave];
             html += '<div class="li-arriba-av" role="group" aria-label="' + texto(l.titulo) + '">' +
               '<div class="li-arriba-tx">' + (l.etiqueta ? '<span class="li-arriba-et">' + texto(l.etiqueta) + '</span>' : '') +
               '<strong>' + texto(l.titulo) + '</strong>' + l.debajo.map(function (d) { return '<span class="u-nota">' + texto(d) + '</span>'; }).join('') + '</div>' +
               '<div class="li-arriba-bt">' + x.botones.map(function (b, ib) {
-                return '<button type="button" class="u-btn' + (ib ? '' : ' u-btn-accion') + '" data-arriba="' + ix + '" data-arriba-b="' + ib + '" data-arriba-id="' + texto(id) + '">' + texto(b.titulo) + '</button>';
+                return '<button type="button" class="u-btn" data-arriba="' + ix + '" data-arriba-b="' + ib + '" data-arriba-id="' + texto(id) + '">' + texto(b.titulo) + '</button>';
               }).join('') + (x.ver && x.seccion && veo[x.seccion.toUpperCase()] ? '<a class="u-btn" href="?s=' + encodeURIComponent(x.seccion) + '&ficha=' + encodeURIComponent(id) + '" data-sx="' + texto(x.seccion.toUpperCase()) + '">' + texto(x.ver) + '</a>' : '') + '</div></div>';
           });
+          html += '</details>';
         });
         if (!todas.length) html += '<p class="u-vacio">' + texto(a.vacio || 'Todavía no hay nada en ' + (a.titulo || '').toLowerCase() + '.') + '</p>';
         else if (!fs.length) html += S.q || nf ? vacioBuscando(S.q, nf, !!(a.crear && editables(a).length && !vista.cliente)) : '<p class="u-vacio">Nada en esta vista.</p>';
@@ -2835,8 +2853,10 @@
             (e.nota ? '<small>' + texto(e.nota) + '</small>' : '') + '</span></button></li>';
         };
         var sec = r.seccion ? String(r.seccion).toUpperCase() : '', va = sec && veo[sec];
-        var h = enFicha ? '<h3 class="li-fg-t">Con ' + texto(r.nombre) + '</h3>' + (r.sub ? '<p class="li-ctx-sub">' + texto(r.sub) + '</p>' : '')
-          : '<div class="li-ctx-cab"><div><h2 id="li-ctx-t" tabindex="-1">' + texto(r.nombre) + '</h2>' + (r.sub ? '<p class="li-ctx-sub">' + texto(r.sub) + '</p>' : '') + '</div>' +
+        // T0774 (T0844): en la ficha, el nombre tal cual (no «CON …» en mayúsculas) y lo de debajo, cada cosa en su línea, sin «·».
+        var subs = (r.subs || []).map(function (x) { return '<p class="li-ctx-sub">' + texto(x) + '</p>'; }).join('');
+        var h = enFicha ? '<h3 class="li-fg-t li-ctx-n">' + texto(r.nombre) + '</h3>' + subs
+          : '<div class="li-ctx-cab"><div><h2 id="li-ctx-t" tabindex="-1">' + texto(r.nombre) + '</h2>' + subs + '</div>' +
             '<button type="button" class="u-btn u-btn-icono" data-ctx-cerrar aria-label="Cerrar">' + ICONO_X + '</button></div>';
         if (r.chips.length) h += '<p class="li-ctx-chips">' + r.chips.map(function (c) { return '<span class="u-chip">' + texto(c) + '</span>'; }).join('') + '</p>';
         if (r.nota) h += '<p class="li-ctx-nota">' + texto(r.nota) + '</p>';
@@ -2933,7 +2953,7 @@
         if (!m.fotos.length) return '';
         return '<span class="li-muestras" aria-label="' + texto((m.fotos.length + m.mas) + ' ' + (m.fotos.length + m.mas === 1 ? 'muestra' : 'muestras')) + '">' + m.fotos.map(function (src) {
           return src ? '<img class="li-muestra" src="' + texto(src) + '" alt="" referrerpolicy="no-referrer" loading="lazy" data-li-foto>' : '<span class="li-muestra li-muestra-vacia" aria-hidden="true"></span>';
-        }).join('') + (m.mas ? '<span class="li-muestra-mas" aria-hidden="true">+' + m.mas + '</span>' : '') + '</span>';
+        }).join('') + (m.mas && a.muestras.mas ? '<span class="li-muestra-mas" aria-hidden="true">+' + m.mas + '</span>' : '') + '</span>';
       }
       /** T1017 · En el grupo de los sueltos («Otros»), el valor por el que se agrupa, debajo del nombre (su tipo). */
       function subSuelto(a, vista, g, f) {
@@ -4247,6 +4267,13 @@
       cont.addEventListener('click', function (ev) {
         // T0724 (R44): un enlace de la tabla (la web, el correo) se abre él, sin abrir la ficha de su fila.
         if (ev.target.closest('a.li-enl')) return;
+        // T0774: abrir o cerrar la línea plegable de lo de arriba se recuerda mientras la sección está abierta (al repintar, igual).
+        var apl = ev.target.closest('details[data-arriba-pl] > summary');
+        if (apl) {
+          var dpl = apl.parentNode;
+          (S.arribaAbierta = S.arribaAbierta || {})[dpl.getAttribute('data-arriba-pl')] = !dpl.open;
+          return;
+        }
         // T0710: un botón de lo de arriba (Voy / No voy): cambia esa fila de su tabla y lo dice; deja de salir sola.
         var ab = ev.target.closest('[data-arriba]');
         if (ab) {

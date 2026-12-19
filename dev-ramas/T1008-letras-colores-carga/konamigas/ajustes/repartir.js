@@ -29,7 +29,7 @@
   function entero(v) { var n = Number(v); return isFinite(n) && n > 0 && Math.floor(n) === n ? n : 0; }
   function pl(n, a, b) { return n + ' ' + (n === 1 ? a : b); }
   function lista(xs) { return xs.length < 2 ? xs.join('') : xs.slice(0, -1).join(', ') + ' y ' + xs[xs.length - 1]; }
-  function euros(n) { var x = Number(n) || 0; return (Math.round(x * 100) % 100 ? x.toFixed(2).replace('.', ',') : String(Math.round(x))) + ' €'; }
+  function euros(n) { var x = Math.round((Number(n) || 0) * 100) / 100 + 0, p = Math.abs(x).toFixed(x % 1 ? 2 : 0).split('.'); return (x < 0 ? '−' : '') + p[0].replace(/\B(?=(\d{3})+(?!\d))/g, '.') + (p[1] ? ',' + p[1] : '') + ' €'; } // T1005: con el punto de los miles
   /** «los jueves», «los sábados». */
   function losDias(d) { d = s(d).toLowerCase(); return d ? 'los ' + (/s$/.test(d) ? d : d + 's') : ''; }
   function fecha(f) { return /^\d{4}-\d\d-\d\d/.test(s(f)) ? s(f).slice(0, 10).split('-').reverse().join('/') : s(f); }
@@ -53,8 +53,8 @@
     while ((m = re.exec(t))) if (out.indexOf(LETRA[m[2]]) < 0) out.push(LETRA[m[2]]);
     return out.length ? DIAS.filter(function (d) { return out.indexOf(d) >= 0; }) : null;
   }
-  /** Los días, cortos: «Lun, Mié»; todos, «Cualquier día»; '' si no se sabe. */
-  function diasCortos(dias) { return !dias ? '' : dias.length === 7 ? 'Cualquier día' : dias.map(function (d) { return d.slice(0, 3); }).join(', '); }
+  /** Los días, cortos: «lu, mi» (T1005); todos, «Cualquier día»; '' si no se sabe. */
+  function diasCortos(dias) { return !dias ? '' : dias.length === 7 ? 'Cualquier día' : dias.map(function (d) { return d.slice(0, 2).toLowerCase(); }).join(', '); }
   /** Los días, en palabras: «los lunes y miércoles»; todos, «cualquier día»; '' si no se sabe. */
   function diasLargos(dias) {
     if (!dias || !dias.length) return '';

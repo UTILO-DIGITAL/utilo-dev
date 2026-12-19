@@ -1398,7 +1398,7 @@ html.gs-sin-scroll, html.gs-sin-scroll body { overflow: hidden !important; }
 .u .aj5-vacio span { display: block; color: var(--color-suave); font-size: var(--letra); }
 .u .aj5-vacio .n-botones { justify-content: center; margin-top: var(--e3); }
 .u .aj5-form { display: grid; gap: var(--e3); margin: var(--e3) 0; }
-.u .aj5-dos { display: grid; grid-template-columns: repeat(auto-fit, minmax(9em, 1fr)); gap: var(--e3); }
+.u .aj5-dos { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--e3); } /* T1005 · protocolo: los formularios, en una columna */
 .u .aj5-ayuda { font-size: var(--letra-p); color: var(--color-suave); }
 .u .aj5-check { display: flex; gap: var(--e2); align-items: center; font-size: var(--letra); min-height: 44px; }
 .u .aj5-check input { width: 20px; height: 20px; accent-color: var(--color-principal); }
@@ -2110,14 +2110,14 @@ html.gs-sin-scroll, html.gs-sin-scroll body { overflow: hidden !important; }
 @media (min-width: 700px) { .u .hy-compromiso .u-btn-accion { width: auto; } }
 .u .hy-ver a { font-weight: 700; }
 .u .hy-franja { position: sticky; top: 0; z-index: 3; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--e2) var(--e3);
-  margin: 0 0 var(--e4); padding: var(--e2) var(--e3); border-radius: var(--radio); background: var(--color-principal-oscuro); color: #fff; font-size: 14px; }
+  margin: 0 0 var(--e4); padding: var(--e2) var(--e3); border-radius: var(--radio); background: var(--color-principal-oscuro); color: var(--color-sobre-principal); font-size: 14px; }
 .u .hy-franja .u-btn { min-height: 36px; }
 /* T0959 · «Ver su área» (verarea.js): la franja amarilla que no se pasa por alto, su menú en vez del tuyo y, en Equipos,
    solo su área mientras tanto. */
 .u .va-franja { position: sticky; top: 0; z-index: 4; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--e2) var(--e3);
-  margin: 0 0 var(--e4); padding: 10px 12px 10px 14px; border: 2px solid var(--color-principal-oscuro); border-radius: 12px; background: #FFE14D; color: var(--color-principal-oscuro);
+  margin: 0 0 var(--e4); padding: 10px 12px 10px 14px; border: 2px solid var(--estado-pr); border-radius: 12px; background: var(--color-pendiente-fondo); color: var(--color-texto); /* T1005: con las variables comunes */
   font-size: var(--letra); line-height: 1.35; }
-.u .va-franja .u-btn { min-height: 36px; background: #fff; border-color: var(--color-principal-oscuro); color: var(--color-principal-oscuro); font-weight: 700; }
+.u .va-franja .u-btn { min-height: 36px; background: var(--color-superficie); border-color: var(--color-principal-oscuro); color: var(--color-principal-oscuro); font-weight: 700; }
 body.va-mirando .sx:not(.va-sx) { display: none; }
 .u .eq5.eq5-mirando > :not(#eq-area) { display: none; }
 .u .ma-r-nada { color: var(--color-suave); }
@@ -2231,7 +2231,7 @@ body.va-mirando .sx:not(.va-sx) { display: none; }
 .u .ma-f-d b { display: block; font: 800 var(--letra-m)/1.2 var(--fuente-titulos); color: var(--color-texto); font-variant-numeric: tabular-nums; }
 .u .ma-f-q { font-weight: 600; font-size: var(--letra-m); line-height: 1.25; min-width: 0; overflow-wrap: anywhere; }
 .u .ma-f-q small { display: block; font-weight: 400; font-size: var(--letra-p); color: var(--color-suave); }
-.u .ma-f-d b.ma-r-G { color: #1E7B3A; } .u .ma-f-d b.ma-r-P { color: #B0172C; }
+.u .ma-f-d b.ma-r-G { color: var(--estado-co); } .u .ma-f-d b.ma-r-P { color: var(--estado-bl); } /* T1005 */
 .u .ma-chip { font-size: var(--letra-p); font-weight: 700; padding: 2px 8px; border-radius: var(--radio); background: var(--color-tarjeta-cab); color: var(--color-texto); white-space: nowrap; }
 .u .ma-chip-k { background: var(--color-bloque); color: var(--color-accion-texto); }
 .u .ma-gol { font-size: var(--letra-p); font-weight: 700; padding: 3px 8px; border-radius: var(--radio); background: var(--color-principal); color: var(--color-destacado); white-space: nowrap; }
@@ -2263,15 +2263,15 @@ body.va-mirando .sx:not(.va-sx) { display: none; }
 .u .ma-racha { display: flex; align-items: center; gap: 4px; padding: 8px 0 10px; }
 .u .ma-racha span { font-size: var(--letra-p); color: var(--color-suave); margin-right: 6px; }
 .u .ma-racha i { font: 700 var(--letra-p)/22px var(--fuente-texto); font-style: normal; width: 22px; text-align: center; border-radius: var(--radio-peq); }
-.u .ma-racha .ma-r-G { background: #DCF1E2; } .u .ma-racha .ma-r-E { background: var(--color-tarjeta-cab); } .u .ma-racha .ma-r-P { background: #FBE3E3; }
+.u .ma-racha .ma-r-G { background: color-mix(in srgb, var(--estado-co) 16%, var(--color-superficie)); } .u .ma-racha .ma-r-E { background: var(--color-tarjeta-cab); } .u .ma-racha .ma-r-P { background: color-mix(in srgb, var(--estado-bl) 14%, var(--color-superficie)); }
 .u .ma-rival .ma-dl > div:first-child { border-top: 1px solid var(--color-linea); }
 .u .ma-botones { margin-top: var(--e3); }
 .u .ma-botones svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; }
 .u .ma-eq + .ma-eq { margin-top: var(--e5, 40px); }
 .u .ma-lista.ma-pers > li:not(:has(.ma-f)) { grid-template-columns: 36px minmax(0, 1fr) auto; min-height: 44px; padding-top: 8px; padding-bottom: 8px; }
 .u .ma-n { font: 800 var(--letra-m)/1 var(--fuente-titulos); text-align: center; color: var(--color-suave); font-variant-numeric: tabular-nums; }
-.u .ma-ok { font-size: var(--letra-p); font-weight: 600; color: #1E7B3A; }
-.u .ma-falta { font-size: var(--letra-p); font-weight: 600; color: #9A5B00; }
+.u .ma-ok { font-size: var(--letra-p); font-weight: 600; color: var(--estado-co); }
+.u .ma-falta { font-size: var(--letra-p); font-weight: 600; color: var(--estado-pr); }
 .u .ma-cifras { display: grid; grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); gap: var(--e2); }
 .u .ma-cifras > div { background: var(--color-principal); color: var(--color-sobre-principal); border-radius: var(--radio-caja); padding: 12px; }
 .u .ma-cifras b { display: block; font: 800 var(--tam-display)/1 var(--fuente-titulos); color: var(--color-destacado); font-variant-numeric: tabular-nums; }
@@ -2298,7 +2298,7 @@ body.va-mirando .sx:not(.va-sx) { display: none; }
 .u .ma-prox .ma-vas-dicho { text-align: left; opacity: .85; }
 .u .ma-cuantas { margin: var(--e2) 0 0; font-size: var(--letra); opacity: .85; }
 .u .ma-r { font-size: var(--letra-p); font-weight: 600; white-space: nowrap; }
-.u .ma-r-voy { color: #1E7B3A; } .u .ma-r-no { color: var(--color-suave); }
+.u .ma-r-voy { color: var(--estado-co); } .u .ma-r-no { color: var(--color-suave); }
 .u .ma-r-sin { font-weight: 700; color: var(--color-accion-texto); border: 1.5px solid var(--color-accion); border-radius: var(--radio); padding: 4px 8px; }
 .u .ma-f-q small .ma-chip { margin-left: 4px; vertical-align: 1px; }
 .u .ma-noms { display: flex; flex-wrap: wrap; gap: 6px; }
@@ -2312,3 +2312,16 @@ body.va-mirando .sx:not(.va-sx) { display: none; }
 .u .eq5-np > span:nth-child(2) { flex: 1 1 auto; min-width: 0; }
 .u .eq5-np b { display: block; }
 .u .eq5-np > span.eq5-np-f { flex: 0 0 4.5em; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+/* ---------- T1005 · Nada cortado en el móvil y el «+» igual en todas las secciones ---------- */
+/* (El Perfil y el nombre de la cabecera, que tampoco se cortan, en nucleo.css: son de todos.) */
+/* Economía, Ajustes y Temporada: en el móvil, «Apuntar» / «Añadir …» es el «+» redondo flotante, como en Tareas. */
+/* nucleo-2.css va después y su «.u .u-btn» pone el radio de siempre: por eso «.u-btn.aj5-fab». Equipos (eq5-mas), igual: mismo
+   tamaño, sitio y forma que el de Tareas. */
+@media (max-width: 899px) {
+  .u .u-btn.eq5-mas { width: 56px; height: 56px; min-height: 56px; bottom: calc(96px + env(safe-area-inset-bottom, 0px)); border-radius: 50%; }
+  .u .u-btn.aj5-fab { position: fixed; right: var(--e4); bottom: calc(96px + env(safe-area-inset-bottom, 0px)); z-index: 30; width: 56px; height: 56px; min-height: 56px;
+    padding: 0; justify-content: center; border-radius: 50%; box-shadow: 0 6px 16px rgba(2, 2, 82, .22); }
+  .u .aj5-fab > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .u .aj5-fab .u-icono { width: 24px; height: 24px; margin: 0; }
+}

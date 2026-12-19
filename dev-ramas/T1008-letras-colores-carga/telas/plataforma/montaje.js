@@ -10,12 +10,2063 @@ window.NUCLEO_MONTAJE = {
  ],
  "secciones": [
   {
+   "id": "HOY",
+   "modulo": "listado",
+   "titulo": "Hoy",
+   "icono": "<circle cx=\"12\" cy=\"12\" r=\"4\"/><path d=\"M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4\"/>",
+   "web": "nucleo/secciones/listado.js",
+   "version": "314fb6eb2f",
+   "perfiles": "todos",
+   "config": {
+    "TABLA": "SEGUIMIENTO",
+    "CLAVE": "ID",
+    "CODIGO": "ID",
+    "NOMBRE": "DETALLE",
+    "COLUMNAS": [
+     "DETALLE",
+     "CON_QUIEN",
+     "ID_ESTADO",
+     "FECHA"
+    ],
+    "DETALLE": [
+     "CON_QUIEN",
+     "FECHA",
+     "ID_ESTADO"
+    ],
+    "ORDEN": "FECHA",
+    "FILTRO": [
+     {
+      "campo": "ID_ESTADO",
+      "no": [
+       "Hecha",
+       "Descartada"
+      ]
+     },
+     {
+      "campo": "ID_TIPO",
+      "no": [
+       "Nota"
+      ]
+     }
+    ],
+    "BUSCAR": [],
+    "CAMPOS": {
+     "PARA": {
+      "titulo": "Para quién"
+     },
+     "CON_QUIEN": {
+      "titulo": "Con quién",
+      "grupos": {
+       "ID_MARCA": "Marcas",
+       "ID_PROVEEDOR": "Proveedores",
+       "ID_OTRO": "Otros"
+      },
+      "primero": [
+       "ID_MARCA",
+       "ID_PROVEEDOR",
+       "ID_OTRO"
+      ]
+     },
+     "ID_TIPO": {
+      "titulo": "Tipo",
+      "comun": [
+       "Tarea"
+      ]
+     },
+     "ID_TEMA": {
+      "titulo": "Área",
+      "genero": "f"
+     },
+     "ID_FORMATO": {
+      "titulo": "Formato"
+     },
+     "ID_MARCA": {
+      "titulo": "Marca"
+     },
+     "ID_PROVEEDOR": {
+      "titulo": "Proveedor"
+     },
+     "ID_OTRO": {
+      "titulo": "Otro contacto"
+     },
+     "DETALLE": {
+      "titulo": "Qué hay que hacer",
+      "mayuscula": true,
+      "tipo": "nota"
+     },
+     "ID_ESTADO": {
+      "titulo": "Estado",
+      "comun": [
+       "Pendiente"
+      ],
+      "colores": {
+       "En curso": "info",
+       "Esperando respuesta": "medio",
+       "Hecha": "bien",
+       "Descartada": "apagado"
+      }
+     },
+     "NOTAS": {
+      "titulo": "Notas y enlaces",
+      "tipo": "nota"
+     }
+    },
+    "FICHA": [
+     {
+      "titulo": "",
+      "campos": [
+       "ID_ESTADO",
+       "FECHA",
+       "PARA",
+       "DETALLE",
+       "ID_TIPO",
+       "ID_TEMA",
+       "ID_FORMATO",
+       "NOTAS"
+      ]
+     },
+     {
+      "titulo": "Con quién",
+      "campos": [
+       "ID_MARCA",
+       "ID_PROVEEDOR",
+       "ID_OTRO"
+      ]
+     }
+    ],
+    "RELACIONADOS": [],
+    "VISTAS": [
+     {
+      "id": "PLAZO",
+      "titulo": "Por fecha",
+      "texto": "Lo que tienes por hacer, de lo más retrasado a lo de los próximos días.",
+      "agrupar": {
+       "campo": "FECHA",
+       "por": "plazo"
+      },
+      "orden": "FECHA"
+     },
+     {
+      "id": "AREA",
+      "titulo": "Por área",
+      "oculta": true,
+      "texto": "Lo que tienes por hacer, separado por área.",
+      "agrupar": "ID_TEMA",
+      "orden": "FECHA"
+     }
+    ],
+    "AVISOS": [
+     {
+      "id": "PASADA",
+      "titulo": "Con la fecha pasada",
+      "nivel": "alto",
+      "si": [
+       {
+        "campo": "FECHA",
+        "hasta": -1
+       }
+      ]
+     },
+     {
+      "id": "HOY",
+      "titulo": "Es para hoy",
+      "nivel": "medio",
+      "si": [
+       {
+        "campo": "FECHA",
+        "desde": 0,
+        "hasta": 0
+       }
+      ]
+     },
+     {
+      "id": "PRONTO",
+      "titulo": "Esta semana",
+      "texto": "Lo que toca en los próximos 7 días.",
+      "nivel": "medio",
+      "dias": 7,
+      "si": [
+       {
+        "campo": "FECHA",
+        "desde": 1,
+        "hasta": "dias"
+       }
+      ]
+     },
+     {
+      "id": "ESPERANDO",
+      "titulo": "Esperando respuesta hace días",
+      "texto": "Para insistir.",
+      "nivel": "medio",
+      "dias": 5,
+      "si": [
+       {
+        "campo": "ID_ESTADO",
+        "es": "Esperando respuesta"
+       },
+       {
+        "campo": "FECHA",
+        "hasta": "-dias"
+       }
+      ]
+     },
+     {
+      "id": "SIN_FECHA",
+      "titulo": "Sin fecha",
+      "nivel": "info",
+      "si": [
+       {
+        "campo": "FECHA",
+        "vacio": true
+       }
+      ]
+     }
+    ],
+    "EDITAR": [
+     "FECHA",
+     "PARA",
+     "ID_TIPO",
+     "ID_ESTADO",
+     "ID_TEMA",
+     "ID_FORMATO",
+     "DETALLE",
+     "NOTAS",
+     "ID_MARCA",
+     "ID_PROVEEDOR",
+     "ID_OTRO"
+    ],
+    "CREAR": true,
+    "NUEVO_ID": "",
+    "BORRAR": {},
+    "ACCIONES": [],
+    "GUARDAR": "solo",
+    "MIAS": {
+     "campo": "PARA",
+     "sinNadie": [
+      "Equipo"
+     ]
+    },
+    "AYUDA": false,
+    "RAPIDO": false,
+    "NUEVA": {
+     "ID_ESTADO": "Pendiente",
+     "ID_TIPO": "Tarea",
+     "FECHA": "hoy"
+    },
+    "RAPIDAS": {
+     "HECHA": {
+      "campo": "ID_ESTADO",
+      "valor": "Hecha"
+     },
+     "PASAR": "FECHA",
+     "CERRAR_HOY": true,
+     "HABLADO": "NOTAS",
+     "SI": [
+      {
+       "campo": "ID_TIPO",
+       "no": [
+        "Nota"
+       ]
+      },
+      {
+       "campo": "ID_ESTADO",
+       "no": [
+        "Hecha",
+        "Descartada"
+       ]
+      }
+     ],
+     "SIGUIENTE": {
+      "con": [
+       "ID_MARCA",
+       "ID_PROVEEDOR"
+      ],
+      "copia": [
+       "ID_MARCA",
+       "ID_PROVEEDOR",
+       "ID_OTRO",
+       "ID_TEMA"
+      ],
+      "pone": {
+       "ID_TIPO": "Tarea",
+       "ID_ESTADO": "Pendiente"
+      }
+     }
+    },
+    "ALTA": {
+     "titulo": "Nueva tarea",
+     "campos": [
+      "DETALLE",
+      "CON_QUIEN",
+      "FECHA",
+      "ID_TEMA",
+      "PARA"
+     ],
+     "mas": [
+      "ID_TIPO",
+      "ID_FORMATO",
+      "NOTAS"
+     ]
+    },
+    "DEDUCIR": {
+     "ID_TEMA": {
+      "ID_MARCA": "Clientes",
+      "ID_PROVEEDOR": "Proveedores"
+     }
+    },
+    "CONTEXTO": {
+     "campo": "CON_QUIEN",
+     "notas": "NOTAS",
+     "hecho": [
+      {
+       "o": [
+        {
+         "campo": "ID_ESTADO",
+         "es": [
+          "Hecha"
+         ]
+        },
+        {
+         "campo": "ID_TIPO",
+         "es": [
+          "Nota"
+         ]
+        }
+       ]
+      }
+     ],
+     "de": {
+      "ID_MARCA": {
+       "tabla": "MARCAS",
+       "seccion": "marcas",
+       "sub": [
+        "CIUDAD",
+        "QUE_FABRICAN"
+       ],
+       "chips": [
+        {
+         "campo": "ID_FASE",
+         "sinNumero": true
+        },
+        {
+         "campo": "ID_PRIORIDAD",
+         "antes": "Prioridad"
+        }
+       ],
+       "nota": "NOTA",
+       "lineas": [
+        {
+         "titulo": "Buscan",
+         "tabla": "NECESIDADES",
+         "campo": "ID_MARCA",
+         "columnas": [
+          "MATERIAL",
+          {
+           "campo": "PAGAN_HOY",
+           "antes": "pagan hoy",
+           "despues": " €/m"
+          },
+          {
+           "campo": "PRECIO_OBJETIVO",
+           "antes": "objetivo",
+           "despues": " €/m"
+          }
+         ]
+        },
+        {
+         "titulo": "Hablar con",
+         "tabla": "PERSONAS",
+         "campo": "ID_MARCA",
+         "columnas": [
+          "NOMBRE",
+          "CARGO",
+          "TELEFONO"
+         ]
+        }
+       ]
+      },
+      "ID_PROVEEDOR": {
+       "tabla": "PROVEEDORES",
+       "seccion": "proveedores",
+       "sub": [
+        "ZONA",
+        "QUE_TIENEN"
+       ],
+       "chips": [
+        {
+         "campo": "ID_ESTADO",
+         "sinNumero": true
+        },
+        {
+         "campo": "ID_PRIORIDAD",
+         "antes": "Prioridad"
+        }
+       ],
+       "nota": "OJO",
+       "lineas": [
+        {
+         "titulo": "Hablar con",
+         "tabla": "PERSONAS",
+         "campo": "ID_PROVEEDOR",
+         "columnas": [
+          "NOMBRE",
+          "CARGO",
+          "TELEFONO"
+         ]
+        }
+       ]
+      }
+     }
+    },
+    "RESUMEN": {},
+    "ARRIBA": [
+     {
+      "tabla": "FERIAS",
+      "seccion": "ferias",
+      "si": [
+       {
+        "campo": "VOY",
+        "vacio": true
+       },
+       {
+        "campo": "FECHA_INICIO",
+        "desde": 0,
+        "hasta": "dias"
+       }
+      ],
+      "dias": 45,
+      "fecha": "FECHA_INICIO",
+      "fin": "FECHA_FIN",
+      "titulo": [
+       "NOMBRE",
+       "CIUDAD"
+      ],
+      "debajo": [
+       "PARA_QUE"
+      ],
+      "etiqueta": "Feria en {dias} días: decide si vas",
+      "filas": [
+       "feria por decidir",
+       "ferias por decidir"
+      ],
+      "botones": [
+       {
+        "titulo": "Voy",
+        "poner": {
+         "VOY": "Sí"
+        },
+        "hecho": "Apuntado: vas a {nombre}."
+       },
+       {
+        "titulo": "No voy",
+        "poner": {
+         "VOY": "No"
+        },
+        "hecho": "Apuntado: no vas a {nombre}."
+       }
+      ],
+      "ver": "Ver la feria"
+     }
+    ],
+    "OBLIGATORIAS": [
+     "DETALLE",
+     "ID_ESTADO"
+    ],
+    "TEXTO": "Lo que tienes por hacer.",
+    "FILTROS": [],
+    "FILAS": [
+     "tarea",
+     "tareas"
+    ],
+    "VACIO": "No tienes nada pendiente.",
+    "ANTIGUO": false,
+    "VALORES": {},
+    "PROHIBIDO": [
+     "CONTRASENA",
+     "CUENTA",
+     "DNI"
+    ],
+    "PERSONALIZAN": [],
+    "VENTAS": {},
+    "MUESTRAS": {
+     "tabla": "INTERESES",
+     "campo": "ID_MARCA",
+     "con": "ID_MARCA",
+     "foto": "ID_TELA.ENLACE_FOTO",
+     "si": [
+      {
+       "campo": "ESTADO",
+       "no": [
+        "Descartada"
+       ]
+      }
+     ],
+     "max": 1,
+     "mas": false
+    },
+    "SOLO_LEER": [],
+    "PREFERENCIAS": "",
+    "_refs": {
+     "SEGUIMIENTO": {
+      "ID_TIPO": "TIPOS_SEGUIMIENTO",
+      "ID_TEMA": "TEMAS",
+      "ID_ESTADO": "ESTADOS_TAREA",
+      "ID_FORMATO": "FORMATOS",
+      "ID_MARCA": "MARCAS",
+      "ID_PROVEEDOR": "PROVEEDORES",
+      "ID_OTRO": "OTROS_CONTACTOS"
+     },
+     "MARCAS": {
+      "ID_FASE": "FASES",
+      "ID_TIPO_MARCA": "TIPOS_MARCA",
+      "ID_PRIORIDAD": "PRIORIDADES",
+      "ID_VIA": "VIAS"
+     },
+     "NECESIDADES": {
+      "ID_MARCA": "MARCAS",
+      "ID_IMPORTAN": "SI_NO",
+      "ID_ANTICIPO": "SI_NO"
+     },
+     "PERSONAS": {
+      "ID_MARCA": "MARCAS",
+      "ID_PROVEEDOR": "PROVEEDORES"
+     },
+     "PROVEEDORES": {
+      "ID_ESTADO": "ESTADOS_PROVEEDOR",
+      "ID_PRIORIDAD": "PRIORIDADES",
+      "ID_TIPO": "TIPOS_PROVEEDOR",
+      "ID_VIA": "VIAS",
+      "ID_REGION": "REGIONES",
+      "ID_A_TRAVES_DE": "PROVEEDORES"
+     },
+     "FERIAS": {
+      "ID_PRIORIDAD": "PRIORIDADES"
+     },
+     "INTERESES": {
+      "ID_TELA": "TELAS",
+      "ID_MARCA": "MARCAS"
+     },
+     "TIPOS_SEGUIMIENTO": {},
+     "TEMAS": {},
+     "ESTADOS_TAREA": {},
+     "FORMATOS": {},
+     "OTROS_CONTACTOS": {},
+     "FASES": {},
+     "TIPOS_MARCA": {},
+     "PRIORIDADES": {},
+     "VIAS": {},
+     "SI_NO": {},
+     "ESTADOS_PROVEEDOR": {},
+     "TIPOS_PROVEEDOR": {},
+     "REGIONES": {},
+     "TELAS": {
+      "ID_DISENO": "DISENOS",
+      "ID_ESTADO": "ESTADOS_TELA",
+      "ID_SIMULACION": "SIMULACIONES"
+     },
+     "DISENOS": {
+      "ID_TECNICA": "TECNICAS",
+      "ID_PROVEEDOR": "PROVEEDORES"
+     },
+     "ESTADOS_TELA": {},
+     "SIMULACIONES": {}
+    }
+   },
+   "api": [],
+   "base": "LISTADO"
+  },
+  {
+   "id": "MARCAS",
+   "modulo": "listado",
+   "titulo": "Marcas",
+   "icono": "<circle cx=\"9\" cy=\"8\" r=\"3.5\"/><path d=\"M2.5 20c.8-3.5 3.4-5.5 6.5-5.5s5.7 2 6.5 5.5M16 4.5a3.5 3.5 0 0 1 0 7M18.5 14.8c1.6.9 2.6 2.6 3 5.2\"/>",
+   "web": "nucleo/secciones/listado.js",
+   "version": "314fb6eb2f",
+   "perfiles": "todos",
+   "config": {
+    "TABLA": "MARCAS",
+    "CLAVE": "ID",
+    "CODIGO": "ID",
+    "NOMBRE": "NOMBRE",
+    "COLUMNAS": [
+     "NOMBRE",
+     "LISTA",
+     "ID_FASE",
+     "PROXIMO_PASO",
+     "FECHA_PASO",
+     "CIUDAD"
+    ],
+    "DETALLE": [
+     "ID_FASE",
+     "PROXIMO_PASO"
+    ],
+    "ORDEN": "NOMBRE",
+    "FILTRO": [],
+    "BUSCAR": [],
+    "CAMPOS": {
+     "NOMBRE": {
+      "titulo": "Marca"
+     },
+     "ID_FASE": {
+      "titulo": "Fase",
+      "genero": "f",
+      "tipo": "estado",
+      "colores": {
+       "2 Interesado": "info",
+       "Descartado": "apagado",
+       "En pausa": "apagado",
+       "8 Primer pedido": "bien",
+       "9 Cliente habitual": "bien"
+      },
+      "sinNumero": true,
+      "nombres": {
+       "1 Contactado": "Contactada",
+       "2 Interesado": "Interesada",
+       "Descartado": "Descartada"
+      }
+     },
+     "ID_TIPO_MARCA": {
+      "titulo": "Tipo"
+     },
+     "ID_PRIORIDAD": {
+      "titulo": "Prioridad",
+      "genero": "f"
+     },
+     "ID_VIA": {
+      "titulo": "Primer contacto por",
+      "nombres": {
+       "IG": "Instagram"
+      }
+     },
+     "WEB": {
+      "tipo": "enlace"
+     },
+     "INSTAGRAM": {
+      "titulo": "Instagram",
+      "tipo": "instagram"
+     },
+     "QUE_FABRICAN": {
+      "titulo": "Qué fabrican"
+     },
+     "NOTA": {
+      "titulo": "Resumen"
+     },
+     "NOTAS": {
+      "tipo": "nota",
+      "titulo": "Notas"
+     },
+     "PROXIMO_PASO": {
+      "titulo": "Lo más urgente",
+      "de": {
+       "tabla": "SEGUIMIENTO",
+       "campo": "ID_MARCA",
+       "filtro": [
+        {
+         "campo": "ID_ESTADO",
+         "no": [
+          "Hecha",
+          "Descartada"
+         ]
+        },
+        {
+         "campo": "ID_TIPO",
+         "no": [
+          "Nota"
+         ]
+        }
+       ],
+       "orden": "FECHA",
+       "columna": "DETALLE"
+      },
+      "ir": {
+       "seccion": "hoy",
+       "texto": "en su tarea"
+      },
+      "enBlanco": true
+     },
+     "FECHA_PASO": {
+      "titulo": "Cuándo",
+      "tipo": "fecha",
+      "de": {
+       "tabla": "SEGUIMIENTO",
+       "campo": "ID_MARCA",
+       "filtro": [
+        {
+         "campo": "ID_ESTADO",
+         "no": [
+          "Hecha",
+          "Descartada"
+         ]
+        },
+        {
+         "campo": "ID_TIPO",
+         "no": [
+          "Nota"
+         ]
+        }
+       ],
+       "orden": "FECHA",
+       "columna": "FECHA"
+      },
+      "ir": {
+       "seccion": "hoy",
+       "texto": "en su tarea"
+      },
+      "enBlanco": true
+     },
+     "DIRECCION": {
+      "titulo": "Dirección (envíos)"
+     },
+     "ULTIMA_VENTA": {
+      "titulo": "Último pedido",
+      "tipo": "fecha",
+      "venta": "ultima"
+     },
+     "LISTA": {
+      "titulo": "Es",
+      "colores": {
+       "Cliente": "bien"
+      },
+      "opciones": [
+       "Cliente",
+       "Prospección",
+       "Competencia"
+      ]
+     }
+    },
+    "FICHA": [
+     {
+      "titulo": "En qué punto está",
+      "campos": [
+       "ID_FASE",
+       "ID_PRIORIDAD",
+       "NOTA",
+       "PROXIMO_PASO",
+       "FECHA_PASO"
+      ]
+     },
+     {
+      "titulo": "La marca",
+      "campos": [
+       "ID_TIPO_MARCA",
+       "QUE_FABRICAN",
+       "CIUDAD",
+       "DIRECCION",
+       "WEB",
+       "INSTAGRAM",
+       "ID_VIA",
+       "NOTAS"
+      ]
+     }
+    ],
+    "RELACIONADOS": [
+     {
+      "titulo": "Personas de contacto",
+      "tabla": "PERSONAS",
+      "campo": "ID_MARCA",
+      "con": "ID",
+      "columnas": [
+       "NOMBRE",
+       "CARGO",
+       "EMAIL",
+       "TELEFONO"
+      ],
+      "nombre": "NOMBRE",
+      "campos": {
+       "EMAIL": {
+        "tipo": "email"
+       },
+       "TELEFONO": {
+        "titulo": "Teléfono / WhatsApp",
+        "tipo": "telefono"
+       },
+       "NOMBRE": {
+        "siVacio": "Contacto"
+       }
+      },
+      "editar": true,
+      "crear": true,
+      "quitar": true,
+      "obligatorias": [
+       "NOMBRE"
+      ],
+      "filas": [
+       "persona de contacto",
+       "personas de contacto"
+      ]
+     },
+     {
+      "titulo": "Qué buscan",
+      "tabla": "NECESIDADES",
+      "campo": "ID_MARCA",
+      "con": "ID",
+      "clave": "ID_MARCA",
+      "nombre": "QUE_TELAS",
+      "columnas": [
+       "MATERIAL",
+       "QUE_TELAS",
+       "ANCHO",
+       "PESO",
+       "MARTINDALE_MIN",
+       "PAGAN_HOY",
+       "PRECIO_OBJETIVO",
+       "CANTIDADES",
+       "ID_IMPORTAN",
+       "ID_ANTICIPO"
+      ],
+      "campos": {
+       "MATERIAL": {
+        "titulo": "Material"
+       },
+       "QUE_TELAS": {
+        "titulo": "Qué telas"
+       },
+       "ANCHO": {
+        "titulo": "Ancho (cm)"
+       },
+       "PESO": {
+        "titulo": "Peso (g/m²)"
+       },
+       "MARTINDALE_MIN": {
+        "titulo": "Martindale mín."
+       },
+       "PAGAN_HOY": {
+        "titulo": "Paga hoy por este material (€/m)"
+       },
+       "PRECIO_OBJETIVO": {
+        "titulo": "Precio objetivo (€/m)"
+       },
+       "CANTIDADES": {
+        "titulo": "Cantidades y reposición"
+       },
+       "ID_IMPORTAN": {
+        "titulo": "¿Importan ellos? (EORI)"
+       },
+       "ID_ANTICIPO": {
+        "titulo": "¿Aceptan anticipo 50 %?"
+       }
+      },
+      "datos": true,
+      "editar": true,
+      "crear": true,
+      "quitar": true,
+      "alta": [
+       "MATERIAL",
+       "QUE_TELAS",
+       "PAGAN_HOY"
+      ],
+      "filas": [
+       "lo que buscan",
+       "lo que buscan"
+      ]
+     },
+     {
+      "titulo": "Comparativa",
+      "tabla": "COMPARATIVA",
+      "campo": "ID_MARCA",
+      "con": "ID",
+      "nombre": "SU_TELA",
+      "vacio": "Ninguna todavía.",
+      "crear": true,
+      "alta": [
+       "SU_TELA",
+       "PRECIO_A_BATIR",
+       "ID_TIPO_PRECIO",
+       "ID_DISENO"
+      ],
+      "obligatorias": [
+       "SU_TELA"
+      ],
+      "poner": {
+       "ID_ESTADO": "Buscando"
+      },
+      "filas": [
+       "comparativa",
+       "comparativas"
+      ],
+      "perfiles": [
+       "equipo"
+      ],
+      "tarjeta": {
+       "titulo": "SU_TELA",
+       "linea": [
+        "HOY",
+        "PROPUESTA",
+        "HUECO"
+       ],
+       "debajo": [
+        "ID_ESTADO"
+       ],
+       "comparar": {
+        "titulos": [
+         "Su tela",
+         "Tu alternativa"
+        ],
+        "filas": [
+         {
+          "titulo": "Composición",
+          "campos": [
+           "COMPOSICION",
+           "ALT_COMPOSICION"
+          ]
+         },
+         {
+          "titulo": "Ancho (cm)",
+          "campos": [
+           "ANCHO",
+           "ID_DISENO.ANCHO"
+          ]
+         },
+         {
+          "titulo": "Peso (g/m²)",
+          "campos": [
+           "GSM",
+           "ID_DISENO.GSM"
+          ]
+         },
+         {
+          "titulo": "Por metro",
+          "campos": [
+           "PRECIO_SU",
+           "MI_COSTE"
+          ]
+         },
+         {
+          "titulo": "Por m²",
+          "campos": [
+           "M2_SU",
+           "M2_MIO"
+          ]
+         }
+        ]
+       },
+       "detalle": [
+        "USO",
+        "PROVEEDOR_HOY",
+        "NOTAS"
+       ]
+      },
+      "campos": {
+       "SU_TELA": {
+        "titulo": "Su tela hoy"
+       },
+       "ID_TIPO_PRECIO": {
+        "titulo": "Qué es ese precio"
+       },
+       "ID_DISENO": {
+        "titulo": "Tu alternativa (de Mis telas)"
+       },
+       "USO": {
+        "titulo": "Para"
+       },
+       "ANCHO": {
+        "titulo": "Ancho (cm)"
+       },
+       "GSM": {
+        "titulo": "Peso (g/m²)"
+       },
+       "ID_DISENO.ANCHO": {
+        "titulo": "Ancho (cm)"
+       },
+       "ID_DISENO.GSM": {
+        "titulo": "Peso (g/m²)"
+       },
+       "PRECIO_A_BATIR": {
+        "titulo": "Su precio",
+        "tipo": "importe",
+        "unidad": "€/m"
+       },
+       "ID_ESTADO": {
+        "titulo": "Estado"
+       },
+       "NOTAS": {
+        "titulo": "Notas",
+        "tipo": "nota"
+       },
+       "MI_COSTE": {
+        "envio": "$ENVIO",
+        "titulo": "Te cuesta",
+        "tipo": "importe",
+        "unidad": "€/m",
+        "calculo": [
+         "redondear",
+         [
+          "+",
+          [
+           "/",
+           "ID_DISENO.COSTE_INR",
+           "$RUPIAS"
+          ],
+          "$ENVIO"
+         ],
+         2
+        ]
+       },
+       "HUECO": {
+        "titulo": "Hasta su precio",
+        "tipo": "importe",
+        "unidad": "€/m",
+        "signo": {
+         "mas": "Hasta su precio te quedan {}",
+         "menos": "Tu coste ya pasa su precio en {}",
+         "cero": "Tu coste es su precio"
+        },
+        "calculo": [
+         "o",
+         [
+          "-",
+          [
+           "*",
+           [
+            "/",
+            "PRECIO_A_BATIR",
+            "ANCHO"
+           ],
+           "ID_DISENO.ANCHO"
+          ],
+          "MI_COSTE"
+         ],
+         [
+          "-",
+          "PRECIO_A_BATIR",
+          "MI_COSTE"
+         ]
+        ]
+       },
+       "M2_SU": {
+        "titulo": "Por m²",
+        "tipo": "importe",
+        "unidad": "€/m²",
+        "calculo": [
+         "/",
+         "PRECIO_A_BATIR",
+         [
+          "/",
+          "ANCHO",
+          100
+         ]
+        ]
+       },
+       "M2_MIO": {
+        "titulo": "Por m²",
+        "tipo": "importe",
+        "unidad": "€/m²",
+        "calculo": [
+         "/",
+         "MI_COSTE",
+         [
+          "/",
+          "ID_DISENO.ANCHO",
+          100
+         ]
+        ]
+       },
+       "A_TU_ANCHO": {
+        "titulo": "A tu ancho",
+        "tipo": "importe",
+        "unidad": "€/m",
+        "calculo": [
+         "*",
+         [
+          "/",
+          "PRECIO_A_BATIR",
+          "ANCHO"
+         ],
+         "ID_DISENO.ANCHO"
+        ]
+       },
+       "HOY": {
+        "titulo": "Hoy",
+        "plantilla": {
+         "segun": "ID_TIPO_PRECIO",
+         "casos": {
+          "Objetivo": "Su objetivo: {PRECIO_A_BATIR}[ ({ID_COMPETIDOR})][ · a tu ancho, {A_TU_ANCHO}]",
+          "Catálogo": "En catálogo[ ({ID_COMPETIDOR})]: {PRECIO_A_BATIR}[ · a tu ancho, {A_TU_ANCHO}]"
+         },
+         "otro": "Hoy paga {PRECIO_A_BATIR}[ ({ID_COMPETIDOR})][ · a tu ancho, {A_TU_ANCHO}]"
+        }
+       },
+       "PROPUESTA": {
+        "titulo": "Tu alternativa",
+        "plantilla": "{ID_DISENO}[: te cuesta {MI_COSTE}]"
+       },
+       "PRECIO_SU": {
+        "titulo": "Precio",
+        "plantilla": "{PRECIO_A_BATIR}[ · {ID_TIPO_PRECIO}]"
+       },
+       "PROVEEDOR_HOY": {
+        "titulo": "Hoy la compra a",
+        "plantilla": "{ID_COMPETIDOR}[ ({DETALLE_COMPETIDOR})]"
+       },
+       "ALT_COMPOSICION": {
+        "titulo": "Composición",
+        "de": {
+         "tabla": "COMPOSICION",
+         "campo": "ID_DISENO",
+         "con": "ID_DISENO",
+         "orden": "-PARTE",
+         "columnas": [
+          "PARTE",
+          "ID_FIBRA"
+         ],
+         "campos": {
+          "PARTE": {
+           "tipo": "porcentaje"
+          }
+         }
+        }
+       }
+      },
+      "max": 5
+     },
+     {
+      "titulo": "Precios propuestos",
+      "tabla": "PROPUESTAS",
+      "campo": "ID_MARCA",
+      "con": "ID",
+      "siHay": true,
+      "perfiles": [
+       "equipo"
+      ],
+      "orden": "-FECHA",
+      "max": 5,
+      "quitar": "admin",
+      "nombre": "ID_TELA",
+      "columnas": [
+       "ID_TELA",
+       "ID_TELA.COLOR",
+       "PRECIO",
+       "FECHA",
+       "NOTAS"
+      ],
+      "campos": {
+       "ID_TELA": {
+        "titulo": "Tela"
+       },
+       "ID_TELA.COLOR": {
+        "titulo": "Color"
+       },
+       "PRECIO": {
+        "titulo": "Precio",
+        "tipo": "importe",
+        "unidad": "€/m"
+       },
+       "FECHA": {
+        "titulo": "Cuándo",
+        "tipo": "fecha"
+       },
+       "NOTAS": {
+        "titulo": "Nota"
+       }
+      }
+     },
+     {
+      "titulo": "Telas que le interesan",
+      "foto": "ID_TELA.ENLACE_FOTO",
+      "tabla": "INTERESES",
+      "seccion": "telas",
+      "campo": "ID_MARCA",
+      "con": "ID",
+      "clave": "ID_TELA",
+      "nombre": "ID_TELA",
+      "columnas": [
+       "ID_TELA",
+       "ID_TELA.COLOR",
+       "ESTADO"
+      ],
+      "campos": {
+       "ID_TELA": {
+        "titulo": "Tela"
+       },
+       "ID_TELA.COLOR": {
+        "titulo": "Color"
+       },
+       "ESTADO": {
+        "titulo": "Su muestra",
+        "opciones": [
+         "Le interesa",
+         "Muestra pedida",
+         "Muestra enviada",
+         "Le gusta",
+         "Descartada"
+        ],
+        "colores": {
+         "Le interesa": "teal",
+         "Muestra pedida": "info",
+         "Muestra enviada": "medio",
+         "Le gusta": "bien",
+         "Descartada": "apagado"
+        },
+        "siVacio": "Le interesa"
+       }
+      },
+      "vacio": "Ninguna todavía.",
+      "editar": [
+       "ESTADO"
+      ],
+      "poner": {
+       "ESTADO": "Le interesa"
+      },
+      "crear": true,
+      "elegir": "ID_TELA",
+      "quitar": true,
+      "id": "{ID_TELA}·{ID_MARCA}",
+      "filas": [
+       "tela que le interesa",
+       "telas que le interesan"
+      ],
+      "max": 5
+     },
+     {
+      "titulo": "Su seguimiento",
+      "tras": "En qué punto está",
+      "max": 5,
+      "tabla": "SEGUIMIENTO",
+      "seccion": [
+       {
+        "id": "hoy",
+        "si": [
+         {
+          "campo": "ID_ESTADO",
+          "no": [
+           "Hecha",
+           "Descartada"
+          ]
+         },
+         {
+          "campo": "ID_TIPO",
+          "no": [
+           "Nota"
+          ]
+         }
+        ]
+       },
+       "seguimiento"
+      ],
+      "campo": "ID_MARCA",
+      "con": "ID",
+      "orden": "-FECHA",
+      "columnas": [
+       "FECHA",
+       "ID_TIPO",
+       "DETALLE",
+       "ID_ESTADO"
+      ],
+      "codigo": "ID",
+      "nombre": "DETALLE",
+      "campos": {
+       "ID_TIPO": {
+        "titulo": "Tipo"
+       },
+       "ID_ESTADO": {
+        "titulo": "Estado",
+        "colores": {
+         "En curso": "info",
+         "Esperando respuesta": "medio",
+         "Hecha": "bien",
+         "Descartada": "apagado"
+        }
+       }
+      },
+      "siHay": true
+     }
+    ],
+    "VISTAS": [
+     {
+      "id": "CLIENTES",
+      "titulo": "Clientes",
+      "filas": [
+       "cliente",
+       "clientes"
+      ],
+      "texto": "Las marcas con las que ya has tenido la primera reunión, hayan comprado o no, con su fase y su próximo paso.",
+      "filtro": [
+       {
+        "campo": "LISTA",
+        "es": [
+         "Cliente"
+        ]
+       },
+       {
+        "campo": "ID_FASE",
+        "no": [
+         "En pausa",
+         "Descartado"
+        ]
+       }
+      ],
+      "columnas": [
+       "NOMBRE",
+       "ID_FASE",
+       "PROXIMO_PASO",
+       "FECHA_PASO",
+       "CIUDAD",
+       "ULTIMA_VENTA"
+      ],
+      "marcas": false
+     },
+     {
+      "id": "PROSPECCION",
+      "titulo": "Prospección",
+      "texto": "Las marcas a las que escribir o que ya has contactado, de más a menos prioridad.",
+      "filtro": [
+       {
+        "campo": "LISTA",
+        "no": [
+         "Cliente",
+         "Competencia"
+        ]
+       },
+       {
+        "campo": "ID_FASE",
+        "no": [
+         "En pausa",
+         "Descartado"
+        ]
+       }
+      ],
+      "agrupar": "ID_PRIORIDAD",
+      "columnas": [
+       "NOMBRE",
+       "ID_FASE",
+       "QUE_FABRICAN",
+       "ID_VIA",
+       "CIUDAD"
+      ],
+      "marcas": false
+     },
+     {
+      "id": "COMPETENCIA",
+      "titulo": "Competencia",
+      "filas": [
+       "marca de la competencia",
+       "marcas de la competencia"
+      ],
+      "texto": "Las que venden telas como tú: a quién compran hoy tus clientes. No son para escribirles; sin avisos.",
+      "filtro": [
+       {
+        "campo": "LISTA",
+        "es": [
+         "Competencia"
+        ]
+       }
+      ],
+      "columnas": [
+       "NOMBRE",
+       "CIUDAD",
+       "WEB",
+       "INSTAGRAM"
+      ],
+      "oculta": true
+     },
+     {
+      "id": "TODAS",
+      "titulo": "Todas",
+      "texto": "Todas las marcas, también la competencia y las que están en pausa o descartadas, por fase.",
+      "agrupar": "ID_FASE",
+      "columnas": [
+       "NOMBRE",
+       "LISTA",
+       "ID_FASE",
+       "PROXIMO_PASO",
+       "FECHA_PASO",
+       "CIUDAD"
+      ]
+     },
+     {
+      "id": "EMBUDO",
+      "titulo": "Clientes por fase",
+      "texto": "En tres columnas: por empezar, hablando y comprando, cada uno con su fase. Los que están en pausa, en Todas.",
+      "filtro": [
+       {
+        "campo": "LISTA",
+        "es": [
+         "Cliente"
+        ]
+       },
+       {
+        "campo": "ID_FASE",
+        "no": [
+         "En pausa",
+         "Descartado"
+        ]
+       }
+      ],
+      "tablero": {
+       "campo": "ID_FASE",
+       "columnas": [
+        {
+         "titulo": "Por empezar",
+         "valores": [
+          "",
+          "1 Contactado",
+          "2 Interesado"
+         ]
+        },
+        {
+         "titulo": "Hablando",
+         "valores": [
+          "3 Reunión hecha",
+          "4 Cuestionario enviado",
+          "5 Cuestionario recibido",
+          "6 Propuesta enviada",
+          "7 Muestras enviadas"
+         ]
+        },
+        {
+         "titulo": "Comprando",
+         "valores": [
+          "8 Primer pedido",
+          "9 Cliente habitual"
+         ]
+        }
+       ]
+      },
+      "filas": [
+       "cliente",
+       "clientes"
+      ],
+      "oculta": true
+     },
+     {
+      "id": "PROSPECCION_FASE",
+      "titulo": "Prospección por fase",
+      "texto": "Las marcas en prospección en columnas, según su fase.",
+      "filtro": [
+       {
+        "campo": "LISTA",
+        "no": [
+         "Cliente",
+         "Competencia"
+        ]
+       }
+      ],
+      "tablero": {
+       "campo": "ID_FASE"
+      },
+      "oculta": true
+     },
+     {
+      "id": "POR_TIPO",
+      "titulo": "Por tipo",
+      "texto": "Las marcas según qué son: marca, tienda, editor…",
+      "agrupar": "ID_TIPO_MARCA",
+      "oculta": true
+     }
+    ],
+    "AVISOS": [
+     {
+      "id": "PASO_PASADO",
+      "titulo": "Lo más urgente, con la fecha pasada",
+      "nivel": "alto",
+      "si": [
+       {
+        "campo": "LISTA",
+        "es": [
+         "Cliente"
+        ]
+       },
+       {
+        "campo": "ID_FASE",
+        "no": [
+         "En pausa",
+         "Descartado"
+        ]
+       },
+       {
+        "campo": "FECHA_PASO",
+        "hasta": -1
+       }
+      ]
+     },
+     {
+      "id": "SIN_PASO",
+      "titulo": "Sin nada pendiente",
+      "texto": "Clientes en marcha sin nada pendiente en Hoy.",
+      "nivel": "medio",
+      "si": [
+       {
+        "campo": "LISTA",
+        "es": [
+         "Cliente"
+        ]
+       },
+       {
+        "campo": "ID_FASE",
+        "no": [
+         "En pausa",
+         "Descartado"
+        ]
+       },
+       {
+        "campo": "PROXIMO_PASO",
+        "vacio": true
+       }
+      ],
+      "ficha": false
+     },
+     {
+      "id": "ALTA_SIN_CONTACTAR",
+      "titulo": "Prioridad alta sin contactar",
+      "nivel": "medio",
+      "si": [
+       {
+        "campo": "LISTA",
+        "no": [
+         "Cliente",
+         "Competencia"
+        ]
+       },
+       {
+        "campo": "ID_PRIORIDAD",
+        "es": "Alta"
+       },
+       {
+        "campo": "ID_FASE",
+        "vacio": true
+       }
+      ]
+     },
+     {
+      "id": "INTERESADA_SIN_PASO",
+      "titulo": "Interesadas sin nada pendiente",
+      "nivel": "medio",
+      "si": [
+       {
+        "campo": "LISTA",
+        "no": [
+         "Cliente",
+         "Competencia"
+        ]
+       },
+       {
+        "campo": "ID_FASE",
+        "es": "2 Interesado"
+       },
+       {
+        "campo": "PROXIMO_PASO",
+        "vacio": true
+       }
+      ],
+      "ficha": false
+     },
+     {
+      "id": "REUNION_EN_PROSPECCION",
+      "titulo": "Con la reunión hecha: ¿a Clientes?",
+      "nivel": "info",
+      "si": [
+       {
+        "campo": "LISTA",
+        "no": [
+         "Cliente",
+         "Competencia"
+        ]
+       },
+       {
+        "campo": "ID_FASE",
+        "es": [
+         "3 Reunión hecha",
+         "4 Cuestionario enviado",
+         "5 Cuestionario recibido",
+         "6 Propuesta enviada",
+         "7 Muestras enviadas",
+         "8 Primer pedido",
+         "9 Cliente habitual"
+        ]
+       }
+      ],
+      "vistas": [
+       "PROSPECCION"
+      ]
+     },
+     {
+      "id": "CLIENTE_SIN_REUNION",
+      "titulo": "Cliente sin reunión",
+      "plural": "Clientes sin reunión",
+      "nivel": "info",
+      "si": [
+       {
+        "campo": "LISTA",
+        "es": [
+         "Cliente"
+        ]
+       },
+       {
+        "o": [
+         [
+          {
+           "campo": "ID_FASE",
+           "vacio": true
+          }
+         ],
+         [
+          {
+           "campo": "ID_FASE",
+           "es": [
+            "1 Contactado",
+            "2 Interesado"
+           ]
+          }
+         ]
+        ]
+       }
+      ],
+      "vistas": [
+       "CLIENTES"
+      ]
+     },
+     {
+      "id": "CLIENTE_PARADO",
+      "titulo": "Cliente en pausa o descartado",
+      "plural": "Clientes en pausa o descartados",
+      "nivel": "info",
+      "si": [
+       {
+        "campo": "LISTA",
+        "es": [
+         "Cliente"
+        ]
+       },
+       {
+        "campo": "ID_FASE",
+        "es": [
+         "En pausa",
+         "Descartado"
+        ]
+       }
+      ],
+      "vistas": [
+       "TODAS"
+      ]
+     }
+    ],
+    "EDITAR": [
+     "NOMBRE",
+     "LISTA",
+     "ID_FASE",
+     "ID_PRIORIDAD",
+     "NOTA",
+     "ID_TIPO_MARCA",
+     "QUE_FABRICAN",
+     "CIUDAD",
+     "DIRECCION",
+     "WEB",
+     "INSTAGRAM",
+     "ID_VIA",
+     "NOTAS"
+    ],
+    "CREAR": true,
+    "NUEVO_ID": "",
+    "BORRAR": {
+     "con": [
+      {
+       "tabla": "PERSONAS",
+       "campo": "ID_MARCA",
+       "filas": [
+        "persona de contacto",
+        "personas de contacto"
+       ]
+      },
+      {
+       "tabla": "NECESIDADES",
+       "campo": "ID_MARCA",
+       "clave": "ID_MARCA",
+       "filas": [
+        "nota de lo que buscan",
+        "notas de lo que buscan"
+       ]
+      },
+      {
+       "tabla": "INTERESES",
+       "campo": "ID_MARCA",
+       "filas": [
+        "tela que le interesa",
+        "telas que le interesan"
+       ]
+      }
+     ],
+     "bloquean": [
+      {
+       "tabla": "SEGUIMIENTO",
+       "campo": "ID_MARCA",
+       "filas": [
+        "cosa en su seguimiento",
+        "cosas en su seguimiento"
+       ]
+      },
+      {
+       "tabla": "COMPARATIVA",
+       "campo": "ID_MARCA",
+       "filas": [
+        "tela en su comparativa",
+        "telas en su comparativa"
+       ]
+      },
+      {
+       "tabla": "PROPUESTAS",
+       "campo": "ID_MARCA",
+       "filas": [
+        "precio propuesto",
+        "precios propuestos"
+       ]
+      }
+     ],
+     "texto": "Si ya no trabajas con ella, ponla en Descartada: sigue en «Todas».",
+     "sino": {
+      "titulo": "Poner en Descartada",
+      "poner": {
+       "ID_FASE": "Descartado"
+      },
+      "hecho": "Está en Descartada: la encontrarás en «Todas»."
+     }
+    },
+    "ACCIONES": [
+     {
+      "titulo": "Nueva tarea",
+      "ir": "hoy",
+      "fijo": {
+       "nueva": "1"
+      },
+      "con": {
+       "ID_MARCA": "ID"
+      },
+      "principal": {
+       "si": [
+        {
+         "campo": "ID_FASE",
+         "no": [
+          "8 Primer pedido",
+          "9 Cliente habitual"
+         ]
+        }
+       ]
+      }
+     },
+     {
+      "titulo": "Hacer una factura",
+      "principal": {
+       "si": [
+        {
+         "campo": "ID_FASE",
+         "es": [
+          "8 Primer pedido",
+          "9 Cliente habitual"
+         ]
+        }
+       ]
+      },
+      "ir": "economia",
+      "fijo": {
+       "factura": "nueva"
+      },
+      "con": {
+       "cliente": "ID_MARCA:{ID}"
+      }
+     },
+     {
+      "titulo": "Calcular precio",
+      "ir": "precio",
+      "con": {
+       "marca": "ID"
+      }
+     },
+     {
+      "titulo": "Pasar a Clientes",
+      "poner": {
+       "LISTA": "Cliente"
+      },
+      "hecho": "Ya es cliente: sale en la vista Clientes.",
+      "texto": "¿Ya es cliente? «Pasar a Clientes» la lleva a la vista Clientes.",
+      "recomendar": [
+       {
+        "si": [
+         {
+          "campo": "LISTA",
+          "no": [
+           "Cliente",
+           "Competencia"
+          ]
+         },
+         {
+          "campo": "ID_FASE",
+          "es": [
+           "3 Reunión hecha",
+           "4 Cuestionario enviado",
+           "5 Cuestionario recibido",
+           "6 Propuesta enviada",
+           "7 Muestras enviadas",
+           "8 Primer pedido",
+           "9 Cliente habitual"
+          ]
+         }
+        ],
+        "texto": "Ya habéis tenido la reunión, pero sigue en Prospección. Desde la reunión, es cliente.",
+        "aviso": "REUNION_EN_PROSPECCION"
+       }
+      ]
+     },
+     {
+      "titulo": "Pasar a Prospección",
+      "poner": {
+       "LISTA": "Prospección"
+      },
+      "hecho": "Ha vuelto a Prospección: sale en esa vista.",
+      "texto": "¿Ya no es cliente? «Pasar a Prospección» la devuelve a la vista Prospección.",
+      "si": [
+       {
+        "campo": "LISTA",
+        "es": [
+         "Cliente"
+        ]
+       }
+      ],
+      "recomendar": [
+       {
+        "si": [
+         {
+          "campo": "LISTA",
+          "es": [
+           "Cliente"
+          ]
+         },
+         {
+          "campo": "ID_FASE",
+          "es": [
+           "En pausa"
+          ]
+         }
+        ],
+        "texto": "Está en pausa y no sale en Clientes. Si ya no es cliente, pásala a Prospección.",
+        "aviso": "CLIENTE_PARADO"
+       },
+       {
+        "si": [
+         {
+          "campo": "LISTA",
+          "es": [
+           "Cliente"
+          ]
+         },
+         {
+          "campo": "ID_FASE",
+          "es": [
+           "Descartado"
+          ]
+         }
+        ],
+        "texto": "Está descartada y no sale en Clientes. Si ya no es cliente, pásala a Prospección.",
+        "aviso": "CLIENTE_PARADO"
+       },
+       {
+        "si": [
+         {
+          "campo": "LISTA",
+          "es": [
+           "Cliente"
+          ]
+         },
+         {
+          "o": [
+           [
+            {
+             "campo": "ID_FASE",
+             "vacio": true
+            }
+           ],
+           [
+            {
+             "campo": "ID_FASE",
+             "es": [
+              "1 Contactado",
+              "2 Interesado"
+             ]
+            }
+           ]
+          ]
+         }
+        ],
+        "texto": "Está en Clientes, pero aún no consta la reunión. Si ya la habéis tenido, cambia la fase; si no, pásala a Prospección.",
+        "aviso": "CLIENTE_SIN_REUNION"
+       }
+      ]
+     }
+    ],
+    "GUARDAR": "solo",
+    "MIAS": {},
+    "AYUDA": false,
+    "RAPIDO": true,
+    "NUEVA": {
+     "LISTA": "Prospección"
+    },
+    "RAPIDAS": {},
+    "ALTA": {
+     "titulo": "Nueva marca",
+     "campos": [
+      "NOMBRE",
+      "LISTA",
+      "ID_FASE",
+      "CIUDAD",
+      "INSTAGRAM",
+      "WEB"
+     ],
+     "mas": [
+      "ID_PRIORIDAD",
+      "ID_TIPO_MARCA",
+      "QUE_FABRICAN",
+      "ID_VIA",
+      "NOTA"
+     ],
+     "abrir": true
+    },
+    "DEDUCIR": {},
+    "CONTEXTO": {},
+    "RESUMEN": {},
+    "ARRIBA": [],
+    "OBLIGATORIAS": [
+     "NOMBRE"
+    ],
+    "TEXTO": "Todas las marcas: tus clientes y a las que aún escribes.",
+    "FILTROS": [],
+    "FILAS": [
+     "marca",
+     "marcas"
+    ],
+    "VACIO": "Aún no hay marcas.",
+    "ANTIGUO": false,
+    "VALORES": {
+     "RUPIAS": {
+      "tabla": "AJUSTES",
+      "fila": "AJUSTES",
+      "columna": "RUPIAS_POR_EURO"
+     },
+     "ENVIO": {
+      "tabla": "AJUSTES",
+      "fila": "AJUSTES",
+      "columna": "ENVIO_ARANCEL"
+     }
+    },
+    "PROHIBIDO": [
+     "CONTRASENA",
+     "CUENTA",
+     "DNI"
+    ],
+    "PERSONALIZAN": [],
+    "VENTAS": {
+     "seccion": "pedidos",
+     "campo": "ID_MARCA",
+     "titulo": "Sus pedidos",
+     "nombre": "pedido"
+    },
+    "MUESTRAS": {
+     "tabla": "INTERESES",
+     "campo": "ID_MARCA",
+     "foto": "ID_TELA.ENLACE_FOTO",
+     "si": [
+      {
+       "campo": "ESTADO",
+       "no": [
+        "Descartada"
+       ]
+      }
+     ],
+     "max": 3
+    },
+    "SOLO_LEER": [],
+    "PREFERENCIAS": "",
+    "_refs": {
+     "MARCAS": {
+      "ID_FASE": "FASES",
+      "ID_TIPO_MARCA": "TIPOS_MARCA",
+      "ID_PRIORIDAD": "PRIORIDADES",
+      "ID_VIA": "VIAS"
+     },
+     "SEGUIMIENTO": {
+      "ID_TIPO": "TIPOS_SEGUIMIENTO",
+      "ID_TEMA": "TEMAS",
+      "ID_ESTADO": "ESTADOS_TAREA",
+      "ID_FORMATO": "FORMATOS",
+      "ID_MARCA": "MARCAS",
+      "ID_PROVEEDOR": "PROVEEDORES",
+      "ID_OTRO": "OTROS_CONTACTOS"
+     },
+     "PERSONAS": {
+      "ID_MARCA": "MARCAS",
+      "ID_PROVEEDOR": "PROVEEDORES"
+     },
+     "NECESIDADES": {
+      "ID_MARCA": "MARCAS",
+      "ID_IMPORTAN": "SI_NO",
+      "ID_ANTICIPO": "SI_NO"
+     },
+     "COMPARATIVA": {
+      "ID_MARCA": "MARCAS",
+      "ID_COMPETIDOR": "COMPETIDORES",
+      "ID_TIPO_PRECIO": "TIPOS_PRECIO",
+      "ID_DISENO": "DISENOS",
+      "ID_ESTADO": "ESTADOS_COMPARATIVA"
+     },
+     "COMPOSICION": {
+      "ID_DISENO": "DISENOS",
+      "ID_FIBRA": "FIBRAS"
+     },
+     "PROPUESTAS": {
+      "ID_MARCA": "MARCAS",
+      "ID_TELA": "TELAS"
+     },
+     "INTERESES": {
+      "ID_TELA": "TELAS",
+      "ID_MARCA": "MARCAS"
+     },
+     "AJUSTES": {},
+     "FASES": {},
+     "TIPOS_MARCA": {},
+     "PRIORIDADES": {},
+     "VIAS": {},
+     "TIPOS_SEGUIMIENTO": {},
+     "TEMAS": {},
+     "ESTADOS_TAREA": {},
+     "FORMATOS": {},
+     "PROVEEDORES": {
+      "ID_ESTADO": "ESTADOS_PROVEEDOR",
+      "ID_PRIORIDAD": "PRIORIDADES",
+      "ID_TIPO": "TIPOS_PROVEEDOR",
+      "ID_VIA": "VIAS",
+      "ID_REGION": "REGIONES",
+      "ID_A_TRAVES_DE": "PROVEEDORES"
+     },
+     "OTROS_CONTACTOS": {},
+     "SI_NO": {},
+     "COMPETIDORES": {},
+     "TIPOS_PRECIO": {},
+     "DISENOS": {
+      "ID_TECNICA": "TECNICAS",
+      "ID_PROVEEDOR": "PROVEEDORES"
+     },
+     "ESTADOS_COMPARATIVA": {},
+     "FIBRAS": {},
+     "TELAS": {
+      "ID_DISENO": "DISENOS",
+      "ID_ESTADO": "ESTADOS_TELA",
+      "ID_SIMULACION": "SIMULACIONES"
+     },
+     "ESTADOS_PROVEEDOR": {},
+     "TIPOS_PROVEEDOR": {},
+     "REGIONES": {},
+     "TECNICAS": {},
+     "ESTADOS_TELA": {},
+     "SIMULACIONES": {}
+    }
+   },
+   "api": [],
+   "base": "LISTADO"
+  },
+  {
    "id": "TELAS",
    "modulo": "listado",
    "titulo": "Mis telas",
    "icono": "<path d=\"M4 5h12a3 3 0 0 1 0 6H8a3 3 0 0 0 0 6h12\"/><path d=\"M4 5v14\"/>",
    "web": "nucleo/secciones/listado.js",
-   "version": "68aa0a9593",
+   "version": "314fb6eb2f",
    "perfiles": [
     "equipo"
    ],
@@ -858,12 +2909,1143 @@ window.NUCLEO_MONTAJE = {
    "api": []
   },
   {
+   "id": "SEGUIMIENTO",
+   "modulo": "listado",
+   "titulo": "Historial",
+   "icono": "<rect x=\"4\" y=\"4\" width=\"16\" height=\"16\" rx=\"2\"/><path d=\"M8 9l2 2 4-4M8 15h8\"/>",
+   "web": "nucleo/secciones/listado.js",
+   "version": "314fb6eb2f",
+   "perfiles": "todos",
+   "config": {
+    "TABLA": "SEGUIMIENTO",
+    "CLAVE": "ID",
+    "CODIGO": "ID",
+    "NOMBRE": "DETALLE",
+    "COLUMNAS": [
+     "DETALLE",
+     "COMO",
+     "CON_QUIEN",
+     "FECHA"
+    ],
+    "DETALLE": [
+     "CON_QUIEN",
+     "FECHA"
+    ],
+    "ORDEN": "-FECHA",
+    "FILTRO": [
+     {
+      "o": [
+       [
+        {
+         "campo": "ID_ESTADO",
+         "es": [
+          "Hecha",
+          "Descartada"
+         ]
+        }
+       ],
+       [
+        {
+         "campo": "ID_TIPO",
+         "es": [
+          "Nota"
+         ]
+        }
+       ]
+      ]
+     }
+    ],
+    "BUSCAR": [],
+    "CAMPOS": {
+     "CON_QUIEN": {
+      "titulo": "Con quién",
+      "grupos": {
+       "ID_MARCA": "Marcas",
+       "ID_PROVEEDOR": "Proveedores",
+       "ID_OTRO": "Otros"
+      },
+      "primero": [
+       "ID_MARCA",
+       "ID_PROVEEDOR",
+       "ID_OTRO"
+      ]
+     },
+     "ID_TIPO": {
+      "titulo": "Tipo",
+      "comun": [
+       "Tarea"
+      ]
+     },
+     "ID_TEMA": {
+      "titulo": "Área",
+      "genero": "f"
+     },
+     "ID_FORMATO": {
+      "titulo": "Formato"
+     },
+     "ID_MARCA": {
+      "titulo": "Marca"
+     },
+     "ID_PROVEEDOR": {
+      "titulo": "Proveedor"
+     },
+     "ID_OTRO": {
+      "titulo": "Otro contacto"
+     },
+     "DETALLE": {
+      "titulo": "Qué pasó",
+      "tipo": "nota",
+      "mayuscula": true
+     },
+     "COMO": {
+      "titulo": "Tipo",
+      "primero": [
+       "ID_FORMATO",
+       "ID_TIPO"
+      ],
+      "comun": [
+       "Tarea"
+      ]
+     },
+     "ID_ESTADO": {
+      "titulo": "Estado",
+      "comun": [
+       "Pendiente"
+      ],
+      "colores": {
+       "En curso": "info",
+       "Esperando respuesta": "medio",
+       "Hecha": "bien",
+       "Descartada": "apagado"
+      }
+     },
+     "NOTAS": {
+      "titulo": "Notas y enlaces",
+      "tipo": "nota"
+     }
+    },
+    "FICHA": [
+     {
+      "titulo": "",
+      "campos": [
+       "ID_ESTADO",
+       "FECHA",
+       "DETALLE",
+       "ID_TIPO",
+       "ID_TEMA",
+       "ID_FORMATO",
+       "NOTAS"
+      ]
+     },
+     {
+      "titulo": "Con quién",
+      "campos": [
+       "ID_MARCA",
+       "ID_PROVEEDOR",
+       "ID_OTRO"
+      ]
+     }
+    ],
+    "RELACIONADOS": [],
+    "VISTAS": [
+     {
+      "id": "TODO",
+      "titulo": "Todo",
+      "texto": "Lo hecho y las notas, de lo último a lo primero. Lo que queda por hacer está en Hoy.",
+      "orden": "-FECHA"
+     },
+     {
+      "id": "NOTAS",
+      "titulo": "Notas",
+      "texto": "Lo que has apuntado para no olvidarlo.",
+      "filas": [
+       "nota",
+       "notas"
+      ],
+      "filtro": [
+       {
+        "campo": "ID_TIPO",
+        "es": "Nota"
+       }
+      ],
+      "orden": "-FECHA"
+     },
+     {
+      "id": "AREA",
+      "titulo": "Por área",
+      "texto": "Lo hecho y las notas, separado por área.",
+      "agrupar": "ID_TEMA",
+      "orden": "-FECHA",
+      "oculta": true
+     },
+     {
+      "id": "REUNIONES",
+      "titulo": "Reuniones",
+      "texto": "Las reuniones que has tenido: con quién y cuándo.",
+      "filas": [
+       "reunión",
+       "reuniones"
+      ],
+      "filtro": [
+       {
+        "campo": "ID_TIPO",
+        "es": "Reunión"
+       }
+      ],
+      "orden": "-FECHA",
+      "oculta": true
+     }
+    ],
+    "AVISOS": [],
+    "EDITAR": [
+     "FECHA",
+     "ID_TIPO",
+     "ID_ESTADO",
+     "ID_TEMA",
+     "ID_FORMATO",
+     "DETALLE",
+     "NOTAS",
+     "ID_MARCA",
+     "ID_PROVEEDOR",
+     "ID_OTRO"
+    ],
+    "CREAR": true,
+    "NUEVO_ID": "",
+    "BORRAR": {},
+    "ACCIONES": [],
+    "GUARDAR": "solo",
+    "MIAS": {},
+    "AYUDA": false,
+    "RAPIDO": true,
+    "NUEVA": {
+     "ID_TIPO": "Nota",
+     "FECHA": "hoy"
+    },
+    "RAPIDAS": {},
+    "ALTA": {
+     "titulo": "Apuntar una nota",
+     "campos": [
+      "DETALLE",
+      "CON_QUIEN",
+      "FECHA",
+      "ID_TEMA"
+     ],
+     "mas": [
+      "ID_TIPO",
+      "ID_FORMATO",
+      "NOTAS"
+     ]
+    },
+    "DEDUCIR": {
+     "ID_TEMA": {
+      "ID_MARCA": "Clientes",
+      "ID_PROVEEDOR": "Proveedores"
+     }
+    },
+    "CONTEXTO": {
+     "campo": "CON_QUIEN",
+     "notas": "NOTAS",
+     "hecho": [
+      {
+       "o": [
+        {
+         "campo": "ID_ESTADO",
+         "es": [
+          "Hecha"
+         ]
+        },
+        {
+         "campo": "ID_TIPO",
+         "es": [
+          "Nota"
+         ]
+        }
+       ]
+      }
+     ],
+     "de": {
+      "ID_MARCA": {
+       "tabla": "MARCAS",
+       "seccion": "marcas",
+       "sub": [
+        "CIUDAD",
+        "QUE_FABRICAN"
+       ],
+       "chips": [
+        {
+         "campo": "ID_FASE",
+         "sinNumero": true
+        },
+        {
+         "campo": "ID_PRIORIDAD",
+         "antes": "Prioridad"
+        }
+       ],
+       "nota": "NOTA",
+       "lineas": [
+        {
+         "titulo": "Buscan",
+         "tabla": "NECESIDADES",
+         "campo": "ID_MARCA",
+         "columnas": [
+          "MATERIAL",
+          {
+           "campo": "PAGAN_HOY",
+           "antes": "pagan hoy",
+           "despues": " €/m"
+          },
+          {
+           "campo": "PRECIO_OBJETIVO",
+           "antes": "objetivo",
+           "despues": " €/m"
+          }
+         ]
+        },
+        {
+         "titulo": "Hablar con",
+         "tabla": "PERSONAS",
+         "campo": "ID_MARCA",
+         "columnas": [
+          "NOMBRE",
+          "CARGO",
+          "TELEFONO"
+         ]
+        }
+       ]
+      },
+      "ID_PROVEEDOR": {
+       "tabla": "PROVEEDORES",
+       "seccion": "proveedores",
+       "sub": [
+        "ZONA",
+        "QUE_TIENEN"
+       ],
+       "chips": [
+        {
+         "campo": "ID_ESTADO",
+         "sinNumero": true
+        },
+        {
+         "campo": "ID_PRIORIDAD",
+         "antes": "Prioridad"
+        }
+       ],
+       "nota": "OJO",
+       "lineas": [
+        {
+         "titulo": "Hablar con",
+         "tabla": "PERSONAS",
+         "campo": "ID_PROVEEDOR",
+         "columnas": [
+          "NOMBRE",
+          "CARGO",
+          "TELEFONO"
+         ]
+        }
+       ]
+      }
+     }
+    },
+    "RESUMEN": {},
+    "ARRIBA": [],
+    "OBLIGATORIAS": [
+     "DETALLE"
+    ],
+    "TEXTO": "Lo que ya has hecho y tus notas, de lo último a lo primero. Lo que queda por hacer está en Hoy.",
+    "FILTROS": [],
+    "FILAS": [
+     "apunte",
+     "apuntes"
+    ],
+    "VACIO": "Aún no has cerrado nada ni apuntado notas.",
+    "ANTIGUO": true,
+    "VALORES": {},
+    "PROHIBIDO": [
+     "CONTRASENA",
+     "CUENTA",
+     "DNI"
+    ],
+    "PERSONALIZAN": [],
+    "VENTAS": {},
+    "MUESTRAS": {},
+    "SOLO_LEER": [],
+    "PREFERENCIAS": "",
+    "_refs": {
+     "SEGUIMIENTO": {
+      "ID_TIPO": "TIPOS_SEGUIMIENTO",
+      "ID_TEMA": "TEMAS",
+      "ID_ESTADO": "ESTADOS_TAREA",
+      "ID_FORMATO": "FORMATOS",
+      "ID_MARCA": "MARCAS",
+      "ID_PROVEEDOR": "PROVEEDORES",
+      "ID_OTRO": "OTROS_CONTACTOS"
+     },
+     "MARCAS": {
+      "ID_FASE": "FASES",
+      "ID_TIPO_MARCA": "TIPOS_MARCA",
+      "ID_PRIORIDAD": "PRIORIDADES",
+      "ID_VIA": "VIAS"
+     },
+     "NECESIDADES": {
+      "ID_MARCA": "MARCAS",
+      "ID_IMPORTAN": "SI_NO",
+      "ID_ANTICIPO": "SI_NO"
+     },
+     "PERSONAS": {
+      "ID_MARCA": "MARCAS",
+      "ID_PROVEEDOR": "PROVEEDORES"
+     },
+     "PROVEEDORES": {
+      "ID_ESTADO": "ESTADOS_PROVEEDOR",
+      "ID_PRIORIDAD": "PRIORIDADES",
+      "ID_TIPO": "TIPOS_PROVEEDOR",
+      "ID_VIA": "VIAS",
+      "ID_REGION": "REGIONES",
+      "ID_A_TRAVES_DE": "PROVEEDORES"
+     },
+     "TIPOS_SEGUIMIENTO": {},
+     "TEMAS": {},
+     "ESTADOS_TAREA": {},
+     "FORMATOS": {},
+     "OTROS_CONTACTOS": {},
+     "FASES": {},
+     "TIPOS_MARCA": {},
+     "PRIORIDADES": {},
+     "VIAS": {},
+     "SI_NO": {},
+     "ESTADOS_PROVEEDOR": {},
+     "TIPOS_PROVEEDOR": {},
+     "REGIONES": {}
+    }
+   },
+   "api": [],
+   "base": "LISTADO"
+  },
+  {
+   "id": "PROVEEDORES",
+   "modulo": "listado",
+   "titulo": "Proveedores",
+   "icono": "<path d=\"M3 7l9-4 9 4v10l-9 4-9-4z\"/><path d=\"M3 7l9 4 9-4M12 11v10\"/>",
+   "web": "nucleo/secciones/listado.js",
+   "version": "314fb6eb2f",
+   "perfiles": [
+    "equipo"
+   ],
+   "config": {
+    "TABLA": "PROVEEDORES",
+    "CLAVE": "ID",
+    "CODIGO": "ID",
+    "NOMBRE": "NOMBRE",
+    "COLUMNAS": [
+     "NOMBRE",
+     "ID_ESTADO",
+     "CATALOGO",
+     "PROXIMO_PASO",
+     "FECHA_PASO"
+    ],
+    "DETALLE": [
+     "ID_ESTADO",
+     "ZONA",
+     "PROXIMO_PASO"
+    ],
+    "ORDEN": "NOMBRE",
+    "FILTRO": [],
+    "BUSCAR": [],
+    "CAMPOS": {
+     "NOMBRE": {
+      "titulo": "Proveedor",
+      "privado": true
+     },
+     "ID_ESTADO": {
+      "titulo": "Fase",
+      "genero": "f",
+      "colores": {
+       "Aprobado": "bien",
+       "Muestras pedidas": "medio",
+       "Visitar en persona": "info",
+       "En pausa": "apagado",
+       "Descartado": "apagado"
+      }
+     },
+     "ID_PRIORIDAD": {
+      "titulo": "Prioridad",
+      "genero": "f"
+     },
+     "ID_TIPO": {
+      "titulo": "Tipo"
+     },
+     "ID_REGION": {
+      "titulo": "Región"
+     },
+     "ID_VIA": {
+      "titulo": "Primer contacto por",
+      "nombres": {
+       "IG": "Instagram"
+      }
+     },
+     "ZONA": {
+      "titulo": "Ciudad / zona"
+     },
+     "ID_A_TRAVES_DE": {
+      "titulo": "Se compra a través de",
+      "privado": true,
+      "ayuda": "El intermediario, si no le compras directo."
+     },
+     "QUE_TIENEN": {
+      "titulo": "Qué tienen"
+     },
+     "BASES": {
+      "titulo": "Bases (algodón, lino…)"
+     },
+     "ANCHO": {
+      "titulo": "Ancho (cm)"
+     },
+     "PESO": {
+      "titulo": "Peso (g/m²)"
+     },
+     "PEDIDO_MINIMO": {
+      "titulo": "Pedido mínimo (m)"
+     },
+     "PRECIO_30": {
+      "titulo": "Precio a 30 m (₹/m, sin envío)",
+      "privado": true
+     },
+     "PRECIO_100": {
+      "titulo": "Precio a 100 m (₹/m, sin envío)",
+      "privado": true
+     },
+     "MUESTRAS": {
+      "titulo": "Muestras (coste)"
+     },
+     "PLAZO": {
+      "titulo": "Plazo de producción"
+     },
+     "ENVIA_ESPANA": {
+      "titulo": "¿Envía a España?"
+     },
+     "OJO": {
+      "titulo": "A tener en cuenta"
+     },
+     "WEB": {
+      "tipo": "enlace"
+     },
+     "CARPETA": {
+      "titulo": "Carpeta en Drive",
+      "tipo": "enlace"
+     },
+     "NOTAS": {
+      "tipo": "nota",
+      "titulo": "Notas"
+     },
+     "N_DISENOS": {
+      "titulo": "Diseños",
+      "de": {
+       "tabla": "DISENOS",
+       "campo": "ID_PROVEEDOR"
+      },
+      "palabras": [
+       "diseño",
+       "diseños"
+      ]
+     },
+     "N_TELAS": {
+      "titulo": "Telas",
+      "palabras": [
+       "tela",
+       "telas",
+       "Ninguna tela"
+      ],
+      "ayuda": "Cada color de un diseño es una tela.",
+      "de": {
+       "tabla": "TELAS",
+       "campo": "ID_DISENO.ID_PROVEEDOR"
+      }
+     },
+     "CATALOGO": {
+      "titulo": "Catálogo",
+      "plantilla": "{N_DISENOS}[ y {N_TELAS}]"
+     },
+     "PROXIMO_PASO": {
+      "titulo": "Próximo paso",
+      "de": {
+       "tabla": "SEGUIMIENTO",
+       "campo": "ID_PROVEEDOR",
+       "filtro": [
+        {
+         "campo": "ID_ESTADO",
+         "no": [
+          "Hecha",
+          "Descartada"
+         ]
+        },
+        {
+         "campo": "ID_TIPO",
+         "no": [
+          "Nota"
+         ]
+        }
+       ],
+       "orden": "FECHA",
+       "columna": "DETALLE"
+      },
+      "ir": {
+       "seccion": "hoy",
+       "texto": "en su tarea"
+      },
+      "siVacio": "Sin nada pendiente"
+     },
+     "FECHA_PASO": {
+      "titulo": "Cuándo",
+      "tipo": "fecha",
+      "de": {
+       "tabla": "SEGUIMIENTO",
+       "campo": "ID_PROVEEDOR",
+       "filtro": [
+        {
+         "campo": "ID_ESTADO",
+         "no": [
+          "Hecha",
+          "Descartada"
+         ]
+        },
+        {
+         "campo": "ID_TIPO",
+         "no": [
+          "Nota"
+         ]
+        }
+       ],
+       "orden": "FECHA",
+       "columna": "FECHA"
+      },
+      "ir": {
+       "seccion": "hoy",
+       "texto": "en su tarea"
+      }
+     },
+     "DIRECCION": {
+      "titulo": "Dirección"
+     }
+    },
+    "FICHA": [
+     {
+      "titulo": "En qué punto está",
+      "campos": [
+       "ID_ESTADO",
+       "ID_PRIORIDAD",
+       "CATALOGO",
+       "PROXIMO_PASO",
+       "FECHA_PASO",
+       "ID_A_TRAVES_DE"
+      ]
+     },
+     {
+      "titulo": "Qué tienen",
+      "campos": [
+       "QUE_TIENEN",
+       "BASES",
+       "ANCHO",
+       "PESO",
+       "PEDIDO_MINIMO",
+       "PRECIO_30",
+       "PRECIO_100",
+       "MUESTRAS",
+       "PLAZO",
+       "ENVIA_ESPANA",
+       "OJO"
+      ]
+     },
+     {
+      "titulo": "El proveedor",
+      "campos": [
+       "ZONA",
+       "ID_REGION",
+       "ID_TIPO",
+       "ID_VIA",
+       "DIRECCION",
+       "WEB",
+       "CARPETA",
+       "NOTAS"
+      ]
+     }
+    ],
+    "RELACIONADOS": [
+     {
+      "titulo": "Sus diseños",
+      "tabla": "DISENOS",
+      "campo": "ID_PROVEEDOR",
+      "con": "ID",
+      "codigo": "ID",
+      "nombre": "ID_TECNICA",
+      "columnas": [
+       "ID_TECNICA",
+       "ANCHO",
+       "GSM",
+       "N_COLORES",
+       "COSTE_INR"
+      ],
+      "campos": {
+       "ID_TECNICA": {
+        "titulo": "Técnica"
+       },
+       "GSM": {
+        "titulo": "Peso (g/m²)",
+        "unidad": "g/m²"
+       },
+       "COSTE_INR": {
+        "titulo": "Coste (sin envío)",
+        "tipo": "numero",
+        "unidad": "₹/m"
+       },
+       "N_COLORES": {
+        "titulo": "Colores",
+        "de": {
+         "tabla": "TELAS",
+         "campo": "ID_DISENO"
+        },
+        "palabras": [
+         "color",
+         "colores"
+        ]
+       },
+       "ID": {
+        "titulo": "Código (como BOR-005)"
+       },
+       "ANCHO": {
+        "titulo": "Ancho (cm)",
+        "unidad": "cm"
+       }
+      },
+      "editar": [
+       "ID_TECNICA",
+       "ANCHO",
+       "GSM",
+       "COSTE_INR"
+      ],
+      "crear": true,
+      "quitar": true,
+      "alta": [
+       "ID",
+       "ID_TECNICA",
+       "ANCHO",
+       "GSM",
+       "COSTE_INR"
+      ],
+      "obligatorias": [
+       "ID",
+       "ID_TECNICA"
+      ],
+      "filas": [
+       "diseño",
+       "diseños"
+      ],
+      "id": "{ID}"
+     },
+     {
+      "titulo": "Proveedores a los que compras a través de él",
+      "siHay": true,
+      "tabla": "PROVEEDORES",
+      "seccion": "proveedores",
+      "campo": "ID_A_TRAVES_DE",
+      "con": "ID",
+      "codigo": "ID",
+      "nombre": "NOMBRE",
+      "columnas": [
+       "NOMBRE",
+       "ID_ESTADO"
+      ],
+      "campos": {
+       "ID_ESTADO": {
+        "titulo": "Fase"
+       }
+      }
+     },
+     {
+      "titulo": "Personas de contacto",
+      "tabla": "PERSONAS",
+      "campo": "ID_PROVEEDOR",
+      "con": "ID",
+      "columnas": [
+       "NOMBRE",
+       "CARGO",
+       "TELEFONO",
+       "EMAIL"
+      ],
+      "nombre": "NOMBRE",
+      "campos": {
+       "EMAIL": {
+        "tipo": "email"
+       },
+       "TELEFONO": {
+        "titulo": "Teléfono / WhatsApp",
+        "tipo": "telefono"
+       }
+      },
+      "editar": true,
+      "crear": true,
+      "quitar": true,
+      "obligatorias": [
+       "NOMBRE"
+      ],
+      "filas": [
+       "persona de contacto",
+       "personas de contacto"
+      ]
+     },
+     {
+      "titulo": "Su seguimiento",
+      "max": 5,
+      "tabla": "SEGUIMIENTO",
+      "seccion": [
+       {
+        "id": "hoy",
+        "si": [
+         {
+          "campo": "ID_ESTADO",
+          "no": [
+           "Hecha",
+           "Descartada"
+          ]
+         },
+         {
+          "campo": "ID_TIPO",
+          "no": [
+           "Nota"
+          ]
+         }
+        ]
+       },
+       "seguimiento"
+      ],
+      "campo": "ID_PROVEEDOR",
+      "con": "ID",
+      "orden": "-FECHA",
+      "columnas": [
+       "FECHA",
+       "ID_TIPO",
+       "DETALLE",
+       "ID_ESTADO"
+      ],
+      "codigo": "ID",
+      "nombre": "DETALLE",
+      "campos": {
+       "ID_TIPO": {
+        "titulo": "Tipo"
+       },
+       "ID_ESTADO": {
+        "titulo": "Estado",
+        "colores": {
+         "En curso": "info",
+         "Esperando respuesta": "medio",
+         "Hecha": "bien",
+         "Descartada": "apagado"
+        }
+       }
+      },
+      "nueva": {
+       "titulo": "Nueva tarea",
+       "seccion": "hoy",
+       "poner": {
+        "ID_PROVEEDOR": "ID"
+       }
+      }
+     }
+    ],
+    "VISTAS": [
+     {
+      "id": "ACTIVOS",
+      "titulo": "En marcha",
+      "texto": "Los proveedores con los que trabajas, hablas o quieres contactar (sin los que están en pausa o descartados).",
+      "filtro": [
+       {
+        "campo": "ID_ESTADO",
+        "no": [
+         "En pausa",
+         "Descartado"
+        ]
+       }
+      ]
+     },
+     {
+      "id": "TABLERO",
+      "titulo": "Por fase",
+      "texto": "Tus proveedores en columnas, según cómo va cada uno.",
+      "tablero": {
+       "campo": "ID_ESTADO"
+      }
+     },
+     {
+      "id": "TODOS",
+      "titulo": "Todos",
+      "texto": "Todos, también los que están en pausa o descartados, por fase.",
+      "agrupar": "ID_ESTADO"
+     }
+    ],
+    "AVISOS": [
+     {
+      "id": "PASO_PASADO",
+      "titulo": "Próximo paso con la fecha pasada",
+      "nivel": "alto",
+      "si": [
+       {
+        "campo": "ID_ESTADO",
+        "no": [
+         "En pausa",
+         "Descartado"
+        ]
+       },
+       {
+        "campo": "FECHA_PASO",
+        "hasta": -1
+       }
+      ]
+     },
+     {
+      "id": "ALTA_SIN_CONTACTAR",
+      "titulo": "Prioridad alta sin contactar",
+      "nivel": "medio",
+      "si": [
+       {
+        "campo": "ID_PRIORIDAD",
+        "es": "Alta"
+       },
+       {
+        "campo": "ID_ESTADO",
+        "es": [
+         "Por contactar"
+        ]
+       }
+      ]
+     }
+    ],
+    "EDITAR": [
+     "NOMBRE",
+     "ID_ESTADO",
+     "ID_PRIORIDAD",
+     "ID_A_TRAVES_DE",
+     "QUE_TIENEN",
+     "BASES",
+     "ANCHO",
+     "PESO",
+     "PEDIDO_MINIMO",
+     "PRECIO_30",
+     "PRECIO_100",
+     "MUESTRAS",
+     "PLAZO",
+     "ENVIA_ESPANA",
+     "OJO",
+     "ZONA",
+     "ID_REGION",
+     "ID_TIPO",
+     "ID_VIA",
+     "DIRECCION",
+     "WEB",
+     "CARPETA",
+     "NOTAS"
+    ],
+    "CREAR": true,
+    "NUEVO_ID": "",
+    "BORRAR": {
+     "con": [
+      {
+       "tabla": "PERSONAS",
+       "campo": "ID_PROVEEDOR",
+       "filas": [
+        "persona de contacto",
+        "personas de contacto"
+       ]
+      }
+     ],
+     "bloquean": [
+      {
+       "tabla": "DISENOS",
+       "campo": "ID_PROVEEDOR",
+       "filas": [
+        "diseño",
+        "diseños"
+       ]
+      },
+      {
+       "tabla": "SEGUIMIENTO",
+       "campo": "ID_PROVEEDOR",
+       "filas": [
+        "cosa en su seguimiento",
+        "cosas en su seguimiento"
+       ]
+      },
+      {
+       "tabla": "PROVEEDORES",
+       "campo": "ID_A_TRAVES_DE",
+       "filas": [
+        "proveedor que le compras a través de él",
+        "proveedores que le compras a través de él"
+       ]
+      }
+     ],
+     "texto": "Si ya no trabajas con él, ponlo en Descartado: sigue en «Todos».",
+     "sino": {
+      "titulo": "Poner en Descartado",
+      "poner": {
+       "ID_ESTADO": "Descartado"
+      },
+      "hecho": "Está en Descartado: lo encontrarás en «Todos»."
+     }
+    },
+    "ACCIONES": [],
+    "GUARDAR": "solo",
+    "MIAS": {},
+    "AYUDA": false,
+    "RAPIDO": true,
+    "NUEVA": {
+     "ID_ESTADO": "Por contactar"
+    },
+    "RAPIDAS": {},
+    "ALTA": {
+     "titulo": "Nuevo proveedor",
+     "campos": [
+      "NOMBRE",
+      "ID_ESTADO",
+      "ZONA",
+      "ID_TIPO",
+      "QUE_TIENEN"
+     ],
+     "mas": [
+      "ID_PRIORIDAD",
+      "ID_REGION",
+      "ID_VIA",
+      "ID_A_TRAVES_DE",
+      "WEB"
+     ],
+     "abrir": true
+    },
+    "DEDUCIR": {},
+    "CONTEXTO": {},
+    "RESUMEN": {
+     "cifras": [
+      {
+       "tabla": "TELAS",
+       "si": [
+        {
+         "campo": "ID_ESTADO",
+         "no": [
+          "Descartada"
+         ]
+        }
+       ],
+       "filas": [
+        "tela",
+        "telas"
+       ]
+      },
+      {
+       "tabla": "TELAS",
+       "si": [
+        {
+         "campo": "ID_ESTADO",
+         "no": [
+          "Descartada"
+         ]
+        },
+        {
+         "campo": "ID_DISENO.ID_PROVEEDOR",
+         "vacio": true
+        }
+       ],
+       "filas": [
+        "sin proveedor",
+        "sin proveedor"
+       ]
+      }
+     ],
+     "texto": "Cada color de un diseño es una tela."
+    },
+    "ARRIBA": [],
+    "OBLIGATORIAS": [
+     "NOMBRE"
+    ],
+    "TEXTO": "Talleres, fábricas y plataformas de la India. Su nombre nunca se enseña a un cliente.",
+    "FILTROS": [],
+    "FILAS": [
+     "proveedor",
+     "proveedores"
+    ],
+    "VACIO": "",
+    "ANTIGUO": false,
+    "VALORES": {},
+    "PROHIBIDO": [
+     "CONTRASENA",
+     "CUENTA",
+     "DNI"
+    ],
+    "PERSONALIZAN": [],
+    "VENTAS": {},
+    "MUESTRAS": {},
+    "SOLO_LEER": [],
+    "PREFERENCIAS": "",
+    "_refs": {
+     "PROVEEDORES": {
+      "ID_ESTADO": "ESTADOS_PROVEEDOR",
+      "ID_PRIORIDAD": "PRIORIDADES",
+      "ID_TIPO": "TIPOS_PROVEEDOR",
+      "ID_VIA": "VIAS",
+      "ID_REGION": "REGIONES",
+      "ID_A_TRAVES_DE": "PROVEEDORES"
+     },
+     "DISENOS": {
+      "ID_TECNICA": "TECNICAS",
+      "ID_PROVEEDOR": "PROVEEDORES"
+     },
+     "TELAS": {
+      "ID_DISENO": "DISENOS",
+      "ID_ESTADO": "ESTADOS_TELA",
+      "ID_SIMULACION": "SIMULACIONES"
+     },
+     "SEGUIMIENTO": {
+      "ID_TIPO": "TIPOS_SEGUIMIENTO",
+      "ID_TEMA": "TEMAS",
+      "ID_ESTADO": "ESTADOS_TAREA",
+      "ID_FORMATO": "FORMATOS",
+      "ID_MARCA": "MARCAS",
+      "ID_PROVEEDOR": "PROVEEDORES",
+      "ID_OTRO": "OTROS_CONTACTOS"
+     },
+     "PERSONAS": {
+      "ID_MARCA": "MARCAS",
+      "ID_PROVEEDOR": "PROVEEDORES"
+     },
+     "ESTADOS_PROVEEDOR": {},
+     "PRIORIDADES": {},
+     "TIPOS_PROVEEDOR": {},
+     "VIAS": {},
+     "REGIONES": {},
+     "TECNICAS": {},
+     "ESTADOS_TELA": {},
+     "SIMULACIONES": {},
+     "TIPOS_SEGUIMIENTO": {},
+     "TEMAS": {},
+     "ESTADOS_TAREA": {},
+     "FORMATOS": {},
+     "MARCAS": {
+      "ID_FASE": "FASES",
+      "ID_TIPO_MARCA": "TIPOS_MARCA",
+      "ID_PRIORIDAD": "PRIORIDADES",
+      "ID_VIA": "VIAS"
+     },
+     "OTROS_CONTACTOS": {},
+     "FASES": {},
+     "TIPOS_MARCA": {}
+    }
+   },
+   "api": [],
+   "base": "LISTADO"
+  },
+  {
    "id": "FERIAS",
    "modulo": "listado",
    "titulo": "Ferias",
    "icono": "<rect x=\"3\" y=\"5\" width=\"18\" height=\"16\" rx=\"2\"/><path d=\"M3 10h18M8 3v4M16 3v4\"/>",
    "web": "nucleo/secciones/listado.js",
-   "version": "68aa0a9593",
+   "version": "314fb6eb2f",
    "perfiles": [
     "equipo"
    ],
@@ -1118,7 +4300,7 @@ window.NUCLEO_MONTAJE = {
    "titulo": "Documentos",
    "icono": "<path d=\"M6 3h8l4 4v14H6z\"/><path d=\"M14 3v4h4M9 12h6M9 16h6\"/>",
    "web": "nucleo/secciones/listado.js",
-   "version": "68aa0a9593",
+   "version": "314fb6eb2f",
    "perfiles": [
     "equipo"
    ],
@@ -1242,7 +4424,7 @@ window.NUCLEO_MONTAJE = {
    "titulo": "Referentes",
    "icono": "<circle cx=\"11\" cy=\"11\" r=\"6\"/><path d=\"M20 20l-4.5-4.5\"/>",
    "web": "nucleo/secciones/listado.js",
-   "version": "68aa0a9593",
+   "version": "314fb6eb2f",
    "perfiles": [
     "equipo"
    ],
@@ -2586,6 +5768,99 @@ window.NUCLEO_MONTAJE = {
      ]
     }
    },
+   "TIPOS_PROVEEDOR": {
+    "db": "tipos_proveedor",
+    "clave": "ID",
+    "prefijo": "TPR",
+    "columnas": [
+     {
+      "nombre": "ID",
+      "tipo": "id",
+      "obligatoria": true
+     },
+     {
+      "nombre": "NOMBRE",
+      "tipo": "texto"
+     },
+     {
+      "nombre": "ORDEN",
+      "tipo": "numero"
+     }
+    ],
+    "restricciones": {
+     "tipos_proveedor_pkey": [
+      "ID"
+     ],
+     "tipos_proveedor_id_formato": [
+      "ID"
+     ],
+     "tipos_proveedor_nombre_key": [
+      "NOMBRE"
+     ]
+    }
+   },
+   "ESTADOS_PROVEEDOR": {
+    "db": "estados_proveedor",
+    "clave": "ID",
+    "prefijo": "EPR",
+    "columnas": [
+     {
+      "nombre": "ID",
+      "tipo": "id",
+      "obligatoria": true
+     },
+     {
+      "nombre": "NOMBRE",
+      "tipo": "texto"
+     },
+     {
+      "nombre": "ORDEN",
+      "tipo": "numero"
+     }
+    ],
+    "restricciones": {
+     "estados_proveedor_pkey": [
+      "ID"
+     ],
+     "estados_proveedor_id_formato": [
+      "ID"
+     ],
+     "estados_proveedor_nombre_key": [
+      "NOMBRE"
+     ]
+    }
+   },
+   "REGIONES": {
+    "db": "regiones",
+    "clave": "ID",
+    "prefijo": "REG",
+    "columnas": [
+     {
+      "nombre": "ID",
+      "tipo": "id",
+      "obligatoria": true
+     },
+     {
+      "nombre": "NOMBRE",
+      "tipo": "texto"
+     },
+     {
+      "nombre": "ORDEN",
+      "tipo": "numero"
+     }
+    ],
+    "restricciones": {
+     "regiones_pkey": [
+      "ID"
+     ],
+     "regiones_id_formato": [
+      "ID"
+     ],
+     "regiones_nombre_key": [
+      "NOMBRE"
+     ]
+    }
+   },
    "TECNICAS": {
     "db": "tecnicas",
     "clave": "ID",
@@ -2675,6 +5950,130 @@ window.NUCLEO_MONTAJE = {
       "ID"
      ],
      "estados_tela_nombre_key": [
+      "NOMBRE"
+     ]
+    }
+   },
+   "TIPOS_SEGUIMIENTO": {
+    "db": "tipos_seguimiento",
+    "clave": "ID",
+    "prefijo": "TSE",
+    "columnas": [
+     {
+      "nombre": "ID",
+      "tipo": "id",
+      "obligatoria": true
+     },
+     {
+      "nombre": "NOMBRE",
+      "tipo": "texto"
+     },
+     {
+      "nombre": "ORDEN",
+      "tipo": "numero"
+     }
+    ],
+    "restricciones": {
+     "tipos_seguimiento_pkey": [
+      "ID"
+     ],
+     "tipos_seguimiento_id_formato": [
+      "ID"
+     ],
+     "tipos_seguimiento_nombre_key": [
+      "NOMBRE"
+     ]
+    }
+   },
+   "ESTADOS_TAREA": {
+    "db": "estados_tarea",
+    "clave": "ID",
+    "prefijo": "EST",
+    "columnas": [
+     {
+      "nombre": "ID",
+      "tipo": "id",
+      "obligatoria": true
+     },
+     {
+      "nombre": "NOMBRE",
+      "tipo": "texto"
+     },
+     {
+      "nombre": "ORDEN",
+      "tipo": "numero"
+     }
+    ],
+    "restricciones": {
+     "estados_tarea_pkey": [
+      "ID"
+     ],
+     "estados_tarea_id_formato": [
+      "ID"
+     ],
+     "estados_tarea_nombre_key": [
+      "NOMBRE"
+     ]
+    }
+   },
+   "TEMAS": {
+    "db": "temas",
+    "clave": "ID",
+    "prefijo": "TEM",
+    "columnas": [
+     {
+      "nombre": "ID",
+      "tipo": "id",
+      "obligatoria": true
+     },
+     {
+      "nombre": "NOMBRE",
+      "tipo": "texto"
+     },
+     {
+      "nombre": "ORDEN",
+      "tipo": "numero"
+     }
+    ],
+    "restricciones": {
+     "temas_pkey": [
+      "ID"
+     ],
+     "temas_id_formato": [
+      "ID"
+     ],
+     "temas_nombre_key": [
+      "NOMBRE"
+     ]
+    }
+   },
+   "FORMATOS": {
+    "db": "formatos",
+    "clave": "ID",
+    "prefijo": "FOR",
+    "columnas": [
+     {
+      "nombre": "ID",
+      "tipo": "id",
+      "obligatoria": true
+     },
+     {
+      "nombre": "NOMBRE",
+      "tipo": "texto"
+     },
+     {
+      "nombre": "ORDEN",
+      "tipo": "numero"
+     }
+    ],
+    "restricciones": {
+     "formatos_pkey": [
+      "ID"
+     ],
+     "formatos_id_formato": [
+      "ID"
+     ],
+     "formatos_nombre_key": [
       "NOMBRE"
      ]
     }
@@ -3073,6 +6472,189 @@ window.NUCLEO_MONTAJE = {
      ],
      "proveedores_id_a_traves_de_fkey": [
       "ID_A_TRAVES_DE"
+     ]
+    }
+   },
+   "OTROS_CONTACTOS": {
+    "db": "otros_contactos",
+    "clave": "ID",
+    "prefijo": "O-",
+    "columnas": [
+     {
+      "nombre": "ID",
+      "tipo": "id",
+      "obligatoria": true
+     },
+     {
+      "nombre": "NOMBRE",
+      "tipo": "texto"
+     },
+     {
+      "nombre": "LOG",
+      "tipo": "log"
+     }
+    ],
+    "restricciones": {
+     "otros_contactos_pkey": [
+      "ID"
+     ],
+     "otros_contactos_id_formato": [
+      "ID"
+     ],
+     "otros_contactos_nombre_key": [
+      "NOMBRE"
+     ]
+    }
+   },
+   "PERSONAS": {
+    "db": "personas",
+    "clave": "ID",
+    "prefijo": "PER",
+    "columnas": [
+     {
+      "nombre": "ID",
+      "tipo": "id",
+      "obligatoria": true
+     },
+     {
+      "nombre": "NOMBRE",
+      "tipo": "texto"
+     },
+     {
+      "nombre": "CARGO",
+      "tipo": "texto"
+     },
+     {
+      "nombre": "EMAIL",
+      "tipo": "texto"
+     },
+     {
+      "nombre": "TELEFONO",
+      "tipo": "texto"
+     },
+     {
+      "nombre": "ID_MARCA",
+      "tipo": "ref",
+      "ref": "MARCAS"
+     },
+     {
+      "nombre": "ID_PROVEEDOR",
+      "tipo": "ref",
+      "ref": "PROVEEDORES"
+     },
+     {
+      "nombre": "LOG",
+      "tipo": "log"
+     }
+    ],
+    "restricciones": {
+     "personas_pkey": [
+      "ID"
+     ],
+     "personas_id_formato": [
+      "ID"
+     ],
+     "personas_id_marca_fkey": [
+      "ID_MARCA"
+     ],
+     "personas_id_proveedor_fkey": [
+      "ID_PROVEEDOR"
+     ]
+    }
+   },
+   "SEGUIMIENTO": {
+    "db": "seguimiento",
+    "clave": "ID",
+    "prefijo": "S-",
+    "columnas": [
+     {
+      "nombre": "ID",
+      "tipo": "id",
+      "obligatoria": true
+     },
+     {
+      "nombre": "FECHA",
+      "tipo": "fecha"
+     },
+     {
+      "nombre": "ID_TIPO",
+      "tipo": "ref",
+      "ref": "TIPOS_SEGUIMIENTO"
+     },
+     {
+      "nombre": "ID_TEMA",
+      "tipo": "ref",
+      "ref": "TEMAS"
+     },
+     {
+      "nombre": "ID_ESTADO",
+      "tipo": "ref",
+      "ref": "ESTADOS_TAREA"
+     },
+     {
+      "nombre": "ID_FORMATO",
+      "tipo": "ref",
+      "ref": "FORMATOS"
+     },
+     {
+      "nombre": "DETALLE",
+      "tipo": "texto"
+     },
+     {
+      "nombre": "NOTAS",
+      "tipo": "texto"
+     },
+     {
+      "nombre": "ID_MARCA",
+      "tipo": "ref",
+      "ref": "MARCAS"
+     },
+     {
+      "nombre": "ID_PROVEEDOR",
+      "tipo": "ref",
+      "ref": "PROVEEDORES"
+     },
+     {
+      "nombre": "ID_OTRO",
+      "tipo": "ref",
+      "ref": "OTROS_CONTACTOS"
+     },
+     {
+      "nombre": "PARA",
+      "tipo": "texto"
+     },
+     {
+      "nombre": "LOG",
+      "tipo": "log"
+     }
+    ],
+    "restricciones": {
+     "seguimiento_pkey": [
+      "ID"
+     ],
+     "seguimiento_id_formato": [
+      "ID"
+     ],
+     "seguimiento_id_tipo_fkey": [
+      "ID_TIPO"
+     ],
+     "seguimiento_id_tema_fkey": [
+      "ID_TEMA"
+     ],
+     "seguimiento_id_estado_fkey": [
+      "ID_ESTADO"
+     ],
+     "seguimiento_id_formato_fkey": [
+      "ID_FORMATO"
+     ],
+     "seguimiento_id_marca_fkey": [
+      "ID_MARCA"
+     ],
+     "seguimiento_id_proveedor_fkey": [
+      "ID_PROVEEDOR"
+     ],
+     "seguimiento_id_otro_fkey": [
+      "ID_OTRO"
      ]
     }
    },
