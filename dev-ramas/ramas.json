@@ -2586,8 +2586,8 @@
   },
   "telas": {
    "rama": "T0774-hoy-marcas-historial-proveedores",
-   "commit": "c58b2085",
-   "fecha": "2026-12-18T18:07:53.661Z",
+   "commit": "41d8e276",
+   "fecha": "2026-12-19T03:59:35.391Z",
    "migraciones": [
     "20261105150000_latido.sql",
     "20261105170000_acceso.sql",
