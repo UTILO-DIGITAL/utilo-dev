@@ -4,10 +4,10 @@
    "tarea": "",
    "titulo": "Lo fusionado (aún no publicado)",
    "pr": null,
-   "commit": "f81e2c39",
-   "ultimo": "Merge pull request #645 from UTILO-DIGITAL/T0470-copas-fase-final",
+   "commit": "41d8e276",
+   "ultimo": "Merge pull request #649 from UTILO-DIGITAL/T0776-telas-economia-pedidos",
    "quien": "",
-   "fecha": "2026-12-19T03:45:57.872Z",
+   "fecha": "2026-12-19T03:54:04.291Z",
    "toca": [],
    "comun": false,
    "paginas": [
@@ -109,6 +109,7 @@
       "web/nucleo/acceso-supabase.js",
       "web/nucleo/elegir.js",
       "web/nucleo/nucleo.js",
+      "web/nucleo/secciones/economia.js",
       "web/nucleo/secciones/listado.js",
       "web/nucleo/supabase.js",
       "web/telas/marca.css",
@@ -421,7 +422,8 @@
      "20261211200000_fotos.sql",
      "20261212210000_cron_limpiar.sql",
      "20261217120000_ids.sql",
-     "20261217140000_catalogo.sql"
+     "20261217140000_catalogo.sql",
+     "20261218170000_economia.sql"
     ],
     "utilo": [
      "20261105150000_latido.sql",

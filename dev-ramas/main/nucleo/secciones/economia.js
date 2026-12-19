@@ -1213,6 +1213,70 @@
     return o;
   }
 
+  /* ---------- T0776 · Sobre Supabase (la plataforma de Telas): sin motor ----------
+   * La pantalla es la misma: lee y escribe con la capa de tablas, que va a la base. Lo que en el Excel hacía el motor lo hacen
+   * la base y esa capa: el número correlativo de una emitida lo pone la base al darla de alta (FACTURAS sin «fn»); las líneas
+   * de una factura y el CIF y la dirección del cliente son altas y cambios de siempre; la foto de un ticket va al cubo privado
+   * «tickets» del almacén (ARCHIVO_URL guarda «tickets/<ruta>» y se abre con un enlace firmado); las medidas del presupuesto,
+   * ninguna (MEDIDAS es del motor). El documento y el PDF de la factura, en T1027: hasta entonces, sin «Vista previa». */
+  /** T0776 · Un texto sin «en el Excel», «del Excel» ni «en Drive» (sobre la base no hay ninguno de los dos). */
+  function sinExcel(t) { return String(t == null ? '' : t).replace(/ (en el|del) Excel| en Drive/g, ''); }
+  function sobreSupabase() { return typeof window !== 'undefined' && !!(window.UG && window.UG.supabase); }
+  var CUBO_TICKETS = 'tickets';
+  /** «tickets/2026/12/…jpg» (un archivo del almacén) → { cubo, ruta }; un enlace de Drive o de otra web → null. */
+  function enAlmacen(u) {
+    var m = /^(tickets)\/(.+)$/.exec(String(u == null ? '' : u).trim());
+    return m ? { cubo: m[1], ruta: m[2] } : null;
+  }
+  /** El nombre del archivo de un ticket en el almacén: año/mes/fecha-lo-que-es-xxxxxx.ext (sin tildes ni espacios). */
+  function rutaTicket(a, ahora) {
+    var fec = (String(a.fecha || '').match(/^\d{4}-\d{2}-\d{2}/) || [''])[0] || ahora.toISOString().slice(0, 10);
+    var que = plano(String(a.nombre || 'ticket')).replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 50) || 'ticket';
+    var tipo = String(a.tipo || '').toLowerCase(), ext = tipo === 'application/pdf' ? 'pdf' : (tipo.split('/')[1] || 'jpg').replace('jpeg', 'jpg');
+    var azar = Math.random().toString(36).slice(2, 8);
+    return fec.slice(0, 4) + '/' + fec.slice(5, 7) + '/' + fec + '-' + que + '-' + azar + '.' + ext;
+  }
+  /** T0776 · Una emitida nueva: sin número (lo pone el motor o, sobre Supabase, la base) y, sobre Supabase, Pendiente si no dice otra cosa. */
+  function altaEmitida(nv, SB) {
+    var v = Object.assign({ TIPO: 'Emitida', NUMERO: '' }, nv);
+    if (SB) { delete v.NUMERO; if (!v.ESTADO) v.ESTADO = 'Pendiente'; }
+    return v;
+  }
+  /** Lo que la sección pedía al motor, sobre Supabase. Fuera de Supabase, al motor (ctx.llamar). */
+  function puente(ctx, SB) {
+    if (!SB) return function (fn, args) { return ctx.llamar(fn, args); };
+    function base64(d) { var b = atob(String(d || '')), u = new Uint8Array(b.length); for (var i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u; }
+    var F = {
+      economiaMedidas: function () { return Promise.resolve({}); },
+      economiaClienteDatos: function (id, datos) {
+        var cambios = {};
+        ['NIF', 'DIRECCION'].forEach(function (n) { if (datos && datos[n] !== undefined) cambios[n] = String(datos[n] === null ? '' : datos[n]).trim(); });
+        if (!id || !Object.keys(cambios).length) return Promise.resolve({});
+        return ctx.llamar('tablasActualizar', ['CONTRAPARTES', id, cambios]).then(function (r) { return { fila: r.fila, otras: { CONTRAPARTES: [r.fila] } }; });
+      },
+      // Una a una y en su orden: la base pone a cada línea el ID siguiente.
+      economiaLineasCrear: function (id, lineas) {
+        var filas = [];
+        return (lineas || []).reduce(function (p, l) {
+          return p.then(function () { return ctx.llamar('tablasCrear', ['FACTURA_LINEAS', Object.assign({}, l || {}, { ID_FACTURA: id })]).then(function (r) { filas.push(r.fila); }); });
+        }, Promise.resolve()).then(function () { return { filas: filas, otras: { FACTURA_LINEAS: filas } }; });
+      },
+      economiaTicket: function (a) {
+        a = a || {};
+        var tipo = String(a.tipo || '').toLowerCase();
+        if (!/^image\/[a-z0-9.+-]+$/.test(tipo) && tipo !== 'application/pdf') return Promise.reject(new Error('VALIDAR: tiene que ser una foto o un PDF.'));
+        if (!a.datos) return Promise.reject(new Error('VALIDAR: la foto ha llegado vacía. Prueba otra vez.'));
+        var ruta = rutaTicket(a, new Date());
+        return ctx.llamar('archivo_subir', [{ cubo: CUBO_TICKETS, ruta: ruta, archivo: new Blob([base64(a.datos)], { type: tipo }), tipo: tipo }])
+          .then(function () { return { url: CUBO_TICKETS + '/' + ruta }; });
+      }
+    };
+    return function (fn, args) {
+      if (F[fn]) return F[fn].apply(null, args || []);
+      // economiaFacturaVer y economiaFacturaPdf: el documento de la factura, en T1027.
+      return Promise.reject(new Error('SECCION: el documento de la factura todavía no está en esta app.'));
+    };
+  }
   var CALC = { esRectificativa: esRectificativa, anticipoDeVenta: anticipoDeVenta, importeAnticipo: importeAnticipo, lineaAnticipo: lineaAnticipo, lineaDescuentoAnticipo: lineaDescuentoAnticipo,
     rectificativasDe: rectificativasDe, lineasRectificar: lineasRectificar, baseEmitidaMal: baseEmitidaMal, claseDicha: claseDicha, facturaDeVenta: facturaDeVenta, ventasSinFactura: ventasSinFactura, lineaDeVenta: lineaDeVenta, lineasVenta: lineasVenta, envioLinea: envioLinea, lineasFacturaVenta: lineasFacturaVenta, anticipoMarca: anticipoMarca, facturaDelCobro: facturaDelCobro, numeroTicket: numeroTicket, fotoNoSubida: fotoNoSubida, facturaCerrada: facturaCerrada, puedeSacarPdf: puedeSacarPdf, faltaCantidad: faltaCantidad, ultimaEmitida: ultimaEmitida, fechaEmitidaMal: fechaEmitidaMal,
     filtrosMovPuestos: filtrosMovPuestos, cajaPartes: cajaPartes, clientesFactura: clientesFactura, direccionCliente: direccionCliente, categoriaUnica: categoriaUnica, cts: cts, pct: pct, tipoIva: tipoIva, opciones: opciones, opcionesConValor: opcionesConValor, importe: importe, baseDeTotal: baseDeTotal, eur: eur, eur0: eur0, fecha: fecha, periodos: periodos, periodoActual: periodoActual,
@@ -1225,7 +1289,8 @@
     palabraVenta: palabraVenta, decir: decir, pasoDicho: pasoDicho, listaY: listaY, enPeriodo: enPeriodo, numeroEscrito: numeroEscrito, numTxt: numTxt, monedas: monedas,
     aEuros: aEuros, notasConCambio: notasConCambio, faltanFactura: faltanFactura, faltanTexto: faltanTexto,
     trimestreDe: trimestreDe, trimestreNombre: trimestreNombre, trimestreFechas: trimestreFechas, trimestrePorDefecto: trimestrePorDefecto, trimestresDe: trimestresDe,
-    libroTrimestre: libroTrimestre, csvLibro: csvLibro, fechasFactura: fechasFactura };
+    libroTrimestre: libroTrimestre, csvLibro: csvLibro, fechasFactura: fechasFactura,
+    sinExcel: sinExcel, enAlmacen: enAlmacen, rutaTicket: rutaTicket, altaEmitida: altaEmitida, puente: puente };
   if (typeof window === 'undefined' || !window.UN) { if (typeof module !== 'undefined') module.exports = CALC; return; }
 
   /* ======================= pantalla ======================= */
@@ -1278,11 +1343,26 @@
   function cifra(c, bien) { return '<span class="u-cifra' + (c < 0 && bien ? ' u-mal' : '') + '">' + eur(c) + '</span>'; }
   /** La barra de lo gastado o cobrado: en teja si se ha pasado; T0726 (R56): en gris si no tiene previsto (no hay con qué compararla). */
   function barra(p, mal, gris) { p = Math.max(0, Math.min(1, p || 0)) * 100; return '<div class="eco-barra-p"><i' + (mal ? ' class="eco-pasado"' : gris ? ' class="eco-sinprev"' : '') + ' style="width:' + p.toFixed(1) + '%"></i></div>'; }
-  function clase(e) { return e.mal ? 'u-mal' : e.bien ? 'eco-bien' : ''; }
+  // T0776 (T0844): junto a las barras, como mucho dos colores vivos: el de la barra y el rojo de lo que se pasa. «Quedan» va en tinta.
+  function clase(e) { return e.mal ? 'u-mal' : ''; }
+
+  /** T0776 · Abre un archivo del almacén con un enlace firmado. La pestaña se abre al tocar (si no, el navegador la bloquea) y se llena después. */
+  function abrirDelAlmacen(ctx, a) {
+    var w = window.open('', '_blank');
+    if (w) { try { w.document.title = 'Abriendo…'; } catch (e) {} }
+    return ctx.llamar('archivo_firmar', [{ cubo: a.cubo, rutas: [a.ruta], segundos: 300 }]).then(function (m) {
+      var u = m && m[a.ruta];
+      if (!u) throw new Error('No se ha podido abrir: vuelve a intentarlo.');
+      if (w) w.location.href = u; else window.location.href = u;
+    }).catch(function (e) { if (w) w.close(); ctx.aviso(String((e && e.message) || e).replace(/^[A-Z]+: /, '')); });
+  }
 
   window.UN.registrar('ECONOMIA', {
     abrir: function (el, ctx) {
       var T = ctx.tablas, cfg = ctx.config || {}, R = cfg._refs || {};
+      var SB = sobreSupabase(), llamarApi = puente(ctx, SB);
+      // T0776 · Sobre la base no hay Excel ni Drive: los avisos no los nombran («Factura FE.10 guardada.»).
+      if (SB) ctx = Object.assign({}, ctx, { aviso: (function (av) { return function (t) { return av.call(ctx, sinExcel(t)); }; })(ctx.aviso) });
       var P = String(cfg.PERIODO || ''), DS = String(cfg.DESGLOSE || '');
       var nomPer = String(cfg.NOMBRE_PERIODO || 'Año'), nomDes = String(cfg.NOMBRE_DESGLOSE || DS);
       // T0726 (R26): cómo se llama aquí una venta (NOMBRE_VENTA: «pedido» en Telas), siempre la misma palabra.
@@ -1329,7 +1409,7 @@
       function hrefFacturaVenta(v, anticipo) { return '?s=' + encodeURIComponent(FACTURAR) + '&factura=nueva&pedido=' + encodeURIComponent(v.ID) + (anticipo ? '&anticipo=1' : ''); }
       // T0689 · Los tickets (la foto de un gasto) van a Drive si el negocio tiene dónde: TICKETS_CARPETA o, si no, una carpeta
       // «Tickets» junto a la de las facturas (FACTURA_CARPETA), que el motor crea la primera vez.
-      var TICKETS = !!String(cfg.TICKETS_CARPETA || cfg.FACTURA_CARPETA || '').trim();
+      var TICKETS = SB || !!String(cfg.TICKETS_CARPETA || cfg.FACTURA_CARPETA || '').trim(); // T0776: sobre Supabase, el cubo «tickets»
       var volverTras = null; // T0689 · la sección de la que se viene con un enlace para hacer una factura ({ id, titulo })
       function movVacio() { return { tipo: '', cat: '', cue: '', q: '', sinFac: false, cruz: false, ver: VER, desde: '' }; }
       var S = { tab: pest.indexOf(guardado(CLAVE + 'tab')) >= 0 ? guardado(CLAVE + 'tab') : pest[0], per: guardado(CLAVE + 'per'), des: '',
@@ -1408,7 +1488,7 @@
       /** T0628 · Una venta, como se dice: «Marca · lo que es». */
       function nombreVenta(v) {
         var c = v.ID_CONTRAPARTE ? ix.ctr[String(v.ID_CONTRAPARTE)] : null;
-        return [c ? String(c.NOMBRE) : '', String(v.NOMBRE || v.ID)].filter(Boolean).join(' · ');
+        return [c ? String(c.NOMBRE) : '', String(v.NOMBRE || v.ID)].filter(Boolean).join(': '); // T0776 (T0844): sin «·»
       }
       function numFac(f) { return f.NUMERO ? String(f.NUMERO) : (f._nueva ? 'Se numera al guardar' : String(f.ID)); }
       function nomPeriodo() { return per ? per.nombre : ''; }
@@ -1435,7 +1515,7 @@
         var np = pendientes(d).filter(function (x) { return x.falta > 0; }).length + sinFactura(d, per).length, nb = el.querySelector('#eco-npend');
         if (nb) { nb.textContent = np; nb.hidden = !np; }
         if (!d.cue.length && !d.mov.length) {
-          cont.innerHTML = '<p class="u-vacio">Todavía no hay cuentas ni movimientos. Añade al menos una cuenta (banco o caja) en la tabla CUENTAS del Excel ECONOMIA y apunta aquí el primer movimiento.</p>';
+          cont.innerHTML = '<p class="u-vacio">Todavía no hay cuentas ni movimientos. ' + (SB ? 'Pide a Utilo que dé de alta tu primera cuenta (banco o caja)' : 'Añade al menos una cuenta (banco o caja) en la tabla CUENTAS del Excel ECONOMIA') + ' y apunta aquí el primer movimiento.</p>';
           return;
         }
         // Cada tabla en su caja: si no cabe en el móvil, se desplaza ella y no la página.
@@ -1453,7 +1533,7 @@
       function htmlGrupos(gs, tipo) {
         var xs = gs.filter(function (g) { return g.tipo === tipo && (g.previsto || g.real); });
         if (!xs.length) return '';
-        return '<section><h2 class="n-grupo">' + (tipo === 'Ingreso' ? 'Ingresos' : 'Gastos') + ' · real frente a lo previsto</h2><div class="eco-card">' + xs.map(function (g) {
+        return '<section><h2 class="n-grupo">' + (tipo === 'Ingreso' ? 'Ingresos' : 'Gastos') + ': lo real frente a lo previsto</h2><div class="eco-card">' + xs.map(function (g) {
           var id = tipo + '|' + g.grupo, ab = !!S.ab[id], e = estadoLinea(tipo, g.previsto, g.real);
           var cats = g.cats.filter(function (x) { return x.previsto || x.real; });
           return '<div class="eco-grupo"><button type="button" class="eco-gb" data-grupo="' + texto(id) + '" aria-expanded="' + ab + '">' +
@@ -1503,8 +1583,8 @@
         h += '<div class="eco-arriba"><div class="eco-kpis">' +
           '<div class="eco-kpi eco-grande"><b>Beneficio <span class="eco-pint">' + texto(nomPeriodo()) + '</span></b><span class="eco-val">' + eur0(r.resultado) + '</span>' +
           '<span class="eco-sub">' + (pb || pi || pg ? 'Previsto: ' + eur0(pb) + '. Vas ' + eur0(Math.abs(desv)) + (desv >= 0 ? ' mejor' : ' peor') : 'Sin presupuesto') + '</span></div>' +
-          '<div class="eco-kpi"><b>Ingresos</b><span class="eco-val">' + eur0(r.ingresos.base) + '</span><span class="eco-sub">' + (pi ? 'de ' + eur0(pi) + ' previstos' : 'sin IVA') + '</span></div>' +
-          '<div class="eco-kpi"><b>Gastos</b><span class="eco-val">' + eur0(r.gastos.base) + '</span><span class="eco-sub">' + (pg ? 'de ' + eur0(pg) + ' previstos' : 'sin IVA') + '</span></div></div>';
+          '<div class="eco-kpi eco-menor"><b>Ingresos</b><span class="eco-val">' + eur0(r.ingresos.base) + '</span><span class="eco-sub">' + (pi ? 'de ' + eur0(pi) + ' previstos' : 'sin IVA') + '</span></div>' +
+          '<div class="eco-kpi eco-menor"><b>Gastos</b><span class="eco-val">' + eur0(r.gastos.base) + '</span><span class="eco-sub">' + (pg ? 'de ' + eur0(pg) + ' previstos' : 'sin IVA') + '</span></div></div>';
         var pend = pendientes(d).filter(function (x) { return x.falta > 0; }), sf = sinFactura(d, per, S.des);
         // T0733 (R57): con «Para tu gestoría», el IVA es el del trimestre, de las facturas (el que se declara), y lleva allí.
         var qR = pest.indexOf('GESTORIA') >= 0 ? trimestreResumen() : null, LR = qR ? libroTrimestre(d, qR) : null;
@@ -1697,7 +1777,7 @@
         return h + '<table class="u-tabla eco-tabla"><thead><tr><th>Factura</th><th class="u-solo-ancho">PDF</th><th class="num u-solo-ancho">Base</th><th class="num u-solo-ancho">IVA</th><th class="num">Total</th></tr></thead><tbody>' + fs.map(function (x) {
           var im = importe(x), an = x.ESTADO === 'Anulada' ? ' eco-anulada' : '';
           return '<tr tabindex="0" data-fac="' + texto(x.ID) + '"><td class="u-tabla-t">' + texto(numFac(x)) + (x.ID_CONTRAPARTE ? ' · ' + texto(nombre('ctr', x.ID_CONTRAPARTE)) : '') + chip(x) + // T0689: un ticket sin a quién, sin «·» de más
-            '<div class="u-nota eco-fac-l">' + [texto(fecha(x.FECHA)), x.TIPO === 'Emitida' ? 'Emitida<span class="u-solo-ancho"> (a un cliente)</span>' : x.TIPO === 'Ticket' ? 'Ticket' : 'Recibida<span class="u-solo-ancho"> (de un proveedor)</span>'].join(' · ') + pildoraFac(x) + '</div>' +
+            '<div class="u-nota eco-fac-l">' + lineaFac(x) + '</div>' +
             (x.ARCHIVO_URL ? '<div class="u-nota u-solo-movil">' + enlaceDrive(x) + '</div>' : '') + '</td>' +
             '<td class="u-solo-ancho">' + enlaceDrive(x) + '</td>' +
             '<td class="num u-solo-ancho"><span class="u-cifra' + an + '">' + eur(im.base) + '</span></td>' +
@@ -1847,6 +1927,21 @@
        * T0726 (R56) · El estado de una factura en la píldora común: pendiente en ocre, cobrada (una emitida pagada: se guarda
        * Pagada, T0679) en verde, y pagada y anulada (tachada) en gris. Sin estado, nada.
        */
+      /**
+       * T0776 (T0844) · La línea de una factura en la lista: la fecha y solo lo que se sale de lo de siempre, sin «·» y con un
+       * solo color (Pendiente: lo que falta por cobrar o pagar). Una emitida cobrada no dice nada más; una recibida o un ticket
+       * lo dicen; Anticipo, rectificativa o anulada, en palabras.
+       */
+      function lineaFac(x) {
+        var e = String(x.ESTADO || ''), r = esRectificativa(x), xs = [texto(fecha(x.FECHA))];
+        if (x.TIPO === 'Recibida') xs.push('recibida'); else if (x.TIPO === 'Ticket') xs.push('ticket');
+        var cl = pildoraClase(x, true); if (cl) xs.push(cl);
+        if (e === 'Anulada') xs.push('anulada');
+        else if (!e) xs.push('sin estado');
+        var h = xs.join(', ');
+        if (e === 'Pendiente') h += ' <span class="u-chip li-estado li-medio">' + (r ? 'Por devolver' : x.TIPO === 'Emitida' ? 'Por cobrar' : 'Por pagar') + '</span>';
+        return h;
+      }
       function pildoraFac(x) {
         var e = String(x.ESTADO || ''), cl = pildoraClase(x); if (!e) return cl;
         // T0747: una rectificativa no se cobra: pendiente es lo que hay que devolver; pagada, ya resuelta (devuelta o descontada).
@@ -1855,10 +1950,11 @@
         return ' <span class="u-chip li-estado ' + c + (e === 'Anulada' ? ' eco-anulada' : '') + '">' + texto(t) + '</span>' + cl;
       }
       /** T0747 · Qué emitida es, en su píldora: «Anticipo», «Rectifica la FE.6» o, la corregida, «Rectificada con FR.1». */
-      function pildoraClase(x) {
+      function pildoraClase(x, enTexto) {
         if (!x || x.TIPO !== 'Emitida') return '';
         var t = esRectificativa(x) ? 'Rectifica ' + (ix.fac[x.RECTIFICA] ? 'la ' + String(ix.fac[x.RECTIFICA].NUMERO || '').trim() : 'otra') : x.CLASE === 'Anticipo' ? 'Anticipo' : '';
         if (!t) { var rs = rectificativasDe(d.fac, x.ID); if (rs.length) t = 'Rectificada con ' + listaY(rs.map(function (r) { return String(r.NUMERO || '').trim(); })); }
+        if (enTexto) return t ? texto(t.charAt(0).toLowerCase() + t.slice(1)) : ''; // T0776: en la lista, en palabras
         return t ? ' <span class="u-chip li-apagado eco-clase">' + texto(t) + '</span>' : '';
       }
 
@@ -2005,7 +2101,7 @@
         return '<div class="u-ancho eco-foto" id="' + pre + '-foto-caja"><input type="file" id="' + pre + '-foto" accept="image/*,application/pdf" hidden>' +
           '<button type="button" class="eco-foto-b" id="' + pre + '-foto-b">' + ICONO_FOTO + '<b>' + texto(titulo) + '</b><span class="u-nota">Hazle una foto o elige una que ya tengas</span></button>' +
           '<div class="eco-foto-ok" id="' + pre + '-foto-ok" hidden><img alt="" id="' + pre + '-foto-img"><span class="eco-foto-n"><b id="' + pre + '-foto-n"></b>' +
-          '<span class="u-nota">Se guarda en Drive al guardar.</span></span><button type="button" class="u-btn u-btn-texto" id="' + pre + '-foto-cambiar">Cambiar</button>' +
+          '<span class="u-nota">' + (SB ? 'Se sube al guardar.' : 'Se guarda en Drive al guardar.') + '</span></span><button type="button" class="u-btn u-btn-texto" id="' + pre + '-foto-cambiar">Cambiar</button>' +
           '<button type="button" class="u-btn u-btn-texto" id="' + pre + '-foto-quitar">Quitar</button></div></div>';
       }
       function fotoDe(pre) { var i = vent.querySelector('#' + pre + '-foto'); return (i && i.files && i.files[0]) || null; }
@@ -2034,7 +2130,7 @@
       /** Sube un archivo (la foto, ya reducida, o el PDF) a la carpeta de los tickets → promesa con su enlace. */
       function subirArchivo(fl, nombreA, fechaIso) {
         if (!fl) return Promise.reject(new Error('No hay ninguna foto.'));
-        return prepararArchivo(fl).then(function (a) { return ctx.llamar('economiaTicket', [{ nombre: nombreA, fecha: fechaIso, tipo: a.tipo, datos: a.datos }]); })
+        return prepararArchivo(fl).then(function (a) { return llamarApi('economiaTicket', [{ nombre: nombreA, fecha: fechaIso, tipo: a.tipo, datos: a.datos }]); })
           .then(function (r) { return r.url; });
       }
       function subirFoto(pre, nombreA, fechaIso) { return subirArchivo(fotoDe(pre), nombreA, fechaIso); }
@@ -2096,7 +2192,7 @@
           if (vf) vf.onclick = function () { formFac(ix.fac[vf.getAttribute('data-verfac')]); };
           var bb = vent.querySelector('#d-borrar');
           bb.onclick = function () {
-            confirmar(bb, 'Sí, borrar este movimiento del Excel', function () {
+            confirmar(bb, SB ? 'Sí, borrar este movimiento' : 'Sí, borrar este movimiento del Excel', function () {
               cerrar();
               T.borrar('MOVIMIENTOS', m.ID).then(function () { if (ctx.abierta()) ctx.aviso('Movimiento borrado del Excel.'); }, function () {});
             });
@@ -2361,11 +2457,13 @@
        *  aún no tienen contraparte, con «marca:» delante); si no, todas las contrapartes. */
       function opcContraparte(tipo, sel) {
         function orden(a, b) { return String(a[1]).localeCompare(String(b[1]), 'es'); }
-        // T0726 (R60): en una recibida o un ticket, primero quien te factura (proveedores, gestoría, herramientas…) y los clientes, aparte.
-        if (tipo !== 'Emitida' && d.ctr.some(function (c) { return c.TIPO === 'Cliente'; })) {
-          var no = d.ctr.filter(function (c) { return c.TIPO !== 'Cliente'; }), si = d.ctr.filter(function (c) { return c.TIPO === 'Cliente'; });
-          var de = function (xs) { return xs.map(function (c) { return [c.ID, c.NOMBRE]; }).sort(orden); };
-          return '<option value="">Elige</option>' + opciones(de(no), sel) + '<optgroup label="Clientes">' + opciones(de(si), sel) + '</optgroup>';
+        // T0726 (R60) y T0776 (T0844): en una recibida o un ticket, solo quien te factura (proveedores, gestoría, herramientas…),
+        // sin las marcas mezcladas; un cliente, solo si ya es el de esta factura.
+        // Una marca es cliente aunque su contraparte no lo diga (la que lleva ID_MARCA).
+        var esCli = function (c) { return c.TIPO === 'Cliente' || !!String(c.ID_MARCA || '').trim(); };
+        if (tipo !== 'Emitida' && d.ctr.some(esCli)) {
+          var no = d.ctr.filter(function (c) { return !esCli(c) || String(c.ID) === String(sel || ''); });
+          return '<option value="">Elige</option>' + opciones(no.map(function (c) { return [c.ID, c.NOMBRE]; }).sort(orden), sel);
         }
         if (!(CLI && tipo === 'Emitida')) return opciones(d.ctr.map(function (c) { return [c.ID, c.NOMBRE]; }).sort(orden), sel, 'Elige');
         var x = clientesFactura(d.ctr, fichasCli(), CLI, sel), xs = x.clientes, otros = x.otros;
@@ -2412,7 +2510,7 @@
             ': solo se cambian el estado y las notas. La fecha, el cliente, lo que se vende y el IVA se quedan como están.' + (puedeRect ? ' Si hay que corregirla, «Rectificar».' : '') + '</p>' : '') +
           // T0726 (R64): sin los datos de la empresa, dónde se ponen, sin perder la factura.
           (LINEAS && !cerrada ? '<p class="u-nota eco-falta" id="f-emp" hidden></p>' : '') +
-          (movId ? '<p class="u-nota">Con los datos del movimiento. ' + (v.TIPO === 'Emitida' ? 'La fecha es la de hoy, que es cuando se emite; el número lo pone el Excel al guardarla.' : 'Pon el número que trae la factura.') + ' Al guardarla queda enlazada al movimiento.</p>' : '') +
+          (movId ? '<p class="u-nota">Con los datos del movimiento. ' + (v.TIPO === 'Emitida' ? 'La fecha es la de hoy, que es cuando se emite; el número lo pone ' + (SB ? 'la app' : 'el Excel') + ' al guardarla.' : 'Pon el número que trae la factura.') + ' Al guardarla queda enlazada al movimiento.</p>' : '') +
           // T0673 · El tipo, arriba y a la vista (como «Entra / Sale / Entre cuentas» en Movimientos), no en un desplegable.
           (f ? '' : clase ? '<input type="hidden" id="f-TIPO" value="Emitida">' : '<div class="eco-sw" role="group" aria-label="Qué factura es">' + TIPOS_FAC.map(function (t) {
             return '<button type="button" data-tipo="' + t[0] + '" aria-pressed="' + (t[0] === (v.TIPO || 'Emitida') ? 'true' : 'false') + '">' + t[1] + '</button>';
@@ -2421,7 +2519,7 @@
           campo('Número', '<input type="text" id="f-NUMERO" value="' + texto(v.NUMERO) + '" maxlength="40">', 'eco-numero') +
           '<p class="u-nota u-ancho" id="f-num-nota" hidden></p>' +
           campo('Fecha', '<input type="date" id="f-FECHA" value="' + texto(v.FECHA) + '">') +
-          campo('<span id="f-ctr-et">' + (v.TIPO === 'Emitida' ? 'Cliente (a quién se la hacemos)' : 'Proveedor (quién nos la hace)') + '</span>', '<select id="f-ID_CONTRAPARTE">' + opcContraparte(v.TIPO, v.ID_CONTRAPARTE) + '</select>') +
+          campo('<span id="f-ctr-et">' + (v.TIPO === 'Emitida' ? 'Cliente (a quién se la hacemos)' : 'Proveedor (quién nos la hace)') + '</span>', '<select id="f-ID_CONTRAPARTE" data-elegir="contraparte">' + opcContraparte(v.TIPO, v.ID_CONTRAPARTE) + '</select>') +
           (datosCli || nifProv ? '<div class="u-campos u-ancho" id="f-cli">' + campo('<span id="f-nif-et">CIF o NIF del cliente</span>', '<input type="text" id="f-NIF" maxlength="20" autocomplete="off">') +
             (datosCli ? campo('Dirección del cliente', '<textarea id="f-DIRECCION" rows="2" placeholder="Calle y número&#10;Código postal y ciudad"></textarea>', 'u-ancho eco-dir-cli') : '') +
             '<p class="u-nota u-ancho" id="f-cli-nota">Salen en su factura. Se guardan en el cliente: la próxima vez ya están.</p></div>' : '') +
@@ -2441,8 +2539,10 @@
             .concat(f && f.TIPO === 'Emitida' && String(f.ARCHIVO_URL || '').trim() && f.ESTADO !== 'Anulada' && conClase ? [] : [['Anulada', 'Anulada']]), v.ESTADO, 'Sin estado') + '</select>') +
           // T0689 · La foto o el PDF de una recibida o un ticket, desde el móvil (la sube el motor a Drive al guardar).
           (TICKETS && !(f && f.ARCHIVO_URL) ? cajaFoto('f', 'Foto o PDF de la factura') : '') +
+          // T0776: la foto subida al almacén de la base no se escribe a mano: el enlace de arriba la abre.
+          (enAlmacen(v.ARCHIVO_URL) ? '<input type="hidden" id="f-ARCHIVO_URL" value="' + texto(v.ARCHIVO_URL) + '"><p class="u-nota u-ancho" id="f-url-nota" hidden>' :
           campo('Enlace en Drive', '<input type="url" id="f-ARCHIVO_URL" value="' + texto(v.ARCHIVO_URL) + '" placeholder="https://drive.google.com/…">', 'u-ancho eco-url') +
-          '<p class="u-nota u-ancho" id="f-url-nota">' + (TICKETS && !(f && f.ARCHIVO_URL) ? 'O, si ya está en Drive, su enlace: Compartir › Copiar enlace.' : 'El del PDF o la foto de la factura: en Drive, Compartir › Copiar enlace.') + '</p>' +
+          '<p class="u-nota u-ancho" id="f-url-nota">') + (TICKETS && !(f && f.ARCHIVO_URL) ? 'O, si ya está en Drive, su enlace: Compartir › Copiar enlace.' : 'El del PDF o la foto de la factura: en Drive, Compartir › Copiar enlace.') + '</p>' +
           campo('Notas', '<textarea id="f-NOTAS" rows="2">' + texto(v.NOTAS) + '</textarea>', 'u-ancho') + '</div>' +
           (f ? '<p class="u-nota">' + (movs.length ? movs.length + (movs.length === 1 ? ' movimiento' : ' movimientos') + ' con esta factura: ' + eur(pagado) + ' de ' + eur(importe(f).total) + '.' : 'Ningún movimiento lleva todavía esta factura.') + '</p>' : '') +
           // T0646 · Lo que se hace, primero (guardar, sacar el PDF, apuntar el cobro); «Vista previa» y «Cancelar», como texto, al final.
@@ -2453,7 +2553,7 @@
           (pdf && puedeSacarPdf(f) ? '<button type="button" class="u-btn" id="f-pdf" hidden>Guardar y sacar el PDF</button>' : '') +
           (f && f.ESTADO === 'Pendiente' && !esRectificativa(f) ? '<button type="button" class="u-btn" id="f-apuntar">' + (f.TIPO === 'Emitida' ? 'Apuntar el cobro' : 'Apuntar el pago') + '</button>' : '') +
           (puedeRect ? '<button type="button" class="u-btn" id="f-rectificar">Rectificar</button>' : '') + // T0747 (R13)
-          (LINEAS ? '<button type="button" class="u-btn u-btn-texto" id="f-ver" hidden title="Cómo queda con lo que hay ahora en pantalla, sin guardar">Vista previa</button>' : '') +
+          (LINEAS && !SB ? '<button type="button" class="u-btn u-btn-texto" id="f-ver" hidden title="Cómo queda con lo que hay ahora en pantalla, sin guardar">Vista previa</button>' : '') +
           '<button type="button" class="u-btn u-btn-texto" data-cerrar>Cancelar</button></div>';
         ventana(html, function () {
           var cajaLin = vent.querySelector('#f-lineas');
@@ -2474,9 +2574,10 @@
                 '<div class="eco-lin-op" role="listbox" hidden></div></div>'
               : '<textarea rows="1" class="eco-lin-c" aria-label="Concepto" placeholder="Qué (p. ej. Lino Celosía BOR-004-01)">' + texto(l.CONCEPTO) + '</textarea>') +
               '<textarea rows="1" class="eco-lin-d" aria-label="Detalle" placeholder="Detalle (opcional)">' + texto(l.DETALLE) + '</textarea>' +
-              '<input type="text" inputmode="decimal" class="eco-lin-n" aria-label="Cantidad" placeholder="Cant." value="' + texto(n(l.CANTIDAD)) + '">' +
-              '<input type="text" class="eco-lin-u" aria-label="Unidad" placeholder="ud." maxlength="8" value="' + texto(l.UNIDAD) + '">' +
-              '<input type="text" inputmode="decimal" class="eco-lin-p" aria-label="Precio" placeholder="Precio" value="' + texto(n(pv)) + '" data-precio="' + texto(l.PRECIO == null ? '' : l.PRECIO) + '">' +
+              // T0776 (T0844): la cantidad, la unidad y el precio, con su etiqueta encima (antes, «Cant.», «ud.» y «Precio» dentro del campo).
+              '<label class="eco-lin-f"><span class="eco-lin-e">Cantidad</span><input type="text" inputmode="decimal" class="eco-lin-n" value="' + texto(n(l.CANTIDAD)) + '"></label>' +
+              '<label class="eco-lin-f"><span class="eco-lin-e">Unidad</span><input type="text" class="eco-lin-u" maxlength="8" value="' + texto(l.UNIDAD) + '"></label>' +
+              '<label class="eco-lin-f"><span class="eco-lin-e">Precio</span><input type="text" inputmode="decimal" class="eco-lin-p" value="' + texto(n(pv)) + '" data-precio="' + texto(l.PRECIO == null ? '' : l.PRECIO) + '"></label>' +
               '<label class="eco-lin-iva" title="El precio que has puesto ya lleva el IVA"><input type="checkbox" class="eco-lin-ci"' + (ci ? ' checked' : '') + '> IVA incl.</label>' +
               '<span class="eco-lin-t u-cifra"></span><button type="button" class="u-btn u-btn-texto eco-lin-x" aria-label="Quitar la línea">Quitar</button>' +
               (ARTS.length ? '<p class="eco-lin-rec" hidden></p>' : '') + '<p class="u-error eco-lin-falta" hidden></p>';
@@ -2832,7 +2933,8 @@
             }) : Promise.resolve();
             return alta.then(function () {
               if (f) return T.actualizar('FACTURAS', f.ID, cambios(f, nv));
-              if (em) return T.crear('FACTURAS', Object.assign({ TIPO: 'Emitida', NUMERO: '' }, nv), { fn: 'economiaEmitir' });
+              // T0776: sobre Supabase, el número lo pone la base al darla de alta (economia.numerar), como el motor aquí.
+              if (em) return T.crear('FACTURAS', altaEmitida(nv, SB), SB ? {} : { fn: 'economiaEmitir' });
               return T.crear('FACTURAS', Object.assign({ TIPO: tipo }, nv));
             }).then(function (r) {
               var x = r && r.fila ? r.fila : null, id = (f && f.ID) || (r && r.id) || (x && x.ID), numero = (x && x.NUMERO) || nv.NUMERO || (f && f.NUMERO) || '';
@@ -2843,7 +2945,7 @@
                 Promise.all(cobros.map(function (m) { return T.actualizar('MOVIMIENTOS', m.ID, { ID_FACTURA: id }); })).then(function () { if (cobros.length) revisarFactura(id); }, function () {});
               }
               // T0726 (R63): lo que devuelve el motor va a la copia (sin volver a leer CONTRAPARTES).
-              if (cliNuevo && cli.ID) ctx.llamar('economiaClienteDatos', [cli.ID, cliNuevo]).then(anotar(['CONTRAPARTES']), function (e) { ctx.aviso(String((e && e.message) || e)); });
+              if (cliNuevo && cli.ID) llamarApi('economiaClienteDatos', [cli.ID, cliNuevo]).then(anotar(['CONTRAPARTES']), function (e) { ctx.aviso(String((e && e.message) || e)); });
               var res = { id: id, numero: numero, nueva: !f && em };
               if (rect && rectDe && em) revisarFactura(rectDe.ID); // T0747: con su rectificativa, la corregida puede quedar ya cobrada
               // T0681: la factura no está guardada hasta que lo están sus líneas (reabierta antes, salía a medias).
@@ -2865,7 +2967,7 @@
             });
             antes.forEach(function (a) { if (!vistas[a.ID]) va.push(T.borrar('FACTURA_LINEAS', a.ID)); });
             // T0726 (R63): las filas que devuelve van a la copia, sin volver a leer FACTURA_LINEAS del Excel.
-            if (nuevas.length) va.push(ctx.llamar('economiaLineasCrear', [id, nuevas]).then(anotar(['FACTURA_LINEAS'])));
+            if (nuevas.length) va.push(llamarApi('economiaLineasCrear', [id, nuevas]).then(anotar(['FACTURA_LINEAS'])));
             return Promise.all(va.map(function (p) { return Promise.resolve(p).then(null, function (e) { ctx.aviso('Alguna línea no se ha guardado: ' + String((e && e.message) || e)); }); }));
           }
           vent.querySelector('#f-guardar').onclick = function () {
@@ -2906,7 +3008,7 @@
             p.then(function (g) {
               var doc = documento(g.numero); doc.factura.ID = g.id; // T0725 (R06): el motor coge su PDF de la fila guardada
               bh.textContent = 'Sacando el PDF…';
-              return ctx.llamar('economiaFacturaPdf', [doc]).then(function (x) { anotar(['FACTURAS'])(x); hecha(g, doc, x.url, ''); },
+              return llamarApi('economiaFacturaPdf', [doc]).then(function (x) { anotar(['FACTURAS'])(x); hecha(g, doc, x.url, ''); },
                 function (e) { hecha(g, doc, '', String((e && e.message) || e).replace(/^[A-Z]+: /, '')); });
             }, function (e) { vuelta(String((e && e.message) || e).replace(/^[A-Z]+: /, '')); });
           };
@@ -2949,7 +3051,7 @@
             document.addEventListener('keydown', esc, true);
             o.addEventListener('click', function (e) { if (e.target === o || e.target.closest('[data-previa-cerrar]')) quitar(); });
             o.querySelector('[data-previa-cerrar]').focus();
-            ctx.llamar('economiaFacturaVer', [documento(f ? '' : '(se numera al guardar)')]).then(function (r) {
+            llamarApi('economiaFacturaVer', [documento(f ? '' : '(se numera al guardar)')]).then(function (r) {
               var hoja = o.querySelector('.eco-previa-hoja');
               hoja.innerHTML = '<iframe title="Factura en borrador"></iframe>';
               var ifr = hoja.querySelector('iframe');
@@ -2978,7 +3080,7 @@
             p.then(function () {
               cerrar();
               ctx.aviso('Sacando el PDF de la factura ' + numFac(f) + '…');
-              return ctx.llamar('economiaFacturaPdf', [doc]);
+              return llamarApi('economiaFacturaPdf', [doc]);
             }).then(function (x) {
               anotar(['FACTURAS'])(x);
               if (ctx.abierta()) ctx.aviso('PDF de la factura ' + numFac(f) + ' guardado en Drive y enlazado.');
@@ -3056,7 +3158,7 @@
         if (Object.keys(M).length && !S.medidas) {
           ventana('<h2 id="eco-vt">' + texto(nombre('cat', idCat)) + '</h2><div class="kz-centro" role="status"><div class="u-carga"></div><p class="u-nota">Contando ' + texto(Object.keys(M).join(' y ').toLowerCase()) + ' de cada ' + texto(nomPer.toLowerCase()) + ' para recomendarte una cifra…</p></div>' +
             '<div class="n-botones"><button type="button" class="u-btn" data-cerrar>Cancelar</button></div>');
-          ctx.llamar('economiaMedidas', []).then(function (r) { S.medidas = r || {}; if (velo.classList.contains('abierto')) formPresCat(idCat); }, function (e) {
+          llamarApi('economiaMedidas', []).then(function (r) { S.medidas = r || {}; if (velo.classList.contains('abierto')) formPresCat(idCat); }, function (e) {
             S.medidas = { _error: String(e && e.message || e).replace(/^\w+:\s*/, '') };
             if (velo.classList.contains('abierto')) formPresCat(idCat);
           });
@@ -3160,15 +3262,16 @@
       function pasoTxt(x) {
         var h = '<b>' + texto(paso(x.paso)) + '</b>' + (x.fechaPaso ? (x.paso === 'En camino' ? ' desde el ' : ' el ') + texto(fecha(x.fechaPaso)) : '');
         if (x.cobrada) return h;
-        if (x.adelantado) return h + ' · aún sin pagar al taller';
-        if (x.debe === null) return h + ' · sin precio cerrado';
-        if (!x.cobrado) return h + ' · te debe los ' + eur0(x.importe) + (x.anticipo ? ', aún sin el anticipo del ' + pc(x.anticipo) : ', sin anticipo');
-        return h + ' · te debe ' + eur0(x.debe) + ' de ' + eur0(x.importe);
+        if (x.adelantado) return h + ', aún sin pagar al taller';
+        if (x.debe === null) return h + ', sin precio cerrado';
+        if (!x.cobrado) return h + ', te debe los ' + eur0(x.importe) + (x.anticipo ? ', aún sin el anticipo del ' + pc(x.anticipo) : ', sin anticipo');
+        return h + ', te debe ' + eur0(x.debe) + ' de ' + eur0(x.importe);
       }
       function kpi(id, titulo, valor, sub, grande) {
         var ab = S.ven.des === id;
-        return '<button type="button" class="eco-kpi' + (grande ? ' eco-grande' : '') + '" data-desv="' + id + '" aria-expanded="' + ab + '">' +
-          '<b>' + titulo + '</b><span class="eco-val">' + valor + '</span><span class="eco-sub">' + sub + '</span><span class="eco-ver">De dónde sale ›</span></button>';
+        // T0776 (T0844): una cifra protagonista (lo que tienes en juego); las otras dos, debajo y más pequeñas.
+        return '<button type="button" class="eco-kpi' + (grande ? ' eco-grande' : ' eco-menor') + '" data-desv="' + id + '" aria-expanded="' + ab + '">' +
+          '<b>' + titulo + '</b><span class="eco-val">' + valor + '</span><span class="eco-sub">' + sub + '</span><span class="eco-ver">De dónde sale</span></button>';
       }
 
       function htmlVentas() {
@@ -3180,7 +3283,7 @@
         if (!V0.todas.length) {
           return h + '<p class="u-vacio">' + V('Aún no hay {ventas}. Cuando una marca te haga un pedido, créa{lo} con «Nuev{a} {venta}»; al apuntar sus pagos y cobros en ' + dondeMov() + ', elige {esa} {venta}.') + '</p>' + nueva;
         }
-        var k3 = V0.falta > 0 ? kpi('recuperar', 'Te falta por recuperar', eur0(V0.falta), 'De ' + eur0(V0.invertido) + ' invertidos · llevas el ' + pc(V0.recuperado) + barra(V0.recuperado)) :
+        var k3 = V0.falta > 0 ? kpi('recuperar', 'Te falta por recuperar', eur0(V0.falta), 'De ' + eur0(V0.invertido) + ' invertidos, llevas el ' + pc(V0.recuperado) + barra(V0.recuperado)) :
           V0.invertido > 0 ? kpi('recuperar', 'Lo invertido', 'Recuperado', 'Has recuperado los ' + eur0(V0.invertido) + ' invertidos' + (V0.ganado > V0.invertido ? ' y llevas ' + eur0(V0.ganado - V0.invertido) + ' de más' : '')) :
           kpi('recuperar', 'Lo invertido', '0 €', 'Aún no hay gastos de la empresa');
         h += '<div class="eco-kpis eco-kpis-ven">' + // T0726 (R26): las cifras, a 24 px
@@ -3192,10 +3295,11 @@
         if (S.ven.des) h += htmlDesVentas(V0, S.ven.des);
         if (V0.abiertas.length) {
           h += '<h2 class="n-grupo">Sin cobrar todavía</h2><p class="u-nota">Te deben ' + eur0(V0.deben) + (V0.abiertas.length > 1 ? ' entre las ' + V0.abiertas.length : '') +
-            (V0.sinImporte ? ' (' + deMas(V0.sinImporte, 'sin precio cerrado', 'sin precio cerrado') + ')' : '') + '. «En juego» es lo que has pagado tú y aún no has recuperado.</p>' +
+            (V0.sinImporte ? ' (' + deMas(V0.sinImporte, 'sin precio cerrado', 'sin precio cerrado') + ')' : '') + '. «En juego» es lo que has pagado tú y aún no has recuperado; en blanco, si aún no has pagado nada.</p>' +
             '<table class="u-tabla eco-tabla"><thead><tr><th>' + V('{Venta}') + '</th><th class="num">En juego</th></tr></thead><tbody>' + V0.abiertas.map(function (x) {
               return '<tr tabindex="0" data-venta="' + texto(x.v.ID) + '"><td class="u-tabla-t">' + texto(nombreVenta(x.v)) + chip(x.v) + '<span class="eco-paso">' + pasoTxt(x) + '</span></td>' +
-                '<td class="num"><span class="u-cifra">' + eur0(x.enJuego) + '</span>' + (!x.enJuego ? '<div class="u-nota">' + (x.pagado ? 'Cubierto con lo que te han pagado' : 'Aún no has pagado nada') + '</div>' : '') + '</td></tr>';
+                // T0776 (T0844): lo de siempre no se repite: sin dinero en juego, la celda en blanco (lo dice la nota de arriba).
+                '<td class="num">' + (x.enJuego ? '<span class="u-cifra">' + eur0(x.enJuego) + '</span>' : x.pagado ? '<span class="u-nota">Cubierto</span>' : '') + '</td></tr>';
             }).join('') + '</tbody></table>';
         }
         h += nueva;
@@ -3317,7 +3421,7 @@
         var bFac = !facPorVenta() ? '' : fv ? (fv.ARCHIVO_URL ? '<a class="u-btn" href="' + texto(fv.ARCHIVO_URL) + '" target="_blank" rel="noopener" data-fuera>Abrir la factura ' + texto(numFac(fv)) + ' ↗</a>' : '') + abrirAnt
           : hacer ? (hacerAnt ? botonFac(true, true) + botonFac(false, false) : botonFac(false, true) + abrirAnt) : '';
         // Arriba, junto a la cifra (lo primero que se hace con un pedido sin factura); abajo, lo de siempre.
-        h = h.replace('@@FACTURA@@', bFac ? '<div class="n-botones eco-ven-fac">' + bFac + '</div>' : fv && !fv.ARCHIVO_URL ? '<p class="u-nota">Su factura, ' + texto(numFac(fv)) + ', aún no tiene PDF: sácalo desde Economía › Facturas.</p>' : '');
+        h = h.replace('@@FACTURA@@', bFac ? '<div class="n-botones eco-ven-fac">' + bFac + '</div>' : fv && !fv.ARCHIVO_URL && !SB ? '<p class="u-nota">Su factura, ' + texto(numFac(fv)) + ', aún no tiene PDF: sácalo desde Economía › Facturas.</p>' : '');
         return h + '<div class="n-botones"><button type="button" class="u-btn' + (hacer ? '' : ' u-btn-accion') + '" data-accion="movventa">Apuntar un pago o un cobro</button>' +
           '<button type="button" class="u-btn" data-accion="editarventa">' + V('Editar {la} {venta}') + '</button></div>';
       }
@@ -3601,6 +3705,14 @@
         if (!art && id) { facturarA(id); return; }
         formFac(null, { TIPO: 'Emitida', FECHA: hoy(), ID_CONTRAPARTE: id }, null, { articulo: art, precio: pr });
       }
+
+      // T0776 · Un ticket del almacén («tickets/…»): se abre con un enlace firmado, no como una dirección de esta web.
+      el.addEventListener('click', function (e) {
+        var a = e.target.closest && e.target.closest('a[data-fuera]'), x = a && enAlmacen(a.getAttribute('href'));
+        if (!x) return;
+        e.preventDefault(); e.stopPropagation();
+        abrirDelAlmacen(ctx, x);
+      }, true);
 
       ctx.tablas.leer(tablas).then(function () { S.leido = true; pintar(); desdeEnlace(); }, function (e) {
         cont.innerHTML = '<p class="u-error">No se han podido leer las cuentas.</p><p class="u-nota">' + texto(String(e.message).replace(/^\w+:\s*/, '')) + ' Vuelve a abrir la sección para probar otra vez.</p>';

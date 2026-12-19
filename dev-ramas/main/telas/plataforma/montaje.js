@@ -1113,6 +1113,560 @@ window.NUCLEO_MONTAJE = {
    "base": "LISTADO"
   },
   {
+   "id": "DOCUMENTOS",
+   "modulo": "listado",
+   "titulo": "Documentos",
+   "icono": "<path d=\"M6 3h8l4 4v14H6z\"/><path d=\"M14 3v4h4M9 12h6M9 16h6\"/>",
+   "web": "nucleo/secciones/listado.js",
+   "version": "d4a0ec7405",
+   "perfiles": [
+    "equipo"
+   ],
+   "config": {
+    "TABLA": "DOCUMENTOS",
+    "CLAVE": "ID",
+    "CODIGO": "ID",
+    "NOMBRE": "NOMBRE",
+    "COLUMNAS": [
+     "NOMBRE",
+     "PARA_QUE",
+     "ENLACE"
+    ],
+    "DETALLE": [
+     "PARA_QUE",
+     "ENLACE"
+    ],
+    "ORDEN": "",
+    "FILTRO": [],
+    "BUSCAR": [],
+    "CAMPOS": {
+     "TEMA": {
+      "titulo": "Tema"
+     },
+     "NOMBRE": {
+      "titulo": "Documento"
+     },
+     "PARA_QUE": {
+      "titulo": "Para qué sirve"
+     },
+     "ENLACE": {
+      "titulo": "Dónde está",
+      "tipo": "enlace"
+     }
+    },
+    "FICHA": [
+     {
+      "titulo": "Qué es",
+      "campos": [
+       "TEMA",
+       "PARA_QUE",
+       "ENLACE"
+      ]
+     }
+    ],
+    "RELACIONADOS": [],
+    "VISTAS": [
+     {
+      "id": "TODOS",
+      "titulo": "Todos",
+      "texto": "Todos, por nombre.",
+      "orden": "NOMBRE"
+     },
+     {
+      "id": "TEMA",
+      "titulo": "Por tema",
+      "texto": "Dónde está cada cosa, por tema.",
+      "agrupar": "TEMA",
+      "sueltos": "Otros"
+     }
+    ],
+    "AVISOS": [],
+    "EDITAR": true,
+    "CREAR": true,
+    "NUEVO_ID": "",
+    "BORRAR": {
+     "con": []
+    },
+    "ACCIONES": [],
+    "GUARDAR": "solo",
+    "MIAS": {},
+    "AYUDA": false,
+    "RAPIDO": true,
+    "NUEVA": {},
+    "RAPIDAS": {},
+    "ALTA": {
+     "titulo": "Nuevo documento",
+     "campos": [
+      "NOMBRE",
+      "TEMA",
+      "ENLACE"
+     ],
+     "abrir": true
+    },
+    "DEDUCIR": {},
+    "CONTEXTO": {},
+    "RESUMEN": {},
+    "ARRIBA": [],
+    "OBLIGATORIAS": [
+     "NOMBRE"
+    ],
+    "TEXTO": "Dónde está cada cosa de tu negocio.",
+    "FILTROS": [],
+    "FILAS": [
+     "documento",
+     "documentos"
+    ],
+    "VACIO": "Aún no has apuntado dónde está ningún documento.",
+    "ANTIGUO": false,
+    "VALORES": {},
+    "PROHIBIDO": [
+     "CONTRASENA",
+     "CUENTA",
+     "DNI"
+    ],
+    "PERSONALIZAN": [],
+    "VENTAS": {},
+    "MUESTRAS": {},
+    "SOLO_LEER": [],
+    "PREFERENCIAS": "",
+    "_refs": {
+     "DOCUMENTOS": {}
+    }
+   },
+   "api": [],
+   "base": "LISTADO"
+  },
+  {
+   "id": "REFERENTES",
+   "modulo": "listado",
+   "titulo": "Referentes",
+   "icono": "<circle cx=\"11\" cy=\"11\" r=\"6\"/><path d=\"M20 20l-4.5-4.5\"/>",
+   "web": "nucleo/secciones/listado.js",
+   "version": "d4a0ec7405",
+   "perfiles": [
+    "equipo"
+   ],
+   "config": {
+    "TABLA": "REFERENTES",
+    "CLAVE": "ID",
+    "CODIGO": "ID",
+    "NOMBRE": "NOMBRE",
+    "COLUMNAS": [
+     "NOMBRE",
+     "DONDE",
+     "POR_QUE",
+     "WEB"
+    ],
+    "DETALLE": [
+     "DONDE",
+     "POR_QUE"
+    ],
+    "ORDEN": "NOMBRE",
+    "FILTRO": [],
+    "BUSCAR": [],
+    "CAMPOS": {
+     "NOMBRE": {
+      "titulo": "Nombre"
+     },
+     "TIPO": {
+      "titulo": "Tipo"
+     },
+     "DONDE": {
+      "titulo": "Dónde"
+     },
+     "WEB": {
+      "titulo": "Web",
+      "tipo": "enlace"
+     },
+     "QUE_HACEN": {
+      "titulo": "Qué hacen",
+      "tipo": "nota"
+     },
+     "POR_QUE": {
+      "titulo": "Por qué te sirve",
+      "tipo": "nota"
+     },
+     "CONTACTO": {
+      "titulo": "Correo y teléfono"
+     },
+     "OTROS": {
+      "titulo": "Instagram y otros"
+     }
+    },
+    "FICHA": [
+     {
+      "titulo": "Por qué te sirve",
+      "campos": [
+       "POR_QUE"
+      ]
+     },
+     {
+      "titulo": "Qué hacen",
+      "campos": [
+       "QUE_HACEN",
+       "TIPO",
+       "DONDE"
+      ]
+     },
+     {
+      "titulo": "Contacto",
+      "campos": [
+       "WEB",
+       "CONTACTO",
+       "OTROS"
+      ]
+     }
+    ],
+    "RELACIONADOS": [],
+    "VISTAS": [
+     {
+      "id": "TIPO",
+      "titulo": "Por tipo",
+      "texto": "Por lo que son: editores, marcas, personas del sector.",
+      "agrupar": "TIPO",
+      "sueltos": "Otros"
+     },
+     {
+      "id": "TODOS",
+      "titulo": "Todos",
+      "texto": "Todos, por nombre."
+     }
+    ],
+    "AVISOS": [],
+    "EDITAR": true,
+    "CREAR": true,
+    "NUEVO_ID": "",
+    "BORRAR": {
+     "con": []
+    },
+    "ACCIONES": [],
+    "GUARDAR": "solo",
+    "MIAS": {},
+    "AYUDA": false,
+    "RAPIDO": true,
+    "NUEVA": {},
+    "RAPIDAS": {},
+    "ALTA": {
+     "titulo": "Nuevo referente",
+     "campos": [
+      "NOMBRE",
+      "TIPO",
+      "WEB"
+     ],
+     "abrir": true
+    },
+    "DEDUCIR": {},
+    "CONTEXTO": {},
+    "RESUMEN": {},
+    "ARRIBA": [],
+    "OBLIGATORIAS": [
+     "NOMBRE"
+    ],
+    "TEXTO": "Marcas y personas que hacen algo parecido, para mirar cómo trabajan.",
+    "FILTROS": [],
+    "FILAS": [
+     "referente",
+     "referentes"
+    ],
+    "VACIO": "Aún no hay referentes.",
+    "ANTIGUO": false,
+    "VALORES": {},
+    "PROHIBIDO": [
+     "CONTRASENA",
+     "CUENTA",
+     "DNI"
+    ],
+    "PERSONALIZAN": [],
+    "VENTAS": {},
+    "MUESTRAS": {},
+    "SOLO_LEER": [],
+    "PREFERENCIAS": "",
+    "_refs": {
+     "REFERENTES": {}
+    }
+   },
+   "api": [],
+   "base": "LISTADO"
+  },
+  {
+   "id": "PEDIDOS",
+   "modulo": "economia5",
+   "titulo": "Pedidos",
+   "icono": "<path d=\"M9 4h6v3H9z\"/><path d=\"M7 5.5H5v15h14v-15h-2M8.5 11.5h7M8.5 15.5h5\"/>",
+   "web": "nucleo/secciones/economia.js",
+   "version": "3ec8d94b22",
+   "perfiles": [
+    "equipo"
+   ],
+   "config": {
+    "PERIODO": "",
+    "NOMBRE_PERIODO": "Año",
+    "DESGLOSE": "ID_VENTA",
+    "NOMBRE_DESGLOSE": "Pedido",
+    "NOMBRE_VENTA": "pedido",
+    "PIDE_CONTRAPARTE": "No",
+    "ALTA_CONTRAPARTE": [],
+    "SERIE_EMITIDAS": "FE.",
+    "SERIE_RECTIFICATIVAS": "FR.",
+    "REPARTO": "",
+    "PREPARA_PRESUPUESTO": "",
+    "MEDIDAS": {},
+    "PESTANAS": "VENTAS",
+    "AYUDA": "Lo que te ha pedido cada marca: en qué paso va, lo que te debe y lo que has ganado, sin IVA.",
+    "FACTURA_LINEAS": "No",
+    "FACTURA_EMISOR": {},
+    "FACTURA_PAGO": "",
+    "FACTURA_PIE": "",
+    "ARTICULOS": {
+     "tabla": "TELAS",
+     "titulo": "Mis telas",
+     "codigo": "ID",
+     "nombre": [
+      "ID_DISENO.ID_TECNICA",
+      "COLOR"
+     ],
+     "unidad": "m",
+     "taller": "ID_DISENO.ID_PROVEEDOR",
+     "filtro": [
+      {
+       "campo": "ID_ESTADO",
+       "no": [
+        "Descartada"
+       ]
+      }
+     ],
+     "_refs": {
+      "TELAS": {
+       "ID_DISENO": "DISENOS",
+       "ID_ESTADO": "ESTADOS_TELA",
+       "ID_SIMULACION": "SIMULACIONES"
+      },
+      "DISENOS": {
+       "ID_TECNICA": "TECNICAS",
+       "ID_PROVEEDOR": "PROVEEDORES"
+      },
+      "ESTADOS_TELA": {},
+      "SIMULACIONES": {},
+      "TECNICAS": {},
+      "PROVEEDORES": {
+       "ID_ESTADO": "ESTADOS_PROVEEDOR",
+       "ID_PRIORIDAD": "PRIORIDADES",
+       "ID_TIPO": "TIPOS_PROVEEDOR",
+       "ID_VIA": "VIAS",
+       "ID_REGION": "REGIONES",
+       "ID_A_TRAVES_DE": "PROVEEDORES"
+      }
+     }
+    },
+    "VENTAS": "VENTAS",
+    "MARGEN_MINIMO": "",
+    "CUENTAS_PERSONALES": "",
+    "CUENTAS_CAPITAL": "",
+    "CLIENTES": {
+     "tabla": "MARCAS",
+     "campo": "ID_MARCA",
+     "lista": {
+      "campo": "LISTA",
+      "valor": "Cliente"
+     },
+     "otros": "En prospección"
+    },
+    "FACTURA_LOGO": "",
+    "TICKETS_CARPETA": "",
+    "LINEAS_VENTA": "Sí",
+    "ANTICIPO_MARCA": {
+     "tabla": "NECESIDADES",
+     "columna": "ID_ANTICIPO",
+     "si": {
+      "tabla": "SI_NO",
+      "nombre": "Sí"
+     },
+     "porcentaje": 50
+    },
+    "FACTURAR": "economia",
+    "MONEDAS": {},
+    "FACTURA_CARPETA": "",
+    "_refs": {
+     "DESGLOSE": "VENTAS"
+    }
+   },
+   "api": [],
+   "base": "ECONOMIA",
+   "cubos": [
+    "tickets"
+   ]
+  },
+  {
+   "id": "ECONOMIA",
+   "modulo": "economia5",
+   "titulo": "Economía",
+   "icono": "<circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M15.5 8.6a4 4 0 1 0 0 6.8M7.5 10.5h6M7.5 13.5h6\"/>",
+   "web": "nucleo/secciones/economia.js",
+   "version": "3ec8d94b22",
+   "perfiles": [
+    "equipo"
+   ],
+   "config": {
+    "PERIODO": "",
+    "NOMBRE_PERIODO": "Año",
+    "DESGLOSE": "ID_VENTA",
+    "NOMBRE_DESGLOSE": "Pedido",
+    "NOMBRE_VENTA": "pedido",
+    "PIDE_CONTRAPARTE": "No",
+    "ALTA_CONTRAPARTE": [
+     "Cliente",
+     "Proveedor",
+     "Gestoría",
+     "Herramienta",
+     "Otro"
+    ],
+    "SERIE_EMITIDAS": "FE.",
+    "SERIE_RECTIFICATIVAS": "FR.",
+    "REPARTO": "",
+    "PREPARA_PRESUPUESTO": "",
+    "MEDIDAS": {},
+    "PESTANAS": "RESUMEN, MOVIMIENTOS, CAJA, PENDIENTE, FACTURAS, PRESUPUESTO, GESTORIA",
+    "AYUDA": "Lo que entra y sale de la empresa: gastos, cobros, facturas y caja.",
+    "FACTURA_LINEAS": "Sí",
+    "FACTURA_EMISOR": {},
+    "FACTURA_PAGO": "",
+    "FACTURA_PIE": "",
+    "ARTICULOS": {
+     "tabla": "TELAS",
+     "titulo": "Mis telas",
+     "codigo": "ID",
+     "nombre": [
+      "ID_DISENO.ID_TECNICA",
+      "COLOR"
+     ],
+     "detalle": [
+      {
+       "tabla": "COMPOSICION",
+       "campo": "ID_DISENO",
+       "con": "ID_DISENO",
+       "porcentaje": "PARTE",
+       "nombre": "ID_FIBRA"
+      },
+      {
+       "campo": "ID_DISENO.ANCHO",
+       "unidad": "cm de ancho"
+      },
+      {
+       "campo": "ID_DISENO.GSM",
+       "unidad": "g/m²"
+      }
+     ],
+     "unidad": "m",
+     "seccion": "telas",
+     "coste": "COSTE_ESPANA",
+     "ultimo": true,
+     "filtro": [
+      {
+       "campo": "ID_ESTADO",
+       "no": [
+        "Descartada"
+       ]
+      }
+     ],
+     "_refs": {
+      "TELAS": {
+       "ID_DISENO": "DISENOS",
+       "ID_ESTADO": "ESTADOS_TELA",
+       "ID_SIMULACION": "SIMULACIONES"
+      },
+      "COMPOSICION": {
+       "ID_DISENO": "DISENOS",
+       "ID_FIBRA": "FIBRAS"
+      },
+      "DISENOS": {
+       "ID_TECNICA": "TECNICAS",
+       "ID_PROVEEDOR": "PROVEEDORES"
+      },
+      "ESTADOS_TELA": {},
+      "SIMULACIONES": {},
+      "FIBRAS": {},
+      "TECNICAS": {},
+      "PROVEEDORES": {
+       "ID_ESTADO": "ESTADOS_PROVEEDOR",
+       "ID_PRIORIDAD": "PRIORIDADES",
+       "ID_TIPO": "TIPOS_PROVEEDOR",
+       "ID_VIA": "VIAS",
+       "ID_REGION": "REGIONES",
+       "ID_A_TRAVES_DE": "PROVEEDORES"
+      }
+     },
+     "_coste": [
+      "redondear",
+      [
+       "+",
+       [
+        "/",
+        [
+         "o",
+         "COSTE_INR",
+         "ID_DISENO.COSTE_INR"
+        ],
+        "$RUPIAS"
+       ],
+       "$ENVIO"
+      ],
+      2
+     ],
+     "_envioCoste": "$ENVIO",
+     "_valores": {
+      "RUPIAS": {
+       "tabla": "AJUSTES",
+       "fila": "AJUSTES",
+       "columna": "RUPIAS_POR_EURO"
+      },
+      "ENVIO": {
+       "tabla": "AJUSTES",
+       "fila": "AJUSTES",
+       "columna": "ENVIO_ARANCEL"
+      }
+     }
+    },
+    "VENTAS": "VENTAS",
+    "MARGEN_MINIMO": "",
+    "CUENTAS_PERSONALES": "Personal",
+    "CUENTAS_CAPITAL": "Capital",
+    "CLIENTES": {
+     "tabla": "MARCAS",
+     "campo": "ID_MARCA",
+     "direccion": "DIRECCION",
+     "lista": {
+      "campo": "LISTA",
+      "valor": "Cliente"
+     },
+     "otros": "En prospección"
+    },
+    "FACTURA_LOGO": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 100 100\"><path fill=\"#2F2A25\" d=\"M14 12h72l2 20h-3c-2-9-6-13-15-13h-11v60c0 5 2 7 9 7v3H30v-3c7 0 9-2 9-7V19H28c-9 0-13 4-15 13h-3z\"/><rect x=\"30\" y=\"95\" width=\"40\" height=\"3\" fill=\"#D9C3A0\"/></svg>",
+    "TICKETS_CARPETA": "",
+    "LINEAS_VENTA": "Sí",
+    "ANTICIPO_MARCA": {},
+    "FACTURAR": "",
+    "MONEDAS": {
+     "₹": {
+      "nombre": "rupias",
+      "tabla": "AJUSTES",
+      "fila": "AJUSTES",
+      "columna": "RUPIAS_POR_EURO"
+     },
+     "$": {
+      "nombre": "dólares"
+     }
+    },
+    "FACTURA_CARPETA": "",
+    "_refs": {
+     "DESGLOSE": "VENTAS"
+    }
+   },
+   "api": [],
+   "cubos": [
+    "tickets"
+   ]
+  },
+  {
    "id": "CATALOGO",
    "modulo": "catalogo5",
    "titulo": "Catálogo para marcas",
@@ -1147,6 +1701,359 @@ window.NUCLEO_MONTAJE = {
  "esquema": {
   "zona": "Europe/Madrid",
   "tablas": {
+   "MOVIMIENTOS": {
+    "db": "movimientos",
+    "clave": "ID",
+    "prefijo": "MOV",
+    "columnas": [
+     {
+      "nombre": "ID",
+      "tipo": "id",
+      "obligatoria": true
+     },
+     {
+      "nombre": "FECHA",
+      "tipo": "fecha",
+      "obligatoria": true
+     },
+     {
+      "nombre": "TIPO",
+      "tipo": "lista",
+      "obligatoria": true,
+      "valores": [
+       "Ingreso",
+       "Gasto",
+       "Interno"
+      ]
+     },
+     {
+      "nombre": "CONCEPTO",
+      "tipo": "texto",
+      "obligatoria": true
+     },
+     {
+      "nombre": "ID_CATEGORIA",
+      "tipo": "ref",
+      "ref": "CATEGORIAS"
+     },
+     {
+      "nombre": "BASE",
+      "tipo": "importe",
+      "obligatoria": true
+     },
+     {
+      "nombre": "TIPO_IVA",
+      "tipo": "lista",
+      "obligatoria": true,
+      "valores": [
+       "21%",
+       "10%",
+       "4%",
+       "0%"
+      ]
+     },
+     {
+      "nombre": "ID_CUENTA",
+      "tipo": "ref",
+      "obligatoria": true,
+      "ref": "CUENTAS"
+     },
+     {
+      "nombre": "ID_CUENTA_DESTINO",
+      "tipo": "ref",
+      "ref": "CUENTAS"
+     },
+     {
+      "nombre": "ID_CONTRAPARTE",
+      "tipo": "ref",
+      "ref": "CONTRAPARTES"
+     },
+     {
+      "nombre": "ID_FACTURA",
+      "tipo": "ref",
+      "ref": "FACTURAS"
+     },
+     {
+      "nombre": "NOTAS",
+      "tipo": "texto"
+     },
+     {
+      "nombre": "LOG",
+      "tipo": "log"
+     },
+     {
+      "nombre": "ID_VENTA",
+      "tipo": "ref",
+      "ref": "VENTAS"
+     },
+     {
+      "nombre": "RETENCION",
+      "tipo": "lista",
+      "valores": [
+       "0%",
+       "7%",
+       "15%"
+      ]
+     },
+     {
+      "nombre": "IVA_IMPORTACION",
+      "tipo": "importe"
+     }
+    ],
+    "restricciones": {
+     "movimientos_pkey": [
+      "ID"
+     ],
+     "movimientos_id_formato": [
+      "ID"
+     ],
+     "movimientos_tipo_valores": [
+      "TIPO"
+     ],
+     "movimientos_id_categoria_fkey": [
+      "ID_CATEGORIA"
+     ],
+     "movimientos_tipo_iva_valores": [
+      "TIPO_IVA"
+     ],
+     "movimientos_id_cuenta_fkey": [
+      "ID_CUENTA"
+     ],
+     "movimientos_id_cuenta_destino_fkey": [
+      "ID_CUENTA_DESTINO"
+     ],
+     "movimientos_id_contraparte_fkey": [
+      "ID_CONTRAPARTE"
+     ],
+     "movimientos_id_factura_fkey": [
+      "ID_FACTURA"
+     ],
+     "movimientos_id_venta_fkey": [
+      "ID_VENTA"
+     ],
+     "movimientos_retencion_valores": [
+      "RETENCION"
+     ]
+    }
+   },
+   "VENTAS": {
+    "db": "ventas",
+    "clave": "ID",
+    "prefijo": "VEN",
+    "columnas": [
+     {
+      "nombre": "ID",
+      "tipo": "id",
+      "obligatoria": true
+     },
+     {
+      "nombre": "NOMBRE",
+      "tipo": "texto",
+      "obligatoria": true
+     },
+     {
+      "nombre": "ID_CONTRAPARTE",
+      "tipo": "ref",
+      "ref": "CONTRAPARTES"
+     },
+     {
+      "nombre": "FECHA",
+      "tipo": "fecha",
+      "obligatoria": true
+     },
+     {
+      "nombre": "IMPORTE",
+      "tipo": "importe"
+     },
+     {
+      "nombre": "ANTICIPO",
+      "tipo": "numero"
+     },
+     {
+      "nombre": "FECHA_ENVIO",
+      "tipo": "fecha"
+     },
+     {
+      "nombre": "FECHA_ENTREGA",
+      "tipo": "fecha"
+     },
+     {
+      "nombre": "NOTAS",
+      "tipo": "texto"
+     },
+     {
+      "nombre": "LOG",
+      "tipo": "log"
+     }
+    ],
+    "restricciones": {
+     "ventas_pkey": [
+      "ID"
+     ],
+     "ventas_id_formato": [
+      "ID"
+     ],
+     "ventas_id_contraparte_fkey": [
+      "ID_CONTRAPARTE"
+     ]
+    }
+   },
+   "VENTA_LINEAS": {
+    "db": "venta_lineas",
+    "clave": "ID",
+    "prefijo": "VLI",
+    "columnas": [
+     {
+      "nombre": "ID",
+      "tipo": "id",
+      "obligatoria": true
+     },
+     {
+      "nombre": "ID_VENTA",
+      "tipo": "ref",
+      "obligatoria": true,
+      "ref": "VENTAS"
+     },
+     {
+      "nombre": "ARTICULO",
+      "tipo": "ref",
+      "obligatoria": true,
+      "ref": "TELAS"
+     },
+     {
+      "nombre": "CANTIDAD",
+      "tipo": "numero"
+     },
+     {
+      "nombre": "ID_PROVEEDOR",
+      "tipo": "ref",
+      "ref": "PROVEEDORES"
+     },
+     {
+      "nombre": "TRANSPORTISTA",
+      "tipo": "texto"
+     },
+     {
+      "nombre": "SEGUIMIENTO",
+      "tipo": "texto"
+     },
+     {
+      "nombre": "LOG",
+      "tipo": "log"
+     }
+    ],
+    "restricciones": {
+     "venta_lineas_pkey": [
+      "ID"
+     ],
+     "venta_lineas_id_formato": [
+      "ID"
+     ],
+     "venta_lineas_id_venta_fkey": [
+      "ID_VENTA"
+     ],
+     "venta_lineas_articulo_fkey": [
+      "ARTICULO"
+     ],
+     "venta_lineas_id_proveedor_fkey": [
+      "ID_PROVEEDOR"
+     ]
+    }
+   },
+   "CATEGORIAS": {
+    "db": "categorias",
+    "clave": "ID",
+    "prefijo": "CAT",
+    "columnas": [
+     {
+      "nombre": "ID",
+      "tipo": "id",
+      "obligatoria": true
+     },
+     {
+      "nombre": "NOMBRE",
+      "tipo": "texto",
+      "obligatoria": true
+     },
+     {
+      "nombre": "TIPO",
+      "tipo": "lista",
+      "obligatoria": true,
+      "valores": [
+       "Ingreso",
+       "Gasto"
+      ]
+     },
+     {
+      "nombre": "GRUPO",
+      "tipo": "texto"
+     },
+     {
+      "nombre": "LOG",
+      "tipo": "log"
+     }
+    ],
+    "restricciones": {
+     "categorias_pkey": [
+      "ID"
+     ],
+     "categorias_id_formato": [
+      "ID"
+     ],
+     "categorias_tipo_valores": [
+      "TIPO"
+     ],
+     "categorias_nombre_key": [
+      "NOMBRE"
+     ]
+    }
+   },
+   "CUENTAS": {
+    "db": "cuentas",
+    "clave": "ID",
+    "prefijo": "CUE",
+    "columnas": [
+     {
+      "nombre": "ID",
+      "tipo": "id",
+      "obligatoria": true
+     },
+     {
+      "nombre": "NOMBRE",
+      "tipo": "texto",
+      "obligatoria": true
+     },
+     {
+      "nombre": "TIPO",
+      "tipo": "lista",
+      "obligatoria": true,
+      "valores": [
+       "Banco",
+       "Caja",
+       "Personal",
+       "Capital"
+      ]
+     },
+     {
+      "nombre": "LOG",
+      "tipo": "log"
+     }
+    ],
+    "restricciones": {
+     "cuentas_pkey": [
+      "ID"
+     ],
+     "cuentas_id_formato": [
+      "ID"
+     ],
+     "cuentas_tipo_valores": [
+      "TIPO"
+     ],
+     "cuentas_nombre_key": [
+      "NOMBRE"
+     ]
+    }
+   },
    "CONTRAPARTES": {
     "db": "contrapartes",
     "clave": "ID",
@@ -1422,6 +2329,108 @@ window.NUCLEO_MONTAJE = {
      ]
     }
    },
+   "EMPRESA": {
+    "db": "empresa",
+    "clave": "ID",
+    "prefijo": "EMP",
+    "columnas": [
+     {
+      "nombre": "ID",
+      "tipo": "id",
+      "obligatoria": true
+     },
+     {
+      "nombre": "NOMBRE",
+      "tipo": "texto"
+     },
+     {
+      "nombre": "NIF",
+      "tipo": "texto"
+     },
+     {
+      "nombre": "DIRECCION",
+      "tipo": "texto"
+     },
+     {
+      "nombre": "EMAIL",
+      "tipo": "texto"
+     },
+     {
+      "nombre": "TELEFONO",
+      "tipo": "texto"
+     },
+     {
+      "nombre": "WEB",
+      "tipo": "texto"
+     },
+     {
+      "nombre": "FORMA_PAGO",
+      "tipo": "texto"
+     },
+     {
+      "nombre": "PIE",
+      "tipo": "texto"
+     },
+     {
+      "nombre": "LOG",
+      "tipo": "log"
+     },
+     {
+      "nombre": "IBAN",
+      "tipo": "texto"
+     }
+    ],
+    "restricciones": {
+     "empresa_pkey": [
+      "ID"
+     ],
+     "empresa_id_formato": [
+      "ID"
+     ]
+    }
+   },
+   "PRESUPUESTOS": {
+    "db": "presupuestos",
+    "clave": "ID",
+    "prefijo": "PRS",
+    "columnas": [
+     {
+      "nombre": "ID",
+      "tipo": "id",
+      "obligatoria": true
+     },
+     {
+      "nombre": "ID_CATEGORIA",
+      "tipo": "ref",
+      "obligatoria": true,
+      "ref": "CATEGORIAS"
+     },
+     {
+      "nombre": "IMPORTE",
+      "tipo": "importe",
+      "obligatoria": true
+     },
+     {
+      "nombre": "NOTAS",
+      "tipo": "texto"
+     },
+     {
+      "nombre": "LOG",
+      "tipo": "log"
+     }
+    ],
+    "restricciones": {
+     "presupuestos_pkey": [
+      "ID"
+     ],
+     "presupuestos_id_formato": [
+      "ID"
+     ],
+     "presupuestos_id_categoria_fkey": [
+      "ID_CATEGORIA"
+     ]
+    }
+   },
    "FASES": {
     "db": "fases",
     "clave": "ID",
@@ -1542,6 +2551,37 @@ window.NUCLEO_MONTAJE = {
       "ID"
      ],
      "vias_nombre_key": [
+      "NOMBRE"
+     ]
+    }
+   },
+   "SI_NO": {
+    "db": "si_no",
+    "clave": "ID",
+    "prefijo": "SNO",
+    "columnas": [
+     {
+      "nombre": "ID",
+      "tipo": "id",
+      "obligatoria": true
+     },
+     {
+      "nombre": "NOMBRE",
+      "tipo": "texto"
+     },
+     {
+      "nombre": "ORDEN",
+      "tipo": "numero"
+     }
+    ],
+    "restricciones": {
+     "si_no_pkey": [
+      "ID"
+     ],
+     "si_no_id_formato": [
+      "ID"
+     ],
+     "si_no_nombre_key": [
       "NOMBRE"
      ]
     }
@@ -2552,6 +3592,104 @@ window.NUCLEO_MONTAJE = {
      ],
      "ferias_confirmada_valores": [
       "CONFIRMADA"
+     ]
+    }
+   },
+   "DOCUMENTOS": {
+    "db": "documentos",
+    "clave": "ID",
+    "prefijo": "DOC-",
+    "columnas": [
+     {
+      "nombre": "ID",
+      "tipo": "id",
+      "obligatoria": true
+     },
+     {
+      "nombre": "TEMA",
+      "tipo": "texto"
+     },
+     {
+      "nombre": "NOMBRE",
+      "tipo": "texto",
+      "obligatoria": true
+     },
+     {
+      "nombre": "PARA_QUE",
+      "tipo": "texto"
+     },
+     {
+      "nombre": "ENLACE",
+      "tipo": "texto"
+     },
+     {
+      "nombre": "LOG",
+      "tipo": "log"
+     }
+    ],
+    "restricciones": {
+     "documentos_pkey": [
+      "ID"
+     ],
+     "documentos_id_formato": [
+      "ID"
+     ]
+    }
+   },
+   "REFERENTES": {
+    "db": "referentes",
+    "clave": "ID",
+    "prefijo": "R-",
+    "columnas": [
+     {
+      "nombre": "ID",
+      "tipo": "id",
+      "obligatoria": true
+     },
+     {
+      "nombre": "NOMBRE",
+      "tipo": "texto",
+      "obligatoria": true
+     },
+     {
+      "nombre": "TIPO",
+      "tipo": "texto"
+     },
+     {
+      "nombre": "DONDE",
+      "tipo": "texto"
+     },
+     {
+      "nombre": "WEB",
+      "tipo": "texto"
+     },
+     {
+      "nombre": "QUE_HACEN",
+      "tipo": "texto"
+     },
+     {
+      "nombre": "POR_QUE",
+      "tipo": "texto"
+     },
+     {
+      "nombre": "CONTACTO",
+      "tipo": "texto"
+     },
+     {
+      "nombre": "OTROS",
+      "tipo": "texto"
+     },
+     {
+      "nombre": "LOG",
+      "tipo": "log"
+     }
+    ],
+    "restricciones": {
+     "referentes_pkey": [
+      "ID"
+     ],
+     "referentes_id_formato": [
+      "ID"
      ]
     }
    },
