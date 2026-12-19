@@ -4576,7 +4576,7 @@ window.NUCLEO_MONTAJE = {
    "titulo": "Pedidos",
    "icono": "<path d=\"M9 4h6v3H9z\"/><path d=\"M7 5.5H5v15h14v-15h-2M8.5 11.5h7M8.5 15.5h5\"/>",
    "web": "nucleo/secciones/economia.js",
-   "version": "3ec8d94b22",
+   "version": "c652370a69",
    "perfiles": [
     "equipo"
    ],
@@ -4674,8 +4674,12 @@ window.NUCLEO_MONTAJE = {
    },
    "api": [],
    "base": "ECONOMIA",
+   "servidor": [
+    "factura"
+   ],
    "cubos": [
-    "tickets"
+    "tickets",
+    "facturas"
    ]
   },
   {
@@ -4684,7 +4688,7 @@ window.NUCLEO_MONTAJE = {
    "titulo": "Economía",
    "icono": "<circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M15.5 8.6a4 4 0 1 0 0 6.8M7.5 10.5h6M7.5 13.5h6\"/>",
    "web": "nucleo/secciones/economia.js",
-   "version": "3ec8d94b22",
+   "version": "c652370a69",
    "perfiles": [
     "equipo"
    ],
@@ -4844,8 +4848,12 @@ window.NUCLEO_MONTAJE = {
     }
    },
    "api": [],
+   "servidor": [
+    "factura"
+   ],
    "cubos": [
-    "tickets"
+    "tickets",
+    "facturas"
    ]
   },
   {

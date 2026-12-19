@@ -1218,14 +1218,17 @@
    * la base y esa capa: el número correlativo de una emitida lo pone la base al darla de alta (FACTURAS sin «fn»); las líneas
    * de una factura y el CIF y la dirección del cliente son altas y cambios de siempre; la foto de un ticket va al cubo privado
    * «tickets» del almacén (ARCHIVO_URL guarda «tickets/<ruta>» y se abre con un enlace firmado); las medidas del presupuesto,
-   * ninguna (MEDIDAS es del motor). El documento y el PDF de la factura, en T1027: hasta entonces, sin «Vista previa». */
+   * ninguna (MEDIDAS es del motor). T1027: el borrador y el PDF de la factura los hace la función del servidor «factura»
+   * (clientes/telas/supabase/functions/factura/), que guarda el PDF en el cubo privado «facturas» (ARCHIVO_URL guarda
+   * «facturas/emitidas/<número>.pdf» y se abre con un enlace firmado, como los tickets). */
   /** T0776 · Un texto sin «en el Excel», «del Excel» ni «en Drive» (sobre la base no hay ninguno de los dos). */
   function sinExcel(t) { return String(t == null ? '' : t).replace(/ (en el|del) Excel| en Drive/g, ''); }
   function sobreSupabase() { return typeof window !== 'undefined' && !!(window.UG && window.UG.supabase); }
   var CUBO_TICKETS = 'tickets';
-  /** «tickets/2026/12/…jpg» (un archivo del almacén) → { cubo, ruta }; un enlace de Drive o de otra web → null. */
+  /** «tickets/2026/12/…jpg» o, T1027, «facturas/emitidas/FE.12.pdf» (un archivo del almacén) → { cubo, ruta }; un enlace de
+   *  Drive o de otra web → null. */
   function enAlmacen(u) {
-    var m = /^(tickets)\/(.+)$/.exec(String(u == null ? '' : u).trim());
+    var m = /^(tickets|facturas)\/(.+)$/.exec(String(u == null ? '' : u).trim());
     return m ? { cubo: m[1], ruta: m[2] } : null;
   }
   /** El nombre del archivo de un ticket en el almacén: año/mes/fecha-lo-que-es-xxxxxx.ext (sin tildes ni espacios). */
@@ -1271,10 +1274,18 @@
           .then(function () { return { url: CUBO_TICKETS + '/' + ruta }; });
       }
     };
+    // T1027 · El documento de la factura: el borrador (un PDF con su marca de agua, de lo que hay en pantalla) y el PDF de una
+    // emitida guardada (de lo que dice la base), los dos de la función del servidor «factura», con el logo de la configuración.
+    var LOGO = String((ctx.config || {}).FACTURA_LOGO || '');
+    F.economiaFacturaVer = function (doc) { return ctx.llamar('factura', [{ ver: doc || {}, logo: LOGO }]); };
+    F.economiaFacturaPdf = function (doc) {
+      var id = String((doc && doc.factura && doc.factura.ID) || '').trim();
+      if (!id) return Promise.reject(new Error('VALIDAR: guarda la factura antes de sacar su PDF.'));
+      return ctx.llamar('factura', [{ factura: id, logo: LOGO }]);
+    };
     return function (fn, args) {
       if (F[fn]) return F[fn].apply(null, args || []);
-      // economiaFacturaVer y economiaFacturaPdf: el documento de la factura, en T1027.
-      return Promise.reject(new Error('SECCION: el documento de la factura todavía no está en esta app.'));
+      return Promise.reject(new Error('SECCION: ' + fn + ' no está en esta app.'));
     };
   }
   var CALC = { esRectificativa: esRectificativa, anticipoDeVenta: anticipoDeVenta, importeAnticipo: importeAnticipo, lineaAnticipo: lineaAnticipo, lineaDescuentoAnticipo: lineaDescuentoAnticipo,
@@ -1345,6 +1356,13 @@
   function barra(p, mal, gris) { p = Math.max(0, Math.min(1, p || 0)) * 100; return '<div class="eco-barra-p"><i' + (mal ? ' class="eco-pasado"' : gris ? ' class="eco-sinprev"' : '') + ' style="width:' + p.toFixed(1) + '%"></i></div>'; }
   // T0776 (T0844): junto a las barras, como mucho dos colores vivos: el de la barra y el rojo de lo que se pasa. «Quedan» va en tinta.
   function clase(e) { return e.mal ? 'u-mal' : ''; }
+
+  /** T1027 · El PDF que llega en base64 (el borrador de la función «factura»), como Blob para verlo. */
+  function pdfDe(b64) {
+    var b = atob(String(b64 || '')), u = new Uint8Array(b.length);
+    for (var i = 0; i < b.length; i++) u[i] = b.charCodeAt(i);
+    return new Blob([u], { type: 'application/pdf' });
+  }
 
   /** T0776 · Abre un archivo del almacén con un enlace firmado. La pestaña se abre al tocar (si no, el navegador la bloquea) y se llena después. */
   function abrirDelAlmacen(ctx, a) {
@@ -2480,7 +2498,7 @@
         var datosCli = LINEAS && d.colsCtr.indexOf('NIF') >= 0 && d.colsCtr.indexOf('DIRECCION') >= 0;
         // T0726 (R60): el CIF o NIF del proveedor, también en una recibida (se guarda en su contraparte, como el del cliente).
         var nifProv = d.colsCtr.indexOf('NIF') >= 0;
-        var pdf = LINEAS && !!String(cfg.FACTURA_CARPETA || '').trim();
+        var pdf = LINEAS && (SB || !!String(cfg.FACTURA_CARPETA || '').trim()); // T1027: sobre Supabase, la función «factura»
         // T0725 (R12): una emitida con PDF, cobrada o anulada no se cambia; solo su estado y sus notas.
         var cerrada = LINEAS && facturaCerrada(f);
         // T0689 · Desde un pedido: a su marca y con lo que pidió; al guardarla queda unida a él (FACTURAS · ID_VENTA).
@@ -2553,7 +2571,7 @@
           (pdf && puedeSacarPdf(f) ? '<button type="button" class="u-btn" id="f-pdf" hidden>Guardar y sacar el PDF</button>' : '') +
           (f && f.ESTADO === 'Pendiente' && !esRectificativa(f) ? '<button type="button" class="u-btn" id="f-apuntar">' + (f.TIPO === 'Emitida' ? 'Apuntar el cobro' : 'Apuntar el pago') + '</button>' : '') +
           (puedeRect ? '<button type="button" class="u-btn" id="f-rectificar">Rectificar</button>' : '') + // T0747 (R13)
-          (LINEAS && !SB ? '<button type="button" class="u-btn u-btn-texto" id="f-ver" hidden title="Cómo queda con lo que hay ahora en pantalla, sin guardar">Vista previa</button>' : '') +
+          (LINEAS ? '<button type="button" class="u-btn u-btn-texto" id="f-ver" hidden title="Cómo queda con lo que hay ahora en pantalla, sin guardar">Vista previa</button>' : '') +
           '<button type="button" class="u-btn u-btn-texto" data-cerrar>Cancelar</button></div>';
         ventana(html, function () {
           var cajaLin = vent.querySelector('#f-lineas');
@@ -3018,10 +3036,10 @@
             if (!velo.classList.contains('abierto')) { if (ctx.abierta()) ctx.aviso(url ? 'Factura ' + g.numero + ' hecha, con su PDF.' : 'Factura ' + g.numero + ' guardada, sin PDF: ' + err); return; }
             vent.innerHTML = '<div class="eco-hecha"><div class="eco-hecha-ic" aria-hidden="true">✓</div><h2 id="eco-vt">Factura ' + texto(g.numero) + ' hecha</h2>' +
               '<p>' + texto(doc.cliente.NOMBRE) + ' · ' + eur(t) + ' con IVA.</p>' +
-              (url ? '<p class="u-nota">El PDF está guardado en tu carpeta de facturas de Drive.</p>'
+              (url ? '<p class="u-nota">' + (SB ? 'El PDF está guardado con la factura: lo abres desde ella cuando quieras.' : 'El PDF está guardado en tu carpeta de facturas de Drive.') + '</p>'
                 : '<p class="u-error">El PDF no ha salido: ' + texto(err) + '. La factura sí está guardada: ábrela en Facturas y toca «Guardar y sacar el PDF».</p>') +
               '<div class="n-botones eco-hecha-b">' + (url ? '<a class="u-btn u-btn-accion" href="' + texto(url) + '" target="_blank" rel="noopener" data-fuera>Abrir el PDF</a>' +
-                '<button type="button" class="u-btn" id="h-copiar">Copiar el enlace</button>' : '') +
+                (SB ? '' : '<button type="button" class="u-btn" id="h-copiar">Copiar el enlace</button>') : '') +
               (va ? '<button type="button" class="u-btn u-btn-texto" id="h-volver">Volver a ' + texto(va.titulo) + '</button>' : '<button type="button" class="u-btn u-btn-texto" data-cerrar>Cerrar</button>') + '</div></div>';
             var bc = vent.querySelector('#h-copiar');
             if (bc) bc.onclick = function () {
@@ -3053,6 +3071,17 @@
             o.querySelector('[data-previa-cerrar]').focus();
             llamarApi('economiaFacturaVer', [documento(f ? '' : '(se numera al guardar)')]).then(function (r) {
               var hoja = o.querySelector('.eco-previa-hoja');
+              var aviso = r.faltan && r.faltan.length ? ['Le ' + (r.faltan.length > 1 ? 'faltan ' : 'falta ') + listaY(r.faltan) + ': sale en rojo en el borrador.'] : [];
+              // T1027 · Sobre la base, el borrador es el PDF mismo (con su marca de agua): se ve aquí y, en el móvil, se abre aparte.
+              if (r.pdf) {
+                var url = URL.createObjectURL(pdfDe(r.pdf));
+                hoja.classList.add('eco-previa-conpdf');
+                hoja.innerHTML = '<iframe class="eco-previa-pdf" title="Factura en borrador" src="' + texto(url) + '#view=FitH"></iframe>' +
+                  '<p class="eco-previa-abrir"><a class="u-btn" href="' + texto(url) + '" target="_blank" rel="noopener" download="' + texto(r.nombre || 'Factura (borrador).pdf') + '">Abrir el borrador</a></p>';
+                var quitar0 = quitar; quitar = function () { quitar0(); setTimeout(function () { URL.revokeObjectURL(url); }, 60000); };
+                verError(aviso);
+                return;
+              }
               hoja.innerHTML = '<iframe title="Factura en borrador"></iframe>';
               var ifr = hoja.querySelector('iframe');
               // La hoja A4 (794 px) se encoge para caber entera a lo ancho (en el móvil, como un PDF).
@@ -3065,7 +3094,7 @@
                 try { ifr.contentDocument.documentElement.style.zoom = k; } catch (e) {}
               };
               ifr.srcdoc = r.html;
-              verError(r.faltan && r.faltan.length ? ['Le ' + (r.faltan.length > 1 ? 'faltan ' : 'falta ') + listaY(r.faltan) + ': sale en rojo en el borrador.'] : []);
+              verError(aviso);
             }, function (e) { quitar(); verError([String((e && e.message) || e)]); });
           };
           var bpdf = vent.querySelector('#f-pdf');
@@ -3421,7 +3450,7 @@
         var bFac = !facPorVenta() ? '' : fv ? (fv.ARCHIVO_URL ? '<a class="u-btn" href="' + texto(fv.ARCHIVO_URL) + '" target="_blank" rel="noopener" data-fuera>Abrir la factura ' + texto(numFac(fv)) + ' ↗</a>' : '') + abrirAnt
           : hacer ? (hacerAnt ? botonFac(true, true) + botonFac(false, false) : botonFac(false, true) + abrirAnt) : '';
         // Arriba, junto a la cifra (lo primero que se hace con un pedido sin factura); abajo, lo de siempre.
-        h = h.replace('@@FACTURA@@', bFac ? '<div class="n-botones eco-ven-fac">' + bFac + '</div>' : fv && !fv.ARCHIVO_URL && !SB ? '<p class="u-nota">Su factura, ' + texto(numFac(fv)) + ', aún no tiene PDF: sácalo desde Economía › Facturas.</p>' : '');
+        h = h.replace('@@FACTURA@@', bFac ? '<div class="n-botones eco-ven-fac">' + bFac + '</div>' : fv && !fv.ARCHIVO_URL ? '<p class="u-nota">Su factura, ' + texto(numFac(fv)) + ', aún no tiene PDF: sácalo desde Economía › Facturas.</p>' : '');
         return h + '<div class="n-botones"><button type="button" class="u-btn' + (hacer ? '' : ' u-btn-accion') + '" data-accion="movventa">Apuntar un pago o un cobro</button>' +
           '<button type="button" class="u-btn" data-accion="editarventa">' + V('Editar {la} {venta}') + '</button></div>';
       }

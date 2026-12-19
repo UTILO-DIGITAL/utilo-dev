@@ -4,10 +4,10 @@
    "tarea": "",
    "titulo": "Lo fusionado (aún no publicado)",
    "pr": null,
-   "commit": "68251738",
-   "ultimo": "Merge pull request #651 from UTILO-DIGITAL/T0914-repetir-ensayo-k6",
+   "commit": "8276d6cd",
+   "ultimo": "Merge pull request #650 from UTILO-DIGITAL/T1027-pdf-facturas-telas",
    "quien": "",
-   "fecha": "2026-12-19T08:22:02.601Z",
+   "fecha": "2026-12-19T08:40:54.468Z",
    "toca": [],
    "comun": false,
    "paginas": [
@@ -424,7 +424,8 @@
      "20261217120000_ids.sql",
      "20261217140000_catalogo.sql",
      "20261218160000_equipo.sql",
-     "20261218170000_economia.sql"
+     "20261218170000_economia.sql",
+     "20261219090000_factura_pdf.sql"
     ],
     "utilo": [
      "20261105150000_latido.sql",
