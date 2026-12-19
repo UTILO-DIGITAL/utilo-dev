@@ -278,6 +278,11 @@
     var m = /^Sesión: (claude:\/\/\S+)\s*$/m.exec(String((t && t.DOCUMENTOS_RELEVANTES) || ''));
     return m ? m[1] : '';
   }
+  /** T1040 · La propuesta de Claude en una pregunta («… (la mía: en junio, como hoy)»), para «Vale la tuya»; o ''. */
+  function propuestaDe(pregunta) {
+    var m = /\(\s*(?:la m[ií]a|propongo|mi propuesta)\s*[:,]?\s*([^()]+?)\s*\)/i.exec(String(pregunta || ''));
+    return m ? m[1] : '';
+  }
   /** La última PR de DOCUMENTOS_RELEVANTES («PR utilo-apps #235: https://…»): { numero, url } o null. */
   function prDe(docs) {
     var r = null;
@@ -289,7 +294,7 @@
   }
 
   var CALC = { siguiente: siguiente, porque: porque, zonaComun: zonaComun, LIMITES: LIMITES,
-    solicitudes: solicitudes, lanzar: lanzar, esperan: esperan, cuenta: cuenta, vuelveHoy: vuelveHoy, maquetas: maquetas, sesionDe: sesionDe, cambios: cambios, siguientes: siguientes, avisos: avisos, enCurso: enCurso, resumen: resumen, prDe: prDe, pedidoDe: pedidoDe, hace: hace, diasEntre: diasEntre, hoyIso: hoyIso,
+    solicitudes: solicitudes, lanzar: lanzar, esperan: esperan, cuenta: cuenta, vuelveHoy: vuelveHoy, maquetas: maquetas, sesionDe: sesionDe, propuestaDe: propuestaDe, cambios: cambios, siguientes: siguientes, avisos: avisos, enCurso: enCurso, resumen: resumen, prDe: prDe, pedidoDe: pedidoDe, hace: hace, diasEntre: diasEntre, hoyIso: hoyIso,
     incidencias: incidencias, veces: veces, enlaceDe: enlaceDe };
   if (typeof window === 'undefined' || !window.UN) { if (typeof module !== 'undefined') module.exports = CALC; return; }
 
@@ -302,6 +307,8 @@
   var ICO_AUTO = '<svg class="tb-auto" viewBox="0 0 24 24" role="img" aria-label="Autónoma"><title>La puede hacer el agente autónomo</title>' +
     '<rect x="5" y="8" width="14" height="11" rx="2"/><path d="M12 4v4M9 13h.01M15 13h.01M9.5 16.5h5M3 12v3M21 12v3"/></svg>';
   var ICO_BIEN ='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.5 2.5L16 9.5"/></svg>';
+  // T1040 · Un globo de conversación: abrir la sesión de Claude de la tarea.
+  var ICO_SESION = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg>';
   var ICO_FUERA = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6"/><path d="M20 4l-9 9"/><path d="M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>';
   var TI = 'INICIATIVAS';
   var TS = 'BANDEJA'; // T0412: las solicitudes de los clientes
@@ -349,6 +356,8 @@
       var leido = false;
       var lanzarId = '';                 // la autónoma recién respondida, para lanzar «Autónomo»
       var borrador = {}, enviando = {};   // lo escrito en cada respuesta (por tarea) y las que se están mandando
+      var pedida = new URLSearchParams(location.search).get('t') || '';   // T1040: la tarjeta que abre un aviso
+      var aprob = {};                     // T1040: Aprobar desde la tarjeta, en dos toques: { paso: 'mirando' | 'confirmar' | 'aprobando', pr }
       var INC = null, cerrando = {};      // T0433: las incidencias (null: no las ve o aún no han llegado) y las que se están cerrando
       el.innerHTML = '<section class="pm"><div id="pm-cont"></div></section>';
       var cont = el.querySelector('#pm-cont');
@@ -360,11 +369,31 @@
       /** Una tarea: su enlace a la ficha (cabecera, título y lo de dentro) y, debajo y fuera del enlace, lo de después. */
       function tarjeta(t, clase, dentro, despues, varias) {
         var ini = varias ? ctx.tablas.fila(TI, t.INICIATIVA) : null;
-        return '<li class="pm-c ' + clase + '"><a class="pm-t" href="' + ficha(t) + '" data-sx="TABLERO">' +
+        // T1040 · El globo de arriba a la derecha abre su sesión en la app de Claude, en toda tarea que la tenga.
+        var ses = sesionDe(t);
+        return '<li class="pm-c ' + clase + (ses ? ' con-ses' : '') + '" data-tarjeta="' + texto(t.ID) + '">' +
+          (ses ? '<a class="pm-ses" href="' + texto(ses) + '" title="Abrir su sesión en Claude" aria-label="Abrir la sesión de ' + texto(t.ID) + ' en Claude">' + ICO_SESION + '</a>' : '') +
+          '<a class="pm-t" href="' + ficha(t) + '" data-sx="TABLERO">' +
           '<span class="pm-top"><span class="pm-id">' + texto(t.ID) + '</span>' +
             (t.ENTREGA_CORTA ? '<span class="pm-ent">' + texto(t.ENTREGA_CORTA) + '</span>' : '') +
             (varias ? '<span class="pm-ini">' + texto((ini && ini.NOMBRE) || t.INICIATIVA) + '</span>' : '') + '</span>' +
           '<span class="pm-tit">' + texto(t.TITULO) + '</span>' + dentro + '</a>' + (despues || '') + '</li>';
+      }
+
+      /** T1040 · La caja y el botón de una tarjeta: vacía, el botón aprueba (vacio); con texto, manda los cambios (lleno). */
+      function decidir(t, que, ayuda, vacio, lleno) {
+        var id = String(t.ID), b = borrador[id] || '', a = aprob[id] || {}, ocupado = enviando[id] || a.paso === 'mirando' || a.paso === 'aprobando';
+        return '<form class="pm-resp pm-dec" data-dec="' + que + '" data-id="' + texto(id) + '"><label class="u-oculto" for="pm-r-' + texto(id) + '">' + texto(ayuda) + '</label>' +
+          '<textarea id="pm-r-' + texto(id) + '" rows="1" placeholder="' + texto(ayuda) + '"' + (ocupado ? ' disabled' : '') + '>' + texto(b) + '</textarea>' +
+          '<button class="u-btn' + (b.trim() ? ' pm-lleno' : a.paso === 'confirmar' ? ' pm-confirmar' : '') + '" type="submit" data-vacio="' + texto(vacio) + '" data-lleno="' + texto(lleno) + '"' + (ocupado ? ' disabled' : '') + '>' +
+          texto(enviando[id] ? 'Enviando…' : b.trim() ? lleno : vacio) + '</button></form>';
+      }
+      function aprobarTxt(t) {
+        var a = aprob[String(t.ID)] || {};
+        if (a.paso === 'mirando') return 'Mirando la PR…';
+        if (a.paso === 'aprobando') return 'Aprobando…';
+        if (a.paso === 'confirmar') return a.pr ? '¿Fusionar la PR #' + a.pr + '? Sí' : '¿Aprobarla? Sí';
+        return prDe(t.DOCUMENTOS_RELEVANTES) ? 'Aprobar y fusionar' : 'Aprobar';
       }
 
       function bloque(id, titulo, n, cuerpo, extra) {
@@ -437,12 +466,16 @@
             (cuanto && !vuelve ? '<span class="pm-hace' + (vieja ? ' vieja' : '') + '">' + texto(cuanto) + '</span>' : '') + '</span>' +
             (resp && t.PREGUNTA ? '<span class="pm-q">' + texto(t.PREGUNTA) + '</span>' : '') +
             (vuelve ? '<span class="pm-q">' + texto(t.REVISAR_LUEGO_POR ? 'La dejaste para hoy: «' + t.REVISAR_LUEGO_POR + '».' : 'La dejaste para hoy.') + '</span>' : '');
+          var tuya = resp ? propuestaDe(t.PREGUNTA) : '';
           var despues = resp
-            ? '<form class="pm-resp" data-resp="' + texto(t.ID) + '"><label class="u-oculto" for="pm-r-' + texto(t.ID) + '">Tu respuesta a ' + texto(t.ID) + '</label>' +
-              '<textarea id="pm-r-' + texto(t.ID) + '" rows="2" placeholder="Tu respuesta…"' + (enviando[t.ID] ? ' disabled' : '') + '>' + texto(borrador[t.ID] || '') + '</textarea>' +
+            ? (tuya ? '<div class="pm-chips"><button type="button" class="pm-chip" data-tuya="' + texto(t.ID) + '"' + (enviando[t.ID] ? ' disabled' : '') + '>Vale la tuya</button></div>' : '') +
+              '<form class="pm-resp pm-dec" data-resp="' + texto(t.ID) + '"><label class="u-oculto" for="pm-r-' + texto(t.ID) + '">Tu respuesta a ' + texto(t.ID) + '</label>' +
+              '<textarea id="pm-r-' + texto(t.ID) + '" rows="1" placeholder="Tu respuesta…"' + (enviando[t.ID] ? ' disabled' : '') + '>' + texto(borrador[t.ID] || '') + '</textarea>' +
               '<button class="u-btn" type="submit"' + (enviando[t.ID] ? ' disabled' : '') + '>' + (enviando[t.ID] ? 'Enviando…' : 'Responder') + '</button></form>'
-            : '<div class="pm-acc">' + (pr ? '<a class="u-btn" href="' + texto(pr.url) + '" target="_blank" rel="noopener">' + ICO_FUERA + 'Ver la PR #' + pr.numero + '</a>' : '') +
-              '<a class="u-btn' + (pr ? ' u-btn-texto' : '') + '" href="' + ficha(t) + '" data-sx="TABLERO">Abrir la ficha para revisarla</a></div>';
+            : '<div class="pm-enl">' + (pr ? '<a href="' + texto(pr.url) + '" target="_blank" rel="noopener">Ver la PR #' + pr.numero + ICO_FUERA + '</a>' : '') +
+              '<a href="' + ficha(t) + '" data-sx="TABLERO">Abrir la ficha</a></div>' +
+              // T1040 · Una caja y un botón: vacía, aprueba (dos toques: fusiona y no se deshace); con texto, pide cambios.
+              decidir(t, 'revisar', '¿Algo que cambiar?', aprobarTxt(t), 'Pedir cambios');
           return tarjeta(t, 's-pr', dentro, despues, varias);
         }).join('') + '</ul>' : '<div class="pm-libre">' + ICO_BIEN + '<p><b>Nada te espera.</b> Ninguna pregunta' + (BANDEJA ? ', revisión ni solicitud pendiente.' : ' ni revisión pendiente.') + '</p></div>');
 
@@ -454,11 +487,10 @@
             (cuanto ? '<span class="pm-hace' + (vieja ? ' vieja' : '') + '">' + texto(cuanto) + '</span>' : '') + '</span>' +
             (t.QUE_MIRAR ? '<span class="pm-q">' + texto(String(t.QUE_MIRAR).length > 160 ? String(t.QUE_MIRAR).slice(0, 159).replace(/\s+\S*$/, '') + '…' : t.QUE_MIRAR) + '</span>' : '');
           var enlace = /^https?:\/\//.test(String(t.MAQUETA || '')) ? '<a class="u-btn" href="' + texto(t.MAQUETA) + '" target="_blank" rel="noopener">' + ICO_FUERA + 'Abrir la maqueta</a>' : '';
-          // T1001 · Su sesión, con un botón: la de la tarea programada no sale en la lista de la app hasta que se escribe en ella.
-          var ses = sesionDe(t);
-          var orden = ses ? '<a class="u-btn" href="' + texto(ses) + '" title="Se abre en la app de Claude">Abrir su sesión</a><span class="pm-orden">Contesta ahí, por audio o por texto</span>'
-            : '<span class="pm-orden">Contesta en su sesión: la de ' + texto(t.ID) + '</span>';
-          return tarjeta(t, 's-pr', dentro, '<div class="pm-acc">' + enlace + orden + '</div>', varias);
+          // T1040 · Se contesta aquí: vacía, «Me vale»; con texto, «Enviar cambios». Su sesión, que la vigila, sigue sola (y el
+          // globo de la tarjeta la abre, T1001).
+          return tarjeta(t, 's-pr', dentro, (enlace ? '<div class="pm-enl">' + enlace.replace('class="u-btn"', 'class="pm-fuerte"') + '</div>' : '') +
+            decidir(t, 'maqueta', '¿Qué cambiarías?', 'Me vale', 'Enviar cambios'), varias);
         }).join('') + '</ul>');
 
         // T0433 · Las incidencias de Utilo, junto a Te espera: solo quien administra Utilo (la base no se las da a nadie más).
@@ -529,10 +561,18 @@
         cont.innerHTML = h;
         var a = foco && cont.querySelector('#' + foco);
         if (a && a.tagName === 'TEXTAREA') { a.focus(); a.selectionStart = a.selectionEnd = a.value.length; }
+        // T1040 · Desde un aviso (?t=T0xxx): a su tarjeta, una vez, marcada un momento.
+        if (pedida) {
+          var li = cont.querySelector('[data-tarjeta="' + pedida.replace(/[^\w-]/g, '') + '"]');
+          if (li) { pedida = ''; li.scrollIntoView({ block: 'center' }); li.classList.add('pm-pedida'); setTimeout(function () { li.classList.remove('pm-pedida'); }, 2500); }
+        }
       }
 
       cont.addEventListener('click', function (e) {
         if (e.target.closest('[data-lanzar-no]')) { lanzarId = ''; pintar(); return; }
+        // T1040 · «Vale la tuya»: responde con la propuesta de Claude, en un toque.
+        var tuya = e.target.closest('[data-tuya]');
+        if (tuya) { var tid = tuya.getAttribute('data-tuya'), tt = ctx.tablas.fila(T, tid); responde(tid, null, 'Vale la tuya: ' + propuestaDe(tt && tt.PREGUNTA)); return; }
         var cer = e.target.closest('[data-cerrar]');
         if (cer) { cerrarIncidencia(cer.getAttribute('data-cerrar')); return; }
         var ir = e.target.closest('[data-ir]'), dst = ir && cont.querySelector('#' + ir.getAttribute('data-ir'));
@@ -541,25 +581,82 @@
       cont.addEventListener('input', function (e) {
         var f = e.target.closest('form[data-resp]');
         if (f && e.target.tagName === 'TEXTAREA') borrador[f.getAttribute('data-resp')] = e.target.value;
+        // T1040 · La caja que decide: el botón dice lo que hará (vacía, aprueba; con texto, cambios), sin repintar.
+        var d = e.target.closest('form[data-dec]');
+        if (d && e.target.tagName === 'TEXTAREA') {
+          var id = d.getAttribute('data-id'), b = d.querySelector('button'), lleno = !!e.target.value.trim();
+          borrador[id] = e.target.value;
+          if (lleno && aprob[id] && aprob[id].paso === 'confirmar') delete aprob[id];
+          if (b) { b.textContent = lleno ? b.getAttribute('data-lleno') : d.getAttribute('data-dec') === 'revisar' ? aprobarTxt(ctx.tablas.fila(T, id) || { ID: id }) : b.getAttribute('data-vacio');
+            b.classList.toggle('pm-lleno', lleno); b.classList.toggle('pm-confirmar', !lleno && !!(aprob[id] && aprob[id].paso === 'confirmar')); }
+        }
+        if (e.target.tagName === 'TEXTAREA' && e.target.closest('.pm-resp')) { e.target.style.height = 'auto'; e.target.style.height = e.target.scrollHeight + 'px'; }
       });
       cont.addEventListener('submit', function (e) {
+        var d = e.target.closest('form[data-dec]');
+        if (d) { e.preventDefault(); decide(d.getAttribute('data-id'), d.getAttribute('data-dec'), String((d.querySelector('textarea') || {}).value || '').trim()); return; }
         var f = e.target.closest('form[data-resp]');
         if (!f) return;
         e.preventDefault();
-        var id = f.getAttribute('data-resp'), a = f.querySelector('textarea'), txt = a ? a.value.trim() : '';
+        responde(f.getAttribute('data-resp'), f.querySelector('textarea'));
+      });
+      function responde(id, a, dado) {
+        var txt = dado || (a ? a.value.trim() : '');
         if (!txt) { if (a) a.focus(); ctx.aviso('Escribe la respuesta antes de enviarla.'); return; }
         if (enviando[id]) return;
-        enviando[id] = true; borrador[id] = a.value; pintar();
+        enviando[id] = true; if (a) borrador[id] = a.value; pintar();
         var antes = ctx.tablas.fila(T, id);
         ctx.llamar('responder', [{ tarea: id, texto: txt }]).then(function (estado) {
           delete borrador[id];
           if (lanzar(antes, estado)) lanzarId = id;
-          if (ctx.abierta()) ctx.aviso('Respondida: ' + id + ' vuelve a ' + (typeof estado === 'string' && estado ? estado : 'la cola') + '.');
+          if (ctx.abierta()) ctx.aviso('Respondida: ' + id + ' vuelve a ' + (typeof estado === 'string' && estado ? estado : 'la cola') + '.' + (sesionDe(antes) ? ' Su sesión sigue sola.' : ''));
           return ctx.tablas.refrescar([T], true);
         }, function (e) {
           if (ctx.abierta()) ctx.aviso('No se ha enviado la respuesta: ' + String(e.message).replace(/^\w+:\s*/, ''));
         }).then(function () { delete enviando[id]; if (ctx.abierta()) pintar(); }, function () { delete enviando[id]; if (ctx.abierta()) pintar(); });
-      });
+      }
+
+      /**
+       * T1040 · Decidir desde la tarjeta, sin abrir la ficha ni la sesión: la sesión de la tarea, que la vigila (daily.js
+       * esperar), sigue sola. Para revisar: vacía, aprobar() en dos toques (primero mira la PR, después fusiona, como la
+       * ficha); con texto, pedir_cambios(). Maqueta para ver: mirar_maqueta(), el visto bueno o los cambios.
+       */
+      function decide(id, que, txt) {
+        if (enviando[id]) return;
+        var a = aprob[id] || {};
+        if (a.paso === 'mirando' || a.paso === 'aprobando') return;
+        var hecho = function (aviso) { delete borrador[id]; delete aprob[id]; if (ctx.abierta()) ctx.aviso(aviso); return ctx.tablas.refrescar([T], true); };
+        var fallo = function (pre) { return function (e) { delete aprob[id]; if (ctx.abierta()) ctx.aviso(pre + String(e.message).replace(/^\w+:\s*/, '')); }; };
+        var fin = function () { delete enviando[id]; if (ctx.abierta()) pintar(); };
+        if (que === 'revisar' && !txt) {
+          if (a.paso !== 'confirmar') {
+            aprob[id] = { paso: 'mirando' }; pintar();
+            return ctx.llamar('aprobar', [{ tarea: id, probar: true }]).then(function (r) {
+              r = r || {};
+              if (!r.puede) { delete aprob[id]; if (ctx.abierta()) ctx.aviso('Aún no se puede aprobar ' + id + ': ' + (r.motivos || []).join('; ') + '.'); return; }
+              var abiertas = (r.prs || []).filter(function (p) { return p.estado === 'abierta'; });
+              aprob[id] = { paso: 'confirmar', pr: abiertas.length === 1 ? abiertas[0].numero : 0 };
+            }, function (e) {
+              var por = /^No se puede aprobar T\d+: (.*?)\.?$/.exec(String(e.message).replace(/^\w+:\s*/, ''));
+              fallo(por ? '' : 'No se ha podido mirar la PR: ')(por ? { message: 'Aún no se puede aprobar ' + id + ': ' + por[1] + '.' } : e);
+            }).then(function () { if (ctx.abierta()) pintar(); });
+          }
+          aprob[id] = { paso: 'aprobando', pr: a.pr }; pintar();
+          return ctx.llamar('aprobar', [{ tarea: id, probar: false }]).then(function (r) {
+            r = r || {};
+            var n = r.fusionadas || 0;
+            return hecho(id + ' aprobada' + (n ? ' y ' + (n === 1 ? 'su PR, fusionada' : 'sus ' + n + ' PR, fusionadas') : '') + '. Su sesión hace los pasos finales sola.' +
+              (r.simulada ? ' (En local no sale nada hacia GitHub.)' : ''));
+          }, fallo('No se ha aprobado: ')).then(fin, fin);
+        }
+        enviando[id] = true; pintar();
+        var p = que === 'revisar'
+          ? ctx.llamar('pedir_cambios', [{ tarea: id, texto: txt }]).then(function () { return hecho('Cambios pedidos en ' + id + ': su sesión ya está con ellos.'); }, fallo('No se han pedido los cambios: '))
+          : ctx.llamar('mirar_maqueta', [{ tarea: id, texto: txt || null }]).then(function () {
+            return hecho(txt ? 'Cambios enviados: la sesión de ' + id + ' retoca la maqueta y te la vuelve a dejar aquí.' : 'Visto bueno a ' + id + ': su sesión se pone a programarla.');
+          }, fallo('No se ha enviado: '));
+        return p.then(fin, fin);
+      }
 
       /** T0433 · Las incidencias de Utilo. A quien no administra Utilo la base le da null: no hay bloque. */
       function leerIncidencias() {

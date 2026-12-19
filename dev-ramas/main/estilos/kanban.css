@@ -426,6 +426,29 @@ body.ver-entregas .filtros, body.ver-entregas #tablero, body.ver-entregas .bj { 
 .u .pm-vacio { margin: 0; color: var(--color-suave); }
 .u .pm-ini { color: var(--color-suave); font-weight: 600; }
 .u .pm-acc { display: flex; flex-wrap: wrap; gap: var(--e2); padding: 0 var(--e4) var(--e3); }
+/* T1040 · Decidir desde la tarjeta: el globo de su sesión arriba a la derecha; enlaces en una línea; una caja que crece y un
+   botón que dice lo que hará (vacía, aprueba; con texto, cambios); la propuesta de Claude, como botón. */
+.u .pm-c.con-ses { position: relative; }
+.u .pm-c.pm-pedida { box-shadow: 0 0 0 3px var(--color-accion); transition: box-shadow .4s; }
+@media (prefers-reduced-motion: reduce) { .u .pm-c.pm-pedida { transition: none; } }
+.u .pm-c.con-ses .pm-t { padding-right: calc(var(--e4) + 40px); }
+.u .pm-ses { position: absolute; top: var(--e1); right: var(--e1); display: grid; place-items: center; width: 44px; height: 44px; border-radius: var(--radio); color: var(--color-suave); }
+.u .pm-ses:hover, .u .pm-ses:focus-visible { background: var(--color-bloque); color: var(--color-principal-oscuro); }
+.u .pm-ses:focus-visible { outline: 2px solid var(--color-accion); outline-offset: 1px; }
+.u .pm-ses svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.u .pm-enl { display: flex; flex-wrap: wrap; gap: 0 var(--e4); padding: 0 var(--e4) var(--e1); font-size: var(--letra); }
+.u .pm-enl a { display: inline-flex; align-items: center; gap: var(--e1); min-height: 32px; color: var(--color-accion); }
+.u .pm-enl svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2; }
+.u .pm-enl .pm-fuerte { font-weight: 700; }
+.u .pm-dec textarea { resize: none; max-height: 160px; font-size: var(--letra-m); }
+.u .pm-dec .u-btn { flex: none; min-height: 44px; white-space: nowrap; }
+.u .pm-dec .u-btn.pm-lleno { background: transparent; color: var(--color-accion); border-color: var(--color-accion); }
+.u .pm-dec .u-btn.pm-confirmar { background: var(--color-bien); border-color: var(--color-bien); color: #fff; }
+@media (max-width: 480px) { .u .pm-dec .u-btn { width: 100%; } }
+.u .pm-chips { display: flex; flex-wrap: wrap; gap: var(--e2); padding: 0 var(--e4) var(--e2); }
+.u .pm-chip { min-height: 36px; padding: 0 var(--e3); border: 1.5px solid var(--color-borde-campo); border-radius: 18px; background: transparent; color: var(--color-texto); font: inherit; font-size: var(--letra); cursor: pointer; }
+.u .pm-chip:hover { border-color: var(--color-accion); }
+.u .pm-chip:focus-visible { outline: 2px solid var(--color-accion); outline-offset: 1px; }
 .u .pm-mas { display: inline-block; margin-top: var(--e3); font-weight: 700; color: var(--color-principal-oscuro); }
 .u .pm-libre { display: flex; align-items: center; gap: var(--e3); padding: var(--e4); background: var(--color-superficie); border: 1px dashed var(--color-borde-campo); border-radius: var(--radio); }
 .u .pm-libre svg { flex: none; width: 32px; height: 32px; stroke: var(--color-bien); fill: none; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }

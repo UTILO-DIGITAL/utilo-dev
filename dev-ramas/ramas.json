@@ -4,10 +4,10 @@
    "tarea": "",
    "titulo": "Lo fusionado (aún no publicado)",
    "pr": null,
-   "commit": "7511b151",
-   "ultimo": "Merge pull request #652 from UTILO-DIGITAL/T0778-ensayar-migracion-telas",
+   "commit": "0302e4fe",
+   "ultimo": "Merge pull request #653 from UTILO-DIGITAL/T1040-sesion-sola",
    "quien": "",
-   "fecha": "2026-12-19T09:10:41.756Z",
+   "fecha": "2026-12-19T18:40:36.183Z",
    "toca": [],
    "comun": false,
    "paginas": [
@@ -489,7 +489,9 @@
      "20261214060028_revisar_luego.sql",
      "20261216170000_avance.sql",
      "20261218100000_retirar_plan_pruebas.sql",
-     "20261218120000_uso_tiempos.sql"
+     "20261218120000_uso_tiempos.sql",
+     "20261219100000_mirar_maqueta.sql",
+     "20261219100001_avisos_te_espera.sql"
     ]
    },
    "rama": "main"
