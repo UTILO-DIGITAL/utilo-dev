@@ -1545,9 +1545,9 @@
    ]
   },
   "utilo": {
-   "rama": "T0926-retirar-plan-pruebas",
-   "commit": "82d4c71b",
-   "fecha": "2026-12-18T10:05:51.973Z",
+   "rama": "T1040-sesion-sola",
+   "commit": "7511b151",
+   "fecha": "2026-12-19T17:00:35.518Z",
    "migraciones": [
     "20261105150000_latido.sql",
     "20261105170000_acceso.sql",
@@ -1608,7 +1608,9 @@
     "20261214060028_revisar_luego.sql",
     "20261216170000_avance.sql",
     "20261218100000_retirar_plan_pruebas.sql",
-    "20261218120000_uso_tiempos.sql"
+    "20261218120000_uso_tiempos.sql",
+    "20261219100000_mirar_maqueta.sql",
+    "20261219100001_avisos_te_espera.sql"
    ]
   },
   "telas": {
