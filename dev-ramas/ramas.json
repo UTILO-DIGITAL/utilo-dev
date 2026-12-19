@@ -918,8 +918,8 @@
  "bases": {
   "konamigas": {
    "rama": "main y las ramas abiertas",
-   "commit": "ea8a9005",
-   "fecha": "2026-12-18T10:06:07.543Z",
+   "commit": "7511b151",
+   "fecha": "2026-12-19T09:43:41.647Z",
    "migraciones": [
     "20261105150000_latido.sql",
     "20261105170000_acceso.sql",
