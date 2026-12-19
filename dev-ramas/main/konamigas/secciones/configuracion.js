@@ -49,7 +49,9 @@
   /** «2027-01-12» → «12/01/2027»; corta: «12/01». */
   function fecha(s, corta) { var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(s || '')); return m ? m[3] + '/' + m[2] + (corta ? '' : '/' + m[1]) : String(s || ''); }
   function num(v) { return typeof v === 'number' ? v : String(v == null ? '' : v).trim() === '' ? NaN : Number(String(v).replace(',', '.')); }
-  function euros(n) { n = Math.round(num(n) * 100) / 100; return isNaN(n) ? '' : (n % 1 ? n.toFixed(2).replace('.', ',') : String(n)) + ' €'; }
+  function euros(n) { n = Math.round(num(n) * 100) / 100 + 0; if (isNaN(n)) return ''; var p = Math.abs(n).toFixed(n % 1 ? 2 : 0).split('.'); return (n < 0 ? '−' : '') + p[0].replace(/\B(?=(\d{3})+(?!\d))/g, '.') + (p[1] ? ',' + p[1] : '') + ' €'; } // T1005: con el punto de los miles
+  /** T1005 · Para buscar: «jose» encuentra «José». */
+  function sinAcentos(v) { return String(v == null ? '' : v).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim(); }
   function orden(a, b) { return a < b ? -1 : a > b ? 1 : 0; }
   function indice(filas, k) { var o = {}; (filas || []).forEach(function (f) { o[String(f[k || 'ID'])] = f; }); return o; }
   function si(v) { return v === true || v === 'true'; }
@@ -86,8 +88,8 @@
   }
   /** Las personas en sus grupos: [{ titulo, filas }], los que piden algo arriba; los de baja, al final. */
   function gruposPersonas(filas, h, busca) {
-    var q = String(busca || '').toLowerCase().trim();
-    var l = (filas || []).filter(function (p) { return !q || [p.NOMBRE, p.NOMBRE_COMPLETO, p.CORREO].join(' ').toLowerCase().indexOf(q) >= 0; })
+    var q = sinAcentos(busca);
+    var l = (filas || []).filter(function (p) { return !q || sinAcentos([p.NOMBRE, p.NOMBRE_COMPLETO, p.CORREO].join(' ')).indexOf(q) >= 0; })
       .slice().sort(function (a, b) { return (si(b.ACTIVO) - si(a.ACTIVO)) || String(a.NOMBRE).localeCompare(String(b.NOMBRE), 'es'); });
     var piden = l.filter(function (p) { return pide(p, h); }), resto = l.filter(function (p) { return !pide(p, h); });
     return [{ titulo: 'Piden algo', filas: piden }, { titulo: 'Al día', filas: resto }].filter(function (g) { return g.filas.length; });
@@ -376,7 +378,7 @@
       el.innerHTML = '<div class="aj5-barra"><div class="u-pestanas" role="tablist">' + Object.keys(PESTANAS).map(function (p) {
           return '<button type="button" role="tab" data-tab="' + p + '">' + PESTANAS[p] + '</button>'; }).join('') + '</div>' +
         '<label class="aj5-temp" id="aj-temp-l"><span class="u-oculto">Temporada</span><select id="aj-temp"></select></label>' +
-        '<button type="button" class="u-btn u-btn-accion" id="aj-mas">' + ICO_MAS + '<span></span></button></div>' +
+        '<button type="button" class="u-btn u-btn-accion aj5-fab" id="aj-mas">' + ICO_MAS + '<span></span></button></div>' +
         '<div class="aj5-cuerpo" id="aj-cuerpo"><div class="kz-centro" role="status"><div class="u-carga"></div></div></div>' +
         '<div class="u-velo" id="aj-velo"><div class="u-ventana" role="dialog" aria-modal="true" aria-labelledby="aj-vt"><div class="n-ventana" id="aj-vent"></div></div></div>';
       var $ = function (id) { return el.querySelector('#' + id); };

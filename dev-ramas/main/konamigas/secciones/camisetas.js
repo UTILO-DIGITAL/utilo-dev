@@ -508,7 +508,7 @@
     c.querySelector('#cm-lista').innerHTML = h;
   }
 
-  var DIAS = ['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb'];
+  var DIAS = ['do', 'lu', 'ma', 'mi', 'ju', 'vi', 'sá']; // T1005 · protocolo de diseño: dos letras y en minúscula
   /** 'aaaa-mm-dd' de hoy más n días. */
   function enDias(n) { var d = new Date(); d.setDate(d.getDate() + n); return d.getFullYear() + '-' + dos(d.getMonth() + 1) + '-' + dos(d.getDate()); }
   /** Opciones de «Juegan»: [valor, texto]. */

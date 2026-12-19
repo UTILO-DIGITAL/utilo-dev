@@ -26,7 +26,7 @@
 
   /* ======================= cálculos (sin pantalla: los prueba probar-hoy.js) ======================= */
 
-  var DIAS = ['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb'];
+  var DIAS = ['do', 'lu', 'ma', 'mi', 'ju', 'vi', 'sá']; // T1005 · protocolo de diseño: dos letras y en minúscula
   var DIAS_L = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
   var MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
   var GRUPOS = [['atrasado', 'Atrasado'], ['semana', 'Esta semana'], ['esperando', 'Esperando a otros'], ['adelante', 'Más adelante']];
@@ -59,7 +59,7 @@
   function deIso(s) { var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(s || '')); return m ? new Date(Date.UTC(+m[1], +m[2] - 1, +m[3])) : null; }
   function dias(a, b) { var x = deIso(a), y = deIso(b); return x && y ? Math.round((y - x) / 864e5) : null; } // de a hasta b
   function hoyIso() { var d = new Date(); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
-  /** «mié 9/12» */
+  /** «mi 9/12» */
   function diaCorto(iso) { var d = deIso(iso); return d ? DIAS[d.getUTCDay()] + ' ' + d.getUTCDate() + '/' + (d.getUTCMonth() + 1) : ''; }
   function hora(h) { return h ? String(h).slice(0, 5) : ''; }
   /** «18 €», «12,50 €» (sin decimales si no los tiene). */
@@ -150,7 +150,7 @@
     return cuando({ cuando: fs[0], tipo: xs[0].tipo }, h).texto;
   }
 
-  /** «Pitas el mié 9/12, 21:00», «Gestionas el lun 7/12», «Mar 8/12, festivo»: lo de la agenda de la semana, como fila. */
+  /** «Pitas el mi 9/12, 21:00», «Gestionas el lu 7/12», «ma 8/12, festivo»: lo de la agenda de la semana, como fila. */
   function filaSemana(x, h) {
     var d = dias(h, x.cuando), dia = d === 0 ? 'hoy' : d === 1 ? 'mañana' : 'el ' + diaCorto(x.cuando);
     if (x.tipo === 'pitas') {
@@ -163,7 +163,7 @@
           (x.sin_arbitro ? ', ' + plural(Number(x.sin_arbitro), 'sin árbitro', 'sin árbitro') : ''), der: '' };
     }
     if (x.tipo === 'no_juega') {
-      return { id: x.id, tipo: x.tipo, titulo: mayus(diaCorto(x.cuando)) + ', ' + (x.festivo ? 'festivo' : 'descanso'), rojo: false, cuando: x.cuando, ir: null,
+      return { id: x.id, tipo: x.tipo, titulo: diaCorto(x.cuando) + ', ' + (x.festivo ? 'festivo' : 'descanso'), rojo: false, cuando: x.cuando, ir: null,
         detalle: x.liga + ' no juega esta semana' + (x.motivo ? ' (' + x.motivo + ')' : ''), der: '' };
     }
     return null;
@@ -457,7 +457,7 @@
         (cm.partidos ? texto(plural(cm.partidos, 'partido', 'partidos') + ': ' + euros(cm.total)) : '') + '</span></h2>' +
         (cm.partidos ? '<details class="hy-caja hy-por"><summary><span>Ver por partido</span><span class="hy-abajo">' + ICO_ABAJO + '</span></summary><ul class="hy-lista">' +
           ((d.cobro || {}).filas || []).map(function (f) {
-            return '<li><div class="hy-fila"><span class="hy-tx"><b>' + texto(mayus(diaCorto(f.fecha))) + ', ' + texto(f.concepto === 'Árbitro partido' ? 'pitado' : f.concepto === 'Multa' ? 'parte de una multa' : 'gestionado') +
+            return '<li><div class="hy-fila"><span class="hy-tx"><b>' + texto(diaCorto(f.fecha)) + ', ' + texto(f.concepto === 'Árbitro partido' ? 'pitado' : f.concepto === 'Multa' ? 'parte de una multa' : 'gestionado') +
               '</b><span>' + texto(f.detalle || '') + '</span></span><span class="hy-der">' + (f.importe == null ? 'Sin tarifa' : euros(f.importe)) + '</span></div></li>';
           }).join('') + '</ul></details>' :
           '<p class="hy-caja hy-nota">Este mes no has ' + (p.arbitro ? 'pitado' : 'gestionado') + ' ningún partido todavía.</p>') + '</section>';

@@ -661,7 +661,7 @@
         { texto: 'Ponerlo', tabla: 'CAMPOS_TEMPORADA', id: s(c.ID) };
       // Lo que da el colegio, cada franja para abrirla: «jue 20:00–23:00» (con sus fechas, si no es toda la temporada).
       var enl = fr.slice().sort(function (a, b) { return DIAS.indexOf(a.DIA_SEMANA) - DIAS.indexOf(b.DIA_SEMANA) || s(a.HORA_DESDE).localeCompare(s(b.HORA_DESDE)); }).map(function (f) {
-        return { texto: s(f.DIA_SEMANA).slice(0, 3).toLowerCase() + ' ' + s(f.HORA_DESDE) + '–' + s(f.HORA_HASTA) + (f.FECHA_DESDE ? ' desde el ' + fecha(f.FECHA_DESDE).slice(0, 5) : '') + (f.FECHA_HASTA ? ' hasta el ' + fecha(f.FECHA_HASTA).slice(0, 5) : ''),
+        return { texto: s(f.DIA_SEMANA).slice(0, 2).toLowerCase() + ' ' + s(f.HORA_DESDE) + '–' + s(f.HORA_HASTA) + (f.FECHA_DESDE ? ' desde el ' + fecha(f.FECHA_DESDE).slice(0, 5) : '') + (f.FECHA_HASTA ? ' hasta el ' + fecha(f.FECHA_HASTA).slice(0, 5) : ''),
           ficha: ['DISPONIBILIDAD_CAMPOS', s(f.ID)] };
       });
       return { titulo: d.nombre('CAMPOS', c.ID_CAMPO), ficha: ['CAMPOS_TEMPORADA', c.ID], faltan: fa, arreglos: ar, enlaces: enl,
@@ -1146,7 +1146,7 @@
               '<td><select data-tp="ESTADO" data-i="' + i + '" aria-label="Estado">' + ['Contratado', 'Negociando', 'Candidato'].map(function (x) { return '<option' + (x === f.ESTADO ? ' selected' : '') + '>' + x + '</option>'; }).join('') + '</select></td>' +
               '<td><input type="text" inputmode="decimal" size="5" data-tp="PRECIO_HORA" data-i="' + i + '" value="' + texto(f.PRECIO_HORA) + '" aria-label="Precio por hora"></td>' +
               '<td>' + (f.franjas.length ? '<label class="u-check"><input type="checkbox" data-tp="conF" data-i="' + i + '"' + (f.conF ? ' checked' : '') + '> ' +
-                texto(f.franjas.map(function (x) { return x.DIA_SEMANA.slice(0, 3).toLowerCase() + ' ' + x.HORA_DESDE + '–' + x.HORA_HASTA; }).join(', ')) + '</label>' : '<small>Sin datos</small>') + '</td></tr>';
+                texto(f.franjas.map(function (x) { return x.DIA_SEMANA.slice(0, 2).toLowerCase() + ' ' + x.HORA_DESDE + '–' + x.HORA_HASTA; }).join(', ')) + '</label>' : '<small>Sin datos</small>') + '</td></tr>';
           }).join('');
         }
         return '<div class="aj-as-traer"><h4>' + texto((tipo === 'comps' ? 'Las competiciones de la ' : 'Los campos de la ') + antN) + '</h4>' +

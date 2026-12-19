@@ -328,9 +328,13 @@ body.u-con-barra { padding-bottom: calc(var(--alto-barra) + var(--e1) + env(safe
   border-bottom: 1px solid var(--color-linea); }
 .u .u-perfil-quien strong { font: var(--peso-titulos) var(--letra-g) / 1.2 var(--fuente-titulos); }
 .u .u-perfil-quien span { color: var(--color-suave); }
-.u .u-perfil dl { margin: var(--e4) 0; display: grid; grid-template-columns: max-content 1fr; gap: var(--e2) var(--e4); }
+.u .u-perfil dl { margin: var(--e4) 0; display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: var(--e2) var(--e4); } /* T1005: el valor se estrecha; antes empujaba la página a lo ancho */
 .u .u-perfil dt { font: 700 var(--letra-p) / 1.6 var(--fuente-texto); color: var(--color-principal-oscuro); text-transform: uppercase; }
-.u .u-perfil dd { margin: 0; }
+.u .u-perfil dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
+@media (max-width: 639px) { /* T1005 · En el móvil, la etiqueta encima del valor */
+  .u .u-perfil dl { grid-template-columns: minmax(0, 1fr); row-gap: 2px; }
+  .u .u-perfil dd + dt { margin-top: var(--e2); }
+}
 
 /* ---------- Movimiento: solo para explicar un cambio; nada si el móvil pide reducirlo ---------- */
 @media (prefers-reduced-motion: reduce) {
@@ -358,6 +362,10 @@ body.sx-otra > *:not(.sx):not(#sx-panel):not(script):not(style):not(link):not(.v
   color: inherit; text-decoration: none; font: 700 var(--letra) / 1.25 var(--fuente-texto); text-align: right; }
 .u .n-quien span, .u .n-quien small { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .u .n-quien small { font-weight: 400; font-size: var(--letra); }
+@media (max-width: 639px) { /* T1005 · El nombre, en dos líneas antes que con «…» */
+  .u .n-quien span { white-space: normal; text-overflow: clip; text-align: right; line-height: 1.2;
+    display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow-wrap: anywhere; }
+}
 @media (min-width: 900px) { .u .n-quien { display: none; } .u.n-perfil-arriba .n-quien { display: flex; } } /* T0415: sin Perfil en el menú, el nombre lleva a él */
 /* T0270 · Todas las secciones usan el ancho que deja el menú, con un tope para pantallas muy grandes (en el móvil no llega).
  * Ninguna sección lo quita por su cuenta: la que tiene sitio lo reparte en columnas o rejillas, no estirándose. */

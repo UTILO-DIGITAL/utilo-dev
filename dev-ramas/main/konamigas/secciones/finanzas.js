@@ -49,6 +49,8 @@
   function deIso(s) { var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(s || '')); return m ? new Date(+m[1], +m[2] - 1, +m[3]) : null; }
   function diasEntre(a, b) { var x = deIso(a), y = deIso(b); return x && y ? Math.round((y - x) / 864e5) : null; }
   function fecha(s, corta) { var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(s || '')); return m ? m[3] + '/' + m[2] + (corta ? '' : '/' + m[1]) : String(s || ''); }
+  /** T1005 · Para buscar: «jose» encuentra «José». */
+  function sinAcentos(v) { return String(v == null ? '' : v).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim(); }
   function num(v) { return typeof v === 'number' ? v : String(v == null ? '' : v).trim() === '' ? NaN : Number(String(v).replace(',', '.')); }
   function si(v) { return v === true || v === 'true'; }
   function orden(a, b) { return a < b ? -1 : a > b ? 1 : 0; }
@@ -167,14 +169,14 @@
   /** Los movimientos de la lista, filtrados, de lo último a lo primero y por meses: [{ titulo, filas }]. */
   function movimientos(filas, f) {
     f = f || {};
-    var q = String(f.busca || '').toLowerCase().trim();
+    var q = sinAcentos(f.busca);
     var l = (filas || []).filter(function (m) {
       if (!f.borrados && m.BORRADO) return false;
       if (f.cuenta && m.ID_CUENTA !== f.cuenta && m.ID_CUENTA_DESTINO !== f.cuenta) return false;
       if (f.categoria && m.ID_CATEGORIA !== f.categoria) return false;
       if (f.categorias && f.categorias.indexOf(m.ID_CATEGORIA) < 0) return false;
       if (f.competicion && (f.competicion === '-' ? m.ID_COMPETICION : m.ID_COMPETICION !== f.competicion)) return false;
-      return !q || [m.CONCEPTO, m.NOTAS, m.ID].join(' ').toLowerCase().indexOf(q) >= 0;
+      return !q || sinAcentos([m.CONCEPTO, m.NOTAS, m.ID].join(' ')).indexOf(q) >= 0;
     }).sort(function (a, b) { return orden(String(b.FECHA), String(a.FECHA)) || orden(String(b.ID), String(a.ID)); });
     var g = [], ult = '';
     l.forEach(function (m) {
@@ -314,7 +316,7 @@
       el.innerHTML = '<div class="aj5-barra"><div class="u-pestanas" role="tablist">' + Object.keys(PESTANAS).map(function (p) {
           return '<button type="button" role="tab" data-tab="' + p + '">' + PESTANAS[p] + (p === 'pendientes' ? ' <span class="ec5-n" id="ec-npend"></span>' : '') + '</button>'; }).join('') + '</div>' +
         '<label class="aj5-temp"><span class="u-oculto">Temporada</span><select id="ec-temp"></select></label>' +
-        '<button type="button" class="u-btn u-btn-accion" id="ec-mas">' + ICO_MAS + '<span>Apuntar</span></button></div>' +
+        '<button type="button" class="u-btn u-btn-accion aj5-fab" id="ec-mas">' + ICO_MAS + '<span>Apuntar</span></button></div>' +
         '<div class="aj5-cuerpo" id="ec-cuerpo"><div class="kz-centro" role="status"><div class="u-carga"></div></div></div>' +
         '<div class="u-velo" id="ec-velo"><div class="u-ventana" role="dialog" aria-modal="true" aria-labelledby="ec-vt"><div class="n-ventana" id="ec-vent"></div></div></div>';
       var $ = function (id) { return el.querySelector('#' + id); };
@@ -342,6 +344,8 @@
         var p = { MOVIMIENTOS: { clave: 'T:' + S.temp, col: 'ID_TEMPORADA', valores: [S.temp] } };
         return T.leer(['MOVIMIENTOS'], { partes: p });
       }
+      /** T1005 · Si no se pueden leer los movimientos, se dice (antes se pintaba igual y la lista salía vacía sin aviso). */
+      function sinMovimientos() { pintar(); ctx.aviso('No se han podido leer los movimientos. Comprueba la conexión y vuelve a abrir la pestaña.'); }
       function llamar(fn, args) {
         return ctx.llamar(fn, [args]).then(function (r) {
           var t = CAMBIA[fn] || [];
@@ -951,7 +955,7 @@
 
       /* ---------- eventos ---------- */
 
-      function ir(tab, v) { S.tab = tab; if (v) S.vista[tab] = v; S.sel = ''; guardarLocal('tab', tab); (tab === 'movimientos' || tab === 'caja' ? leerMovimientos() : Promise.resolve()).then(pintar, pintar); }
+      function ir(tab, v) { S.tab = tab; if (v) S.vista[tab] = v; S.sel = ''; guardarLocal('tab', tab); (tab === 'movimientos' || tab === 'caja' ? leerMovimientos() : Promise.resolve()).then(pintar, sinMovimientos); }
       el.addEventListener('click', function (e) {
         var t = e.target, b;
         if (t.closest('[data-cerrar]') && velo.contains(t)) { cerrar(); return; }
@@ -966,9 +970,9 @@
         if (t.closest('[data-quitar-desde]')) { S.f = {}; ir('resumen'); return; }
         if ((b = t.closest('[data-ftipo]'))) { S.f.ftipo = b.getAttribute('data-ftipo'); S.sel = ''; pintar(); return; }
         if ((b = t.closest('[data-pend]'))) { S.pend = b.getAttribute('data-pend'); pintar(); return; }
-        if ((b = t.closest('[data-sel-caja]'))) { S.tab = 'caja'; S.vista.caja = 'Cajas'; S.sel = b.getAttribute('data-sel-caja'); leerMovimientos().then(pintar, pintar); return; }
+        if ((b = t.closest('[data-sel-caja]'))) { S.tab = 'caja'; S.vista.caja = 'Cajas'; S.sel = b.getAttribute('data-sel-caja'); leerMovimientos().then(pintar, sinMovimientos); return; }
         if ((b = t.closest('[data-sel-pres]'))) { S.sel = b.getAttribute('data-sel-pres'); pintar(); return; }
-        if ((b = t.closest('[data-ir-mov]'))) { var id = b.getAttribute('data-ir-mov'); S.f = {}; S.busca = ''; S.tab = 'movimientos'; S.vista.movimientos = 'Movimientos'; S.sel = id; leerMovimientos().then(pintar, pintar); return; }
+        if ((b = t.closest('[data-ir-mov]'))) { var id = b.getAttribute('data-ir-mov'); S.f = {}; S.busca = ''; S.tab = 'movimientos'; S.vista.movimientos = 'Movimientos'; S.sel = id; leerMovimientos().then(pintar, sinMovimientos); return; }
         if ((b = t.closest('[data-ir-fac]'))) { var f0 = M.ix.fac[b.getAttribute('data-ir-fac')]; S.tab = 'movimientos'; S.vista.movimientos = 'Facturas'; S.f.ftipo = f0 ? f0.TIPO : 'Emitida'; S.sel = f0 ? f0.ID : ''; pintar(); return; }
         if ((b = t.closest('[data-emitir]'))) { formEmitir(b.getAttribute('data-emitir')); return; }
         if ((b = t.closest('[data-pagar-fac]'))) {
@@ -1011,7 +1015,7 @@
       el.addEventListener('input', function (e) { if (e.target.id === 'ec-busca') { S.busca = e.target.value; var pos = e.target.selectionStart; pintar(); var b = $('ec-busca'); if (b) { b.focus(); try { b.setSelectionRange(pos, pos); } catch (x) {} } } });
       el.addEventListener('change', function (e) {
         var id = e.target.id;
-        if (id === 'ec-temp') { S.temp = e.target.value; S.sel = ''; S.comp = ''; leerMovimientos().then(pintar, pintar); return; }
+        if (id === 'ec-temp') { S.temp = e.target.value; S.sel = ''; S.comp = ''; leerMovimientos().then(pintar, sinMovimientos); return; }
         if (id === 'ec-comp') { S.comp = e.target.value; pintar(); return; }
         if (id === 'ec-f-cuenta') { S.f.cuenta = e.target.value; pintar(); return; }
         if (id === 'ec-f-cat') { S.f.categoria = e.target.value; delete S.f.categorias; pintar(); return; }
