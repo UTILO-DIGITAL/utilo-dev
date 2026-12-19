@@ -918,10 +918,10 @@
    "tarea": "T1040",
    "titulo": "Decidir desde Para mí y que la sesión de la tarea siga sola",
    "pr": 653,
-   "commit": "9b7cea67",
-   "ultimo": "T1040: La recarga de DEV ya no choca con lo que se ha usado DEV (gestion.uso)",
+   "commit": "be3b8919",
+   "ultimo": "T1040: El porqué del arreglo de la recarga, bien dicho",
    "quien": "Javi Canela",
-   "fecha": "2026-12-19T16:58:44.769Z",
+   "fecha": "2026-12-19T16:59:58.242Z",
    "toca": [
     "konamigas",
     "telas",
