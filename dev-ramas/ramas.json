@@ -1414,10 +1414,10 @@
    "tarea": "T0778",
    "titulo": "Ensayar la migración con los datos de Marta",
    "pr": 652,
-   "commit": "eb7ee5f2",
-   "ultimo": "Merge origin/main en T0778",
+   "commit": "d3a0f3b5",
+   "ultimo": "T0778: Al día con main (T1027)",
    "quien": "Javi Canela",
-   "fecha": "2026-12-19T08:36:10.634Z",
+   "fecha": "2026-12-19T08:49:29.671Z",
    "toca": [
     "telas"
    ],
@@ -1836,7 +1836,8 @@
      "20261217120000_ids.sql",
      "20261217140000_catalogo.sql",
      "20261218160000_equipo.sql",
-     "20261218170000_economia.sql"
+     "20261218170000_economia.sql",
+     "20261219090000_factura_pdf.sql"
     ],
     "utilo": [
      "20261105150000_latido.sql",
