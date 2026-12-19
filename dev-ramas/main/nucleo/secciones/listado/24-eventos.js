@@ -11,6 +11,13 @@
       cont.addEventListener('click', function (ev) {
         // T0724 (R44): un enlace de la tabla (la web, el correo) se abre él, sin abrir la ficha de su fila.
         if (ev.target.closest('a.li-enl')) return;
+        // T0774: abrir o cerrar la línea plegable de lo de arriba se recuerda mientras la sección está abierta (al repintar, igual).
+        var apl = ev.target.closest('details[data-arriba-pl] > summary');
+        if (apl) {
+          var dpl = apl.parentNode;
+          (S.arribaAbierta = S.arribaAbierta || {})[dpl.getAttribute('data-arriba-pl')] = !dpl.open;
+          return;
+        }
         // T0710: un botón de lo de arriba (Voy / No voy): cambia esa fila de su tabla y lo dice; deja de salir sola.
         var ab = ev.target.closest('[data-arriba]');
         if (ab) {

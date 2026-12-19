@@ -26,11 +26,15 @@
         if (ayuda) html += '<button type="button" class="u-btn u-btn-icono li-qes" data-qes aria-expanded="' + !!S.qes + '" aria-controls="li-texto" aria-label="Qué es esta vista">' + ICONO_INFO + '</button>';
         html += '</div>';
         if (ayuda) html += '<p class="u-nota li-texto' + (S.qes ? ' li-abierto' : '') + '" id="li-texto">' + texto(ayuda) + '</p>';
-        // T0708: el resumen de todo lo que hay (no solo lo de la vista): «203 telas · 39 diseños», con su frase.
+        // T0708: el resumen de todo lo que hay (no solo lo de la vista), con su frase. T0774 (PROTOCOLO_DISENO, punto 20): una
+        // sola cifra protagonista, la primera («882 telas»); las demás, en la línea de debajo, en letra normal («21 sin proveedor»).
         var cifras = vista.cliente ? [] : cifrasResumen(a, D);
-        if (cifras.length) html += '<div class="li-resumen" role="group" aria-label="Resumen">' + cifras.map(function (x) {
-          return '<span class="li-cifra"><b>' + texto(num(x.n, 0)) + '</b> ' + texto(x.nombre) + '</span>';
-        }).join('') + (a.resumen.texto ? '<span class="li-resumen-t">' + texto(a.resumen.texto) + '</span>' : '') + '</div>';
+        if (cifras.length) {
+          var resto = cifras.slice(1).map(function (x) { return '<b>' + texto(num(x.n, 0)) + '</b> ' + texto(x.nombre); }).join(', ');
+          var linea = [resto, a.resumen.texto ? texto(a.resumen.texto) : ''].filter(Boolean).join('. ');
+          html += '<div class="li-resumen" role="group" aria-label="Resumen"><span class="li-cifra"><b>' + texto(num(cifras[0].n, 0)) + '</b> ' +
+            texto(cifras[0].nombre) + '</span>' + (linea ? '<span class="li-resumen-t">' + linea + '</span>' : '') + '</div>';
+        }
         if (vista.cliente) {
           var nombres = []; ocultas(a, vista).forEach(function (c) { var t = campo(a, c).titulo; if (nombres.indexOf(t) < 0) nombres.push(t); });
           html += '<p class="li-cliente">Vista para enseñar a un cliente: sin avisos y sin ' + (nombres.length ? nombres.map(function (t) { return t.toLowerCase(); }).join(', ').replace(/, ([^,]*)$/, ' ni $1') : 'los datos privados') + '.</p>';
@@ -76,16 +80,24 @@
         }).join('') + (S.aviso ? '<button type="button" class="u-btn u-btn-texto" data-aviso="">Ver todas</button>' : '') + '</div>';
         // T0710: lo de otra tabla que pide una decisión (la feria a 45 días sin decidir), arriba, con sus botones. T0752: debajo
         // de la cabecera (vistas, buscar y avisos), justo encima de la lista: la cabecera es igual en todas las secciones.
+        // T0774 (T0844): plegadas en una línea («3 ferias por decidir»), abierta de entrada en el ordenador y cerrada en el móvil,
+        // para que no tapen lo que viene a hacer; sin el color de acción en sus botones (ese es el de «Añadir»).
         if (!vista.cliente) a.arriba.forEach(function (x, ix) {
-          filasArriba(x, filas(x.tabla), hoy).forEach(function (f) {
+          var fsa = filasArriba(x, filas(x.tabla), hoy);
+          if (!fsa.length) return;
+          var abierta = S.arribaAbierta && S.arribaAbierta[ix] !== undefined ? S.arribaAbierta[ix] : !(window.matchMedia && window.matchMedia('(max-width: 640px)').matches);
+          html += '<details class="li-arriba-pl" data-arriba-pl="' + ix + '"' + (abierta ? ' open' : '') + '><summary><b>' + num(fsa.length, 0) + '</b> ' +
+            texto(fsa.length === 1 ? x.filas[0] : x.filas[1]) + '</summary>';
+          fsa.forEach(function (f) {
             var l = lineaArriba(x, f, hoy), id = f[x.clave];
             html += '<div class="li-arriba-av" role="group" aria-label="' + texto(l.titulo) + '">' +
               '<div class="li-arriba-tx">' + (l.etiqueta ? '<span class="li-arriba-et">' + texto(l.etiqueta) + '</span>' : '') +
               '<strong>' + texto(l.titulo) + '</strong>' + l.debajo.map(function (d) { return '<span class="u-nota">' + texto(d) + '</span>'; }).join('') + '</div>' +
               '<div class="li-arriba-bt">' + x.botones.map(function (b, ib) {
-                return '<button type="button" class="u-btn' + (ib ? '' : ' u-btn-accion') + '" data-arriba="' + ix + '" data-arriba-b="' + ib + '" data-arriba-id="' + texto(id) + '">' + texto(b.titulo) + '</button>';
+                return '<button type="button" class="u-btn" data-arriba="' + ix + '" data-arriba-b="' + ib + '" data-arriba-id="' + texto(id) + '">' + texto(b.titulo) + '</button>';
               }).join('') + (x.ver && x.seccion && veo[x.seccion.toUpperCase()] ? '<a class="u-btn" href="?s=' + encodeURIComponent(x.seccion) + '&ficha=' + encodeURIComponent(id) + '" data-sx="' + texto(x.seccion.toUpperCase()) + '">' + texto(x.ver) + '</a>' : '') + '</div></div>';
           });
+          html += '</details>';
         });
         if (!todas.length) html += '<p class="u-vacio">' + texto(a.vacio || 'Todavía no hay nada en ' + (a.titulo || '').toLowerCase() + '.') + '</p>';
         else if (!fs.length) html += S.q || nf ? vacioBuscando(S.q, nf, !!(a.crear && editables(a).length && !vista.cliente)) : '<p class="u-vacio">Nada en esta vista.</p>';

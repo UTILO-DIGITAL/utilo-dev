@@ -26,7 +26,7 @@
         if (!m.fotos.length) return '';
         return '<span class="li-muestras" aria-label="' + texto((m.fotos.length + m.mas) + ' ' + (m.fotos.length + m.mas === 1 ? 'muestra' : 'muestras')) + '">' + m.fotos.map(function (src) {
           return src ? '<img class="li-muestra" src="' + texto(src) + '" alt="" referrerpolicy="no-referrer" loading="lazy" data-li-foto>' : '<span class="li-muestra li-muestra-vacia" aria-hidden="true"></span>';
-        }).join('') + (m.mas ? '<span class="li-muestra-mas" aria-hidden="true">+' + m.mas + '</span>' : '') + '</span>';
+        }).join('') + (m.mas && a.muestras.mas ? '<span class="li-muestra-mas" aria-hidden="true">+' + m.mas + '</span>' : '') + '</span>';
       }
       /** T1017 · En el grupo de los sueltos («Otros»), el valor por el que se agrupa, debajo del nombre (su tipo). */
       function subSuelto(a, vista, g, f) {

@@ -7,6 +7,7 @@
  *   sesión. La sesión (access_token y refresh_token) queda en el dispositivo y se renueva sola antes de caducar.
  * - «entrar» del marco: quién eres y tus roles salen de mi_acceso() de la base. El perfil es tu rol más alto (en el orden de
  *   nucleo.perfiles de su config.json) y las secciones, las del montaje (montaje.js, de montar.js) que tus roles ven.
+ *   T0774: si alguna lleva MIAS (Mías / Todas de Listado), también el equipo, de mi_equipo() de la base de ese cliente.
  * - Lo que pide una sección (las tablas y las funciones de su «api») va a Supabase con la capa de tablas (nucleo/supabase.js),
  *   con la sesión de quien ha entrado. Quién puede qué lo dicen las reglas por fila: aquí no se comprueba nada que importe.
  * - Sin «entrar como otra persona» (sinComo): con Supabase, cada uno entra con su sesión.
@@ -348,7 +349,7 @@
   });
   var sb = null;
   function capa() {
-    if (!sb) sb = window.US.crear({ url: URL_SB, clave: P.clave, token: token, esquema: M.esquema, funciones: funciones.concat(['mi_acceso']), servidor: servidor, cubos: cubos,
+    if (!sb) sb = window.US.crear({ url: URL_SB, clave: P.clave, token: token, esquema: M.esquema, funciones: funciones.concat(['mi_acceso', 'mi_equipo']), servidor: servidor, cubos: cubos,
       fetch: function (u, x) { return fetch(u, x); } }); // el de la página (en las pruebas, el del navegador falso)
     return sb;
   }
@@ -379,9 +380,16 @@
       // tiene alguna). Si no contesta, sale: mejor de más que perderla.
       return Promise.all(suyas.map(function (s) {
         return s.menuSi && !admin ? capa().rpc(s.menuSi, {}).then(function (v) { return v !== false; }, function () { return true; }) : true;
-      })).then(function (salen) { return [yo, ver, roles, mios, alto, admin, suyas.filter(function (s, i) { return salen[i]; })]; });
+      })).then(function (salen) {
+        var ss = suyas.filter(function (s, i) { return salen[i]; });
+        // T0774 · Mías / Todas (MIAS de Listado, el Hoy de Telas): quién más trabaja en la app, de mi_equipo() de la base, solo si
+        // alguna sección que ve lo usa (como kcNucleoEquipo_ del motor). Si no contesta, sin equipo: todo es de todos.
+        var usa = ss.some(function (s) { return s.config && s.config.MIAS && s.config.MIAS.campo; });
+        var eq = usa ? capa().rpc('mi_equipo', {}).then(function (v) { return Array.isArray(v) ? v : []; }, function () { return []; }) : Promise.resolve([]);
+        return eq.then(function (equipo) { return [yo, ver, roles, mios, alto, admin, ss, equipo]; });
+      });
     }).then(function (x) {
-      var yo = x[0], ver = x[1], roles = x[2], mios = x[3], alto = x[4], admin = x[5];
+      var yo = x[0], ver = x[1], roles = x[2], mios = x[3], alto = x[4], admin = x[5], equipo = x[7];
       var correo = bajo((leer() || {}).correo || S.correoLocal || '');
       var secciones = x[6].map(function (s) {
         var o = { id: s.id, titulo: tituloDe(s, mios), icono: s.icono, web: s.web, version: s.version, config: s.config || {} };
@@ -396,7 +404,7 @@
       return {
         persona: yo.nombre, correo: bajo(yo.correo || correo), perfil: alto.nombre + (alto.ambito !== 'todo' && alto.ambito_id && !/^[A-Z]{1,4}\d{3,}$/.test(alto.ambito_id) ? ' en ' + alto.ambito_id : ''), // T0823: sin códigos («Árbitro», no «Árbitro en PAR000001»)
         admin: admin, negocio: M.negocio || '', dev: ENTORNO === 'prod' ? '' : (ENTORNO === 'dev' ? 'DEV' : 'Local') + (RAMA ? ' · ' + decodeURIComponent(RAMA) : '') + ' · Supabase ' + (P.nombre || 'de pruebas') + (M.commit ? ' · ' + M.commit : ''),
-        secciones: secciones, version: (ver && ver.version) || M.version || '', versiones: (ver && ver.versiones) || [], persona_id: yo.persona, roles: roles,
+        secciones: secciones, version: (ver && ver.version) || M.version || '', versiones: (ver && ver.versiones) || [], persona_id: yo.persona, roles: roles, equipo: equipo,
         perfilEnMenu: M.perfilEnMenu !== false   // T0415: false, Perfil fuera del menú (con el nombre de la cabecera)
       };
     });

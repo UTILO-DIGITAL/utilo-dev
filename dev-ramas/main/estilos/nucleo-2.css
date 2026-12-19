@@ -41,13 +41,21 @@ body.u { box-sizing: border-box; min-height: 100vh; min-height: 100dvh; }
 @media (max-width: 640px) { .u .li-resumen { padding: var(--e2) var(--e3); margin-bottom: var(--e2); } .u .li-cifra b { font-size: var(--letra-g); } }
 /* T0710 · Lo de otra tabla que pide una decisión, arriba de la lista (la feria a 45 días sin decidir, en Hoy): la franja del aviso
    pendiente, el texto y sus botones al lado (debajo en el móvil). */
-.u .li-arriba-av { display: flex; flex-wrap: wrap; align-items: center; gap: var(--e2) var(--e4); margin: 0 0 var(--e3); padding: var(--e3) var(--e4);
-  background: var(--color-superficie); border: 1px solid var(--color-linea); border-left: 3px solid var(--color-pendiente); border-radius: var(--radio); }
+/* T0774 (T0844): las filas, juntas en una línea plegable («3 ferias por decidir»), sin caja ni borde de color: una línea fina
+   entre ellas. */
+.u .li-arriba-pl { margin: 0 0 var(--e3); }
+.u .li-arriba-pl > summary { display: flex; align-items: center; gap: var(--e1); min-height: 44px; cursor: pointer; list-style: none; font-size: var(--letra); }
+.u .li-arriba-pl > summary::-webkit-details-marker { display: none; }
+.u .li-arriba-pl > summary::after { content: ''; width: 7px; height: 7px; margin-left: var(--e1); border: solid currentColor; border-width: 0 1.5px 1.5px 0;
+  transform: rotate(45deg) translateY(-2px); color: var(--color-suave); }
+.u .li-arriba-pl[open] > summary::after { transform: rotate(-135deg) translateY(-2px); }
+.u .li-arriba-av { display: flex; flex-wrap: wrap; align-items: center; gap: var(--e2) var(--e4); padding: var(--e3) 0;
+  border-top: 1px solid var(--color-linea); }
 .u .li-arriba-tx { flex: 1 1 260px; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .u .li-arriba-tx strong { font-size: var(--letra-m); }
-.u .li-arriba-et { font-size: var(--letra-p); font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--color-suave); }
+.u .li-arriba-et { font-size: var(--letra); color: var(--color-suave); }
 .u .li-arriba-bt { display: flex; flex-wrap: wrap; gap: var(--e2); }
-@media (max-width: 640px) { .u .li-arriba-av { padding: var(--e2) var(--e3); margin-bottom: var(--e2); } }
+@media (max-width: 640px) { .u .li-arriba-av { padding: var(--e2) 0; } .u .li-arriba-pl { margin-bottom: var(--e2); } }
 .u .li-cliente { margin: 0 0 var(--e3); padding: var(--e2) var(--e3); border-radius: var(--radio); font-size: var(--letra);
   background: color-mix(in srgb, var(--estado-ec) 10%, var(--color-superficie)); border-left: 4px solid var(--estado-ec); }
 .u .li-avisos { display: flex; flex-wrap: wrap; align-items: center; gap: var(--e2); margin: 0 0 var(--e3); }
@@ -445,6 +453,11 @@ body.u { box-sizing: border-box; min-height: 100vh; min-height: 100dvh; }
 .u .li-dos-b[aria-pressed="true"] { background: var(--est-verde-f); font-weight: 600; }
 .u .li-dos-b[class*=" li-"][aria-pressed="true"] { background: var(--li-fondo); color: var(--li-c); }
 .u .li-dos-b:focus-visible { outline: 2px solid var(--color-principal); outline-offset: -2px; }
+/* T0774 (T0844): con nombres largos («Abogado Ejemplo | Transitario Ejemplo») no se sale de la ficha: cabe en su ancho y, si no,
+   pasa a otra fila. */
+.u .li-dos { max-width: 100%; flex-wrap: wrap; }
+.u .li-dos-b, .u .li-dos-b + .li-dos-b { flex: 1 1 auto; margin: -1px 0 0 -1px; border-top: 1px solid var(--color-borde-campo, var(--color-linea));
+  border-left: 1px solid var(--color-borde-campo, var(--color-linea)); } /* la raya de arriba y la de la izquierda del borde quedan fuera (overflow) */
 @media (hover: hover) { .u .li-dos-b:not([aria-pressed="true"]):hover { background: color-mix(in srgb, var(--color-texto) 5%, var(--color-superficie)); } }
 @media (max-width: 639px) { .u .li-dos-b { min-height: 44px; min-width: 76px; font-size: var(--letra-m); } }
 /* El alta: lo de más, plegado. */
@@ -822,6 +835,8 @@ body.u-con-barra .u-cab h1 { color: var(--color-texto); }
 .u .li-ventana .li-fgrupo { background: var(--color-superficie); border: 1px solid var(--linea-caja); border-radius: var(--radio-caja); padding: 14px 16px; gap: var(--e3); }
 .u .li-ventana .li-fg-t { margin: 0; padding: 0; border: 0; font: 600 var(--letra-p) / 1.2 var(--fuente-texto); letter-spacing: .08em; text-transform: uppercase; color: var(--color-suave); }
 .u .li-ventana .li-fg-t .u-cifra { font-size: var(--letra-p); }
+/* T0774 (T0844): el resumen de con quién, dentro de la ficha, con su nombre tal cual (no «CON …» en mayúsculas). */
+.u .li-ventana .li-fg-t.li-ctx-n { font: 600 var(--letra-m) / 1.3 var(--fuente-texto); letter-spacing: 0; text-transform: none; color: var(--color-texto); }
 .u .li-ventana .u-campos { gap: var(--e3) var(--e4); }
 .u .li-ventana .li-dato { gap: 3px; }
 .u .li-ventana .li-dato > .u-etiqueta, .u .li-ventana .u-campo > .u-etiqueta { font: 400 var(--letra-p) / 1.3 var(--fuente-texto); color: var(--color-suave); }
