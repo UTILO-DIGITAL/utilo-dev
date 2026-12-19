@@ -12,7 +12,7 @@
  *   con la sesión de quien ha entrado. Quién puede qué lo dicen las reglas por fila: aquí no se comprueba nada que importe.
  * - Sin «entrar como otra persona» (sinComo): con Supabase, cada uno entra con su sesión.
  * - El entorno: DEV si la página está en utilo-web/dev-rama/ o, T0441, en dev-ramas/<rama>/ (la banda dice la rama); si no,
- *   producción. Cada uno con su proyecto (montaje.supabase). Todas las ramas comparten la sesión de DEV de este dispositivo.
+ *   producción. Cada uno con su proyecto (montaje.supabase). En DEV, cada pestaña con su persona (T0866).
  * - T0391 · Entrar con un código al correo (montaje.entrar con 'codigo'): pedirCodigo(correo) pide a Auth que lo envíe y
  *   entrarConCodigo(correo, codigo) lo cambia por la sesión. En local y DEV el correo no sale: buzon(correo) lo lee del
  *   buzón de pruebas. correos.* son los de quien ha entrado (Perfil: añadir otro, confirmado con su código).
@@ -35,9 +35,43 @@
   var K = 'sb_' + (C.clave || 'negocio') + '_' + ENTORNO;      // la sesión de este dispositivo
   var KV = K + '_verificador';                                  // PKCE: lo que se guarda mientras se va a Google
 
-  function leer() { try { return JSON.parse(localStorage.getItem(K) || 'null'); } catch (e) { return null; } }
-  function guardar(s) { try { localStorage.setItem(K, JSON.stringify(s)); } catch (e) {} }
-  function borrar() { try { localStorage.removeItem(K); } catch (e) {} }
+  /* T0866 · En DEV cada pestaña lleva su persona: en la app «Utilo DEV» se prueban a la vez dos ramas o dos personas en el
+     mismo navegador, y con una sola sesión por web una pestaña pisaba a la otra (la página enseñaba a una y la base contestaba
+     como la otra). La pestaña apunta de quién es (sessionStorage, K + '_pestana') y la sesión de cada persona va aparte
+     (K + '_' + correo), compartida por sus pestañas: así, al renovarse en una, las demás de esa persona usan la nueva (el
+     refresh_token de Supabase sirve una sola vez). K sigue siendo la última sesión del dispositivo: la que adopta una pestaña
+     nueva (abrir la app, «Verlo en DEV»). En producción y en local, una sola sesión por web, como siempre. */
+  var POR_PESTANA = ENTORNO === 'dev', KT = K + '_pestana', NADIE = '-';
+  function lsLeer(k) { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } }
+  function deLaPestana() { try { return sessionStorage.getItem(KT) || ''; } catch (e) { return ''; } }
+  function ponerPestana(c) { try { if (c) sessionStorage.setItem(KT, c); else sessionStorage.removeItem(KT); } catch (e) {} }
+  function leer() {
+    var u = lsLeer(K);
+    if (!POR_PESTANA) return u;
+    var c = deLaPestana();
+    if (!c) { if (u && u.correo) adoptar(u); return u; } // pestaña nueva: la última del dispositivo
+    if (c === NADIE) return null;
+    var suya = lsLeer(K + '_' + c);
+    if (!suya && u && u.correo === c) { adoptar(u); return u; } // la dejó solo en K quien abrió la página (la app de antes)
+    return suya;
+  }
+  /** Esta pestaña se queda con esa sesión, guardada también aparte, con las de su persona. */
+  function adoptar(u) { try { localStorage.setItem(K + '_' + u.correo, JSON.stringify(u)); } catch (e) {} ponerPestana(u.correo); }
+  function guardar(s) {
+    try {
+      localStorage.setItem(K, JSON.stringify(s));
+      if (POR_PESTANA && s && s.correo) { localStorage.setItem(K + '_' + s.correo, JSON.stringify(s)); ponerPestana(s.correo); }
+    } catch (e) {}
+  }
+  function borrar() {
+    try {
+      if (!POR_PESTANA) { localStorage.removeItem(K); return; }
+      var c = deLaPestana() || (lsLeer(K) || {}).correo || '';
+      if (c) localStorage.removeItem(K + '_' + c);
+      if (!c || (lsLeer(K) || {}).correo === c) localStorage.removeItem(K);
+      ponerPestana(NADIE); // esta pestaña ha salido: no adopta la de otra pestaña hasta que entre alguien
+    } catch (e) {}
+  }
   function ahora() { return Math.floor(Date.now() / 1000); }
   function bajo(s) { return String(s == null ? '' : s).trim().toLowerCase(); }
 

@@ -1095,11 +1095,8 @@ body.u-con-barra .u-cab h1 { color: var(--color-texto); }
   .u .li-col { flex: none; max-width: none; width: 100%; min-height: 0; }
   .u .li-col:has(.li-col-vacia) { flex-direction: row; align-items: baseline; gap: var(--e2); padding: 8px 12px; }
   .u .li-col:has(.li-col-vacia) .li-col-t { padding: 0; }
-  /* Economía: las pestañas, en pastillas que bajan de línea (todas a la vista). */
-  .u .eco-barra .u-pestanas { flex-wrap: wrap; gap: 6px; border-bottom: 0; overflow: visible; -webkit-mask-image: none; mask-image: none; }
-  .u .eco-barra .u-pestanas button { min-height: 36px; padding: 0 12px; border: 1px solid var(--linea-btn); border-radius: 999px; font-size: var(--letra); }
-  .u .eco-barra .u-pestanas button[aria-selected=true] { background: var(--color-principal-oscuro); border-color: var(--color-principal-oscuro); color: var(--color-sobre-principal, #fff); }
-  .u .eco-barra .u-pestanas button[aria-selected=true] .u-chip { color: inherit; }
+  /* T0776 (T0844) · Economía: las pestañas, en una sola línea que se desliza de lado, como las vistas de las listas (antes,
+     pastillas en tres filas y la elegida rellena, que parecía un botón). */
 }
 /* Economía en el móvil: «Filtrar» con su palabra (su texto no va aparte) y «Añadir» de Facturas, un botón normal en la barra;
  * «Añadir movimiento», una pastilla flotante más pequeña. */
@@ -1421,8 +1418,13 @@ body.u-con-barra .u-cab h1 { color: var(--color-texto); }
 .u .eco-imp-m .eco-moneda { flex: none; width: auto; min-width: 4.2em; }
 .u .eco-cambio-f { display: flex; align-items: center; gap: var(--e2); white-space: nowrap; }
 .u .eco-cambio-f input { width: 7em; text-align: right; }
-/* Pedidos: las cifras, todas a 24 px (antes, de 22 a 40). */
-.u .eco-kpis-ven .eco-val, .u .eco-kpis-ven .eco-grande .eco-val { font-size: var(--letra-g); line-height: 1.2; }
+/* T0776 (T0844) · Pedidos y el Resumen de Economía: una cifra protagonista (lo que tienes en juego, el beneficio); las otras,
+   debajo y más pequeñas, no tres cajas iguales. «De dónde sale», sin subrayar ni flecha. */
+.u .eco-kpis-ven { grid-template-columns: 1fr 1fr; }
+.u .eco-kpis-ven .eco-kpi.eco-grande { grid-column: 1 / -1; }
+.u .eco-kpi.eco-menor { padding: var(--e2) var(--e3); }
+.u .eco-kpi.eco-menor .eco-val { font-size: var(--letra-m); line-height: 1.25; }
+.u .eco-ver { text-decoration: none; font-weight: 600; color: var(--color-accion); }
 
 /* T0752 · En el móvil, la cabecera de la sección (el título y quién ha entrado) se queda fija arriba. En Safari (iOS 26) lo que
    sube por debajo de la hora se ve borroso: con algo fijo arriba, Safari pinta esa franja de su color y el título no se
@@ -1519,3 +1521,16 @@ body.u-con-barra .u-cab h1 { color: var(--color-texto); }
 .u .li-mini-vacia { background: var(--color-bloque); }
 .u .li-rel-f > .li-mini { flex: none; margin-right: var(--e3); }
 @media (max-width: 639px) { html:has(.u-velo.abierto) .u .li-barra .li-nueva { display: none; } }
+/* T0776 (T0844) · Facturar: la cantidad, la unidad y el precio con su etiqueta encima, y los botones fijos abajo mientras se
+   baja por la factura (en el móvil, «Guardar factura» quedaba al final, tras las líneas, el IVA y las notas). */
+.u .eco-lin { align-items: end; }
+.u .eco-lin-f { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.u .eco-lin-f input { width: 100%; }
+.u .eco-lin-e { font-size: var(--letra-p); color: var(--color-suave); }
+.u .eco-lin-iva, .u .eco-lin-t, .u .eco-lin-x { align-self: center; }
+.u #eco-vent > .eco-fbotones { position: sticky; bottom: 0; z-index: 2; margin: 0 calc(var(--e4) * -1) calc(var(--e5) * -1); padding: var(--e3) var(--e4) calc(var(--e3) + env(safe-area-inset-bottom, 0px));
+  background: color-mix(in srgb, var(--color-superficie) 92%, transparent); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); border-top: 1px solid var(--linea-caja); }
+@media (min-width: 900px) { .u #eco-vent > .eco-fbotones { margin: 0 calc(var(--e5) * -1) calc(var(--e4) * -1); padding: var(--e3) var(--e5); } }
+/* En el ordenador se desplaza el velo, no la ventana: con overflow: hidden (para las esquinas), el pie no se pegaba. clip
+   recorta igual sin ser la caja que se desplaza. */
+@media (min-width: 640px) { .u #eco-velo > .u-ventana { overflow: clip; } }
