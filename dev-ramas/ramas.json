@@ -920,10 +920,10 @@
    "tarea": "T1034",
    "titulo": "El aviso de la señal lleva el IBAN de Konamigas",
    "pr": 654,
-   "commit": "dcdb4974",
-   "ultimo": "T1034: El cambio de camiseta del seed, con el día de Madrid (como la prueba)",
+   "commit": "7ac55a80",
+   "ultimo": "T1034: La migración, a una hora libre (chocaba con la de T1032)",
    "quien": "Javi Canela",
-   "fecha": "2026-12-20T00:07:07.677Z",
+   "fecha": "2026-12-20T00:44:35.573Z",
    "toca": [
     "konamigas"
    ],
@@ -1326,7 +1326,7 @@
      "20261218100000_camiseta_sigue_inscripcion.sql",
      "20261218140909_traer_equipos_incluida.sql",
      "20261218150000_alineacion_indebida.sql",
-     "20261220090000_iban_senal.sql"
+     "20261220093400_iban_senal.sql"
     ],
     "telas": [
      "20261105150000_latido.sql",
