@@ -1419,10 +1419,10 @@
    "tarea": "T1032",
    "titulo": "Traer la temporada anterior trae la forma de jugar de la Kopa, sus días y si se ve en la web",
    "pr": 655,
-   "commit": "565bca55",
-   "ultimo": "T1032: Traer la temporada anterior trae la forma de jugar de la Kopa, sus días y si se ve en la web",
+   "commit": "42399abf",
+   "ultimo": "T1032: La migración, con otra hora (la de T1034 ya usó 20261220090000 en DEV)",
    "quien": "Javi Canela",
-   "fecha": "2026-12-20T00:20:01.244Z",
+   "fecha": "2026-12-20T00:53:43.496Z",
    "toca": [
     "konamigas"
    ],
@@ -1825,7 +1825,7 @@
      "20261218100000_camiseta_sigue_inscripcion.sql",
      "20261218140909_traer_equipos_incluida.sql",
      "20261218150000_alineacion_indebida.sql",
-     "20261220090000_traer_formato_kopa.sql"
+     "20261220090100_traer_formato_kopa.sql"
     ],
     "telas": [
      "20261105150000_latido.sql",
