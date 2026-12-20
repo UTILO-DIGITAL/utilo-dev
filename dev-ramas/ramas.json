@@ -1917,9 +1917,9 @@
  },
  "bases": {
   "konamigas": {
-   "rama": "T1034-iban-senal",
+   "rama": "T1032-formato-kopa-temporada",
    "commit": "0302e4fe",
-   "fecha": "2026-12-20T00:23:12.575Z",
+   "fecha": "2026-12-20T00:24:18.955Z",
    "migraciones": [
     "20261105150000_latido.sql",
     "20261105170000_acceso.sql",
@@ -2043,6 +2043,7 @@
     "20261218140909_traer_equipos_incluida.sql",
     "20261218150000_alineacion_indebida.sql",
     "20261220090000_iban_senal.sql",
+    "20261220090100_traer_formato_kopa.sql",
     "20261220093400_iban_senal.sql"
    ]
   },
