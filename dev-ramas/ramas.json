@@ -920,10 +920,10 @@
    "tarea": "T1034",
    "titulo": "El aviso de la señal lleva el IBAN de Konamigas",
    "pr": 654,
-   "commit": "865e9866",
-   "ultimo": "T1034: El aviso de la señal y el estado del equipo llevan el IBAN de Konamigas",
+   "commit": "dcdb4974",
+   "ultimo": "T1034: El cambio de camiseta del seed, con el día de Madrid (como la prueba)",
    "quien": "Javi Canela",
-   "fecha": "2026-12-19T23:55:58.746Z",
+   "fecha": "2026-12-20T00:07:07.677Z",
    "toca": [
     "konamigas"
    ],
