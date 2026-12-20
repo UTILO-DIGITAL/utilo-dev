@@ -2416,9 +2416,9 @@
  },
  "bases": {
   "konamigas": {
-   "rama": "T1029-devolver-sin-rectificativa",
+   "rama": "main y las ramas abiertas",
    "commit": "0302e4fe",
-   "fecha": "2026-12-20T00:28:44.408Z",
+   "fecha": "2026-12-20T09:51:00.381Z",
    "migraciones": [
     "20261105150000_latido.sql",
     "20261105170000_acceso.sql",
@@ -2541,7 +2541,6 @@
     "20261218100000_camiseta_sigue_inscripcion.sql",
     "20261218140909_traer_equipos_incluida.sql",
     "20261218150000_alineacion_indebida.sql",
-    "20261220090000_iban_senal.sql",
     "20261220090100_traer_formato_kopa.sql",
     "20261220093029_devolver_sin_rectificativa.sql",
     "20261220093400_iban_senal.sql",
