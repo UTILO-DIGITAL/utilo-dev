@@ -1919,7 +1919,7 @@
   "konamigas": {
    "rama": "T1034-iban-senal",
    "commit": "0302e4fe",
-   "fecha": "2026-12-19T23:57:18.838Z",
+   "fecha": "2026-12-20T00:23:12.575Z",
    "migraciones": [
     "20261105150000_latido.sql",
     "20261105170000_acceso.sql",
@@ -2042,7 +2042,8 @@
     "20261218100000_camiseta_sigue_inscripcion.sql",
     "20261218140909_traer_equipos_incluida.sql",
     "20261218150000_alineacion_indebida.sql",
-    "20261220090000_iban_senal.sql"
+    "20261220090000_iban_senal.sql",
+    "20261220093400_iban_senal.sql"
    ]
   },
   "utilo": {
