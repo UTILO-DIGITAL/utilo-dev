@@ -101,7 +101,7 @@ window.NUCLEO_MONTAJE = {
    "titulo": "Equipos",
    "icono": "<circle cx=\"9\" cy=\"8\" r=\"3.2\"/><path d=\"M3 19.5c.6-3.3 3-5.2 6-5.2s5.4 1.9 6 5.2\"/><circle cx=\"17\" cy=\"9\" r=\"2.5\"/><path d=\"M16.5 14.3c2.4.1 4 1.7 4.5 4.6\"/>",
    "web": "konamigas/secciones/equipos.js",
-   "version": "4c2ca56861",
+   "version": "043b860e37",
    "perfiles": [
     "socio",
     "gestor"
@@ -272,7 +272,7 @@ window.NUCLEO_MONTAJE = {
    "titulo": "Temporada",
    "icono": "<circle cx=\"5.5\" cy=\"18\" r=\"2\"/><circle cx=\"18.5\" cy=\"6\" r=\"2\"/><path d=\"M7.5 18h7a3 3 0 0 0 0-6h-5a3 3 0 0 1 0-6h7\"/>",
    "web": "konamigas/secciones/temporada.js",
-   "version": "0b68369736",
+   "version": "a82480d61f",
    "perfiles": [
     "socio"
    ],
@@ -5911,6 +5911,10 @@ window.NUCLEO_MONTAJE = {
      {
       "nombre": "SALE_DE_ESPERA",
       "tipo": "fecha"
+     },
+     {
+      "nombre": "POR_RECTIFICAR",
+      "tipo": "numero"
      }
     ],
     "restricciones": {}

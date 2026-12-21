@@ -925,10 +925,10 @@
    "tarea": "T0781",
    "titulo": "Conectar el Claude de Marta con la base",
    "pr": 659,
-   "commit": "40c9dbbd",
-   "ultimo": "T0781: Conectar el Claude de Marta con la base",
+   "commit": "5b1026e4",
+   "ultimo": "T0781: Al día con main (T1003, T1029, T0777, T1031, T1032, T1034)",
    "quien": "Javi Canela",
-   "fecha": "2026-12-21T07:47:11.821Z",
+   "fecha": "2026-12-21T09:42:36.829Z",
    "toca": [
     "telas"
    ],
@@ -1330,7 +1330,11 @@
      "20261217140000_permisos_finos.sql",
      "20261218100000_camiseta_sigue_inscripcion.sql",
      "20261218140909_traer_equipos_incluida.sql",
-     "20261218150000_alineacion_indebida.sql"
+     "20261218150000_alineacion_indebida.sql",
+     "20261220090100_traer_formato_kopa.sql",
+     "20261220093029_devolver_sin_rectificativa.sql",
+     "20261220093400_iban_senal.sql",
+     "20261220100000_recuperar_horas_que_pueden.sql"
     ],
     "telas": [
      "20261105150000_latido.sql",
@@ -1350,7 +1354,8 @@
      "20261217140000_catalogo.sql",
      "20261218160000_equipo.sql",
      "20261218170000_economia.sql",
-     "20261219090000_factura_pdf.sql"
+     "20261219090000_factura_pdf.sql",
+     "20261220120000_en_directo.sql"
     ],
     "utilo": [
      "20261105150000_latido.sql",

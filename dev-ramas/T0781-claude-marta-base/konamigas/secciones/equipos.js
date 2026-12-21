@@ -1248,7 +1248,7 @@
         }
         if (num(e.POR_DEVOLVER) > 0) {
           html += '<div class="aj5-toca eq5-aviso"><span><b>Por devolver ' + euros(e.POR_DEVOLVER) + '</b>' +
-            texto(baja && e.SENAL_BAJA === 'Devolver' ? (lj ? 'Se dio de baja y pagaron más que lo jugado: se devuelve la diferencia.' : 'Se dio de baja y su señal se devuelve.') : 'Lo que pagaron de más.') + (e.FACTURAS ? ' Con la rectificativa de su factura ' + texto(e.FACTURAS) + '.' : '') + '</span>' +
+            texto(baja && e.SENAL_BAJA === 'Devolver' ? (lj ? 'Se dio de baja y pagaron más que lo jugado: se devuelve la diferencia.' : 'Se dio de baja y su señal se devuelve.') : 'Lo que pagaron de más.') + texto(devuelveCon(e)) + '</span>' +
             '<div class="n-botones eq5-arreglo"><button type="button" class="u-btn u-btn-accion" data-devolver="' + texto(id) + '">Apuntar la devolución</button>' +
             (baja && e.SENAL_BAJA === 'Devolver' && !num(e.DEVUELTO) ? '<button type="button" class="u-btn u-btn-texto" data-senal-baja="' + texto(id) + '" data-valor="Se queda">Que se quede</button>' : '') + '</div></div>';
         } else if (baja && !cb && num(e.SENAL_PAGADA) > 0) {
@@ -1837,10 +1837,17 @@
             });
         });
       }
+      /** T1029 · Cómo sale la devolución: lo facturado, con la rectificativa de su factura; lo demás (de más, la señal), como gasto. */
+      function devuelveCon(e) {
+        var rect = num(e.POR_RECTIFICAR), todo = num(e.POR_DEVOLVER);
+        if (!(rect > 0)) return ' Sale como gasto en Economía.';
+        if (rect >= todo) return ' Con la rectificativa de su factura ' + e.FACTURAS + '.';
+        return ' ' + euros(rect) + ', con la rectificativa de su factura ' + e.FACTURAS + '; ' + euros(todo - rect) + ', como gasto (no estaban facturados).';
+      }
       function formDevolver(ie) {
         var e = M.cobEq[ie]; if (!e) return;
         var cuentas = cuentasCobro();
-        formulario('Devolver a ' + e.NOMBRE, e.FACTURAS ? 'Tiene factura (' + e.FACTURAS + '): se hace su rectificativa a la vez.' : 'Sale como gasto en Economía.',
+        formulario('Devolver a ' + e.NOMBRE, devuelveCon(e).trim(),
           campo('Importe', inp('f-imp', num(e.POR_DEVOLVER), 'number', ' step="0.01" min="0.01" inputmode="decimal"'), 'Hay ' + euros(e.POR_DEVOLVER) + ' por devolver.') +
           '<div class="aj5-dos">' + campo('De qué cuenta', sel('f-cuenta', cuentas.map(function (c) { return [c.ID, c.NOMBRE]; }), cuentaDe('Bizum', cuentas))) + campo('Fecha', inp('f-fecha', hoy(), 'date', ' max="' + hoy() + '"')) + '</div>' +
           campo('Por qué', inp('f-motivo', e.SENAL_BAJA === 'Devolver' ? 'Se dio de baja antes de empezar' : 'Pagó de más', 'text', ' maxlength="140" autocomplete="off"')), 'Apuntar la devolución', function () {
@@ -1848,7 +1855,7 @@
             if (!(imp > 0)) throw new Error('Di cuánto se devuelve.');
             if (!val('f-motivo')) throw new Error('Di por qué se devuelve.');
             return llamar('cobros_devolver', { ie: ie, importe: imp, cuenta: val('f-cuenta'), motivo: val('f-motivo'), fecha: val('f-fecha') || null })
-              .then(function (r) { return 'Devolución apuntada' + (r && r.factura ? ', con la rectificativa ' + r.factura : ''); });
+              .then(function (r) { return 'Devolución apuntada' + (r && r.factura ? ', con la rectificativa ' + r.factura : ', como gasto'); });
           });
       }
       function formSinSenal(ie) {
@@ -1895,7 +1902,7 @@
                 t.pasa ? '<p class="aj5-nota aj5-debe">' + texto(t.cabe > 0 ? 'Se pasa de la inscripción: como mucho, ' + euros(t.cabe) + ' sin IVA.' : 'Ya tiene descontada toda la inscripción.') + '</p>' :
                 '<div class="aj5-per"><span>Descuento con IVA</span><span class="aj5-fin"><b>' + texto(menos(t.conIva)) + '</b></span></div>' +
                 '<div class="aj5-per"><span>Deberá</span><span class="aj5-fin"><b>' + texto(t.debe > 0 ? euros(t.debe) : 'Nada') + '</b></span></div>' +
-                (t.sobra > 0 ? '<p class="aj5-nota">' + texto('Ya lo había pagado: ' + euros(t.sobra) + ' saldrán de más en Cobros, para dejarlos a cuenta o devolverlos' + (e.FACTURAS ? ' (con la rectificativa de su factura ' + e.FACTURAS + ')' : '') + '.') + '</p>' : '');
+                (t.sobra > 0 ? '<p class="aj5-nota">' + texto('Ya lo había pagado: ' + euros(t.sobra) + ' saldrán de más en Cobros, para dejarlos a cuenta o devolverlos.') + '</p>' : '');
               var b = vent.querySelector('[type=submit]'); if (b) b.textContent = imp > 0 && !t.pasa ? 'Apuntar ' + euros(imp) + ' sin IVA' : 'Apuntar';
             }
             ver();

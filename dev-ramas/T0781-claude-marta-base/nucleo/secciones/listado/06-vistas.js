@@ -35,10 +35,15 @@
   function accionesDe(ap, f, hoy) {
     return (ap.acciones || []).filter(function (x) {
       if (x.ir) return !x.si || cumple(f, x.si, { hoy: hoy }); // T0687: lleva a otra sección; no cambia nada
+      if (x.vista) return !x.si || !!x.falta || cumple(f, x.si, { hoy: hoy }); // T1003: abre una vista encima; con «falta», apagado
       var ya = Object.keys(x.poner || {}).every(function (c) { return norm(f[c]) === norm(x.poner[c]); });
       return !ya && (!x.si || cumple(f, x.si, { hoy: hoy }));
     });
   }
+  /** T1003 · Si un botón de ACCIONES con «vista» sale apagado en esta fila: no cumple su «si» y lleva «falta» (por qué). */
+  function vistaApagada(x, f, hoy) { return !!(x && x.vista && x.si && !cumple(f, x.si, { hoy: hoy })); }
+  /** T1003 · El nombre con que se registra la vista de un botón («telas/ambientes/ambientes.js» → «ambientes»). */
+  function nombreVista(ruta) { return String(ruta || '').split('/').pop().replace(/\.js$/i, ''); }
   /** T1017 · Si un botón de ACCIONES es la acción principal de esta fila: «principal»: true, siempre; { si }, cuando cumple
    *  (en una marca que aún no compra, «Nueva tarea»; desde el primer pedido, «Hacer una factura»). */
   function esPrincipal(x, f, hoy) {

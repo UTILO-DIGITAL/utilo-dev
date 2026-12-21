@@ -1,4 +1,13 @@
         var form = vent.querySelector('#li-form');
+        // T1003: un botón con «vista» carga su JS (una vez) y le pasa la fila; la vista pinta encima y se cierra sola.
+        [].forEach.call(vent.querySelectorAll('[data-vista]'), function (b) {
+          b.addEventListener('click', function () {
+            var x = acc[+b.getAttribute('data-vista')];
+            if (!x || b.disabled) return;
+            b.disabled = true;
+            abrirVista(x, a, f, crudo).then(function () { b.disabled = false; }, function (e) { b.disabled = false; ctx.aviso('No se ha podido abrir: ' + ((e && e.message) || e)); });
+          });
+        });
         [].forEach.call(vent.querySelectorAll('[data-accion]'), function (b) {
           b.addEventListener('click', function () {
             var x = acc[+b.getAttribute('data-accion')], cambios = {};

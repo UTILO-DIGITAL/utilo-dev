@@ -236,6 +236,10 @@ body.u { box-sizing: border-box; min-height: 100vh; min-height: 100dvh; }
 .u .li-guardado-mal { color: var(--color-error); }
 .u .li-mas-acc { display: flex; flex-wrap: wrap; align-items: center; gap: var(--e1) var(--e3); padding: var(--e1) 0 var(--e2); }
 .u .li-mas-acc .u-btn { min-height: 36px; font-size: var(--letra); padding: 0 var(--e3); }
+/* T1003 · Un botón de ACCIONES con «vista» junto a su campo (bajo la foto de una tela): a todo el ancho del apartado, y apagado con su porqué debajo. */
+.u .li-vista { display: grid; gap: var(--e1); margin-top: var(--e3); max-width: 360px; }
+.u .li-vista .u-btn { width: 100%; }
+.u .li-vista .u-btn[disabled] { opacity: .5; cursor: not-allowed; }
 /* T0651 · La ficha se lee como texto y cada dato se edita tocándolo (al pasar el ratón o al tocar, se tiñe un momento; sin
    lápices ni recuadros). Lo que no se edita lleva una palabra pequeña junto a su etiqueta («· calculado») y, si lleva a otra
    fila (el próximo paso, a su tarea), el dato entero es el enlace, con una flecha suave. */

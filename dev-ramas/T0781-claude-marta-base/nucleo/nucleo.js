@@ -99,7 +99,7 @@
   /** T1011 · El nombre de quien entra, en la cabecera y el menú: sin lo que lleva entre paréntesis al final («Marta Canela
    *  (cuenta personal)» → «Marta Canela»), que en el móvil se cortaba. En su Perfil sale entero. */
   function nombreCorto(p) { var s = String(p == null ? '' : p).replace(/\s*\([^()]*\)\s*$/, '').trim(); return s || String(p == null ? '' : p); }
-  if (typeof window === 'undefined') { if (typeof module !== 'undefined') module.exports = { plano: plano, nombreCorto: nombreCorto, esqueleto: esqueleto, cumpleCifra: cumpleCifra, nombreCifra: nombreCifra, miaCifra: miaCifra, versionesSinVer: versionesSinVer, novedadesCortas: novedadesCortas }; return; }
+  if (typeof window === 'undefined') { if (typeof module !== 'undefined') module.exports = { plano: plano, nombreCorto: nombreCorto, esqueleto: esqueleto, cumpleCifra: cumpleCifra, nombreCifra: nombreCifra, miaCifra: miaCifra, versionesSinVer: versionesSinVer, novedadesCortas: novedadesCortas, escucharTodo: escucharTodo }; return; }
   var C = window.KANBAN || {};
   var CLAVE = 'nucleo_' + (C.clave || 'negocio');
   // Raíz de utilo-web (…/utilo-web/): de aquí cuelgan nucleo/, kanban4/, estilos/ y la carpeta de cada negocio.
@@ -400,6 +400,7 @@
     if (r.uso && r.uso.app && r.uso.url) o.uso = { app: String(r.uso.app), url: String(r.uso.url), clave: String(r.uso.clave || '') }; // T0682
     if (r.buscar && Array.isArray(r.buscar.grupos) && r.buscar.grupos.length) o.buscar = r.buscar; // T0685: la lupa (nucleo.buscar)
     if (r.partes && typeof r.partes === 'object') o.partes = r.partes; // T0742: las tablas que se leen por partes (nucleo.partes)
+    if (r.directo && typeof r.directo === 'object' && !Array.isArray(r.directo)) o.directo = r.directo; // T0777: toda la app en directo (nucleo.directo)
     if (r.ocultar && Array.isArray(r.ocultar.tablas)) o.ocultar = { tablas: r.ocultar.tablas, refs: r.ocultar.refs || {}, filas: r.ocultar.filas || {}, columnas: r.ocultar.columnas || {} }; // T0650; T0671: columnas
     return o;
   }
@@ -520,6 +521,7 @@
 
   /** T0275 · Deja la copia de las tablas de quien estaba (otra persona entra o sale); con olvidar, la borra del dispositivo. */
   function soltarTablas(correo, olvidar) {
+    cerrarDirectoTodo(); // T0777: lo que avise ya no es de esta copia
     if (T) { T.cerrar(); T = null; }
     actualizando(0); // T0229: lo que aún se leía era de la copia que se deja
     if (olvidar && correo && window.UT.olvidar) window.UT.olvidar(C.clave || 'negocio', correo);
@@ -620,6 +622,7 @@
     abrir(pedida() || menu()[0].id, false);
     avisarVersiones();
     cifras();
+    enDirectoTodo(); // T0777
     if (cred.buscar) setTimeout(function () { cargarBuscar().catch(function () {}); }, 1500); // T0685
   }
 
@@ -715,6 +718,54 @@
         if (d) cifrasDirecto.push(d);
       }
     });
+  }
+
+  /* ---------- T0777 · toda la app en directo ----------
+   * Con Supabase y «directo» en el montaje (config.json · nucleo.directo: true; montar.js pone las tablas de la base que usan
+   * sus secciones, todas en la publicación de Realtime), lo que se cambia en otro aparato sale aquí en un segundo, sin tocar
+   * nada: el marco escucha esas tablas y, de las que ya tiene en la copia, vuelve a leer la que ha cambiado; tablas.js avisa
+   * con «cambio» y la sección abierta se repinta, como al volver a la pestaña. Varios avisos seguidos (una factura con sus
+   * líneas), una sola lectura; tras un corte de la conexión ('*'), todas. Mientras hay un cambio propio guardándose, espera:
+   * leer entonces podría enseñar un momento lo de antes. */
+  var directoTodo = null;
+  function cerrarDirectoTodo() {
+    if (directoTodo) { try { directoTodo.cerrar(); } catch (e) {} }
+    directoTodo = null;
+  }
+  function enDirectoTodo() {
+    cerrarDirectoTodo();
+    if (!cred || !cred.directo || !window.UG || typeof window.UG.enDirecto !== 'function') return;
+    tablas();
+    directoTodo = escucharTodo({ mapa: cred.directo, enDirecto: window.UG.enDirecto, copia: function () { return T; } });
+  }
+  /**
+   * T0777 · Lo de enDirectoTodo, sin el navegador (para las pruebas). o: { mapa: { tabla de la base: TABLA },
+   * enDirecto(bases, f) → { cerrar } (UG.enDirecto: f(base) por cada cambio y f('*') tras un corte), copia() → la copia de
+   * las tablas de ahora (si cambia, lo que llegue ya no es suyo), poner/quitar (setTimeout/clearTimeout), ms (600) }.
+   * → { cerrar } o null (sin tablas o sin Realtime).
+   */
+  function escucharTodo(o) {
+    var mapa = o.mapa || {}, bases = Object.keys(mapa);
+    if (!bases.length || typeof o.enDirecto !== 'function') return null;
+    var t = o.copia(), pend = {}, espera = 0, cerrada = false, ms = o.ms || 600;
+    var poner = o.poner || setTimeout, quitar = o.quitar || clearTimeout;
+    function leer() {
+      espera = 0;
+      if (cerrada || o.copia() !== t) return;                       // otra persona, otra copia: la suya ya escucha
+      if (t.pendientes()) { espera = poner(leer, ms); return; }      // un cambio propio guardándose: después
+      var ns = Object.keys(pend).filter(function (n) { return t.tiene(n); }); // lo que aún no se ha abierto se leerá al abrirlo
+      pend = {};
+      if (ns.length) t.refrescar(ns, true).catch(function () {});
+    }
+    var d = o.enDirecto(bases, function (b) {
+      if (cerrada) return;
+      if (b === '*') bases.forEach(function (x) { pend[mapa[x]] = 1; });
+      else if (mapa[b]) pend[mapa[b]] = 1;
+      else return;
+      if (!espera) espera = poner(leer, ms);
+    });
+    if (!d) return null;
+    return { cerrar: function () { cerrada = true; if (espera) quitar(espera); espera = 0; try { d.cerrar(); } catch (e) {} } };
   }
 
   /* ---------- T0283 · versión y novedades ---------- */

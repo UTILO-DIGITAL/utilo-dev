@@ -1,4 +1,26 @@
       var abierta = null; // { id } de la ficha abierta, para «Copiar para Claude»
+      /**
+       * T1003 · Abre la vista de un botón de ACCIONES con «vista»: carga su JS (una vez, de web/), que se registra en
+       * window.NUCLEO_VISTAS con su nombre («ambientes»), y la llama con la fila. La vista pinta encima de todo y se cierra sola.
+       * Recibe: fila (lo que se ve), crudo (los códigos), codigo, titulo, valor(c) (el texto de un campo, también una ruta),
+       * dato(c) (su valor de verdad), imagen(v) (la de un campo foto), aviso y raiz (la de la web, para sus archivos).
+       */
+      var vistasCargando = {};
+      function abrirVista(x, a, f, crudo) {
+        var nom = nombreVista(x.vista), reg = window.NUCLEO_VISTAS || (window.NUCLEO_VISTAS = {});
+        var carga = reg[nom] ? Promise.resolve(reg[nom]) : (vistasCargando[nom] || (vistasCargando[nom] = new Promise(function (ok, ko) {
+          var sc = document.createElement('script');
+          sc.src = RAIZ_WEB + x.vista + '?v=' + encodeURIComponent(x.version || '1');
+          sc.onload = function () { if (reg[nom]) ok(reg[nom]); else { delete vistasCargando[nom]; ko(new Error('la vista «' + nom + '» no se ha registrado.')); } };
+          sc.onerror = function () { delete vistasCargando[nom]; ko(new Error('no se ha podido cargar ' + x.vista + '.')); };
+          document.head.appendChild(sc);
+        })));
+        return carga.then(function (fn) {
+          return fn({ fila: f, crudo: crudo, titulo: x.titulo, codigo: a.codigo ? f[a.codigo] : '', raiz: RAIZ_WEB, imagen: imagen, aviso: ctx.aviso,
+            valor: function (c) { return verTexto(campo(a, c), f, VAL, PROHIB); },
+            dato: function (c) { return esRuta(c) ? seguirCrudo(a, D, a.tabla, crudo, c) : crudo[c]; } });
+        });
+      }
       function ficha(id, nueva, puesto) {
         var a = ap(), vista = vistaActual(a), fuera = ocultas(a, vista), f = nueva ? {} : filaVista(a, id), hoy = hoyIso(), cli = !!vista.cliente;
         if (!f) { ctx.aviso('Esa fila ya no está.'); return; }
@@ -17,7 +39,15 @@
         var avs = nueva || cli ? [] : avisosDe(a, f, hoy).filter(function (x) { return x.ficha !== false; }); // T1017: «ficha: false», solo en la lista
         // T0706: los botones de ACCIONES que se recomiendan ahora; el aviso que dice lo mismo («recomendar».aviso) no sale dos veces.
         var acc = nueva || cli ? [] : accionesDe(a, f, hoy).filter(function (x) { return !x.ir || veo[String(x.ir).toUpperCase()]; });
-        var accRec = acc.filter(function (x) { return !x.ir && recomendacionDe(x, f, hoy); });
+        var accRec = acc.filter(function (x) { return !x.ir && !x.vista && recomendacionDe(x, f, hoy); });
+        // T1003: los que abren una vista encima (la tela en sus ambientes): junto a su campo («junto») o, si no, en el pie;
+        // apagados, con su «falta» debajo, cuando la fila no cumple su «si» (sin foto no hay nada que pintar).
+        var accVista = acc.filter(function (x) { return x.vista; }), vistaPuesta = [];
+        var botonVista = function (x) {
+          var apa = vistaApagada(x, f, hoy);
+          return '<div class="li-vista"><button type="button" class="u-btn" data-vista="' + acc.indexOf(x) + '"' + (apa ? ' disabled' : '') + '>' + texto(x.titulo) + '</button>' +
+            (apa && x.falta ? '<span class="u-nota">' + texto(x.falta) + '</span>' : '') + '</div>';
+        };
         var yaDichos = accRec.map(function (x) { return recomendacionDe(x, f, hoy).aviso; }).filter(Boolean);
         avs = avs.filter(function (x) { return yaDichos.indexOf(x.id) < 0; });
         var tv = llegada ? textoVuelta(deFicha, ctx.desde) : ''; // T0642: a la ficha de la que vienes, si vienes de una
@@ -87,7 +117,12 @@
           h += '<form id="li-form" class="li-form" novalidate>' + grupos.map(function (g, gi) {
             // Para enseñar a un cliente, la ficha enseña solo lo que enseña su vista (ni marcas interesadas ni muestras).
             // T0731 (R68): detrás de cada apartado, su sitio para lo relacionado que va «tras» él (se rellena abajo).
-            return apartadoFicha(g.titulo, (g.campos || []).filter(function (c) { return fuera.indexOf(c) < 0 && sinMias(c) && c !== a.codigo && !(nomTit && c === a.nombre) && (nueva ? ed.indexOf(c) >= 0 : true) && (!cli || columnasDe(a, vista).indexOf(c) >= 0); })) +
+            var htAp = apartadoFicha(g.titulo, (g.campos || []).filter(function (c) { return fuera.indexOf(c) < 0 && sinMias(c) && c !== a.codigo && !(nomTit && c === a.nombre) && (nueva ? ed.indexOf(c) >= 0 : true) && (!cli || columnasDe(a, vista).indexOf(c) >= 0); }));
+            // T1003: el botón de una vista con «junto», al final del apartado de ese campo (bajo la foto de la tela).
+            var aqui = htAp ? accVista.filter(function (x) { return x.junto && vistaPuesta.indexOf(x) < 0 && (g.campos || []).indexOf(x.junto) >= 0 && fuera.indexOf(x.junto) < 0; }) : [];
+            aqui.forEach(function (x) { vistaPuesta.push(x); });
+            if (aqui.length) htAp = htAp.replace(/<\/section>$/, aqui.map(botonVista).join('') + '</section>');
+            return htAp +
               (nueva || cli ? '' : '<!--li-tras-' + gi + '-->'); // T0731 (R68): el sitio de lo relacionado que va «tras» este apartado
           }).join('');
           // Lo que se edita y no está en ningún apartado de la ficha, al final.
@@ -106,9 +141,10 @@
         var solo = !nueva && a.guardar === 'solo';
         var conBoton = ed.length && !solo, accIr = acc.filter(function (x) { return x.ir; }).map(function (x) { return Object.assign({}, x, { principal: esPrincipal(x, f, hoy) }); })
           // T1017: la principal, la primera
-          .sort(function (x, y) { return (y.principal ? 1 : 0) - (x.principal ? 1 : 0); }), accPoner = acc.filter(function (x) { return !x.ir && accRec.indexOf(x) < 0; });
-        var pie = '';
-        if (conBoton || accIr.length) pie += '<div class="li-pie"><div class="n-botones">' + (conBoton ? '<button type="submit" form="li-form" class="u-btn u-btn-accion">' + (nueva ? 'Añadir' : 'Guardar') + '</button>' : '') +
+          .sort(function (x, y) { return (y.principal ? 1 : 0) - (x.principal ? 1 : 0); }), accPoner = acc.filter(function (x) { return !x.ir && !x.vista && accRec.indexOf(x) < 0; });
+        var pie = '', vistaPie = accVista.filter(function (x) { return vistaPuesta.indexOf(x) < 0 && !vistaApagada(x, f, hoy); }); // T1003
+        if (conBoton || accIr.length || vistaPie.length) pie += '<div class="li-pie"><div class="n-botones">' + (conBoton ? '<button type="submit" form="li-form" class="u-btn u-btn-accion">' + (nueva ? 'Añadir' : 'Guardar') + '</button>' : '') +
+          vistaPie.map(function (x) { return '<button type="button" class="u-btn" data-vista="' + acc.indexOf(x) + '">' + texto(x.titulo) + '</button>'; }).join('') +
           accIr.map(function (x) { return '<a class="u-btn' + (!conBoton && x.principal ? ' u-btn-accion' : '') + '" href="' + texto(irA(x, f.__crudo || f)) + '" data-sx="' + texto(String(x.ir).toUpperCase()) + '">' + texto(x.titulo) + '</a>'; }).join('') + '</div>' +
           accIr.filter(function (x) { return x.texto; }).map(function (x) { return '<p class="u-nota li-accion-t">' + texto(x.texto) + '</p>'; }).join('') + '</div>';
         var masAcc = accPoner.map(function (x) { return '<div class="li-mas-acc"><button type="button" class="u-btn" data-accion="' + acc.indexOf(x) + '">' + texto(x.titulo) + '</button>' + (x.texto ? '<span class="u-nota">' + texto(x.texto) + '</span>' : '') + '</div>'; }).join('');
