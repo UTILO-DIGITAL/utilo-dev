@@ -2445,9 +2445,9 @@
  },
  "bases": {
   "konamigas": {
-   "rama": "T1037-revisiones-repetidas",
+   "rama": "T1035-textos-ensayo-k6",
    "commit": "78893b28",
-   "fecha": "2026-12-21T13:12:09.176Z",
+   "fecha": "2026-12-21T13:26:54.360Z",
    "migraciones": [
     "20261105150000_latido.sql",
     "20261105170000_acceso.sql",
@@ -2581,7 +2581,8 @@
     "20261221120000_recuperar_antes_fase_final.sql",
     "20261221123817_dni_menor_sin_entrar.sql",
     "20261221150000_camisetas_un_precio_factura.sql",
-    "20261221151700_revisiones_repetidas.sql"
+    "20261221151700_revisiones_repetidas.sql",
+    "20261221170000_textos_ensayo_k6.sql"
    ]
   },
   "utilo": {
