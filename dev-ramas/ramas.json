@@ -4,10 +4,10 @@
    "tarea": "",
    "titulo": "Lo fusionado (aún no publicado)",
    "pr": null,
-   "commit": "fd2dece4",
-   "ultimo": "Merge pull request #673 from UTILO-DIGITAL/T0226-foto-excel-antes-de-publicar",
+   "commit": "13332ccc",
+   "ultimo": "Merge pull request #674 from UTILO-DIGITAL/T1035-textos-ensayo-k6",
    "quien": "",
-   "fecha": "2026-12-21T14:44:48.839Z",
+   "fecha": "2026-12-21T14:52:59.881Z",
    "toca": [],
    "comun": false,
    "paginas": [
@@ -414,7 +414,8 @@
      "20261220100000_recuperar_horas_que_pueden.sql",
      "20261221120000_recuperar_antes_fase_final.sql",
      "20261221123817_dni_menor_sin_entrar.sql",
-     "20261221151700_revisiones_repetidas.sql"
+     "20261221151700_revisiones_repetidas.sql",
+     "20261221170000_textos_ensayo_k6.sql"
     ],
     "telas": [
      "20261105150000_latido.sql",
