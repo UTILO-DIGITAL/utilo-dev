@@ -34,7 +34,7 @@
   /** Cómo se llama un montón de cosas iguales (tipo → [uno, varios]); lo que no está aquí, con su título. */
   var MONTON = {
     acta: ['acta sin cerrar', 'actas sin cerrar'], aplazado: ['aplazado sin fecha', 'aplazados sin fecha'], sin_arbitro: ['partido sin árbitro', 'partidos sin árbitro'],
-    doble_arbitro: ['árbitro con dos partidos a la vez', 'árbitros con dos partidos a la vez'], doble_equipo: ['equipo con dos partidos el mismo día', 'equipos con dos partidos el mismo día'],
+    doble_arbitro: ['árbitro con partidos a la vez', 'árbitros con partidos a la vez'], doble_equipo: ['equipo con dos partidos el mismo día', 'equipos con dos partidos el mismo día'],
     sin_gestor: ['jornada sin gestor', 'jornadas sin gestor'], sancion: ['sanción sin pagar', 'sanciones sin pagar'], tarea: ['tarea', 'tareas'],
     cobro_senal: ['señal sin pagar', 'señales sin pagar'], cobro_resto: ['inscripción por cobrar', 'inscripciones por cobrar'],
     cobro_camisetas: ['camiseta por cobrar', 'camisetas por cobrar'], cobro_sancion: ['sanción sin pagar', 'sanciones sin pagar'],

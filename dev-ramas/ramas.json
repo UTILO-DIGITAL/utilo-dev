@@ -4,10 +4,10 @@
    "tarea": "",
    "titulo": "Lo fusionado (aún no publicado)",
    "pr": null,
-   "commit": "1d888ac7",
-   "ultimo": "Merge pull request #668 from UTILO-DIGITAL/T1030-camisetas-con-iva",
+   "commit": "1cb9270b",
+   "ultimo": "Merge pull request #675 from UTILO-DIGITAL/T1039-arbitro-doble-una-linea",
    "quien": "",
-   "fecha": "2026-12-21T14:56:14.145Z",
+   "fecha": "2026-12-21T15:26:13.322Z",
    "toca": [],
    "comun": false,
    "paginas": [
@@ -418,6 +418,7 @@
      "20261221123817_dni_menor_sin_entrar.sql",
      "20261221150000_camisetas_un_precio_factura.sql",
      "20261221151700_revisiones_repetidas.sql",
+     "20261221161039_hoy_arbitro_a_la_vez.sql",
      "20261221170000_textos_ensayo_k6.sql"
     ],
     "telas": [
