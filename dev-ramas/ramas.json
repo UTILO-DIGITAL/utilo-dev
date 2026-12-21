@@ -2953,10 +2953,10 @@
    "tarea": "T1039",
    "titulo": "Hoy junta en una línea los partidos que un árbitro tiene a la vez",
    "pr": 675,
-   "commit": "d7fea97e",
-   "ultimo": "T1039: montaje de la plataforma al día con hoy.doble_arbitro",
+   "commit": "0ee82600",
+   "ultimo": "T1039: caso de pantalla H-07 (Hoy: el árbitro con dos partidos a la vez, una línea; nada de las Kopas de ensayo)",
    "quien": "Javi Canela",
-   "fecha": "2026-12-21T13:51:58.648Z",
+   "fecha": "2026-12-21T14:19:08.424Z",
    "toca": [
     "konamigas"
    ],
