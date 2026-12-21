@@ -1453,9 +1453,9 @@
  },
  "bases": {
   "konamigas": {
-   "rama": "T1039-arbitro-doble-una-linea",
-   "commit": "fd2dece4",
-   "fecha": "2026-12-21T14:40:11.315Z",
+   "rama": "T1051-gestoria-trimestre",
+   "commit": "1ec8466d",
+   "fecha": "2026-12-21T17:03:46.851Z",
    "migraciones": [
     "20261105150000_latido.sql",
     "20261105170000_acceso.sql",
@@ -1591,7 +1591,9 @@
     "20261221150000_camisetas_un_precio_factura.sql",
     "20261221151700_revisiones_repetidas.sql",
     "20261221161039_hoy_arbitro_a_la_vez.sql",
-    "20261221170000_textos_ensayo_k6.sql"
+    "20261221170000_textos_ensayo_k6.sql",
+    "20261221170001_gestoria_envios_tablas.sql",
+    "20261221170002_gestoria.sql"
    ]
   },
   "utilo": {
