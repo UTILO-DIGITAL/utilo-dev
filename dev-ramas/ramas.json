@@ -2433,9 +2433,9 @@
  },
  "bases": {
   "konamigas": {
-   "rama": "T1038-dni-menor-sin-entrar",
+   "rama": "T1030-camisetas-con-iva",
    "commit": "402cee53",
-   "fecha": "2026-12-21T11:05:53.090Z",
+   "fecha": "2026-12-21T11:07:31.537Z",
    "migraciones": [
     "20261105150000_latido.sql",
     "20261105170000_acceso.sql",
@@ -2564,6 +2564,8 @@
     "20261220100000_recuperar_horas_que_pueden.sql",
     "20261221100000_whatsapp_make.sql",
     "20261221100100_whatsapp_sin_clave_ajena.sql",
+    "20261221102504_camisetas_iva_tablas.sql",
+    "20261221102505_camisetas_iva.sql",
     "20261221120000_recuperar_antes_fase_final.sql",
     "20261221123817_dni_menor_sin_entrar.sql"
    ]
