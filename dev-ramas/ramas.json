@@ -1660,9 +1660,9 @@
    ]
   },
   "telas": {
-   "rama": "main y las ramas abiertas",
-   "commit": "402cee53",
-   "fecha": "2026-12-21T11:10:55.270Z",
+   "rama": "T1050-lupa-ajustes-avisos-telas",
+   "commit": "1cb9270b",
+   "fecha": "2026-12-21T15:43:43.765Z",
    "migraciones": [
     "20261105150000_latido.sql",
     "20261105170000_acceso.sql",
@@ -1682,7 +1682,8 @@
     "20261218160000_equipo.sql",
     "20261218170000_economia.sql",
     "20261219090000_factura_pdf.sql",
-    "20261220120000_en_directo.sql"
+    "20261220120000_en_directo.sql",
+    "20261221150000_ajustes_usos.sql"
    ]
   }
  },
