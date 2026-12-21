@@ -1,0 +1,10 @@
+/*
+ * base.css · T0744 · La hoja de siempre, ahora en tres partes, en el orden en que estaban: nucleo.css, konamigas.css (las
+ * secciones propias de Konamigas) y nucleo-2.css. La siguen pidiendo las páginas de Konamigas, los kanban 4.x (kanban4/app.js
+ * y el HTML que da el motor) y las de DEV que pueden ser de cualquier marca: con el mismo orden, todo se ve igual, y funciona
+ * aunque se publique antes otro proyecto. Las páginas que no son de Konamigas cargan solo nucleo.css y nucleo-2.css.
+ * Aquí no se escribe ninguna regla. El ?v= de cada parte lo pone huellas-web.js, como en las páginas (T0693).
+ */
+@import url("nucleo.css?v=f6b4c73e68");
+@import url("konamigas.css?v=d6004ef5c9");
+@import url("nucleo-2.css?v=f0b286e6cd");
