@@ -256,7 +256,7 @@
     var caja = l.filter(function (c) { return c.TIPO === 'Caja' && !c.ID_STAFF; })[0], banco = l.filter(function (c) { return c.TIPO === 'Banco'; })[0];
     return ((forma === 'Efectivo' ? caja : banco) || banco || caja || l[0] || {}).ID || '';
   }
-  var PARTE_TXT = { 'Señal': 'Señal', 'Inscripción': 'Inscripción', 'Redondeo': 'Inscripción', 'Camisetas': 'Camisetas', 'De más': 'De más', 'Devolución': 'Devolución' };
+  var PARTE_TXT = { 'Señal': 'Señal', 'Inscripción': 'Inscripción', 'Redondeo': 'Inscripción', 'Camisetas': 'Camisetas', 'Redondeo camisetas': 'Camisetas', 'De más': 'De más', 'Devolución': 'Devolución' };
   /** Un cobro en palabras: { titulo: «Señal y inscripción», detalle: «100 € el 26/01, Bizum al Banco principal» }. */
   function cobroTxt(c) {
     var ps = c.PARTES || [];
@@ -1264,7 +1264,7 @@
             '<button type="button" class="u-btn u-btn-texto" data-sin-senal="' + texto(id) + '">Confirmar sin señal</button></div></div>';
         }
         if (si(e.FACTURABLE)) {
-          html += '<div class="aj5-toca"><span><b>Pidió factura y ha pagado la inscripción</b>A nombre de ' + texto(e.FACTURA_NOMBRE || '') + (e.FACTURA_NIF ? ' (' + texto(e.FACTURA_NIF) + ')' : '') + '. La señal y las camisetas, sin IVA, no van en ella.</span>' +
+          html += '<div class="aj5-toca"><span><b>Pidió factura y ha pagado la inscripción</b>A nombre de ' + texto(e.FACTURA_NOMBRE || '') + (e.FACTURA_NIF ? ' (' + texto(e.FACTURA_NIF) + ')' : '') + '. La señal no va en ella; las camisetas pagadas, sí.</span>' +
             '<div class="n-botones eq5-arreglo"><button type="button" class="u-btn u-btn-accion" data-facturar="' + texto(id) + '">Emitir la factura</button></div></div>';
         }
         // Lo que debe, por partes.
@@ -1281,7 +1281,7 @@
           num(e.INSCRIPCION_PAGADA) >= num(e.RESTO) ? 'Pagada' : 'Faltan ' + texto(euros(num(e.RESTO) - num(e.INSCRIPCION_PAGADA))) + ' de ' + texto(euros(e.RESTO)), num(e.INSCRIPCION_PAGADA) >= num(e.RESTO) ? 'aj5-suave' : '');
         else if (num(e.INSCRIPCION) > 0) lineas += partePer('Inscripción', texto(euros(e.INSCRIPCION) + ' con IVA' + (num(e.DESCUENTO) ? ', menos ' + euros(e.DESCUENTO) + ' de descuento' : '') + (num(e.SENAL) ? '; la señal, aparte' : '')),
           num(e.INSCRIPCION_PAGADA) >= num(e.RESTO) ? 'Pagada' : esp ? 'Se pide al darle liga' : 'Faltan ' + texto(euros(num(e.RESTO) - num(e.INSCRIPCION_PAGADA))) + ' de ' + texto(euros(e.RESTO)), num(e.INSCRIPCION_PAGADA) >= num(e.RESTO) ? 'aj5-suave' : '');
-        if (num(e.N_CAMISETAS) > 0) lineas += partePer(texto(plural(num(e.N_CAMISETAS), 'camiseta personalizada', 'camisetas personalizadas')), cb ? 'Sin IVA. Se cobran siempre' : 'Sin IVA',
+        if (num(e.N_CAMISETAS) > 0) lineas += partePer(texto(plural(num(e.N_CAMISETAS), 'camiseta personalizada', 'camisetas personalizadas')), cb ? 'Fuera del pack. Se cobran siempre' : 'Fuera del pack',
           num(e.CAMISETAS_PAGADAS) >= num(e.CAMISETAS) ? 'Pagadas, ' + texto(euros(e.CAMISETAS)) : esp ? 'Se piden al darle liga' : 'Faltan ' + texto(euros(num(e.CAMISETAS) - num(e.CAMISETAS_PAGADAS))), num(e.CAMISETAS_PAGADAS) >= num(e.CAMISETAS) ? 'aj5-suave' : '');
         if (num(e.A_CUENTA) > 0) lineas += partePer('A cuenta', 'Pagado de más: cubre lo siguiente que deba', texto(euros(e.A_CUENTA)), 'aj5-suave');
         pend.filter(function (p) { return p.TIPO === 'sancion'; }).forEach(function (p) { lineas += partePer(texto(p.QUE), 'Se cobra en Ligas', texto(euros(p.IMPORTE)), 'aj5-debe'); });
@@ -1937,7 +1937,7 @@
           ['Importe', texto(euros(e.INSCRIPCION_PAGADA)) + ' <small>con IVA (' + texto(e.TIPO_IVA || '') + ')</small>']]) +
           (correoFac ? '<label class="aj5-check ec5-mandar"><input type="checkbox" id="f-mandar" checked><span><b>Mandarla ahora al equipo</b><small>A ' + texto(correoFac) + ', el correo de factura que dieron al inscribirse.</small></span></label>'
             : '<p class="aj5-nota">No dieron correo para la factura: después de emitirla, ábrela y mándala tú.</p>') +
-          '<p class="aj5-nota">Con el siguiente número de la serie. La señal y las camisetas, sin IVA, no van en ella. Una factura no se borra: se anula en Economía.</p>',
+          '<p class="aj5-nota">Con el siguiente número de la serie. La señal no va en ella; las camisetas pagadas, sí. Una factura no se borra: se anula en Economía.</p>',
           correoFac ? 'Emitir y mandar' : 'Emitir la factura', function () {
             var mandar = val('f-mandar') === true;
             return llamar('cobros_facturar', { ie: ie }).then(function (r) {
