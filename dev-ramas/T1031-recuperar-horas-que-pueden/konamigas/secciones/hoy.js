@@ -1,0 +1,654 @@
+/*
+ * Hoy de la plataforma de Konamigas · T0823 (K6) · clientes/konamigas/modulos/hoy de utilo-apps
+ *
+ * Lo primero que ve cada persona del staff al entrar, como la maqueta aprobada en T0813 (partes 1 y 5):
+ * - Lo que le pide algo, de todas las secciones, por urgencia: «Lo primero» (T1007), «Atrasado», «Esta semana» (con sus partidos y las
+ *   jornadas que gestiona), «Esperando a otros» y «Más adelante» (plegado). T1007: en el ordenador, a la izquierda «Lo primero» (lo que para algo de hoy o mañana, lo
+ *   primero en grande con su botón) y lo atrasado (sin rojo, por sección); a la derecha, la semana, la caja y las tareas. Rojo, solo lo de «Lo primero» y lo que vence en 3
+ *   días. Al tocar una fila, a su ficha (Ligas, Equipos, Camisetas, Economía, Tareas; T0864: el paso que toca de cada
+ *   competición, a su tarjeta de Temporada). Muchas cosas iguales (las 102
+ *   señales sin pagar de una socia), en una fila que lo dice y lleva a su lista.
+ * - El árbitro sin partidos esta semana: lo dice y le da el siguiente. Lo que cobra este mes, con «Ver por partido».
+ * - Su caja, hasta que la entrega, y sus tareas (las 5 siguientes, con «Ver todas en Tareas»).
+ * - «Tu perfil» (perfil(el, ctx), en el Perfil del marco bajo su nombre): su nivel de árbitro con los tramos de la tarifa,
+ *   lo que cobra este mes y por qué, lo que se le debe (con «Pedir el cobro por WhatsApp»), sus pagos, su caja y sus datos
+ *   (teléfono y talla, que cambia él).
+ * - Las socias: «Ver lo que ve» otra persona, solo para mirar (su Hoy y su perfil, con una franja que no se pasa por alto). Se
+ *   abre desde su ficha de Ajustes › Personas (?s=hoy&como=<persona>, T0863); en Hoy no hay lista para elegir (T0868).
+ * - T0875 · A las socias, los premios por entregar: una fila por competición («Kopa di Mondo 2026: 3 premios por entregar»),
+ *   en «Atrasado» si la competición acabó («Acabó hace 14 días»); si sigue, en «Más adelante». Lleva a
+ *   Ligas › Premios de esa competición (maqueta aprobada por Javi el 13/12/2026, opción A).
+ * Todo lo calcula la base (public.hoy, 20261207123317_hoy.sql); aquí solo se ordena y se pinta. Se pinta al momento con lo
+ * guardado en este dispositivo y se pone al día por detrás. Prueba: herramientas/probar-hoy.js.
+ */
+(function () {
+  'use strict';
+
+  /* ======================= cálculos (sin pantalla: los prueba probar-hoy.js) ======================= */
+
+  var DIAS = ['do', 'lu', 'ma', 'mi', 'ju', 'vi', 'sá']; // T1005 · protocolo de diseño: dos letras y en minúscula
+  var DIAS_L = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
+  var MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+  var GRUPOS = [['atrasado', 'Atrasado'], ['semana', 'Esta semana'], ['esperando', 'Esperando a otros'], ['adelante', 'Más adelante']];
+  var JUNTAR = 3; // más de 3 cosas iguales en un grupo: una fila que lo dice y lleva a su lista
+  /** Cómo se llama un montón de cosas iguales (tipo → [uno, varios]); lo que no está aquí, con su título. */
+  var MONTON = {
+    acta: ['acta sin cerrar', 'actas sin cerrar'], aplazado: ['aplazado sin fecha', 'aplazados sin fecha'], sin_arbitro: ['partido sin árbitro', 'partidos sin árbitro'],
+    doble_arbitro: ['árbitro con dos partidos a la vez', 'árbitros con dos partidos a la vez'], doble_equipo: ['equipo con dos partidos el mismo día', 'equipos con dos partidos el mismo día'],
+    sin_gestor: ['jornada sin gestor', 'jornadas sin gestor'], sancion: ['sanción sin pagar', 'sanciones sin pagar'], tarea: ['tarea', 'tareas'],
+    cobro_senal: ['señal sin pagar', 'señales sin pagar'], cobro_resto: ['inscripción por cobrar', 'inscripciones por cobrar'],
+    cobro_camisetas: ['camiseta por cobrar', 'camisetas por cobrar'], cobro_sancion: ['sanción sin pagar', 'sanciones sin pagar'],
+    cobro_de_mas: ['pago de más', 'pagos de más'], cobro_devolver: ['devolución pendiente', 'devoluciones pendientes'],
+    temporada: ['competición por preparar', 'competiciones por preparar'],
+    premio: ['competición con premios por entregar', 'competiciones con premios por entregar'], // T0875
+    avisar_cambio: ['cambio de hora sin avisar', 'cambios de hora sin avisar'], // T0831
+    no_puede_dia: ['equipo que no puede y juega', 'equipos que no pueden y juegan'] // T0832
+  };
+  /**
+   * T1007 · Lo que para algo de hoy o mañana (un partido sin árbitro, una jornada sin gestor, un cambio sin avisar…), con el
+   * botón de lo que toca hacer; va arriba, en «Lo primero», con lo que más para en grande.
+   */
+  var BLOQUEA = { sin_arbitro: 'Buscar árbitro', doble_arbitro: 'Cambiar el árbitro', doble_equipo: 'Mover el partido', sin_gestor: 'Poner gestor',
+    avisar_cambio: 'Avisar del cambio', no_puede_dia: 'Mover el partido' };
+  /** T1007 · El orden de las secciones en lo atrasado y cómo se llaman. */
+  var SECCIONES = [['LIGAS', 'Ligas'], ['EQUIPOS', 'Equipos'], ['CAMISETAS', 'Camisetas'], ['ECONOMIA', 'Economía'], ['TEMPORADA', 'Temporada'], ['TAREAS', 'Tareas']];
+  /** Adónde lleva un montón (la lista de su sección). */
+  var LISTA = { EQUIPOS: { seccion: 'EQUIPOS', vista: 'cobros' } };
+
+  function texto(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  function deIso(s) { var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(s || '')); return m ? new Date(Date.UTC(+m[1], +m[2] - 1, +m[3])) : null; }
+  function dias(a, b) { var x = deIso(a), y = deIso(b); return x && y ? Math.round((y - x) / 864e5) : null; } // de a hasta b
+  function hoyIso() { var d = new Date(); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
+  /** «mi 9/12» */
+  function diaCorto(iso) { var d = deIso(iso); return d ? DIAS[d.getUTCDay()] + ' ' + d.getUTCDate() + '/' + (d.getUTCMonth() + 1) : ''; }
+  function hora(h) { return h ? String(h).slice(0, 5) : ''; }
+  /** «18 €», «12,50 €» (sin decimales si no los tiene). */
+  function euros(n) {
+    n = Math.round(Number(n || 0) * 100) / 100 + 0; // T0852: + 0 quita el −0 (toLocaleString lo pinta «-0»)
+    var ent = Math.round(n * 100) % 100 === 0;
+    return n.toLocaleString('es-ES', { minimumFractionDigits: ent ? 0 : 2, maximumFractionDigits: ent ? 0 : 2, useGrouping: true }).replace(/^(-?\d)(\d{3})(?=$|,)/, '$1.$2') + ' €';
+  }
+  function plural(n, uno, varios) { return n + ' ' + (n === 1 ? uno : varios); }
+  function mayus(s) { s = String(s || ''); return s.charAt(0).toUpperCase() + s.slice(1); }
+  function nombreMes(iso) { var d = deIso(iso); return d ? MESES[d.getUTCMonth()] : ''; }
+
+  /**
+   * Lo de la derecha de una fila: cuándo, en palabras. Lo de antes, «Hace 4 días» (ayer, hoy); lo de después, «Mañana»,
+   * «El mié 9/12»; lo que vence, «Vence…». { texto, rojo }.
+   */
+  function cuando(a, h) {
+    if (!a.cuando) return { texto: '', rojo: false };
+    var d = dias(h, a.cuando), vence = /^cobro_|^tarea$|^sancion$/.test(a.tipo);
+    var t;
+    // T0864 · El paso de una competición: cuándo empieza.
+    if (a.tipo === 'temporada') return { texto: d <= 0 ? 'Empieza hoy' : d === 1 ? 'Empieza mañana' : 'Empieza el ' + diaCorto(a.cuando), rojo: !!a.rojo };
+    // T0875 · Los premios de una competición: cuándo acabó (o acaba). Lo de hace más de dos meses, por su mes.
+    if (a.tipo === 'premio') return { texto: premioCuando(d, a.cuando, h), rojo: !!a.rojo };
+    if (d < 0) t = vence ? (d === -1 ? 'Venció ayer' : 'Venció hace ' + (-d) + ' días') : (d === -1 ? 'Ayer' : 'Hace ' + (-d) + ' días');
+    else if (d === 0) t = vence ? 'Vence hoy' : 'Hoy';
+    else if (d === 1) t = vence ? 'Vence mañana' : 'Mañana';
+    else t = (vence ? 'Vence el ' : 'El ') + diaCorto(a.cuando);
+    if (a.hora && d >= 0) t += ', ' + hora(a.hora);
+    return { texto: t, rojo: !!a.rojo };
+  }
+
+  /** «Acabó hace 14 días», «Acabó ayer», «Acabó en junio» (más de 60 días; con el año si es de otro), «Acaba hoy», «Acaba el lun 15/6». */
+  function premioCuando(d, iso, h) {
+    if (d > 0) return 'Acaba el ' + diaCorto(iso);
+    if (d === 0) return 'Acaba hoy';
+    if (d === -1) return 'Acabó ayer';
+    if (d >= -60) return 'Acabó hace ' + (-d) + ' días';
+    var a = deIso(iso), b = deIso(h);
+    return 'Acabó en ' + nombreMes(iso) + (a && b && a.getUTCFullYear() !== b.getUTCFullYear() && dias(iso, h) > 300 ? ' de ' + a.getUTCFullYear() : '');
+  }
+
+  /** Una fila de un aviso: { id, titulo, detalle, der, rojo, ir }. El importe va en el título si lo tiene. */
+  function fila(a, h) {
+    var c = cuando(a, h);
+    var tit = a.titulo + (a.importe != null && a.tipo !== 'pedido' && !/\d €/.test(a.titulo) ? ': ' + euros(a.importe) : '');
+    return { id: a.id, tipo: a.tipo, titulo: tit, detalle: a.detalle || '', der: c.texto, rojo: c.rojo, ir: a.ir || null, cuando: a.cuando || '' };
+  }
+
+  /**
+   * Junta en una fila las cosas iguales de un grupo cuando pasan de JUNTAR: «102 señales sin pagar: 5.100 €», con las dos
+   * primeras de detalle y la más urgente a la derecha; lleva a la lista de su sección (Equipos › Cobros) o a la sección.
+   */
+  function juntar(filas, avisos, h) {
+    var porTipo = {}, orden = [];
+    avisos.forEach(function (a, i) { if (!porTipo[a.tipo]) { porTipo[a.tipo] = []; orden.push(a.tipo); } porTipo[a.tipo].push(i); });
+    var fuera = {}, juntas = {};
+    orden.forEach(function (t) {
+      var ix = porTipo[t];
+      if (ix.length <= JUNTAR) return;
+      ix.forEach(function (i) { fuera[i] = true; });
+      var xs = ix.map(function (i) { return avisos[i]; }), primera = filas[ix[0]];
+      var nom = MONTON[t] || [xs[0].titulo, xs[0].titulo];
+      var total = xs.reduce(function (s, a) { return s + (a.importe != null ? Number(a.importe) : 0); }, 0);
+      var con = xs.some(function (a) { return a.importe != null; });
+      var sec = (xs[0].ir || {}).seccion;
+      var ir = LISTA[sec] && /^cobro_/.test(t) ? LISTA[sec] : t === 'premio' ? { seccion: 'LIGAS', pestana: 'premios' } : (sec ? { seccion: sec } : null);
+      // T0875 · De los premios, el nombre de la competición (lo de antes de «:»); de lo demás, lo primero del detalle.
+      var nombres = xs.slice(0, 2).map(function (a) { return t === 'premio' ? String(a.titulo).split(':')[0] : a.detalle ? String(a.detalle).split(',')[0] : a.titulo; });
+      juntas[ix[0]] = {
+        id: 'monton:' + t + ':' + xs[0].grupo, tipo: t, monton: xs.length,
+        titulo: mayus(plural(xs.length, nom[0], nom[1])) + (con ? ': ' + euros(total) : ''),
+        detalle: nombres.join(', ') + (xs.length > 2 ? ' y ' + (xs.length - 2) + (xs.length - 2 === 1 ? ' más' : ' más') : ''),
+        der: desde(xs, h), rojo: xs.some(function (a) { return a.rojo; }), ir: ir, cuando: primera.cuando
+      };
+    });
+    var r = [];
+    filas.forEach(function (f, i) { if (juntas[i]) r.push(juntas[i]); else if (!fuera[i]) r.push(f); });
+    return r;
+  }
+
+  /** Lo de la derecha de un montón: lo pasado, «Desde hace 156 días» (el más antiguo); lo que viene, lo más cercano. */
+  function desde(xs, h) {
+    var fs = xs.map(function (a) { return a.cuando; }).filter(Boolean).sort();
+    if (!fs.length) return '';
+    var d = dias(h, fs[0]);
+    if (d < 0) return d === -1 ? 'Desde ayer' : 'Desde hace ' + (-d) + ' días';
+    return cuando({ cuando: fs[0], tipo: xs[0].tipo }, h).texto;
+  }
+
+  /** «Pitas el mi 9/12, 21:00», «Gestionas el lu 7/12», «ma 8/12, festivo»: lo de la agenda de la semana, como fila. */
+  function filaSemana(x, h) {
+    var d = dias(h, x.cuando), dia = d === 0 ? 'hoy' : d === 1 ? 'mañana' : 'el ' + diaCorto(x.cuando);
+    if (x.tipo === 'pitas') {
+      return { id: x.id, tipo: x.tipo, titulo: 'Pitas ' + dia + ', ' + hora(x.hora), rojo: false, cuando: x.cuando, ir: x.ir,
+        detalle: x.detalle + (x.campo ? ', ' + x.campo : '') + (x.camisetas ? ', con ' + plural(Number(x.camisetas), 'camiseta', 'camisetas') + ' por entregar' : ''), der: '' };
+    }
+    if (x.tipo === 'gestionas') {
+      return { id: x.id, tipo: x.tipo, titulo: 'Gestionas ' + dia, rojo: false, cuando: x.cuando, ir: x.ir,
+        detalle: x.liga + ': ' + plural(Number(x.partidos), 'partido', 'partidos') + ' desde las ' + hora(x.hora) +
+          (x.sin_arbitro ? ', ' + plural(Number(x.sin_arbitro), 'sin árbitro', 'sin árbitro') : ''), der: '' };
+    }
+    if (x.tipo === 'no_juega') {
+      return { id: x.id, tipo: x.tipo, titulo: diaCorto(x.cuando) + ', ' + (x.festivo ? 'festivo' : 'descanso'), rojo: false, cuando: x.cuando, ir: null,
+        detalle: x.liga + ' no juega esta semana' + (x.motivo ? ' (' + x.motivo + ')' : ''), der: '' };
+    }
+    return null;
+  }
+
+  /**
+   * T1007 · Si un aviso va en «Lo primero»: lo que para algo de hoy o mañana (BLOQUEA), el paso de una competición que empieza
+   * hoy o mañana (o ya ha empezado) y lo que vence hoy. Lo que espera a otros, nunca.
+   */
+  function esPrimero(a, h) {
+    if (!a || a.grupo === 'esperando' || !a.cuando) return false;
+    var d = dias(h, a.cuando);
+    if (d == null) return false;
+    if (BLOQUEA[a.tipo]) return d >= 0 && d <= 1;
+    if (a.tipo === 'temporada') return d <= 1;
+    return d === 0;
+  }
+
+  /** T1007 · Las filas de lo atrasado, por sección (en el orden de SECCIONES; lo demás, al final), cada una con su `sec`. */
+  function porSeccion(fs) {
+    var orden = SECCIONES.map(function (s) { return s[0]; });
+    var nom = {}; SECCIONES.forEach(function (s) { nom[s[0]] = s[1]; });
+    var xs = fs.map(function (f, i) {
+      var k = String((f.ir || {}).seccion || '').toUpperCase(), j = orden.indexOf(k);
+      return { f: Object.assign({}, f, { rojo: false, sec: nom[k] || 'Otras' }), j: j < 0 ? orden.length : j, i: i };
+    });
+    xs.sort(function (a, b) { return a.j - b.j || a.i - b.i; });
+    var varias = xs.some(function (x) { return x.f.sec !== xs[0].f.sec; });
+    return xs.map(function (x) { if (!varias) delete x.f.sec; return x.f; });
+  }
+
+  /**
+   * Los grupos de Hoy, en orden: [{ id, titulo, cifra, filas, plegado }]. Dentro de cada uno, lo rojo arriba y por fecha;
+   * en «Esta semana», detrás de los avisos, su agenda por día. Un grupo sin nada no sale.
+   */
+  function grupos(d, h) {
+    h = h || d.hoy || hoyIso();
+    var por = {};
+    GRUPOS.forEach(function (g) { por[g[0]] = []; });
+    // T1007 · Lo que para algo de hoy o mañana sale aparte, en «Lo primero»; no se repite en su grupo.
+    var pri = [];
+    (d.avisos || []).forEach(function (a) { if (esPrimero(a, h)) pri.push(a); else (por[a.grupo] || por.adelante).push(a); });
+    var r = [];
+    if (pri.length) {
+      pri.sort(function (a, b) {
+        return (BLOQUEA[b.tipo] ? 1 : 0) - (BLOQUEA[a.tipo] ? 1 : 0) || String(a.cuando).localeCompare(String(b.cuando)) ||
+          String(a.hora || '99').localeCompare(String(b.hora || '99')) || String(a.id).localeCompare(String(b.id));
+      });
+      r.push({ id: 'primero', titulo: 'Lo primero', cifra: plural(pri.length, 'cosa de hoy y mañana', 'cosas de hoy y mañana'), plegado: false,
+        boton: BLOQUEA[pri[0].tipo] || 'Abrir', filas: pri.map(function (a) { var f = fila(a, h); f.rojo = true; return f; }) });
+    }
+    GRUPOS.forEach(function (g) {
+      // Lo rojo arriba; lo atrasado, lo más reciente primero (lo de hace días se junta en su montón); lo demás, lo más cercano.
+      var atr = g[0] === 'atrasado';
+      // T0864 · El paso de la temporada se hace ya (su fecha es cuándo empieza): va como lo de hoy.
+      var k = function (x) { return String((x.tipo === 'temporada' ? h : x.cuando) || '9999'); };
+      var xs = por[g[0]].slice().sort(function (a, b) {
+        var f = k(a).localeCompare(k(b));
+        // T1007 · En lo atrasado ya no manda el rojo (lo urgente está en «Lo primero»): lo más reciente primero.
+        return (atr ? 0 : (b.rojo ? 1 : 0) - (a.rojo ? 1 : 0)) || (atr ? -f : f) || String(a.id).localeCompare(String(b.id));
+      });
+      var fs = juntar(xs.map(function (a) { return fila(a, h); }), xs, h);
+      // T1007 · Lo atrasado, sin rojo y por sección (Ligas, Equipos…), con el nombre de la sección encima si hay más de una.
+      if (atr) fs = porSeccion(fs);
+      var cifra = '';
+      if (g[0] === 'semana') {
+        var ag = (d.semana || []).slice().sort(function (a, b) { return String(a.cuando).localeCompare(String(b.cuando)) || String(a.hora || '').localeCompare(String(b.hora || '')); })
+          .map(function (x) { return filaSemana(x, h); }).filter(Boolean);
+        var np = (d.semana || []).filter(function (x) { return x.tipo === 'pitas'; }).length;
+        fs = fs.concat(ag);
+        cifra = np ? plural(np, 'partido', 'partidos') : '';
+      }
+      if (!fs.length) return;
+      r.push({ id: g[0], titulo: g[0] === 'adelante' ? g[1] + ' (' + xs.length + ')' : g[1], cifra: cifra || String(fs.length === xs.length ? xs.length : fs.length),
+        filas: fs, plegado: g[0] === 'adelante' });
+    });
+    return r;
+  }
+
+  /** Lo que cobra en un mes, por concepto y precio: [{ texto, importe }] y el total; «Partidos pitados: 4 × 18 €». */
+  function cobroMes(c) {
+    var filas = (c && c.filas) || [], por = {}, orden = [];
+    var NOM = { 'Árbitro partido': ['Partido pitado', 'Partidos pitados'], 'Gestor partido': ['Partido gestionado', 'Partidos gestionados'],
+      'Gestor jornada': ['Jornada gestionada', 'Jornadas gestionadas'], 'Multa': ['Parte de una multa', 'Parte de multas'] };
+    filas.forEach(function (f) {
+      var k = f.concepto + '|' + (f.importe == null ? '' : Number(f.importe));
+      if (!por[k]) { por[k] = { concepto: f.concepto, precio: f.importe == null ? null : Number(f.importe), n: 0, importe: 0 }; orden.push(k); }
+      por[k].n++; por[k].importe += Number(f.importe || 0);
+    });
+    var lineas = orden.map(function (k) {
+      var x = por[k], nom = NOM[x.concepto] || [x.concepto, x.concepto];
+      var t = (x.n === 1 ? nom[0] : nom[1]);
+      if (x.concepto === 'Multa') return { texto: t, importe: x.importe, sin: false };
+      if (x.precio == null) return { texto: t + ': ' + x.n + ', sin tarifa todavía', importe: 0, sin: true };
+      return { texto: t + ': ' + x.n + ' × ' + euros(x.precio), importe: x.importe, sin: false };
+    });
+    var pitados = filas.filter(function (f) { return f.concepto === 'Árbitro partido'; }).length;
+    return { lineas: lineas, total: lineas.reduce(function (s, l) { return s + l.importe; }, 0), partidos: filas.filter(function (f) { return f.concepto !== 'Multa'; }).length, pitados: pitados };
+  }
+
+  /**
+   * Su nivel de árbitro: el tramo en el que cae su próximo partido (los que lleva + 1), y el siguiente.
+   * { lleva, nivel, desde, hasta, precio, siguiente: { nivel, desde, precio } | null } o null sin tramos.
+   */
+  function nivel(nv) {
+    if (!nv || !(nv.tramos || []).length) return null;
+    var lleva = Number(nv.partidos || 0), prox = lleva + 1, ts = nv.tramos;
+    var i = -1;
+    ts.forEach(function (t, k) { if ((t.desde == null || prox >= Number(t.desde)) && (t.hasta == null || prox <= Number(t.hasta))) i = k; });
+    if (i < 0) return { lleva: lleva, nivel: null };
+    var t = ts[i], s = ts[i + 1];
+    return { lleva: lleva, nivel: t.nivel, desde: t.desde == null ? 1 : Number(t.desde), hasta: t.hasta == null ? null : Number(t.hasta), precio: Number(t.precio),
+      siguiente: s ? { nivel: s.nivel, desde: Number(s.desde), precio: Number(s.precio) } : null };
+  }
+
+  /** «Llevas 4 partidos en Konamigas: el siguiente es de nivel 1, que va del 1 al 20 y se paga a 18 €. Desde el 21, nivel 2 y 20 €.» */
+  function porQue(n) {
+    if (!n || n.nivel == null) return '';
+    var t = (n.lleva ? 'Llevas ' + plural(n.lleva, 'partido pitado', 'partidos pitados') + ' en Konamigas: el siguiente es de ' : 'Aún no has pitado en Konamigas: empiezas en el ') +
+      'nivel ' + n.nivel + ', que va ' + (n.hasta == null ? 'desde el ' + n.desde : 'del ' + n.desde + ' al ' + n.hasta) + ' y se paga a ' + euros(n.precio) + '.';
+    if (n.siguiente) t += ' Desde el ' + n.siguiente.desde + ', nivel ' + n.siguiente.nivel + ' y ' + euros(n.siguiente.precio) + '.';
+    return t;
+  }
+
+  /** «Árbitro de nivel 1 y gestor de Martes, nivel 3»: sus papeles, en una línea. */
+  function papeles(d) {
+    var p = d.persona || {}, xs = [], n = nivel(d.nivel);
+    if (p.socia) xs.push('socia');
+    if (p.arbitro) xs.push('árbitro' + (n && n.nivel != null ? ' de nivel ' + n.nivel : ''));
+    if (p.gestor) {
+      var ls = (p.ligas || []).map(function (l) { return l.nombre; });
+      xs.push('gestor' + (ls.length ? ' de ' + (ls.length > 2 ? ls.length + ' ligas' : ls.join(' y ')) : ''));
+    }
+    return mayus(xs.length > 2 ? xs.slice(0, -1).join(', ') + ' y ' + xs[xs.length - 1] : xs.join(' y '));
+  }
+
+  /** El mensaje de WhatsApp para pedir lo que se le debe (E56), o el resumen que una socia le manda (L81). */
+  function mensajeCobro(d, deSocia) {
+    var p = d.persona || {}, st = p.staff || {}, de = d.deuda || {};
+    var partes = [];
+    if (Number(de.debe_arbitraje) > 0) partes.push(euros(de.debe_arbitraje) + ' de arbitraje');
+    if (Number(de.debe_gestion) > 0) partes.push(euros(de.debe_gestion) + ' de gestión');
+    var hoyT = (function () { var x = deIso(d.hoy); return x ? x.getUTCDate() + '/' + (x.getUTCMonth() + 1) + '/' + x.getUTCFullYear() : ''; })();
+    if (deSocia) {
+      return 'Hola, ' + (st.apodo || p.nombre) + ': según la app de Konamigas, a ' + hoyT + ' te debemos ' + (partes.join(' y ') || euros(de.debe)) + '. ' +
+        'Lo puedes ver en tu perfil (bajo tu nombre). ¡Gracias por tu trabajo!';
+    }
+    return 'Hola, soy ' + (st.apodo || p.nombre) + '. Según la app de Konamigas, a ' + hoyT + ' me debéis ' + (partes.join(' y ') || euros(de.debe)) + '. ¿Me lo podéis pagar? ¡Gracias!';
+  }
+  /** wa.me con el mensaje: al teléfono (solo cifras) o sin él (WhatsApp deja elegir a quién). */
+  function enlaceWhatsApp(msg, tel) {
+    var t = String(tel || '').replace(/\D/g, '');
+    return 'https://wa.me/' + t + '?text=' + encodeURIComponent(msg);
+  }
+
+  /**
+   * T0950 · El compromiso de confidencialidad del staff (LOPIVI), arriba de Hoy hasta que lo acepta: el texto de la base
+   * (párrafos, una línea por punto, **negrita**) con la casilla y «Aceptar». Viendo lo que ve otra persona, solo el texto.
+   */
+  function htmlCompromiso(c, como) {
+    if (!c || !c.texto) return '';
+    var linea = function (x) { return texto(x).replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>'); };
+    var cuerpo = String(c.texto).split(/\n\s*\n/).map(function (p) { return '<p>' + linea(p.trim()).replace(/\n/g, '<br>') + '</p>'; }).join('');
+    return '<section class="hy-grupo hy-compromiso" aria-labelledby="hy-comp-t"><h2 class="hy-grupo-t" id="hy-comp-t"><span>' + (como ? 'Le falta aceptar el compromiso' : 'Antes de seguir: tu compromiso') + '</span></h2>' +
+      '<p class="hy-comp-intro">' + (como ? 'Sale en su Hoy hasta que lo acepte.' : 'Como parte del staff de Konamigas ves datos de jugadoras, algunas menores. Léelo y acéptalo una vez.') + '</p>' +
+      '<div class="hy-comp-texto">' + cuerpo + '</div>' +
+      (como ? '' : '<label class="hy-comp-si"><input type="checkbox" data-hy-comp-si> <span>Lo he leído y lo acepto</span></label>' +
+        '<p class="hy-error" role="alert"></p><button type="button" class="u-btn u-btn-accion" data-hy-aceptar="' + texto(c.version) + '" disabled>Aceptar</button>') + '</section>';
+  }
+
+  var CALC = { htmlCompromiso: htmlCompromiso, grupos: grupos, esPrimero: esPrimero, porSeccion: porSeccion, BLOQUEA: BLOQUEA, fila: fila, cuando: cuando, juntar: juntar, filaSemana: filaSemana, cobroMes: cobroMes, nivel: nivel, porQue: porQue,
+    papeles: papeles, mensajeCobro: mensajeCobro, enlaceWhatsApp: enlaceWhatsApp, euros: euros, diaCorto: diaCorto, nombreMes: nombreMes, JUNTAR: JUNTAR };
+  if (typeof window === 'undefined' || !window.UN) { if (typeof module !== 'undefined') module.exports = CALC; return; }
+
+  /* ======================= pantalla ======================= */
+
+  var ICO_IR = '<svg class="hy-ir" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>';
+  var ICO_ABAJO = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
+  var ICO_HOY = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="2"/><path d="M3.5 9.5h17M8 3v4M16 3v4M9 14.5l2 2 4-4"/></svg>';
+  var CLAVE = 'konamigas_hoy_';
+  var ULTIMO = {}; // persona → { t, d }: lo último que ha dicho la base en esta página (Hoy y el Perfil lo comparten)
+
+  function leerLocal(k) { try { return JSON.parse(localStorage.getItem(CLAVE + k) || 'null'); } catch (e) { return null; } }
+  function guardarLocal(k, v) { try { localStorage.setItem(CLAVE + k, JSON.stringify(v)); } catch (e) {} }
+
+  /** Lo de una persona (yo, o «como»): lo último guardado al momento y la base por detrás. */
+  function pedir(ctx, como, cada) {
+    var k = (como || 'yo') + ':' + (ctx.correo || ctx.persona || '');
+    var g = ULTIMO[k] || (como ? null : leerLocal(k));
+    if (g && cada) cada(g.d, true);
+    if (ULTIMO[k] && Date.now() - ULTIMO[k].t < 20000) return Promise.resolve(ULTIMO[k].d);
+    return ctx.llamar('hoy', [como ? { como: como } : {}]).then(function (d) {
+      // La sesión de este navegador es de otra persona (otra pestaña ha entrado con otra cuenta): no se enseña lo suyo con
+      // tu nombre (prueba en DEV de T0823). Se recarga una vez para que el marco vuelva a leer quién eres.
+      if (!como && otraCuenta(ctx, d)) return Promise.reject(new Error('OTRA_CUENTA'));
+      ULTIMO[k] = { t: Date.now(), d: d };
+      if (!como) guardarLocal(k, { d: d });
+      if (cada) cada(d, false);
+      return d;
+    });
+  }
+
+  /** Si lo que da la base es de otra persona que la que sale en pantalla; la primera vez, recarga la página. */
+  function otraCuenta(ctx, d) {
+    var suya = d && d.persona && d.persona.id, mia = ctx.personaId;
+    if (!suya || !mia || suya === mia) { try { sessionStorage.removeItem(CLAVE + 'recarga'); } catch (e) {} return false; }
+    var ya = false;
+    try { ya = !!sessionStorage.getItem(CLAVE + 'recarga'); sessionStorage.setItem(CLAVE + 'recarga', '1'); } catch (e) {}
+    if (!ya) location.reload();
+    return true;
+  }
+  var AVISO_OTRA = 'Este navegador ha entrado con otra cuenta en otra pestaña. Vuelve a cargar la página y comprueba que arriba sale tu nombre.';
+
+  function href(ir) {
+    if (!ir || !ir.seccion) return '';
+    var q = '?s=' + encodeURIComponent(String(ir.seccion).toLowerCase());
+    Object.keys(ir).forEach(function (k) { if (k !== 'seccion') q += '&' + encodeURIComponent(k) + '=' + encodeURIComponent(ir[k]); });
+    return q;
+  }
+  function htmlFila(f, ves) {
+    var dentro = (f.rojo ? '<span class="hy-marca" aria-hidden="true"></span>' : '') +
+      '<span class="hy-tx"><b>' + texto(f.titulo) + '</b>' + (f.detalle ? '<span>' + texto(f.detalle) + '</span>' : '') + '</span>' +
+      (f.der ? '<span class="hy-der' + (f.rojo ? ' hy-rojo' : '') + '">' + texto(f.der) + '</span>' : '');
+    var sec = f.ir && f.ir.seccion;
+    if (sec && ves(sec)) return '<li><a class="hy-fila" href="' + texto(href(f.ir)) + '" data-sx="' + texto(sec) + '">' + dentro + ICO_IR + '</a></li>';
+    return '<li><div class="hy-fila">' + dentro + '</div></li>';
+  }
+  function htmlGrupo(g, ves) {
+    var cab = '<span>' + texto(g.titulo) + '</span>' + (g.cifra && !g.plegado ? '<span class="hy-cifra">' + texto(g.cifra) + '</span>' : '');
+    var ult = '';
+    var lista = '<ul class="hy-lista">' + g.filas.map(function (f) {
+      // T1007 · El nombre de la sección encima de sus filas (lo atrasado, con más de una sección).
+      var cab = f.sec && f.sec !== ult ? '<li class="hy-sec">' + texto(f.sec) + '</li>' : '';
+      if (f.sec) ult = f.sec;
+      return cab + htmlFila(f, ves);
+    }).join('') + '</ul>';
+    if (g.plegado) return '<details class="hy-grupo hy-plegado"><summary class="hy-grupo-t">' + cab + '<span class="hy-abajo">' + ICO_ABAJO + '</span></summary>' + lista + '</details>';
+    return '<section class="hy-grupo" aria-label="' + texto(g.titulo) + '"><h2 class="hy-grupo-t">' + cab + '</h2>' + lista + '</section>';
+  }
+  /**
+   * T1007 · «Lo primero»: lo que más para, en grande, con el botón de lo que toca (en el color de acción salvo que la pantalla
+   * ya tenga otro, el del compromiso); debajo, lo demás de hoy y mañana. La palabra (Hoy, Mañana) dice la urgencia sin el rojo.
+   */
+  function htmlPrimero(g, ves, accion) {
+    var f = g.filas[0], sec = f.ir && f.ir.seccion, ir = sec && ves(sec);
+    var uno = '<div class="hy-uno">' + (f.der ? '<span class="hy-uno-c">' + texto(f.der) + '</span>' : '') + '<b>' + texto(f.titulo) + '</b>' +
+      (f.detalle ? '<span class="hy-uno-d">' + texto(f.detalle) + '</span>' : '') +
+      (ir ? '<a class="u-btn' + (accion ? ' u-btn-accion' : '') + '" href="' + texto(href(f.ir)) + '" data-sx="' + texto(sec) + '">' + texto(g.boton) + '</a>' : '') + '</div>';
+    var resto = g.filas.slice(1);
+    return '<section class="hy-primero" aria-labelledby="hy-pri-t"><h2 class="hy-primero-t" id="hy-pri-t"><span>' + texto(g.titulo) + '</span><span class="hy-cifra">' + texto(g.cifra) + '</span></h2>' +
+      uno + (resto.length ? '<ul class="hy-lista">' + resto.map(function (x) { return htmlFila(x, ves); }).join('') + '</ul>' : '') + '</section>';
+  }
+  function esqueleto() {
+    return window.UN.esqueleto('bloques', ['t', 52, 52, 't', 52], 'Buscando lo tuyo…'); // T0990: el común del núcleo
+  }
+
+  /** Hoy de una persona (d), en el. ves(id): si quien mira ve esa sección (para el enlace). */
+  function htmlHoy(d, ves, ctx, accion) {
+    var h = d.hoy, gs = grupos(d, h), p = d.persona || {}, html = '', izq = '';
+    // El árbitro que no pita esta semana: lo dice y le da el siguiente (o que aún no tiene).
+    var pita = (d.semana || []).some(function (x) { return x.tipo === 'pitas'; });
+    var atrasado = gs.filter(function (g) { return g.id === 'atrasado'; })[0];
+    // T1007 · Lo que hay que hacer, a la izquierda: «Lo primero» y lo atrasado. Lo que se consulta, a la derecha (en el móvil, debajo).
+    var primero = gs.filter(function (g) { return g.id === 'primero'; })[0];
+    if (primero) izq += htmlPrimero(primero, ves, accion !== false);
+    if (atrasado) izq += htmlGrupo(atrasado, ves); // lo urgente, siempre arriba
+    if (p.arbitro && !pita) {
+      var pr = d.proximo;
+      html += '<div class="hy-nada"><b>Esta semana no pitas</b><span>' + (pr ?
+        'Tu próximo partido es el ' + DIAS_L[deIso(pr.cuando).getUTCDay()] + ' ' + deIso(pr.cuando).getUTCDate() + '/' + (deIso(pr.cuando).getUTCMonth() + 1) +
+          ' a las ' + hora(pr.hora) + (pr.campo ? ', en ' + texto(pr.campo) : '') + ': ' + texto(pr.detalle) + '.' :
+        'No tienes ningún partido más asignado. Cuando te asignen uno, sale aquí.') + '</span></div>';
+    }
+    // Su caja, hasta que la entrega. T1007: arriba de la semana, que puede ser larga: son pocas filas y es dinero suyo.
+    var cj = d.caja;
+    if (cj && Number(cj.saldo) !== 0) {
+      var pe = cj.por_entregar || [];
+      html += '<section class="hy-grupo"><h2 class="hy-grupo-t"><span>Tu caja</span><span class="hy-cifra hy-dinero">' + euros(cj.saldo) + '</span></h2><ul class="hy-lista">' +
+        (pe.length ? pe.slice(0, 3).map(function (m) {
+          return '<li><div class="hy-fila"><span class="hy-tx"><b>' + texto(m.concepto) + '</b><span>Cobrado el ' + texto(diaCorto(m.fecha)) + '. Entrégalo a una socia esta semana.</span></span>' +
+            '<span class="hy-der">' + euros(m.importe) + '</span></div></li>';
+        }).join('') + (pe.length > 3 ? '<li><div class="hy-fila hy-mas"><span class="hy-tx"><span>Y ' + plural(pe.length - 3, 'cobro más', 'cobros más') + '</span></span></div></li>' : '') :
+          '<li><div class="hy-fila"><span class="hy-tx"><b>Guardas ' + euros(cj.saldo) + ' de Konamigas</b><span>Entrégalo a una socia.</span></span></div></li>') +
+        '</ul></section>';
+    }
+    html += gs.filter(function (g) { return g.id !== 'adelante' && g.id !== 'atrasado' && g.id !== 'primero'; }).map(function (g) { return htmlGrupo(g, ves); }).join('');
+    // Lo que cobra este mes (árbitro y gestor): «Diciembre: 4 partidos, 72 €», con «Ver por partido».
+    var cm = cobroMes(d.cobro), mes = mayus(nombreMes(h));
+    if (p.staff && (p.arbitro || (p.gestor && cm.partidos))) { // sin nada este mes, solo al árbitro (la maqueta: «Este mes no has pitado»)
+      html += '<section class="hy-grupo"><h2 class="hy-grupo-t"><span>' + texto(mes) + '</span><span class="hy-cifra">' +
+        (cm.partidos ? texto(plural(cm.partidos, 'partido', 'partidos') + ': ' + euros(cm.total)) : '') + '</span></h2>' +
+        (cm.partidos ? '<details class="hy-caja hy-por"><summary><span>Ver por partido</span><span class="hy-abajo">' + ICO_ABAJO + '</span></summary><ul class="hy-lista">' +
+          ((d.cobro || {}).filas || []).map(function (f) {
+            return '<li><div class="hy-fila"><span class="hy-tx"><b>' + texto(diaCorto(f.fecha)) + ', ' + texto(f.concepto === 'Árbitro partido' ? 'pitado' : f.concepto === 'Multa' ? 'parte de una multa' : 'gestionado') +
+              '</b><span>' + texto(f.detalle || '') + '</span></span><span class="hy-der">' + (f.importe == null ? 'Sin tarifa' : euros(f.importe)) + '</span></div></li>';
+          }).join('') + '</ul></details>' :
+          '<p class="hy-caja hy-nota">Este mes no has ' + (p.arbitro ? 'pitado' : 'gestionado') + ' ningún partido todavía.</p>') + '</section>';
+    }
+    // Sus tareas (las 5 siguientes) y «Ver todas en Tareas».
+    var ta = d.tareas || {}, sig = ta.siguientes || [];
+    if (sig.length) {
+      html += '<section class="hy-grupo"><h2 class="hy-grupo-t"><span>Tus tareas</span></h2><ul class="hy-lista">' +
+        sig.map(function (t) {
+          return htmlFila({ titulo: t.titulo, detalle: t.estado + (t.deadline ? ', para el ' + diaCorto(t.deadline) : ''), ir: { seccion: 'TAREAS', t: t.id } }, ves);
+        }).join('') + '</ul>' + (ves('TAREAS') ? '<p class="hy-ver"><a href="?s=tareas" data-sx="TAREAS">Ver todas en Tareas' + (Number(ta.total) > sig.length ? ' (' + ta.total + ')' : '') + '</a></p>' : '') + '</section>';
+    }
+    var adelante = gs.filter(function (g) { return g.id === 'adelante'; })[0];
+    if (adelante) html += htmlGrupo(adelante, ves);
+    if (!html && !izq) {
+      return '<div class="hy-nada hy-todo">' + ICO_HOY + '<b>Todo al día</b><span>No hay nada que te pida algo. Lo que llegue (un acta, un cobro, una tarea) sale aquí, lo más urgente arriba.</span></div>';
+    }
+    // T1007 · Con las dos partes, dos columnas en el ordenador (konamigas.css); con una sola, como siempre.
+    return izq && html ? '<div class="hy-cols"><div class="hy-col">' + izq + '</div><div class="hy-col">' + html + '</div></div>' : izq + html;
+  }
+
+  /** «Tu perfil» de una persona: sus papeles, lo que cobra y por qué, lo que se le debe, su caja, sus pagos y sus datos. */
+  function htmlPerfil(d, o) {
+    var p = d.persona || {}, st = p.staff;
+    if (!st) return '';
+    var n = nivel(d.nivel), cm = cobroMes(d.cobro), de = d.deuda || {}, html = '';
+    html += '<p class="hy-papeles">' + texto(papeles(d)) + '</p>';
+    // Lo que cobra este mes.
+    html += '<section class="hy-ap"><h3><span>Lo que cobras</span><small>' + texto(nombreMes(d.hoy)) + '</small></h3>' +
+      (cm.lineas.length ? cm.lineas.map(function (l) { return '<p class="hy-per' + (l.sin ? ' hy-gris' : '') + '"><span>' + texto(l.texto) + '</span><span class="hy-num">' + (l.sin ? '' : euros(l.importe)) + '</span></p>'; }).join('') +
+        '<p class="hy-per hy-total"><span>Total</span><span class="hy-num">' + euros(cm.total) + '</span></p>' :
+        '<p class="hy-per hy-gris"><span>Este mes no has ' + (p.arbitro ? 'pitado' : 'gestionado') + ' ningún partido.</span></p>') + '</section>';
+    // Por qué cobra lo que cobra.
+    if (p.arbitro && n && n.nivel != null) html += '<section class="hy-ap"><h3><span>Por qué ' + euros(n.precio) + ' por partido</span></h3><p class="hy-per hy-texto">' + texto(porQue(n)) + '</p></section>';
+    // Lo que se le debe (y pedirlo por WhatsApp), o lo pagado de más.
+    if (Number(de.debe) > 0 || Number(de.de_mas) > 0) {
+      html += '<section class="hy-ap"><h3><span>' + (Number(de.debe) > 0 ? (o.como ? 'Le debemos' : 'Te debemos') : 'Pagado de más') + '</span></h3>' +
+        (Number(de.debe_arbitraje) > 0 ? '<p class="hy-per"><span>De arbitraje</span><span class="hy-num">' + euros(de.debe_arbitraje) + '</span></p>' : '') +
+        (Number(de.debe_gestion) > 0 ? '<p class="hy-per"><span>De gestión</span><span class="hy-num">' + euros(de.debe_gestion) + '</span></p>' : '') +
+        (Number(de.de_mas) > 0 ? '<p class="hy-per"><span>' + (Number(de.debe) > 0 ? 'Pagado de más (adelantos)' : 'Adelantado: se descuenta de lo próximo') + '</span><span class="hy-num">' + euros(de.de_mas) + '</span></p>' : '') +
+        (Number(de.sin_tarifa) > 0 ? '<p class="hy-per hy-gris"><span>' + texto(plural(Number(de.sin_tarifa), 'partido sin tarifa todavía: no cuenta', 'partidos sin tarifa todavía: no cuentan')) + '</span></p>' : '') +
+        (Number(de.debe) > 0 ? (o.como ? (st.telefono ? '<p class="hy-boton"><a class="u-btn" target="_blank" rel="noopener" href="' + texto(enlaceWhatsApp(mensajeCobro(d, true), st.telefono)) + '">Mandarle el resumen por WhatsApp</a></p>' : '') :
+          '<p class="hy-boton"><a class="u-btn" target="_blank" rel="noopener" href="' + texto(enlaceWhatsApp(mensajeCobro(d, false))) + '">Pedir el cobro por WhatsApp</a></p>') : '') +
+        '</section>';
+    }
+    // Su caja.
+    var cj = d.caja;
+    if (cj) {
+      var pe = cj.por_entregar || [];
+      html += '<section class="hy-ap"><h3><span>' + (o.como ? 'Su caja' : 'Tu caja') + '</span></h3><p class="hy-per"><span>' +
+        (Number(cj.saldo) > 0 ? texto(plural(pe.length, 'cobro por entregar', 'cobros por entregar')) : 'Nada por entregar') +
+        (cj.ultima_entrega ? '<small>Última entrega el ' + texto(diaCorto(cj.ultima_entrega)) + '</small>' : '') + '</span><span class="hy-num hy-grande">' + euros(cj.saldo) + '</span></p></section>';
+    }
+    // Sus pagos.
+    var pg = d.pagos || [];
+    if (pg.length) {
+      html += '<details class="hy-ap hy-pagos"><summary><h3><span>Pagos recibidos</span><span class="hy-abajo">' + ICO_ABAJO + '</span></h3></summary>' +
+        pg.map(function (x) { return '<p class="hy-per"><span>' + texto(x.concepto) + '<small>' + texto(diaCorto(x.fecha)) + ', ' + texto(String(x.de || '').toLowerCase()) + '</small></span><span class="hy-num">' + euros(x.importe) + '</span></p>'; }).join('') +
+        '</details>';
+    }
+    // Sus datos (los cambia él; mirando como otra, solo se ven).
+    html += '<section class="hy-ap hy-datos"><h3><span>' + (o.como ? 'Sus datos' : 'Tus datos') + '</span>' + (o.como ? '' : '<button type="button" class="u-btn-texto" data-hy-editar>Cambiar</button>') + '</h3>' +
+      '<p class="hy-per"><span>Teléfono</span><span>' + texto(st.telefono || 'Sin teléfono') + '</span></p>' +
+      '<p class="hy-per"><span>Talla</span><span>' + texto(st.talla || 'Sin talla') + '</span></p>' +
+      (o.como ? '' : '<p class="hy-per hy-gris"><span>Los correos con los que entras, en «Tus correos», más abajo.</span></p>') + '</section>';
+    return html;
+  }
+
+  /** El formulario de sus datos (teléfono y talla), en la caja de «Tus datos». */
+  function editarDatos(caja, d, ctx, alGuardar) {
+    var st = (d.persona || {}).staff || {};
+    caja.innerHTML = '<h3><span>Tus datos</span></h3><form class="hy-form" novalidate>' +
+      '<label class="u-campo"><span class="u-etiqueta">Teléfono</span><input type="tel" name="tel" autocomplete="tel" inputmode="tel" value="' + texto(st.telefono || '') + '"></label>' +
+      '<p class="u-nota">Con su prefijo si no es de España (+44…).</p>' +
+      '<label class="u-campo"><span class="u-etiqueta">Talla</span><select name="talla"><option value="">Sin talla</option>' +
+      ['XS', 'S', 'M', 'L', 'XL', 'XXL'].map(function (t) { return '<option' + (t === st.talla ? ' selected' : '') + '>' + t + '</option>'; }).join('') + '</select></label>' +
+      '<p class="hy-error" role="alert"></p>' +
+      '<div class="n-botones"><button type="button" class="u-btn" data-hy-cancelar>Cancelar</button><button type="submit" class="u-btn u-btn-accion">Guardar</button></div></form>';
+    var f = caja.querySelector('form'), err = caja.querySelector('.hy-error'), b = f.querySelector('[type=submit]');
+    caja.querySelector('[data-hy-cancelar]').onclick = function () { alGuardar(null); };
+    f.onsubmit = function (e) {
+      e.preventDefault();
+      b.disabled = true; b.textContent = 'Guardando…'; err.textContent = '';
+      ctx.llamar('hoy_mis_datos', [{ telefono: f.tel.value, talla: f.talla.value, staff: st.id }]).then(function (r) {
+        st.telefono = r.telefono; st.talla = r.talla;
+        ctx.aviso('Tus datos, guardados.');
+        alGuardar(r);
+      }, function (x) {
+        b.disabled = false; b.textContent = 'Guardar';
+        err.textContent = String(x && x.message || 'No se ha podido guardar.').replace(/^[A-Z_]+:\s*/, '');
+      });
+    };
+    f.tel.focus();
+  }
+
+  function vesDe(ctx) {
+    var ids = (ctx.secciones || []).map(function (s) { return s.id; });
+    return function (id) { return ids.indexOf(String(id).toUpperCase()) >= 0; };
+  }
+  function esSocia(ctx) { return !!ctx.admin || (ctx.roles || []).some(function (r) { return r.rol === 'socio' || r.rol === 'admin'; }); }
+
+  window.UN.registrar('HOY', {
+    abrir: function (el, ctx) {
+      var ves = vesDe(ctx), SOCIA = esSocia(ctx);
+      var url = new URL(location.href), S = { como: url.searchParams.get('como') || '', d: null, viva: true };
+      if (S.como) { url.searchParams.delete('como'); history.replaceState(history.state, '', url.pathname + url.search); }
+      if (!SOCIA) S.como = '';
+      // T0863: desde la ficha de Ajustes › Personas, «Volver» lleva a esa ficha (con el marco: atrás).
+      S.desde = S.como && ctx.desde && ctx.desde.id !== 'HOY' ? ctx.desde : null;
+      el.classList.add('hy-hoy');
+      el.innerHTML = '<div id="hy-franja"></div><div id="hy-cuerpo">' + esqueleto() + '</div>';
+      var $ = function (id) { return el.querySelector('#' + id); };
+
+      function pintar(d) {
+        if (!ctx.abierta()) return;
+        S.d = d;
+        $('hy-franja').innerHTML = S.como ? '<div class="hy-franja" role="status"><span>Estás viendo lo que ve <b>' + texto((d.persona || {}).nombre) + '</b>. No puedes cambiar nada.</span>' +
+          '<button type="button" class="u-btn" data-hy-volver>' + (S.desde ? 'Volver a ' + texto(S.desde.titulo) : 'Volver a lo tuyo') + '</button></div>' : '';
+        $('hy-cuerpo').innerHTML = htmlCompromiso(d.compromiso, !!S.como) + htmlHoy(d, ves, ctx, !(d.compromiso && d.compromiso.texto && !S.como)) +
+          (S.como && (d.persona || {}).staff ? '<section class="hy-grupo hy-suyo"><h2 class="hy-grupo-t"><span>Su perfil</span></h2><div class="hy-perfil">' + htmlPerfil(d, { como: true }) + '</div></section>' : '');
+      }
+      function cargar() {
+        $('hy-cuerpo').setAttribute('aria-busy', 'true');
+        pedir(ctx, S.como, function (d) { pintar(d); }).then(function () { $('hy-cuerpo').removeAttribute('aria-busy'); }, function (e) {
+          $('hy-cuerpo').removeAttribute('aria-busy');
+          if (!ctx.abierta()) return;
+          var otra = e.message === 'OTRA_CUENTA';
+          if (S.d && !otra) { ctx.aviso('No se ha podido poner al día: ' + e.message); return; }
+          $('hy-cuerpo').innerHTML = otra ? '<div class="hy-nada"><b>Otra cuenta en este navegador</b><span>' + texto(AVISO_OTRA) + '</span></div>' :
+            '<div class="hy-nada"><b>No se ha podido cargar Hoy</b><span>' + texto(e.message) + ' Comprueba la conexión y vuelve a abrir Hoy; si sigue, avisa a Utilo.</span></div>';
+        });
+      }
+
+      el.addEventListener('click', function (e) {
+        var t = e.target.closest ? e.target.closest('button, a') : null;
+        if (!t) return;
+        if (t.hasAttribute('data-hy-volver') && S.desde) { ctx.volver(); return; }
+        if (t.hasAttribute('data-hy-volver')) { S.como = ''; S.d = null; $('hy-cuerpo').innerHTML = esqueleto(); cargar(); return; }
+        // T0950 · Aceptar el compromiso de confidencialidad (con la versión que ha leído).
+        if (t.hasAttribute('data-hy-aceptar') && !S.como) {
+          var caja = t.closest('.hy-compromiso'), err = caja.querySelector('.hy-error');
+          t.disabled = true; t.textContent = 'Guardando…'; err.textContent = '';
+          ctx.llamar('proteccion_aceptar', [{ version: t.getAttribute('data-hy-aceptar') }]).then(function () {
+            ctx.aviso('Compromiso aceptado. Gracias.');
+            Object.keys(ULTIMO).forEach(function (k) { delete ULTIMO[k]; });
+            cargar();
+          }, function (x) {
+            t.disabled = false; t.textContent = 'Aceptar';
+            err.textContent = String(x && x.message || 'No se ha podido guardar.').replace(/^[A-Z_]+:\s*/, '');
+          });
+        }
+      });
+      el.addEventListener('change', function (e) {
+        if (!e.target.hasAttribute || !e.target.hasAttribute('data-hy-comp-si')) return;
+        var b = el.querySelector('[data-hy-aceptar]');
+        if (b) b.disabled = !e.target.checked;
+      });
+      cargar();
+      // Lo que cambia en la base mientras está abierta (un acta, un cobro, una tarea): se vuelve a pedir, sin moverse.
+      if (ctx.enDirecto) {
+        var reloj = null;
+        ctx.enDirecto(['partidos', 'sanciones', 'tareas_equipo'], function () { // las que la base publica en tiempo real
+          clearTimeout(reloj);
+          reloj = setTimeout(function () { if (!ctx.abierta()) return; Object.keys(ULTIMO).forEach(function (k) { delete ULTIMO[k]; }); cargar(); }, 800);
+        });
+      }
+    },
+    /** T0823 · «Tu perfil», en el Perfil del marco (bajo su nombre). Sin ficha del staff (una socia), no pinta nada. */
+    perfil: function (el, ctx) {
+      el.classList.add('hy-perfil');
+      el.innerHTML = window.UN.esqueleto('bloques', [52, 52]);
+      var D = null;
+      function pintar(d) {
+        if (!document.body.contains(el)) return;
+        D = d;
+        var h = htmlPerfil(d, {});
+        if (!h) { el.innerHTML = ''; el.hidden = true; return; }
+        el.hidden = false;
+        el.innerHTML = h;
+      }
+      pedir(ctx, '', function (d) { pintar(d); }).catch(function (e) {
+        if (!document.body.contains(el) || (D && e.message !== 'OTRA_CUENTA')) return;
+        el.hidden = false;
+        el.innerHTML = '<p class="u-nota">' + (e.message === 'OTRA_CUENTA' ? texto(AVISO_OTRA) : 'No se ha podido leer lo que cobras ni tu caja: ' + texto(e.message) + ' Vuelve a abrir tu perfil para probar otra vez.') + '</p>';
+      });
+      el.addEventListener('click', function (e) {
+        var b = e.target.closest && e.target.closest('[data-hy-editar]');
+        if (!b || !D) return;
+        var caja = b.closest('.hy-datos');
+        editarDatos(caja, D, ctx, function () { pintar(D); var x = el.querySelector('[data-hy-editar]'); if (x) x.focus(); });
+      });
+    }
+  });
+})();
