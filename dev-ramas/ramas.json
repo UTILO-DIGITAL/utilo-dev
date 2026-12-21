@@ -4,10 +4,10 @@
    "tarea": "",
    "titulo": "Lo fusionado (aún no publicado)",
    "pr": null,
-   "commit": "c4accc7c",
-   "ultimo": "Merge pull request #654 from UTILO-DIGITAL/T1034-iban-senal",
+   "commit": "d0382497",
+   "ultimo": "Merge pull request #655 from UTILO-DIGITAL/T1032-formato-kopa-temporada",
    "quien": "",
-   "fecha": "2026-12-21T07:29:12.573Z",
+   "fecha": "2026-12-21T07:46:32.863Z",
    "toca": [],
    "comun": false,
    "paginas": [
@@ -408,6 +408,7 @@
      "20261218100000_camiseta_sigue_inscripcion.sql",
      "20261218140909_traer_equipos_incluida.sql",
      "20261218150000_alineacion_indebida.sql",
+     "20261220090100_traer_formato_kopa.sql",
      "20261220093400_iban_senal.sql"
     ],
     "telas": [

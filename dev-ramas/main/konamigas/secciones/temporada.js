@@ -10,7 +10,8 @@
  *   que cambian cada año marcados «Revisar» (caso 4).
  * - Ligas: la competición (cómo se juega, si se paga aparte o va incluida, caso 2) y sus ligas, cada una con su día, nivel,
  *   gestor y horarios (día, hora, campo y árbitro). Dos horarios en el mismo campo a la vez no los deja la base.
- * - Temporada nueva: «Traer la temporada anterior» (caso 1: competiciones, ligas con horarios, campos con su último precio,
+ * - Temporada nueva: «Traer la temporada anterior» (caso 1: competiciones con su forma de jugar y sus días de
+ *   la Kopa (T1032), ligas con horarios, campos con su último precio,
  *   festivos y tarifas, con sus fechas un año después; se puede deshacer) o empezar de cero.
  * - T0875 · Debajo de los pasos, «Cierre»: lo que falta de los premios de la competición (rojo si acabó), a Ligas › Premios.
  * - T0909 · En una incluida (sin cobro), el paso «Inscribir» trae los equipos de su origen («Traer los equipos de …»,
@@ -33,8 +34,8 @@
     'EQUIPOS_AVISOS'];
   var CAMBIA = {
     ajustes_temporada_nueva: ['TEMPORADAS'],
-    ajustes_traer_temporada: ['TEMPORADAS', 'COMPETICIONES', 'COMPETICIONES_ORIGEN', 'LIGAS', 'HUECOS', 'CAMPOS_TEMPORADA', 'CAMPOS_PRECIOS', 'CALENDARIO', 'TARIFAS'],
-    ajustes_temporada_quitar: ['TEMPORADAS', 'COMPETICIONES', 'COMPETICIONES_ORIGEN', 'LIGAS', 'HUECOS', 'CAMPOS_TEMPORADA', 'CAMPOS_PRECIOS', 'CALENDARIO', 'TARIFAS'],
+    ajustes_traer_temporada: ['TEMPORADAS', 'COMPETICIONES', 'COMPETICIONES_ORIGEN', 'LIGAS', 'HUECOS', 'CAMPOS_TEMPORADA', 'CAMPOS_PRECIOS', 'CALENDARIO', 'TARIFAS', 'DIAS_COMPETICION'],
+    ajustes_temporada_quitar: ['TEMPORADAS', 'COMPETICIONES', 'COMPETICIONES_ORIGEN', 'LIGAS', 'HUECOS', 'CAMPOS_TEMPORADA', 'CAMPOS_PRECIOS', 'CALENDARIO', 'TARIFAS', 'DIAS_COMPETICION'],
     ajustes_arbitro_horario: ['HUECOS'],
     temporada_repartir: ['INSCRIPCIONES_EQUIPOS', 'TEMPORADA_NIVELES', 'EQUIPOS_AVISOS'],
     temporada_calendario: ['PARTIDOS', 'TEMPORADA_CALENDARIOS_ANTERIORES'], ligas_dias_no_pueden_liga: [], // T0832, solo leer
