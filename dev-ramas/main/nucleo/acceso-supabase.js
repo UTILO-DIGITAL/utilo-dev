@@ -406,9 +406,23 @@
         admin: admin, negocio: M.negocio || '', dev: ENTORNO === 'prod' ? '' : (ENTORNO === 'dev' ? 'DEV' : 'Local') + (RAMA ? ' · ' + decodeURIComponent(RAMA) : '') + ' · Supabase ' + (P.nombre || 'de pruebas') + (M.commit ? ' · ' + M.commit : ''),
         secciones: secciones, version: (ver && ver.version) || M.version || '', versiones: (ver && ver.versiones) || [], persona_id: yo.persona, roles: roles, equipo: equipo,
         perfilEnMenu: M.perfilEnMenu !== false,  // T0415: false, Perfil fuera del menú (con el nombre de la cabecera)
-        directo: M.directo || null               // T0777: { tabla de la base: TABLA }, toda la app en directo (nucleo.js · enDirectoTodo)
+        directo: M.directo || null,              // T0777: { tabla de la base: TABLA }, toda la app en directo (nucleo.js · enDirectoTodo)
+        buscar: buscarDe(M.buscar, secciones)    // T1050: la lupa (nucleo.buscar), con los grupos de las secciones que ve
       };
     });
+  }
+  /** T1050 · La lupa (nucleo.buscar del montaje) para quien entra, como kcNucleoBuscar_ del motor: los grupos con alguna
+   *  sección que ve; las que no ve se quedan marcadas con ve: false (si se quitaran, sus filas caerían en otra) y la web no
+   *  enseña sus filas. Sin ningún grupo, null: no sale la lupa. */
+  function buscarDe(b, secciones) {
+    if (!b || !Array.isArray(b.grupos)) return null;
+    var ve = secciones.map(function (s) { return s.id; });
+    var gs = b.grupos.filter(function (g) {
+      return g.secciones.some(function (s) { return ve.indexOf(s.id) >= 0; });
+    }).map(function (g) {
+      return Object.assign({}, g, { secciones: g.secciones.map(function (s) { return Object.assign({}, s, { ve: ve.indexOf(s.id) >= 0 }); }) });
+    });
+    return gs.length ? { grupos: gs, texto: b.texto || '', placeholder: b.placeholder || '', version: b.version || '' } : null;
   }
   /** T0829 · El título de una sección para quien entra: el de sus «titulos» si todos sus roles dicen el mismo (Ligas es
    *  «Mis partidos» para quien solo arbitra); si no, el de siempre. */

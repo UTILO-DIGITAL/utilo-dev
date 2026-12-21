@@ -309,6 +309,11 @@
   window.UN.registrar('AJUSTES', {
     abrir: function (el, ctx) {
       var T = ctx.tablas, cfg = ctx.config || {}, E = cfg._tablas || {}, B = cfg.BLOQUES || [], A = cfg.ACCIONES || [];
+      /** Dónde se usa una fila ([{ tabla, col, n }]): el motor (ajustesUsos) o, sin motor, la función de la base que dice el
+       *  montaje (config._usos: ajustes_usos, T1050), con sus argumentos en un objeto. */
+      /** T1050 · Sin motor no hay Excel: «Guardado», no «Guardado en el Excel». */
+      var EXCEL = cfg._usos ? '' : ' en el Excel', DEL_EXCEL = cfg._usos ? '' : ' del Excel';
+      function usosBase(t, id) { return cfg._usos ? ctx.llamar(cfg._usos, [{ tabla: t, id: id }]) : ctx.llamar('ajustesUsos', [t, id]); }
       var P = String(cfg.PERIODO || ''), nomPer = String(cfg.NOMBRE_PERIODO || 'Periodo');
       var puede = ctx.admin || (cfg.SOLO_LEER || []).indexOf(ctx.perfil) < 0;
       var CLAVE = 'aj_' + ctx.id + '_';
@@ -582,7 +587,7 @@
           quitar: function (t, id) {
             var sp = specDeTabla(t);
             if (!sp || !puede || !sp.baja || !sp.baja.borrar) return Promise.reject(new Error('No se puede quitar.'));
-            return ctx.llamar('ajustesUsos', [t, String(id)]).then(function (r) {
+            return usosBase(t, String(id)).then(function (r) {
               if (r && r.length) throw new Error('No se puede quitar porque tiene ' + usosTexto(r, cfg.COSAS, nombreTabla) + '. Si de verdad sobra, quita antes eso.');
               return T.borrar(t, id);
             });
@@ -691,10 +696,10 @@
           '<h2 id="aj-vt">' + (nueva ? 'Añadir · ' + texto(tituloTabla(spec)) : texto(nombreFila(t, f))) + '</h2>' +
           (madre && pila.length < 2 ? '<p class="u-nota">' + texto(tituloTabla(spec)) + ' de ' + texto(nomMadre) + '</p>' : '') +
           // T0294 (Javi): recién añadida, se queda abierta para añadir sus hijas; que se vea que ya está guardada.
-          (op.recien && !nueva ? '<p class="aj-recien" role="status">✓ Guardada en el Excel. Ahora puedes añadir ' + texto((spec.hijas || []).map(function (h) { return tituloTabla(h).toLowerCase(); })
+          (op.recien && !nueva ? '<p class="aj-recien" role="status">✓ Guardada' + EXCEL + '. Ahora puedes añadir ' + texto((spec.hijas || []).map(function (h) { return tituloTabla(h).toLowerCase(); })
             .reduce(function (a, x, i, l) { return a + (i ? (i === l.length - 1 ? ' y ' : ', ') : '') + x; }, '')) + ', o cerrarla.</p>' : '') +
           (baja ? '<p><span class="u-chip">De baja</span></p>' : '') +
-          (f && f._pendiente ? '<p class="u-nota">Guardando en el Excel…</p>' : '') +
+          (f && f._pendiente ? '<p class="u-nota">Guardando' + EXCEL + '…</p>' : '') +
           '<div class="u-campos">' + cols.filter(es).map(function (c) { return entrada(t, spec, c, v[c.n], nueva); }).join('') + '</div>' +
           (cols.some(function (c) { return !es(c); }) ? '<div class="eco-dl">' + cols.filter(function (c) { return !es(c) && !(nueva && vacio(v[c.n])); }).map(function (c) {
             return dato(etiqueta(spec, c.n), c.n === e.clave && f && f._nueva ? 'Se pone al guardar' : verValor(c, v[c.n], nombreRef));
@@ -716,10 +721,10 @@
           var bb = vent.querySelector('#aj-baja');
           if (bb) bb.onclick = function () {
             var dar = !baja;
-            confirmar(bb, dar ? (spec.baja.borrar ? 'Sí, borrarla del Excel' : 'Sí, dar de baja') : 'Sí, volver a activarla', function () {
+            confirmar(bb, dar ? (spec.baja.borrar ? 'Sí, borrarla' + DEL_EXCEL : 'Sí, dar de baja') : 'Sí, volver a activarla', function () {
               var p = spec.baja.borrar ? T.borrar(t, id) : T.actualizar(t, id, dar ? spec.baja.cambios : spec.baja.volver);
               atras();
-              p.then(function () { if (ctx.abierta()) ctx.aviso(spec.baja.borrar ? 'Borrada del Excel.' : dar ? 'Dada de baja.' : 'Activa otra vez.'); }, function () {});
+              p.then(function () { if (ctx.abierta()) ctx.aviso(spec.baja.borrar ? 'Borrada' + DEL_EXCEL + '.' : dar ? 'Dada de baja.' : 'Activa otra vez.'); }, function () {});
             });
           };
         });
@@ -826,7 +831,7 @@
         var g = usosRemotos[k];
         if (g && Date.now() - g.t < 60000) { pintar(g.r); return; }
         pintar(undefined);
-        ctx.llamar('ajustesUsos', [t, id]).then(function (r) { usosRemotos[k] = { t: Date.now(), r: r || [] }; pintar(r || []); }, function () { pintar(null); });
+        usosBase(t, id).then(function (r) { usosRemotos[k] = { t: Date.now(), r: r || [] }; pintar(r || []); }, function () { pintar(null); });
       }
 
       function pintarHijas(spec, f) {
@@ -873,14 +878,14 @@
           var c = cambios(f, v);
           if (!Object.keys(c).length) { atras(); return; }
           atras();
-          T.actualizar(t, f[e.clave], c).then(function () { if (ctx.abierta()) ctx.aviso('Guardado en el Excel.'); }, function () {});
+          T.actualizar(t, f[e.clave], c).then(function () { if (ctx.abierta()) ctx.aviso('Guardado' + EXCEL + '.'); }, function () {});
           return;
         }
         var conHijas = spec.hijas && spec.hijas.length, top = pila[pila.length - 1], desdeAccion = !!(top && top.op && top.op.accion);
         atras();
         T.crear(t, v).then(function (r) {
           if (!ctx.abierta()) return;
-          ctx.aviso('Añadida en el Excel.');
+          ctx.aviso('Añadida' + EXCEL + '.');
           // Con hijas, se abre su ficha para seguir con ellas (si no se ha abierto otra cosa mientras).
           // Desde una acción (el asistente), no: se cierra y la acción dice lo que sigue (T0294).
           if (conHijas && !desdeAccion && r && r.id && !velo.classList.contains('abierto')) { pila = []; ficha(spec, r.id, madre, null, { recien: true }); }

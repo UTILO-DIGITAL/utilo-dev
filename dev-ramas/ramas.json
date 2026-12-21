@@ -4,10 +4,10 @@
    "tarea": "",
    "titulo": "Lo fusionado (aún no publicado)",
    "pr": null,
-   "commit": "1cb9270b",
-   "ultimo": "Merge pull request #675 from UTILO-DIGITAL/T1039-arbitro-doble-una-linea",
+   "commit": "11d8deb2",
+   "ultimo": "Merge pull request #676 from UTILO-DIGITAL/T1050-lupa-ajustes-avisos-telas",
    "quien": "",
-   "fecha": "2026-12-21T15:26:13.322Z",
+   "fecha": "2026-12-21T15:51:18.639Z",
    "toca": [],
    "comun": false,
    "paginas": [
@@ -109,9 +109,11 @@
       "web/nucleo/acceso-supabase.js",
       "web/nucleo/elegir.js",
       "web/nucleo/nucleo.js",
+      "web/nucleo/secciones/ajustes.js",
       "web/nucleo/secciones/economia.js",
       "web/nucleo/secciones/listado.js",
       "web/nucleo/supabase.js",
+      "web/telas/ajustes/inicio.js",
       "web/telas/marca.css",
       "web/telas/plataforma/montaje.js",
       "web/telas/secciones/catalogo.js",
@@ -440,7 +442,8 @@
      "20261218160000_equipo.sql",
      "20261218170000_economia.sql",
      "20261219090000_factura_pdf.sql",
-     "20261220120000_en_directo.sql"
+     "20261220120000_en_directo.sql",
+     "20261221150000_ajustes_usos.sql"
     ],
     "utilo": [
      "20261105150000_latido.sql",
