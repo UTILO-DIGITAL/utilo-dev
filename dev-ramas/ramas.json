@@ -4,10 +4,10 @@
    "tarea": "",
    "titulo": "Lo fusionado (aún no publicado)",
    "pr": null,
-   "commit": "78893b28",
-   "ultimo": "Merge pull request #669 from UTILO-DIGITAL/T1045-cabecero-papel-pintado",
+   "commit": "fd2dece4",
+   "ultimo": "Merge pull request #673 from UTILO-DIGITAL/T0226-foto-excel-antes-de-publicar",
    "quien": "",
-   "fecha": "2026-12-21T12:48:47.241Z",
+   "fecha": "2026-12-21T14:44:48.839Z",
    "toca": [],
    "comun": false,
    "paginas": [
@@ -413,7 +413,8 @@
      "20261220093400_iban_senal.sql",
      "20261220100000_recuperar_horas_que_pueden.sql",
      "20261221120000_recuperar_antes_fase_final.sql",
-     "20261221123817_dni_menor_sin_entrar.sql"
+     "20261221123817_dni_menor_sin_entrar.sql",
+     "20261221151700_revisiones_repetidas.sql"
     ],
     "telas": [
      "20261105150000_latido.sql",
