@@ -24,6 +24,8 @@
  */
 (function () {
   'use strict';
+  // T1003 · La raíz de la web (donde está nucleo/), para cargar el JS de un botón de ACCIONES con «vista».
+  var RAIZ_WEB = typeof document !== 'undefined' && document.currentScript && document.currentScript.src ? document.currentScript.src.replace(/nucleo\/secciones\/[^\/]*$/, '') : '../';
 
   /* ======================= cálculos (sin pantalla; se prueban en node) ======================= */
 
