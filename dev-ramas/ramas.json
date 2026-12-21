@@ -4,10 +4,10 @@
    "tarea": "",
    "titulo": "Lo fusionado (aún no publicado)",
    "pr": null,
-   "commit": "1ec8466d",
-   "ultimo": "Merge pull request #677 from UTILO-DIGITAL/T1057-cuenta-copias",
+   "commit": "23c18c6c",
+   "ultimo": "Merge pull request #678 from UTILO-DIGITAL/T1051-gestoria-trimestre",
    "quien": "",
-   "fecha": "2026-12-21T16:08:26.002Z",
+   "fecha": "2026-12-21T18:00:19.908Z",
    "toca": [],
    "comun": false,
    "paginas": [
@@ -421,7 +421,9 @@
      "20261221150000_camisetas_un_precio_factura.sql",
      "20261221151700_revisiones_repetidas.sql",
      "20261221161039_hoy_arbitro_a_la_vez.sql",
-     "20261221170000_textos_ensayo_k6.sql"
+     "20261221170000_textos_ensayo_k6.sql",
+     "20261221170001_gestoria_envios_tablas.sql",
+     "20261221170002_gestoria.sql"
     ],
     "telas": [
      "20261105150000_latido.sql",

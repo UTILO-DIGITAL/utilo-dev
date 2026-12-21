@@ -1403,6 +1403,9 @@ html.gs-sin-scroll, html.gs-sin-scroll body { overflow: hidden !important; }
 .u .aj5-check { display: flex; gap: var(--e2); align-items: center; font-size: var(--letra); min-height: 44px; }
 .u .aj5-check input { width: 20px; height: 20px; accent-color: var(--color-principal); }
 /* T0904 · El papel de una factura emitida: una hoja en pequeño, su nombre, «Ver el PDF», «Mandar al equipo» y a quién se mandó */
+/* T1051 · Para la gestoría: lo que falta y los botones, con el margen del apartado. */
+.u .ec5-gest { padding: var(--e2) var(--e3) 0; }
+.u .ec5-gest .aj5-toca { margin: 0 0 var(--e2); }
 .u .ec5-papel { display: grid; grid-template-columns: 64px minmax(0, 1fr); gap: var(--e3); align-items: start; }
 .u .ec5-papel b { display: block; }
 .u .ec5-papel small { display: block; color: var(--color-suave); font-size: var(--letra); }

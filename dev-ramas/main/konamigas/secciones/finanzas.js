@@ -30,7 +30,7 @@
     economia_apuntar: CUENTAS.concat(['CONTRAPARTES']), economia_contraparte_nueva: ['CONTRAPARTES'], economia_borrar: CUENTAS, economia_recuperar: CUENTAS,
     economia_emitir: CUENTAS, economia_anular: CUENTAS, economia_rectificar: CUENTAS, economia_pasar: CUENTAS, economia_resolver_caja: CUENTAS.concat(['CONTRAPARTES']),
     economia_pagar_staff: CUENTAS.concat(['CONTRAPARTES']), economia_preparar_presupuesto: ['PRESUPUESTOS'].concat(CUENTAS), economia_reparto: [],
-    economia_repartir: CUENTAS.concat(['CONTRAPARTES']), factura: ['FACTURAS']
+    economia_repartir: CUENTAS.concat(['CONTRAPARTES']), factura: ['FACTURAS'], economia_gestoria: []
   };
   var PESTANAS = { resumen: 'Resumen', movimientos: 'Movimientos', caja: 'Caja', pendientes: 'Pendientes', presupuesto: 'Presupuesto', ligas: 'Ligas' };
   var VISTAS = { movimientos: ['Movimientos', 'Facturas', 'IVA'], caja: ['Cajas', 'Staff'], presupuesto: ['Presupuesto', 'Histórico'] };
@@ -307,7 +307,7 @@
   window.UN.registrar('ECONOMIA', {
     abrir: function (el, ctx) {
       var T = ctx.tablas;
-      var S = { tab: leerLocal('tab') || 'resumen', vista: {}, temp: '', comp: '', sel: '', busca: '', pend: '', abiertas: {}, f: {} };
+      var S = { tab: leerLocal('tab') || 'resumen', vista: {}, temp: '', comp: '', sel: '', busca: '', pend: '', abiertas: {}, f: {}, gest: {} };
       if (!PESTANAS[S.tab]) S.tab = 'resumen';
       function leerLocal(k) { try { return localStorage.getItem(CLAVE + '_' + k) || ''; } catch (e) { return ''; } }
       function guardarLocal(k, v) { try { localStorage.setItem(CLAVE + '_' + k, v); } catch (e) {} }
@@ -545,9 +545,76 @@
             fila('Resultado', euros(x.RESULTADO_303)) + fila('Compensado', euros(x.COMPENSADO_303)) + fila('<b>A ingresar</b>', '<b>' + euros(x.A_INGRESAR_303) + '</b>') +
             (num(x.DIFERENCIA_303) ? fila('Diferencia con los movimientos', '<span class="ec5-neg">' + euros(x.DIFERENCIA_303) + '</span>') : '') : '<p class="aj5-nota">Apunta lo que dice el 303 para ver si cuadra.</p>') +
           ap('Pagado a Hacienda', '', fila('El trimestre siguiente', euros(x.PAGADO_BANCO)) + (x.IDS_PAGO ? fila('Movimientos', texto(x.IDS_PAGO)) : '')) +
-          ap('Para la gestoría', '', '<div class="n-botones"><button type="button" class="u-btn" data-zip>Bajar los PDF del trimestre</button></div>' +
-            '<p class="aj5-nota">Un ZIP con las facturas emitidas, las recibidas y los tickets del trimestre, cada uno con su número, y una tabla con todas.</p>') +
+          apGestoria(x) +
           (x.NOTAS ? '<p class="aj5-nota">' + texto(x.NOTAS) + '</p>' : '') + (x.DOCUMENTOS ? '<p class="aj5-nota"><a href="' + texto(x.DOCUMENTOS) + '" target="_blank" rel="noopener">El 303</a></p>' : '');
+      }
+
+      /**
+       * T1051 · Para la gestoría: «Mandar a la gestoría» (un correo con el Excel de los movimientos unidos a su factura y el ZIP
+       * de los PDF, al correo de la contraparte de tipo Gestoría), lo que falta, cuándo se le mandó y qué ha cambiado desde
+       * entonces, y «Bajar el ZIP y el Excel». Lo de la gestoría lo da la base (economia_gestoria) al abrir la ficha.
+       */
+      function gestoria(inicio) {
+        var g = S.gest[inicio];
+        if (!g) {
+          g = S.gest[inicio] = { cargando: true };
+          ctx.llamar('economia_gestoria', [{ inicio: inicio }]).then(function (d) { S.gest[inicio] = { d: d || {} }; pintar(); },
+            function (e) { S.gest[inicio] = { error: limpio(e) }; pintar(); });
+        }
+        return g;
+      }
+      function faltanTxt(n) { return n === 1 ? 'Falta 1 factura' : 'Faltan ' + n + ' facturas'; }
+      function cambiosGestoria(d) {
+        var u = d.ultimo_envio, c = [];
+        if (!u) return '';
+        var nuevas = num(d.con_pdf) - num(u.facturas);
+        if (nuevas > 0) c.push(nuevas === 1 ? 'Hay 1 factura más' : 'Hay ' + nuevas + ' facturas más');
+        if (num(d.faltan) < num(u.faltan)) c.push(num(d.faltan) ? 'ya solo ' + (num(d.faltan) === 1 ? 'falta 1' : 'faltan ' + num(d.faltan)) : 'ya no falta ninguna');
+        if (!c.length && (d.movimientos || []).length !== num(u.movimientos)) c.push('Hay ' + Math.abs((d.movimientos || []).length - num(u.movimientos)) + ' movimientos ' + ((d.movimientos || []).length > num(u.movimientos) ? 'más' : 'menos'));
+        if (!c.length) return '';
+        var t = c.join(' y ');
+        return t.charAt(0).toUpperCase() + t.slice(1) + '.';
+      }
+      function apGestoria(x) {
+        var inicio = String(x.INICIO).slice(0, 10), g = gestoria(inicio), d = g.d;
+        var bajar = '<button type="button" class="u-btn" data-zip>Bajar el ZIP y el Excel</button>';
+        if (!d) {
+          return ap('Para la gestoría', '', (g.error ? '<p class="aj5-nota">' + texto(g.error) + '</p>' : '<p class="aj5-nota">Mirando qué falta…</p>') +
+            '<div class="ec5-gest"><div class="n-botones">' + bajar + '</div></div>');
+        }
+        var u = d.ultimo_envio, n = num(d.faltan), cambios = cambiosGestoria(d);
+        var aviso = n ? '<div class="aj5-toca"><span><b>' + faltanTxt(n) + ' de gastos con IVA</b>' + euros(d.iva && d.iva.sin_factura) +
+          ' de IVA que no se podrá deducir sin ellas. Se le dice a la gestoría en el correo y en el Excel.</span></div>' : '';
+        var mandar = d.para
+          ? '<button type="button" class="u-btn' + (u && !cambios ? '' : ' u-btn-accion') + '" data-gestoria>' + (u ? 'Mandar otra vez' : 'Mandar a la gestoría') + '</button>'
+          : '<button type="button" class="u-btn" disabled>Mandar a la gestoría</button>';
+        var estado = u
+          ? '<p class="aj5-nota"><b>Mandado ' + texto(hace(u.fecha)) + '.</b> ' + (/^el /.test(hace(u.fecha)) ? 'A ' : 'El ' + fecha(u.fecha) + ' a ') + texto(u.para) + (u.quien ? ', por ' + texto(u.quien) : '') +
+            '. Con ' + num(u.movimientos) + ' movimientos y ' + num(u.facturas) + (num(u.facturas) === 1 ? ' factura' : ' facturas') + (u.al_buzon ? ' (al buzón de pruebas: aquí no salen correos)' : '') + '.</p>' +
+            (cambios ? '<p class="aj5-nota"><b>Ha cambiado desde entonces.</b> ' + texto(cambios) + '</p>' : '')
+          : '<p class="aj5-nota"><b>Aún no se le ha mandado.</b> ' + (d.para ? 'Se manda a ' + texto(d.para) + ', el correo de la gestoría en Ajustes.' :
+            'Para mandárselo, pon el correo de la gestoría en Ajustes › Contrapartes (la de tipo Gestoría).') + '</p>';
+        return ap('Para la gestoría', '', '<div class="ec5-gest">' + aviso + '<div class="n-botones">' + mandar + bajar + '</div></div>' + estado);
+      }
+      /** La ventana de antes de mandar (opción A de la maqueta): a quién, qué va y, si falta algo, cuáles; se manda igual. */
+      function formGestoria(x) {
+        var inicio = String(x.INICIO).slice(0, 10), g = S.gest[inicio], d = g && g.d;
+        if (!d || !d.para) return;
+        var faltan = (d.movimientos || []).filter(function (m) { return m.falta; });
+        var nombre = 'Konamigas ' + d.nombre;
+        formulario((d.ultimo_envio ? '¿Mandar otra vez el ' : '¿Mandar el ') + d.nombre + ' a la gestoría?', d.gestoria || '',
+          campo('Para', '<p><b>' + texto(d.para) + '</b></p>', d.yo ? 'Con copia a ti (' + texto(d.yo) + '), para que te quede.' : '') +
+          '<p class="aj5-nota">Van ' + texto(nombre + '.xlsx') + ' (' + (d.movimientos || []).length + ' movimientos y el IVA) y ' + texto(nombre + ' facturas.zip') +
+          ' (los PDF). Lo que no quepa en el correo, con un enlace para bajarlo.</p>' +
+          (faltan.length ? '<div class="aj5-toca"><span><b>' + faltanTxt(faltan.length) + '</b>' + faltan.map(function (m) {
+            return texto(m.concepto) + ' (' + texto(m.quien || 'sin contraparte') + ', ' + fecha(m.fecha, true) + '): ' + euros(m.iva) + ' de IVA';
+          }).join('<br>') + '</span></div><p class="aj5-nota">La gestoría las verá marcadas. Si llegan después, «Mandar otra vez».</p>' : ''),
+          'Mandar a la gestoría', function () {
+            return llamar('factura', { gestoria: inicio, mandar: {} }).then(function (r) {
+              delete S.gest[inicio];
+              return r && r.buzon ? 'Dejado en el buzón de pruebas: aquí no salen correos' : 'Mandado a ' + (r && r.para || d.para);
+            });
+          });
       }
 
       /* ---------- Caja y Staff ---------- */
@@ -1001,6 +1068,7 @@
         if (t.closest('[data-ver-pdf]') && f) { verPdf(f); return; }
         if (t.closest('[data-mandar]') && f) { formMandar(f); return; }
         if (t.closest('[data-zip]') && iv) { abrirFactura({ trimestre: String(iv.INICIO).slice(0, 10) }); return; }
+        if (t.closest('[data-gestoria]') && iv) { formGestoria(iv); return; }
         if (t.closest('[data-pdf]') && f) { formRecibida(f); return; }
         if (t.closest('[data-recibida]')) { formRecibida(null); return; }
         if (t.closest('[data-pasar]') && s) { llamar('economia_pasar', { cuenta: s.ID }).then(function () { ctx.aviso('Pasado al banco'); pintar(); }, function (er) { ctx.aviso(limpio(er)); }); return; }
