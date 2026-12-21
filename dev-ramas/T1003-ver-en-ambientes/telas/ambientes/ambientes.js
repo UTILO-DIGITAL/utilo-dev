@@ -128,15 +128,15 @@
 
   /* ======================= los ambientes ======================= */
 
-  // px por cm de cada foto (aproximados: el cabecero mide 160 cm, el puff 45, el cojín 50) y el tono de su luz.
+  // «del»: cómo se nombra en el pie («cojín en butaca de la biblioteca»). px por cm de cada foto (aproximados: el cabecero mide 160 cm, el puff 45, el cojín 50) y el tono de su luz.
   var AMBIENTES = [
-    { id: 'dormitorio', nombre: 'Dormitorio', mueble: 'Cabecero de matrimonio', tipo: 'cabecero', pxcm: 5.1, luz: [1, 1, 1] },
-    { id: 'dormitorio-calido', nombre: 'Dormitorio cálido', mueble: 'Cabecero de matrimonio', tipo: 'cabecero', pxcm: 5.5, luz: [1.05, 0.99, 0.9] },
-    { id: 'salon', nombre: 'Salón', mueble: 'Puff cuadrado', tipo: 'puff', pxcm: 10.5, luz: [1.02, 1, 0.97] },
-    { id: 'loft', nombre: 'Loft', mueble: 'Puff hexagonal', tipo: 'puff', pxcm: 10.5, luz: [1, 0.99, 0.96] },
-    { id: 'biblioteca', nombre: 'Biblioteca', mueble: 'Cojín en butaca', tipo: 'cojin', pxcm: 12.5, luz: [1.05, 0.98, 0.88] },
-    { id: 'sofa', nombre: 'Sofá', mueble: 'Cojín', tipo: 'cojin', pxcm: 17, luz: [1.01, 1, 0.98] },
-    { id: 'atico', nombre: 'Ático', mueble: 'Cojín', tipo: 'cojin', pxcm: 10.6, luz: [1, 0.99, 0.97] }
+    { id: 'dormitorio', nombre: 'Dormitorio', del: 'del dormitorio', mueble: 'Cabecero de matrimonio', tipo: 'cabecero', pxcm: 5.1, luz: [1, 1, 1] },
+    { id: 'dormitorio-calido', nombre: 'Dormitorio cálido', del: 'del dormitorio cálido', mueble: 'Cabecero de matrimonio', tipo: 'cabecero', pxcm: 5.5, luz: [1.05, 0.99, 0.9] },
+    { id: 'salon', nombre: 'Salón', del: 'del salón', mueble: 'Puff cuadrado', tipo: 'puff', pxcm: 10.5, luz: [1.02, 1, 0.97] },
+    { id: 'loft', nombre: 'Loft', del: 'del loft', mueble: 'Puff hexagonal', tipo: 'puff', pxcm: 10.5, luz: [1, 0.99, 0.96] },
+    { id: 'biblioteca', nombre: 'Biblioteca', del: 'de la biblioteca', mueble: 'Cojín en butaca', tipo: 'cojin', pxcm: 12.5, luz: [1.05, 0.98, 0.88] },
+    { id: 'sofa', nombre: 'Sofá', del: 'del sofá', mueble: 'Cojín', tipo: 'cojin', pxcm: 17, luz: [1.01, 1, 0.98] },
+    { id: 'atico', nombre: 'Ático', del: 'del ático', mueble: 'Cojín', tipo: 'cojin', pxcm: 10.6, luz: [1, 0.99, 0.97] }
   ];
   var CM_SIN_RAPPORT = 30;
   var DRIVE = 'Esta foto está en Drive y desde ahí no se puede pintar. Avisa a Utilo para pasarla a la app y vuelve a probar.';
@@ -260,7 +260,7 @@
       return pintarEn(grande, actual).then(function () {
         if (yo !== turno) return;
         pinta.hidden = true; mensaje('');
-        $('[data-pie]').textContent = 'Simulación orientativa: ' + actual.mueble.toLowerCase() + ' del ' + actual.nombre.toLowerCase() + ', pintada en tu dispositivo sin IA ni coste.';
+        $('[data-pie]').textContent = 'Simulación orientativa: ' + actual.mueble.toLowerCase() + ' ' + actual.del + ', pintada en tu dispositivo sin IA ni coste.';
         miniaturas(yo);
       }, function (e) { if (yo === turno) { pinta.hidden = true; fallo(e); } });
     }

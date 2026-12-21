@@ -1423,10 +1423,10 @@
    "tarea": "T1003",
    "titulo": "Ver cada tela de Mis telas en sus ambientes, al momento y sin coste",
    "pr": 660,
-   "commit": "ba5e39bc",
-   "ultimo": "T1003: Ver cada tela de Mis telas en sus ambientes, al momento",
+   "commit": "f77f2c93",
+   "ultimo": "T1003: «de la biblioteca» en el pie de la vista, no «del biblioteca»",
    "quien": "Javi Canela",
-   "fecha": "2026-12-21T08:59:48.003Z",
+   "fecha": "2026-12-21T09:18:54.349Z",
    "toca": [
     "telas"
    ],
