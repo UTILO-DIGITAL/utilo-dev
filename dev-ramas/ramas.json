@@ -4,10 +4,10 @@
    "tarea": "",
    "titulo": "Lo fusionado (aún no publicado)",
    "pr": null,
-   "commit": "0302e4fe",
-   "ultimo": "Merge pull request #653 from UTILO-DIGITAL/T1040-sesion-sola",
+   "commit": "c4accc7c",
+   "ultimo": "Merge pull request #654 from UTILO-DIGITAL/T1034-iban-senal",
    "quien": "",
-   "fecha": "2026-12-19T18:40:36.183Z",
+   "fecha": "2026-12-21T07:29:12.573Z",
    "toca": [],
    "comun": false,
    "paginas": [
@@ -407,7 +407,8 @@
      "20261217140000_permisos_finos.sql",
      "20261218100000_camiseta_sigue_inscripcion.sql",
      "20261218140909_traer_equipos_incluida.sql",
-     "20261218150000_alineacion_indebida.sql"
+     "20261218150000_alineacion_indebida.sql",
+     "20261220093400_iban_senal.sql"
     ],
     "telas": [
      "20261105150000_latido.sql",
