@@ -1929,10 +1929,10 @@
    "tarea": "T0840",
    "titulo": "El control de partidos por WhatsApp (Make) lee y escribe en la base",
    "pr": 664,
-   "commit": "02fea74b",
-   "ultimo": "T0840: El control de partidos por WhatsApp (Make) puede leer y escribir en la base",
+   "commit": "9057b6de",
+   "ultimo": "T0840: El control de WhatsApp sin clave ajena, para que la recarga de DEV pueda vaciar los partidos",
    "quien": "Javi Canela",
-   "fecha": "2026-12-21T10:24:24.138Z",
+   "fecha": "2026-12-21T10:35:24.431Z",
    "toca": [
     "konamigas"
    ],
@@ -2339,7 +2339,8 @@
      "20261220093029_devolver_sin_rectificativa.sql",
      "20261220093400_iban_senal.sql",
      "20261220100000_recuperar_horas_que_pueden.sql",
-     "20261221100000_whatsapp_make.sql"
+     "20261221100000_whatsapp_make.sql",
+     "20261221100100_whatsapp_sin_clave_ajena.sql"
     ],
     "telas": [
      "20261105150000_latido.sql",
