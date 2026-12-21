@@ -1433,10 +1433,10 @@
    "tarea": "T1030",
    "titulo": "La camiseta personalizada se cobra a 10 € + IVA y va en la factura del equipo",
    "pr": 668,
-   "commit": "f1310050",
-   "ultimo": "Merge remote-tracking branch 'origin/main' into T1030-camisetas-con-iva",
+   "commit": "b46b7fb8",
+   "ultimo": "T1030: La prueba de pantalla del cambio de equipo, con la camiseta a 12,10 €",
    "quien": "Javi Canela",
-   "fecha": "2026-12-21T12:49:19.268Z",
+   "fecha": "2026-12-21T14:19:30.351Z",
    "toca": [
     "konamigas"
    ],
