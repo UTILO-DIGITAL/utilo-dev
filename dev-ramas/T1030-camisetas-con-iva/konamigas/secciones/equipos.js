@@ -1264,7 +1264,7 @@
             '<button type="button" class="u-btn u-btn-texto" data-sin-senal="' + texto(id) + '">Confirmar sin señal</button></div></div>';
         }
         if (si(e.FACTURABLE)) {
-          html += '<div class="aj5-toca"><span><b>Pidió factura y ha pagado la inscripción</b>A nombre de ' + texto(e.FACTURA_NOMBRE || '') + (e.FACTURA_NIF ? ' (' + texto(e.FACTURA_NIF) + ')' : '') + '. La señal y las camisetas no van en ella.</span>' +
+          html += '<div class="aj5-toca"><span><b>Pidió factura y ha pagado la inscripción</b>A nombre de ' + texto(e.FACTURA_NOMBRE || '') + (e.FACTURA_NIF ? ' (' + texto(e.FACTURA_NIF) + ')' : '') + '. La señal no va en ella; las camisetas pagadas, sí.</span>' +
             '<div class="n-botones eq5-arreglo"><button type="button" class="u-btn u-btn-accion" data-facturar="' + texto(id) + '">Emitir la factura</button></div></div>';
         }
         // Lo que debe, por partes.
@@ -1937,7 +1937,7 @@
           ['Importe', texto(euros(e.INSCRIPCION_PAGADA)) + ' <small>con IVA (' + texto(e.TIPO_IVA || '') + ')</small>']]) +
           (correoFac ? '<label class="aj5-check ec5-mandar"><input type="checkbox" id="f-mandar" checked><span><b>Mandarla ahora al equipo</b><small>A ' + texto(correoFac) + ', el correo de factura que dieron al inscribirse.</small></span></label>'
             : '<p class="aj5-nota">No dieron correo para la factura: después de emitirla, ábrela y mándala tú.</p>') +
-          '<p class="aj5-nota">Con el siguiente número de la serie. La señal y las camisetas no van en ella. Una factura no se borra: se anula en Economía.</p>',
+          '<p class="aj5-nota">Con el siguiente número de la serie. La señal no va en ella; las camisetas pagadas, sí. Una factura no se borra: se anula en Economía.</p>',
           correoFac ? 'Emitir y mandar' : 'Emitir la factura', function () {
             var mandar = val('f-mandar') === true;
             return llamar('cobros_facturar', { ie: ie }).then(function (r) {

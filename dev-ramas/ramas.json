@@ -1431,12 +1431,12 @@
   },
   "T1030-camisetas-con-iva": {
    "tarea": "T1030",
-   "titulo": "Las camisetas fuera del pack se cobran con el IVA de su tarifa",
+   "titulo": "La camiseta personalizada se cobra a 10 € + IVA y va en la factura del equipo",
    "pr": 668,
-   "commit": "8613619f",
+   "commit": "f1310050",
    "ultimo": "Merge remote-tracking branch 'origin/main' into T1030-camisetas-con-iva",
    "quien": "Javi Canela",
-   "fecha": "2026-12-21T11:54:00.501Z",
+   "fecha": "2026-12-21T12:49:19.268Z",
    "toca": [
     "konamigas"
    ],
@@ -1844,7 +1844,10 @@
      "20261220093400_iban_senal.sql",
      "20261220100000_recuperar_horas_que_pueden.sql",
      "20261221102504_camisetas_iva_tablas.sql",
-     "20261221102505_camisetas_iva.sql"
+     "20261221102505_camisetas_iva.sql",
+     "20261221120000_recuperar_antes_fase_final.sql",
+     "20261221123817_dni_menor_sin_entrar.sql",
+     "20261221150000_camisetas_un_precio_factura.sql"
     ],
     "telas": [
      "20261105150000_latido.sql",
@@ -1929,7 +1932,8 @@
      "20261218100000_retirar_plan_pruebas.sql",
      "20261218120000_uso_tiempos.sql",
      "20261219100000_mirar_maqueta.sql",
-     "20261219100001_avisos_te_espera.sql"
+     "20261219100001_avisos_te_espera.sql",
+     "20261221130000_avisos_solo_lo_tuyo.sql"
     ]
    },
    "rama": "T1030-camisetas-con-iva"
