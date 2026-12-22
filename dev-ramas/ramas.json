@@ -2518,10 +2518,10 @@
    "tarea": "T0448",
    "titulo": "Lo comercial, en la plataforma de Utilo",
    "pr": 694,
-   "commit": "a20d1a3e",
-   "ultimo": "Merge remote-tracking branch 'origin/main' into T0448-comercial-plataforma",
+   "commit": "b2b99f73",
+   "ultimo": "T0448: Al día con main (T0438)",
    "quien": "Javi Canela",
-   "fecha": "2026-12-22T15:10:42.016Z",
+   "fecha": "2026-12-22T15:31:27.727Z",
    "toca": [
     "konamigas",
     "telas",

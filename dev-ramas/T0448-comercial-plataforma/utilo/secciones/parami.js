@@ -328,9 +328,33 @@
     }).sort(function (a, b) { return dia(a.FECHA_PROXIMO).localeCompare(dia(b.FECHA_PROXIMO)) || String(a.NOMBRE).localeCompare(String(b.NOMBRE), 'es'); });
   }
 
+  /**
+   * T0438 · La etiqueta de una tarjeta con lo que pide mirarse en GitHub (lo de la función del servidor acciones para esa
+   * tarea): { tono: 'mal'|'va', texto } o null. En verde no sale nada: es lo normal. Lo que falla, antes que lo que está en
+   * marcha; el agente, antes que «Pruebas».
+   */
+  function etiquetaGithub(a, ahora) {
+    if (!a) return null;
+    var min = function (x) { var d = Date.parse(x && x.desde); return isNaN(d) ? '' : ' · ' + Math.max(0, Math.round((ahora - d) / 6e4)) + ' min'; };
+    var paso = function (x) { return x && x.paso ? ' · ' + String(x.paso).split(' · ').pop() : ''; };
+    var au = a.autonomo, p = a.pruebas, pr = a.pr, dv = a.dev && a.dev.carga;
+    if (au && au.estado === 'mal') return { tono: 'mal', texto: 'Autónomo falló' + paso(au) };
+    if (p && p.estado === 'mal') return { tono: 'mal', texto: '«Pruebas» fallan' + paso(p) };
+    if (pr && pr.estado === 'abierta' && pr.conflictos) return { tono: 'mal', texto: 'Ya no se une con main' };
+    if (dv && dv.estado === 'mal') return { tono: 'mal', texto: 'La subida a DEV falló' };
+    if (au && au.estado === 'en marcha') return { tono: 'va', texto: 'Autónomo trabajando' + min(au) };
+    if (p && p.estado === 'en marcha') return { tono: 'va', texto: '«Pruebas» en marcha' + min(p) };
+    return null;
+  }
+  /** T0438 · Las tarjetas por las que Para mí pregunta a GitHub: las de sesión, autónomas o con PR, en marcha o por revisar. */
+  var GH_ESTADOS = ['En curso', 'Necesita tu respuesta', 'Bloqueada', 'Para revisar'];
+  function conGithub(t) {
+    return !!t && GH_ESTADOS.indexOf(t.ESTADO) >= 0 && (t.HERRAMIENTA === 'Claude Code' || !!t.AUTONOMA || !!prDe(t.DOCUMENTOS_RELEVANTES));
+  }
+
   var CALC = { comercialHoy: comercialHoy, siguiente: siguiente, porque: porque, zonaComun: zonaComun, LIMITES: LIMITES,
     solicitudes: solicitudes, lanzar: lanzar, esperan: esperan, cuenta: cuenta, vuelveHoy: vuelveHoy, maquetas: maquetas, aplazadas: aplazadas, tocaba: tocaba, atajosAplazar: atajosAplazar, sesionDe: sesionDe, propuestaDe: propuestaDe, cambios: cambios, siguientes: siguientes, avisos: avisos, enCurso: enCurso, resumen: resumen, prDe: prDe, pedidoDe: pedidoDe, hace: hace, diasEntre: diasEntre, hoyIso: hoyIso,
-    incidencias: incidencias, veces: veces, enlaceDe: enlaceDe };
+    incidencias: incidencias, veces: veces, enlaceDe: enlaceDe, etiquetaGithub: etiquetaGithub, conGithub: conGithub };
   if (typeof window === 'undefined' || !window.UN) { if (typeof module !== 'undefined') module.exports = CALC; return; }
 
   /* ======================= pantalla ======================= */
@@ -388,8 +412,20 @@
     setTimeout(ver, 3000);
   }
 
+  /** T0438 · La etiqueta de GitHub de las tarjetas (suya, para no tocar kanban.css). */
+  var CSS_GH = '.u .pm-gh{display:inline-flex;gap:5px;align-items:center;align-self:flex-start;justify-self:start;width:fit-content;max-width:100%;margin-top:6px;padding:1px 9px;border-radius:99px;' +
+    'font-size:var(--letra-p);font-weight:700;color:var(--gh-c);background:color-mix(in srgb,var(--gh-c) 12%,var(--color-superficie))}' +
+    '.u .pm-gh-mal{--gh-c:var(--estado-bl)}.u .pm-gh-va{--gh-c:var(--estado-ec)}';
+  function estilosGh() {
+    if (document.getElementById('pm-gh-css')) return;
+    var s = document.createElement('style');
+    s.id = 'pm-gh-css'; s.textContent = CSS_GH;
+    document.head.appendChild(s);
+  }
+
   window.UN.registrar('PARAMI', {
     abrir: function (el, ctx) {
+      estilosGh(); // T0438
       estilos(el);
       var yo = ctx.personaId || '';
       // T0415 · Un enlace al mapa de Entregas, si quien ha entrado tiene Entregas en su menú.
@@ -426,7 +462,7 @@
           '<span class="pm-top"><span class="pm-id">' + texto(t.ID) + '</span>' +
             (t.ENTREGA_CORTA ? '<span class="pm-ent">' + texto(t.ENTREGA_CORTA) + '</span>' : '') +
             (varias ? '<span class="pm-ini">' + texto((ini && ini.NOMBRE) || t.INICIATIVA) + '</span>' : '') + '</span>' +
-          '<span class="pm-tit">' + texto(t.TITULO) + '</span>' + dentro + '</a>' + (despues || '') + '</li>';
+          '<span class="pm-tit">' + texto(t.TITULO) + '</span>' + dentro + chipGithub(t) + '</a>' + (despues || '') + '</li>';
       }
 
       /** T1040 · La caja y el botón de una tarjeta: vacía, el botón aprueba (vacio); con texto, manda los cambios (lleno). */
@@ -443,6 +479,34 @@
         if (a.paso === 'aprobando') return 'Aprobando…';
         if (a.paso === 'confirmar') return a.pr ? '¿Fusionar la PR #' + a.pr + '? Sí' : '¿Aprobarla? Sí';
         return prDe(t.DOCUMENTOS_RELEVANTES) ? 'Aprobar y fusionar' : 'Aprobar';
+      }
+
+      /**
+       * T0438 · GitHub en las tarjetas: una etiqueta solo si algo falla o está en marcha (etiquetaGithub). Se pregunta a la
+       * función del servidor acciones por las tarjetas que se ven (conGithub; como mucho 20), al pintar si han cambiado o han
+       * pasado 5 minutos, y cada minuto mientras algo está en marcha. Si no se puede mirar, sin etiquetas: no es lo de aquí.
+       */
+      var GH = {}, ghClave = '', ghCuando = 0, ghMirando = false, ghReloj = null;
+      function chipGithub(t) {
+        var e = etiquetaGithub(GH[t.ID], Date.now());
+        return e ? '<span class="pm-gh pm-gh-' + e.tono + '"><span aria-hidden="true">' + (e.tono === 'mal' ? '✕' : '◌') + '</span>' + texto(e.texto) + '</span>' : '';
+      }
+      function mirarGithub(ids) {
+        var clave = ids.join(','), enMarcha = ids.some(function (id) { var e = etiquetaGithub(GH[id], Date.now()); return e && e.tono === 'va'; });
+        if (!ids.length || ghMirando || (clave === ghClave && Date.now() - ghCuando < (enMarcha ? 60000 : 300000))) return;
+        ghMirando = true; ghClave = clave; ghCuando = Date.now();
+        ctx.llamar('acciones', [{ tareas: ids }]).then(function (r) {
+          var nuevo = {};
+          ((r && r.tareas) || []).forEach(function (a) { if (a && a.tarea) nuevo[a.tarea] = a; });
+          var antes = JSON.stringify(GH);
+          GH = nuevo;
+          if (JSON.stringify(GH) !== antes && ctx.abierta()) pintar();
+        }, function () { /* sin la función (una base antigua), sin llave o sin red: sin etiquetas */ }).then(function () {
+          ghMirando = false;
+          clearTimeout(ghReloj);
+          var va = ids.some(function (id) { var e = etiquetaGithub(GH[id], Date.now()); return e && e.tono === 'va'; });
+          if (va) ghReloj = setTimeout(function () { if (ctx.abierta()) pintar(); }, 61000);
+        });
       }
 
       function bloque(id, titulo, n, cuerpo, extra) {
@@ -654,6 +718,13 @@
         cont.innerHTML = h;
         var a = foco && cont.querySelector('#' + foco);
         if (a && a.tagName === 'TEXTAREA') { a.focus(); a.selectionStart = a.selectionEnd = a.value.length; }
+        // T0438 · GitHub de las tarjetas que se ven.
+        var vistas = {};
+        Array.prototype.forEach.call(cont.querySelectorAll('[data-tarjeta]'), function (li) {
+          var t = ctx.tablas.fila(T, li.getAttribute('data-tarjeta'));
+          if (conGithub(t)) vistas[t.ID] = 1;
+        });
+        mirarGithub(Object.keys(vistas).sort().slice(0, 20));
         // T1040 · Desde un aviso (?t=T0xxx): a su tarjeta, una vez, marcada un momento.
         if (pedida) {
           var li = cont.querySelector('[data-tarjeta="' + pedida.replace(/[^\w-]/g, '') + '"]');
