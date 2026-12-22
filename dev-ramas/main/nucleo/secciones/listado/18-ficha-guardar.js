@@ -109,7 +109,7 @@
             return textoCambio(a, c, i.tagName === 'SELECT' && i.selectedIndex >= 0 ? i.options[i.selectedIndex].text : i.value, VAL, PROHIB);
           },
           estado: function (i, txt, mal) { marcaCampo(i, txt, mal); },
-          hecho: function (i, txt, deshacer) { deshacible(txt, deshacer); },
+          hecho: function (i, txt, deshacer) { deshacible(txt, deshacer); if (conHist) pintarHistorial(a, id, crudo, histCols); }, // T0621: con el cambio
           volver: function (i, k, v) { if (vent.contains(i) || datoDe(k)) ponerValor(k, v); },
           fallo: function (i, c, e) { ctx.aviso('No se ha guardado ' + campo(a, c).titulo.toLowerCase() + ': ' + ((e && e.message) || e)); }
         });

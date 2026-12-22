@@ -4,10 +4,10 @@
    "tarea": "",
    "titulo": "Lo fusionado (aún no publicado)",
    "pr": null,
-   "commit": "48c9cf67",
-   "ultimo": "Merge pull request #691 from UTILO-DIGITAL/T0438-seguir-acciones",
+   "commit": "13380701",
+   "ultimo": "Merge pull request #693 from UTILO-DIGITAL/T0670-lecciones-gestion",
    "quien": "",
-   "fecha": "2026-12-22T15:30:16.007Z",
+   "fecha": "2026-12-22T15:45:37.602Z",
    "toca": [],
    "comun": false,
    "paginas": [
@@ -76,6 +76,7 @@
       "web/utilo/secciones/avance.js",
       "web/utilo/secciones/bandeja.js",
       "web/utilo/secciones/entregas.js",
+      "web/utilo/secciones/lecciones.js",
       "web/utilo/secciones/parami.js",
       "web/utilo/secciones/tablero.js",
       "web/utilo/secciones/uso.js"
@@ -426,7 +427,8 @@
      "20261221170002_gestoria.sql",
      "20261222092930_extracto_banco_tablas.sql",
      "20261222092931_extracto_banco.sql",
-     "20261222092932_extracto_banco_telefono.sql"
+     "20261222092932_extracto_banco_telefono.sql",
+     "20261222150000_historial.sql"
     ],
     "telas": [
      "20261105150000_latido.sql",
@@ -448,7 +450,9 @@
      "20261218170000_economia.sql",
      "20261219090000_factura_pdf.sql",
      "20261220120000_en_directo.sql",
-     "20261221150000_ajustes_usos.sql"
+     "20261221150000_ajustes_usos.sql",
+     "20261222150000_historial.sql",
+     "20261222150100_historial.sql"
     ],
     "utilo": [
      "20261105150000_latido.sql",
@@ -516,7 +520,11 @@
      "20261221130000_avisos_solo_lo_tuyo.sql",
      "20261222093218_bitacora_iniciativas.sql",
      "20261222093219_gestion_iniciativas.sql",
-     "20261222113724_aplazadas_toca_mirar.sql"
+     "20261222113724_aplazadas_toca_mirar.sql",
+     "20261222135652_lecciones_tablas.sql",
+     "20261222135653_lecciones.sql",
+     "20261222135654_lecciones_datos.sql",
+     "20261222150000_historial.sql"
     ]
    },
    "rama": "main"

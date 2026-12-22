@@ -19,6 +19,8 @@
   };
   var quien = GENTE[(location.hash || '').slice(1)] ? (location.hash || '').slice(1) : 'duena', yo = GENTE[quien];
 
+  /** T0621 · «dd/MM/yyyy HH:mm», como el LOG del motor. */
+  function ahora() { var d = new Date(), z = function (n) { return (n < 10 ? '0' : '') + n; }; return z(d.getDate()) + '/' + z(d.getMonth() + 1) + '/' + d.getFullYear() + ' ' + z(d.getHours()) + ':' + z(d.getMinutes()); }
   function secciones() {
     return Object.keys(E.nucleo.secciones).map(function (n) {
       var s = E.nucleo.secciones[n];
@@ -41,7 +43,15 @@
   function buscar(t, id) { var d = D[t]; return d.filas.filter(function (f) { return String(f[d.clave]) === String(id); })[0] || null; }
   var FN = {
     tablasLeer: function (ns) { var r = { tablas: {} }; [].concat(ns).forEach(function (n) { if (D[n]) r.tablas[n] = aMotor(n); }); return r; },
-    tablasActualizar: function (t, id, c) { var f = buscar(t, id); if (!f) throw new Error('Esa fila ya no está.'); Object.keys(c).forEach(function (k) { f[k] = c[k]; }); v++; return { fila: f, v: String(v) }; },
+    tablasActualizar: function (t, id, c) {
+      var f = buscar(t, id); if (!f) throw new Error('Esa fila ya no está.');
+      // T0621: como el motor (kcTablaLog_), cada cambio deja su línea en el LOG de la fila, si la tabla lo tiene.
+      var hechos = Object.keys(c).filter(function (k) { return k !== 'LOG' && String(f[k] === undefined ? '' : f[k]) !== String(c[k] === undefined ? '' : c[k]); })
+        .map(function (k) { return k + ': ' + (f[k] === '' || f[k] === undefined ? '—' : f[k]) + ' → ' + (c[k] === '' || c[k] === undefined ? '—' : c[k]); });
+      Object.keys(c).forEach(function (k) { f[k] = c[k]; });
+      if (hechos.length && 'LOG' in f) f.LOG = (f.LOG ? f.LOG + '\n' : '') + ahora() + ' · ' + yo.persona + ' · ' + hechos.join('; ');
+      v++; return { fila: f, v: String(v) };
+    },
     tablasCrear: function (t, x) {
       var d = D[t], f = {};
       d.columnas.forEach(function (c) { f[c] = x[c] === undefined ? '' : x[c]; });
@@ -51,6 +61,7 @@
         var muestra = String((d.filas[0] || {})[d.clave] || ''), pre = (/^(\D*)/.exec(muestra) || ['', ''])[1], ancho = muestra.length - pre.length;
         f[d.clave] = pre + (ancho > 0 ? ('0000000' + n).slice(-ancho) : n);
       }
+      if (d.columnas.indexOf('LOG') >= 0) f.LOG = ahora() + ' · ' + yo.persona + ' · Alta'; // T0621
       d.filas.push(f); v++;
       return { id: f[d.clave], fila: f, v: String(v) };
     },
