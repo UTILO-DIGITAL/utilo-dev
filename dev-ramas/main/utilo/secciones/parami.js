@@ -319,6 +319,15 @@
     return r;
   }
 
+  /** T0448 · Lo comercial de hoy: los negocios que llevas con el próximo paso para hoy o vencido (en un descartado, la fecha para
+   *  volver a intentarlo), lo más vencido arriba. Como paraHoy() de comercial.js, que puede no estar cargada todavía. */
+  function comercialHoy(negocios, yo, hoy) {
+    return (negocios || []).filter(function (n) {
+      var d = dia(n.FECHA_PROXIMO);
+      return String(n.RESPONSABLE || '') === String(yo || '') && String(n.PROXIMO_PASO || '').trim() && d && d <= hoy;
+    }).sort(function (a, b) { return dia(a.FECHA_PROXIMO).localeCompare(dia(b.FECHA_PROXIMO)) || String(a.NOMBRE).localeCompare(String(b.NOMBRE), 'es'); });
+  }
+
   /**
    * T0438 · La etiqueta de una tarjeta con lo que pide mirarse en GitHub (lo de la función del servidor acciones para esa
    * tarea): { tono: 'mal'|'va', texto } o null. En verde no sale nada: es lo normal. Lo que falla, antes que lo que está en
@@ -343,7 +352,7 @@
     return !!t && GH_ESTADOS.indexOf(t.ESTADO) >= 0 && (t.HERRAMIENTA === 'Claude Code' || !!t.AUTONOMA || !!prDe(t.DOCUMENTOS_RELEVANTES));
   }
 
-  var CALC = { siguiente: siguiente, porque: porque, zonaComun: zonaComun, LIMITES: LIMITES,
+  var CALC = { comercialHoy: comercialHoy, siguiente: siguiente, porque: porque, zonaComun: zonaComun, LIMITES: LIMITES,
     solicitudes: solicitudes, lanzar: lanzar, esperan: esperan, cuenta: cuenta, vuelveHoy: vuelveHoy, maquetas: maquetas, aplazadas: aplazadas, tocaba: tocaba, atajosAplazar: atajosAplazar, sesionDe: sesionDe, propuestaDe: propuestaDe, cambios: cambios, siguientes: siguientes, avisos: avisos, enCurso: enCurso, resumen: resumen, prDe: prDe, pedidoDe: pedidoDe, hace: hace, diasEntre: diasEntre, hoyIso: hoyIso,
     incidencias: incidencias, veces: veces, enlaceDe: enlaceDe, etiquetaGithub: etiquetaGithub, conGithub: conGithub };
   if (typeof window === 'undefined' || !window.UN) { if (typeof module !== 'undefined') module.exports = CALC; return; }
@@ -371,6 +380,7 @@
   function diaCorto(s) { var m = /^(\d{4})-(\d\d)-(\d\d)/.exec(String(s || '')); return m ? DIAS_SEM[new Date(+m[1], +m[2] - 1, +m[3]).getDay()] + ' ' + m[3] + '/' + m[2] : ''; }
   var TI = 'INICIATIVAS';
   var TS = 'BANDEJA'; // T0412: las solicitudes de los clientes
+  var TN = 'NEGOCIOS'; // T0448: lo comercial
   /** Días que una tarea puede esperar sin que se marque: el plan avisa si nadie revisa en 3 días. */
   var DIAS_ANTIGUA = 3;
 
@@ -422,6 +432,9 @@
       var MAPA = (ctx.secciones || []).some(function (s) { return s && s.id === 'ENTREGAS'; });
       // T0412 · Las solicitudes de los clientes, si quien ha entrado tiene la Bandeja en su menú.
       var BANDEJA = (ctx.secciones || []).some(function (s) { return s && s.id === 'BANDEJA'; });
+      // T0448 · Los próximos pasos comerciales de hoy, si tiene Comercial en su menú.
+      var COMERCIAL = (ctx.secciones || []).some(function (s) { return s && s.id === 'COMERCIAL'; });
+      var LEER = [T, TI].concat(BANDEJA ? [TS] : [], COMERCIAL ? [TN] : []), FRESCO = [T].concat(BANDEJA ? [TS] : [], COMERCIAL ? [TN] : []);
       var CLAVE = 'pm_' + String(ctx.correo || ctx.persona || '').toLowerCase().replace(/\W+/g, '');
       var GENTE = leerLocal(CLAVE + '_gente', {});   // id de persona → nombre (personas_gestion), guardado en el dispositivo
       var leido = false;
@@ -675,6 +688,16 @@
         }
         var cen = bloque('pm-sig', 'Lo siguiente', 0, cuerpoSig);
         var der = '';
+        // T0448 · Comercial: tus próximos pasos de hoy y los vencidos, solo si hay.
+        var cm = COMERCIAL ? comercialHoy(ctx.tablas.filas(TN), yo, hoy) : [];
+        if (cm.length) der += bloque('pm-comercial', 'Comercial', cm.length, '<ul class="pm-l">' + cm.map(function (n) {
+          var q = diasEntre(dia(n.FECHA_PROXIMO), hoy);
+          return '<li class="pm-c ' + (q > 0 ? 's-bl' : 's-pr') + '"><a class="pm-t" href="?s=comercial&amp;n=' + encodeURIComponent(n.ID) + '" data-sx="COMERCIAL">' +
+            '<span class="pm-top"><span class="pm-id">' + texto(n.NOMBRE) + '</span></span>' +
+            '<span class="pm-tit">' + texto(n.PROXIMO_PASO) + '</span>' +
+            '<span class="pm-meta"><span class="pm-dl' + (q > 0 ? ' vencida' : ' pronto') + '">' + (q > 0 ? (q === 1 ? 'Venció ayer' : 'Venció hace ' + q + ' días') : 'Hoy') + '</span>' +
+            '<span>' + texto(n.FASE) + '</span></span></a></li>';
+        }).join('') + '</ul>');
         if (av.length) der += bloque('pm-avisos', 'Avisos', av.length, '<ul class="pm-l">' + av.map(function (t) {
           var n = diasEntre(dia(t.DEADLINE), hoy);
           return tarjeta(t, 's-bl', '<span class="pm-meta"><span class="pm-dl vencida">Deadline el ' + fechaEs(t.DEADLINE) + ' · ' +
@@ -870,9 +893,9 @@
         });
       }
 
-      ctx.alCambiar(function (t) { if (t === T || t === TI || t === TS) pintar(); });
+      ctx.alCambiar(function (t) { if (t === T || t === TI || t === TS || t === TN) pintar(); });
       pintar();
-      ctx.tablas.leer(BANDEJA ? [T, TI, TS] : [T, TI]).then(function () { leido = true; if (ctx.abierta()) pintar(); }, function (e) {
+      ctx.tablas.leer(LEER).then(function () { leido = true; if (ctx.abierta()) pintar(); }, function (e) {
         leido = true;
         cont.innerHTML = '<p class="u-error">No se han podido leer tus tareas.</p><p class="u-nota">' + texto(String(e.message).replace(/^\w+:\s*/, '')) + ' Vuelve a abrir la sección.</p>';
       });
@@ -881,9 +904,9 @@
 
       // En directo (como Tareas): si alguien cambia una tarea, sus dependencias o su bitácora, se vuelve a leer el tablero.
       var directo = null, tDirecto = null;
-      if (ctx.enDirecto) directo = ctx.enDirecto(['tareas', 'dependencias', 'bitacora'].concat(BANDEJA ? ['solicitudes'] : []), function () {
+      if (ctx.enDirecto) directo = ctx.enDirecto(['tareas', 'dependencias', 'bitacora'].concat(BANDEJA ? ['solicitudes'] : [], COMERCIAL ? ['negocios'] : []), function () {
         if (tDirecto) return;
-        tDirecto = setTimeout(function () { tDirecto = null; if (ctx.abierta()) ctx.tablas.refrescar(BANDEJA ? [T, TS] : [T], true).catch(function () {}); }, 800);
+        tDirecto = setTimeout(function () { tDirecto = null; if (ctx.abierta()) ctx.tablas.refrescar(FRESCO, true).catch(function () {}); }, 800);
       });
       this._cerrar = function () {
         document.removeEventListener('visibilitychange', alVolver);

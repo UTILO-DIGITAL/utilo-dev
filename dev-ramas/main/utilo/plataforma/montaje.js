@@ -16,7 +16,7 @@ window.NUCLEO_MONTAJE = {
    "titulo": "Para mí",
    "icono": "<path d=\"M4 13h4l2 3h4l2-3h4\"/><path d=\"M6.5 5h11L20 13v6H4v-6z\"/>",
    "web": "utilo/secciones/parami.js",
-   "version": "352f13ccb7",
+   "version": "5bb85c820e",
    "perfiles": "todos",
    "config": {},
    "api": [
@@ -40,7 +40,7 @@ window.NUCLEO_MONTAJE = {
    "titulo": "Tareas",
    "icono": "<rect x=\"3\" y=\"4\" width=\"5\" height=\"16\" rx=\"1\"/><rect x=\"10\" y=\"4\" width=\"5\" height=\"11\" rx=\"1\"/><rect x=\"17\" y=\"4\" width=\"4\" height=\"7\" rx=\"1\"/>",
    "web": "utilo/secciones/tablero.js",
-   "version": "b2ae36d37c",
+   "version": "a0f34110e6",
    "perfiles": "todos",
    "config": {
     "VISTA": "ocho",
@@ -68,7 +68,7 @@ window.NUCLEO_MONTAJE = {
    "titulo": "Entregas",
    "icono": "<path d=\"M3 7l9-4 9 4-9 4-9-4z\"/><path d=\"M3 7v10l9 4 9-4V7\"/><path d=\"M12 11v10\"/>",
    "web": "utilo/secciones/entregas.js",
-   "version": "a936182449",
+   "version": "3be5022fc4",
    "perfiles": "todos",
    "config": {
     "VISTA": "Mapa",
@@ -87,7 +87,7 @@ window.NUCLEO_MONTAJE = {
    "titulo": "Bandeja",
    "icono": "<rect x=\"3\" y=\"5\" width=\"18\" height=\"14\" rx=\"2\"/><path d=\"M3 7l9 6 9-6\"/>",
    "web": "utilo/secciones/bandeja.js",
-   "version": "c7eb5e7000",
+   "version": "4d021135a6",
    "perfiles": [
     "admin",
     "responsable",
@@ -120,7 +120,7 @@ window.NUCLEO_MONTAJE = {
    "titulo": "Avance",
    "icono": "<path d=\"M3 17l6-6 4 4 8-8\"/><path d=\"M15 7h6v6\"/>",
    "web": "utilo/secciones/avance.js",
-   "version": "de8d6200e8",
+   "version": "4f59e069d6",
    "perfiles": "todos",
    "config": {
     "DIAS": 60
@@ -130,12 +130,29 @@ window.NUCLEO_MONTAJE = {
    ]
   },
   {
+   "id": "COMERCIAL",
+   "modulo": "comercial",
+   "titulo": "Comercial",
+   "icono": "<path d=\"M3 5h18l-7 8v6l-4 2v-8z\"/>",
+   "web": "utilo/secciones/comercial.js",
+   "version": "4380354839",
+   "perfiles": [
+    "admin",
+    "responsable",
+    "colaborador"
+   ],
+   "config": {},
+   "api": [
+    "personas_gestion"
+   ]
+  },
+  {
    "id": "USO",
    "modulo": "uso",
    "titulo": "Uso",
    "icono": "<path d=\"M4 20V10\"/><path d=\"M10 20V4\"/><path d=\"M16 20v-7\"/><path d=\"M22 20H2\"/>",
    "web": "utilo/secciones/uso.js",
-   "version": "71a78adcd7",
+   "version": "4dcb8a43cf",
    "perfiles": [
     "admin",
     "responsable"
@@ -173,7 +190,7 @@ window.NUCLEO_MONTAJE = {
    "titulo": "Lecciones",
    "icono": "<path d=\"M4 19.5V5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2.5z\"/><path d=\"M9 7h6\"/><path d=\"M9 11h4\"/>",
    "web": "utilo/secciones/lecciones.js",
-   "version": "ec6a9b360b",
+   "version": "039af845b4",
    "perfiles": [
     "admin"
    ],
@@ -894,6 +911,442 @@ window.NUCLEO_MONTAJE = {
      ],
      "mensajes_tipo_valores": [
       "TIPO"
+     ]
+    }
+   },
+   "SERVICIOS": {
+    "db": "servicios",
+    "clave": "ID",
+    "prefijo": "SV",
+    "columnas": [
+     {
+      "nombre": "ID",
+      "tipo": "id",
+      "obligatoria": true
+     },
+     {
+      "nombre": "NOMBRE",
+      "tipo": "texto",
+      "obligatoria": true
+     },
+     {
+      "nombre": "PAQUETE",
+      "tipo": "lista",
+      "obligatoria": true,
+      "valores": [
+       "Paquete 1",
+       "Paquete 2",
+       "Bolsa de horas",
+       "Gratuito"
+      ]
+     },
+     {
+      "nombre": "DESCRIPCION",
+      "tipo": "texto"
+     },
+     {
+      "nombre": "PRECIO",
+      "tipo": "importe"
+     },
+     {
+      "nombre": "ACTIVO",
+      "tipo": "booleano"
+     }
+    ],
+    "restricciones": {
+     "servicios_pkey": [
+      "ID"
+     ],
+     "servicios_id_formato": [
+      "ID"
+     ],
+     "servicios_paquete_valores": [
+      "PAQUETE"
+     ],
+     "servicios_nombre_key": [
+      "NOMBRE"
+     ]
+    }
+   },
+   "NEGOCIOS": {
+    "db": "negocios",
+    "clave": "ID",
+    "prefijo": "N",
+    "columnas": [
+     {
+      "nombre": "ID",
+      "tipo": "id",
+      "obligatoria": true
+     },
+     {
+      "nombre": "NOMBRE",
+      "tipo": "texto",
+      "obligatoria": true
+     },
+     {
+      "nombre": "SECTOR",
+      "tipo": "lista",
+      "valores": [
+       "Hostelería",
+       "Peluquería y barbería",
+       "Estética",
+       "Salud y fisioterapia",
+       "Clínica",
+       "Taller",
+       "Comercio de barrio",
+       "Moda",
+       "Alimentación",
+       "Gimnasio y deporte",
+       "Otros"
+      ]
+     },
+     {
+      "nombre": "BARRIO",
+      "tipo": "texto"
+     },
+     {
+      "nombre": "DIRECCION",
+      "tipo": "texto"
+     },
+     {
+      "nombre": "CONTACTO",
+      "tipo": "texto"
+     },
+     {
+      "nombre": "TELEFONO",
+      "tipo": "texto"
+     },
+     {
+      "nombre": "EMAIL",
+      "tipo": "texto"
+     },
+     {
+      "nombre": "WEB",
+      "tipo": "texto"
+     },
+     {
+      "nombre": "DOLOR",
+      "tipo": "texto"
+     },
+     {
+      "nombre": "AUDITORIA",
+      "tipo": "texto"
+     },
+     {
+      "nombre": "DEMO",
+      "tipo": "lista",
+      "valores": [
+       "Demo A · Citas",
+       "Demo B · Hostelería y comercio"
+      ]
+     },
+     {
+      "nombre": "SERVICIOS",
+      "tipo": "texto"
+     },
+     {
+      "nombre": "POTENCIAL",
+      "tipo": "lista",
+      "valores": [
+       "Alto",
+       "Medio",
+       "Bajo"
+      ]
+     },
+     {
+      "nombre": "FASE",
+      "tipo": "lista",
+      "obligatoria": true,
+      "valores": [
+       "Idea",
+       "Por contactar",
+       "Contactado",
+       "Reunión",
+       "Propuesta",
+       "Cliente",
+       "Descartado"
+      ]
+     },
+     {
+      "nombre": "RESPONSABLE",
+      "tipo": "persona"
+     },
+     {
+      "nombre": "PROXIMO_PASO",
+      "tipo": "texto"
+     },
+     {
+      "nombre": "FECHA_PROXIMO",
+      "tipo": "fecha"
+     },
+     {
+      "nombre": "ORIGEN",
+      "tipo": "lista",
+      "valores": [
+       "Paseo por el barrio",
+       "Google Maps",
+       "Instagram",
+       "Recomendación",
+       "Contacto propio",
+       "Otro"
+      ]
+     },
+     {
+      "nombre": "FECHA_ALTA",
+      "tipo": "fecha"
+     },
+     {
+      "nombre": "NOTAS",
+      "tipo": "texto"
+     },
+     {
+      "nombre": "MOTIVO_DESCARTE",
+      "tipo": "texto"
+     },
+     {
+      "nombre": "ESTADO_CLIENTE",
+      "tipo": "lista",
+      "valores": [
+       "Piloto",
+       "Activo",
+       "En pausa",
+       "Baja"
+      ]
+     },
+     {
+      "nombre": "FECHA_CLIENTE",
+      "tipo": "fecha"
+     },
+     {
+      "nombre": "RAZON_SOCIAL",
+      "tipo": "texto"
+     },
+     {
+      "nombre": "NIF",
+      "tipo": "texto"
+     },
+     {
+      "nombre": "DIRECCION_FISCAL",
+      "tipo": "texto"
+     },
+     {
+      "nombre": "CONTRATADO",
+      "tipo": "texto"
+     },
+     {
+      "nombre": "IMPORTE",
+      "tipo": "importe"
+     },
+     {
+      "nombre": "HORAS",
+      "tipo": "numero"
+     },
+     {
+      "nombre": "CARPETA",
+      "tipo": "texto"
+     },
+     {
+      "nombre": "INICIATIVA",
+      "tipo": "ref",
+      "ref": "INICIATIVAS"
+     }
+    ],
+    "restricciones": {
+     "negocios_pkey": [
+      "ID"
+     ],
+     "negocios_id_formato": [
+      "ID"
+     ],
+     "negocios_sector_valores": [
+      "SECTOR"
+     ],
+     "negocios_demo_valores": [
+      "DEMO"
+     ],
+     "negocios_potencial_valores": [
+      "POTENCIAL"
+     ],
+     "negocios_fase_valores": [
+      "FASE"
+     ],
+     "negocios_responsable_fkey": [
+      "RESPONSABLE"
+     ],
+     "negocios_origen_valores": [
+      "ORIGEN"
+     ],
+     "negocios_estado_cliente_valores": [
+      "ESTADO_CLIENTE"
+     ],
+     "negocios_iniciativa_fkey": [
+      "INICIATIVA"
+     ],
+     "negocios_nombre_key": [
+      "NOMBRE"
+     ]
+    }
+   },
+   "CONTACTOS": {
+    "db": "contactos",
+    "clave": "ID",
+    "prefijo": "C",
+    "columnas": [
+     {
+      "nombre": "ID",
+      "tipo": "id",
+      "obligatoria": true
+     },
+     {
+      "nombre": "NEGOCIO",
+      "tipo": "ref",
+      "obligatoria": true,
+      "ref": "NEGOCIOS"
+     },
+     {
+      "nombre": "FECHA",
+      "tipo": "fecha",
+      "obligatoria": true
+     },
+     {
+      "nombre": "TIPO",
+      "tipo": "lista",
+      "obligatoria": true,
+      "valores": [
+       "Visita",
+       "Llamada",
+       "WhatsApp",
+       "Email",
+       "Instagram",
+       "Reunión"
+      ]
+     },
+     {
+      "nombre": "QUIEN",
+      "tipo": "persona"
+     },
+     {
+      "nombre": "RESUMEN",
+      "tipo": "texto",
+      "obligatoria": true
+     },
+     {
+      "nombre": "RESULTADO",
+      "tipo": "lista",
+      "valores": [
+       "Interesado",
+       "Se lo piensa",
+       "Reunión cerrada",
+       "Sin respuesta",
+       "No interesado"
+      ]
+     },
+     {
+      "nombre": "PROXIMO_PASO",
+      "tipo": "texto"
+     },
+     {
+      "nombre": "FECHA_PROXIMO",
+      "tipo": "fecha"
+     }
+    ],
+    "restricciones": {
+     "contactos_pkey": [
+      "ID"
+     ],
+     "contactos_id_formato": [
+      "ID"
+     ],
+     "contactos_negocio_fkey": [
+      "NEGOCIO"
+     ],
+     "contactos_tipo_valores": [
+      "TIPO"
+     ],
+     "contactos_quien_fkey": [
+      "QUIEN"
+     ],
+     "contactos_resultado_valores": [
+      "RESULTADO"
+     ]
+    }
+   },
+   "PROPUESTAS": {
+    "db": "propuestas",
+    "clave": "ID",
+    "prefijo": "PR",
+    "columnas": [
+     {
+      "nombre": "ID",
+      "tipo": "id",
+      "obligatoria": true
+     },
+     {
+      "nombre": "NEGOCIO",
+      "tipo": "ref",
+      "obligatoria": true,
+      "ref": "NEGOCIOS"
+     },
+     {
+      "nombre": "ESTADO",
+      "tipo": "lista",
+      "obligatoria": true,
+      "valores": [
+       "Borrador",
+       "Enviada",
+       "Negociando",
+       "Aceptada",
+       "Rechazada"
+      ]
+     },
+     {
+      "nombre": "SERVICIOS",
+      "tipo": "texto"
+     },
+     {
+      "nombre": "IMPORTE",
+      "tipo": "importe"
+     },
+     {
+      "nombre": "HORAS",
+      "tipo": "numero"
+     },
+     {
+      "nombre": "FECHA_ENVIO",
+      "tipo": "fecha"
+     },
+     {
+      "nombre": "FECHA_RESPUESTA",
+      "tipo": "fecha"
+     },
+     {
+      "nombre": "RESPONSABLE",
+      "tipo": "persona"
+     },
+     {
+      "nombre": "DOCUMENTO",
+      "tipo": "texto"
+     },
+     {
+      "nombre": "NOTAS",
+      "tipo": "texto"
+     }
+    ],
+    "restricciones": {
+     "propuestas_pkey": [
+      "ID"
+     ],
+     "propuestas_id_formato": [
+      "ID"
+     ],
+     "propuestas_negocio_fkey": [
+      "NEGOCIO"
+     ],
+     "propuestas_estado_valores": [
+      "ESTADO"
+     ],
+     "propuestas_responsable_fkey": [
+      "RESPONSABLE"
      ]
     }
    },
