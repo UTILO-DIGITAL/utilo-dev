@@ -1462,10 +1462,10 @@
    "tarea": "T0621",
    "titulo": "El historial de cambios, al final de cada ficha",
    "pr": 692,
-   "commit": "0d8440c2",
-   "ultimo": "Merge remote-tracking branch 'origin/main' into T0621-historial-ficha",
+   "commit": "a5a12201",
+   "ultimo": "T0621: Prueba de pantalla del historial de la ficha",
    "quien": "Javi Canela",
-   "fecha": "2026-12-22T14:48:43.402Z",
+   "fecha": "2026-12-22T15:16:14.961Z",
    "toca": [
     "konamigas",
     "telas",
