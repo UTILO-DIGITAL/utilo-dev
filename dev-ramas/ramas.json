@@ -1657,9 +1657,9 @@
    ]
   },
   "utilo": {
-   "rama": "T0924-avisar-aplazadas",
-   "commit": "ce80012a",
-   "fecha": "2026-12-22T11:06:40.995Z",
+   "rama": "T0438-seguir-acciones",
+   "commit": "eb80d72b",
+   "fecha": "2026-12-22T14:33:27.330Z",
    "migraciones": [
     "20261105150000_latido.sql",
     "20261105170000_acceso.sql",
