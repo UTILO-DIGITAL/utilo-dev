@@ -2034,7 +2034,7 @@
   "konamigas": {
    "rama": "T1052-extracto-santander",
    "commit": "e8c7516e",
-   "fecha": "2026-12-22T13:26:35.658Z",
+   "fecha": "2026-12-22T13:53:23.090Z",
    "migraciones": [
     "20261105150000_latido.sql",
     "20261105170000_acceso.sql",
@@ -2172,7 +2172,8 @@
     "20261221170001_gestoria_envios_tablas.sql",
     "20261221170002_gestoria.sql",
     "20261222092930_extracto_banco_tablas.sql",
-    "20261222092931_extracto_banco.sql"
+    "20261222092931_extracto_banco.sql",
+    "20261222092932_extracto_banco_telefono.sql"
    ]
   },
   "utilo": {
