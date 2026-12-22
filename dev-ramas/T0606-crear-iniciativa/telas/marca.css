@@ -33,6 +33,9 @@
   --color-menu-elegido: #3F4B36;
   --color-sobre-menu-elegido: #FFFFFF;
   --color-icono-menu: #B9C98A;
+  /* T1055: el número de una sección sobre el menú oscuro, en blanco con la cifra en su oliva (Protocolo de diseño, T0835). */
+  --color-contador-menu: #FFFFFF;
+  --color-sobre-contador-menu: #2C3527;
 
   /* Letras: Instrument Sans para el día a día; Instrument Serif en los títulos de página y el nombre de una ficha;
      Cormorant solo en el logo. */
@@ -70,4 +73,5 @@
   --color-enlace: #9DB4DE;           /* índigo claro */
   --color-menu: #22281E;
   --color-linea-menu: #2E3529;
+  --color-sobre-contador-menu: #22281E;
 }

@@ -16,7 +16,7 @@ window.NUCLEO_MONTAJE = {
    "titulo": "Para mí",
    "icono": "<path d=\"M4 13h4l2 3h4l2-3h4\"/><path d=\"M6.5 5h11L20 13v6H4v-6z\"/>",
    "web": "utilo/secciones/parami.js",
-   "version": "37b2cee0a7",
+   "version": "295aef554c",
    "perfiles": "todos",
    "config": {},
    "api": [
@@ -25,7 +25,9 @@ window.NUCLEO_MONTAJE = {
     "incidencias",
     "incidencia_cerrar",
     "pedir_cambios",
-    "mirar_maqueta"
+    "mirar_maqueta",
+    "mover_tarea",
+    "aplazar_otra_vez"
    ],
    "servidor": [
     "aprobar"
@@ -37,7 +39,7 @@ window.NUCLEO_MONTAJE = {
    "titulo": "Tareas",
    "icono": "<rect x=\"3\" y=\"4\" width=\"5\" height=\"16\" rx=\"1\"/><rect x=\"10\" y=\"4\" width=\"5\" height=\"11\" rx=\"1\"/><rect x=\"17\" y=\"4\" width=\"4\" height=\"7\" rx=\"1\"/>",
    "web": "utilo/secciones/tablero.js",
-   "version": "ebc951ccfb",
+   "version": "6ffa5e2e1e",
    "perfiles": "todos",
    "config": {
     "VISTA": "ocho",
@@ -50,7 +52,8 @@ window.NUCLEO_MONTAJE = {
     "ordenar_tareas",
     "responder",
     "pedir_cambios",
-    "revisar_luego"
+    "revisar_luego",
+    "aplazar_otra_vez"
    ],
    "servidor": [
     "lanzar_autonomo",
@@ -63,7 +66,7 @@ window.NUCLEO_MONTAJE = {
    "titulo": "Entregas",
    "icono": "<path d=\"M3 7l9-4 9 4-9 4-9-4z\"/><path d=\"M3 7v10l9 4 9-4V7\"/><path d=\"M12 11v10\"/>",
    "web": "utilo/secciones/entregas.js",
-   "version": "92c129bee2",
+   "version": "a936182449",
    "perfiles": "todos",
    "config": {
     "VISTA": "Mapa",
@@ -82,7 +85,7 @@ window.NUCLEO_MONTAJE = {
    "titulo": "Bandeja",
    "icono": "<rect x=\"3\" y=\"5\" width=\"18\" height=\"14\" rx=\"2\"/><path d=\"M3 7l9 6 9-6\"/>",
    "web": "utilo/secciones/bandeja.js",
-   "version": "cba37bc8c9",
+   "version": "c7eb5e7000",
    "perfiles": [
     "admin",
     "responsable",
@@ -115,7 +118,7 @@ window.NUCLEO_MONTAJE = {
    "titulo": "Avance",
    "icono": "<path d=\"M3 17l6-6 4 4 8-8\"/><path d=\"M15 7h6v6\"/>",
    "web": "utilo/secciones/avance.js",
-   "version": "d105841322",
+   "version": "de8d6200e8",
    "perfiles": "todos",
    "config": {
     "DIAS": 60
@@ -130,7 +133,7 @@ window.NUCLEO_MONTAJE = {
    "titulo": "Uso",
    "icono": "<path d=\"M4 20V10\"/><path d=\"M10 20V4\"/><path d=\"M16 20v-7\"/><path d=\"M22 20H2\"/>",
    "web": "utilo/secciones/uso.js",
-   "version": "8ac4493336",
+   "version": "71a78adcd7",
    "perfiles": [
     "admin",
     "responsable"

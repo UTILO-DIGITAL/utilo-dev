@@ -167,6 +167,8 @@
           if (cp.tipo === 'foto' && imagen(v) && !enTabla) return '<img class="li-foto" src="' + texto(imagen(v)) + '" alt="" referrerpolicy="no-referrer" data-li-foto>' +
             (/^https?:/i.test(String(v)) ? ' <a class="li-enl li-verfoto" href="' + texto(v) + '" target="_blank" rel="noopener">' + ICONO_FOTO + '<span>Ver foto</span></a>' : '');
         }
+        // T1055: donde no puede ir el enlace (la tarjeta del móvil es un botón), el sitio y no la dirección entera partida.
+        if (cp.tipo === 'enlace' && !conEnlaces && !cp.calculo && !prohibido(v, PROHIB).length && /^https?:\/\//i.test(String(v))) return texto(webSitio(v));
         if (cp.tipo === 'foto') return imagen(v) ? '<img class="li-mini" src="' + texto(imagen(v, true)) + '" alt="" referrerpolicy="no-referrer" data-li-foto>' : texto(t);
         if (cp.tipo === 'estado' || cp.colores) {
           var col = (cp.colores || {})[String(v)] || '';

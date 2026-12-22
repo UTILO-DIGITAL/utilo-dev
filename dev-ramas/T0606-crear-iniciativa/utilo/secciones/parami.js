@@ -19,6 +19,9 @@
  * - T0449 · Te espera también lleva sus tareas con cambios pedidos sin coger (En cola, con la marca CAMBIOS_PEDIDOS; la más
  *   antigua arriba), para que una de sesión no se quede olvidada en la cola: con lo pedido a la vista y, si es autónoma, el
  *   camino a «Que lo haga Claude»; si no, la orden para la sesión (/empezar). No salen también en Lo siguiente.
+ * - T0924 · Te espera también lleva sus Aplazadas (las que pidió) a las que ya les toca volver a mirarse (REVISAR_EL hoy o
+ *   pasado), con por qué se aplazaron y tres botones: «A la cola» (mover_tarea), «Otra fecha» (aplazar_otra_vez, desde
+ *   mañana) y «Descartar» (con el motivo). El día que toca, además, un aviso al móvil (avisos.aplazadas_que_tocan).
  * - T0412 · Te espera también lleva las solicitudes Nuevas de los clientes que puede atender (vista BANDEJA, si tiene la
  *   Bandeja en su menú): las urgentes delante y, entre ellas, la más antigua arriba. Cada una abre la Bandeja con ella a la vista.
  * - T0433 · Incidencias, debajo de Te espera: lo que falla en Utilo (avisos.registro: el latido, las copias, el agente, el
@@ -70,6 +73,28 @@
     if (!yo) return [];
     return (filas || []).filter(function (t) { return t.ESTADO === 'Maqueta para ver' && t.EN_MANOS_TIPO === 'persona' && t.EN_MANOS_DE === yo; })
       .sort(function (a, b) { return (ms(a.ESTADO_DESDE) - ms(b.ESTADO_DESDE)) || String(a.ID).localeCompare(String(b.ID)); });
+  }
+
+  /** T0924 · Sus Aplazadas a las que ya les toca volver a mirarse (REVISAR_EL hoy o pasado): las de quien la pidió (sin
+   *  nadie que la pidiera, quien la lleva), la que más espera arriba. Desde la tarjeta, a la cola, otra fecha o descartarla. */
+  function aplazadas(filas, yo, hoy) {
+    if (!yo) return [];
+    hoy = hoy || hoyIso();
+    return (filas || []).filter(function (t) {
+      var d = dia(t.REVISAR_EL);
+      return t.ESTADO === 'Aplazada' && (t.PIDE || t.ASIGNADO) === yo && !!d && d <= hoy;
+    }).sort(function (a, b) { return dia(a.REVISAR_EL).localeCompare(dia(b.REVISAR_EL)) || String(a.ID).localeCompare(String(b.ID)); });
+  }
+  /** T0924 · Los atajos de «Otra fecha» desde hoy ('aaaa-mm-dd'): en una semana, en un mes y en tres meses. */
+  function atajosAplazar(hoy) {
+    var m = /^(\d{4})-(\d\d)-(\d\d)/.exec(hoy || hoyIso()), y = +m[1], mo = +m[2] - 1, da = +m[3];
+    var en = function (dd, mm) { var x = new Date(Date.UTC(y, mo + mm, da + dd)); if (mm && x.getUTCDate() !== da) x = new Date(Date.UTC(y, mo + mm + 1, 0)); return x.toISOString().slice(0, 10); };
+    return [{ txt: 'En una semana', el: en(7, 0) }, { txt: 'En un mes', el: en(0, 1) }, { txt: 'En tres meses', el: en(0, 3) }];
+  }
+  /** T0924 · Cuándo le tocaba, en palabras: «Vuelve hoy», «Tocaba ayer», «Tocaba hace 5 días». */
+  function tocaba(t, hoy) {
+    var n = diasEntre(dia(t.REVISAR_EL), hoy || hoyIso());
+    return n == null ? '' : n <= 0 ? 'Vuelve hoy' : n === 1 ? 'Tocaba ayer' : 'Tocaba hace ' + n + ' días';
   }
 
   /** T0449 · Sus tareas con cambios pedidos sin coger (En cola con la marca), las pedidas hace más arriba. */
@@ -247,11 +272,12 @@
   function resumen(filas, yo, hoy, sols) {
     var es = esperan(filas, yo, hoy), mias = yo ? (filas || []).filter(function (t) { return t.ASIGNADO === yo; }) : [];
     var cola = mias.filter(function (t) { return t.ESTADO === 'En cola'; });
-    var ss = solicitudes(sols), cp = cambios(filas, yo);
+    var ss = solicitudes(sols), cp = cambios(filas, yo), ap = aplazadas(filas, yo, hoy);
     return {
-      esperan: es.length + ss.length + cp.length,
+      esperan: es.length + ss.length + cp.length + ap.length,
       solicitudes: ss.length,
       cambios: cp.length,
+      aplazadas: ap.length,
       respuestas: es.filter(function (t) { return t.ESTADO === 'Necesita tu respuesta'; }).length,
       revisiones: es.filter(function (t) { return t.ESTADO === 'Para revisar'; }).length,
       enCurso: mias.filter(function (t) { return t.ESTADO === 'En curso'; }).length,
@@ -294,7 +320,7 @@
   }
 
   var CALC = { siguiente: siguiente, porque: porque, zonaComun: zonaComun, LIMITES: LIMITES,
-    solicitudes: solicitudes, lanzar: lanzar, esperan: esperan, cuenta: cuenta, vuelveHoy: vuelveHoy, maquetas: maquetas, sesionDe: sesionDe, propuestaDe: propuestaDe, cambios: cambios, siguientes: siguientes, avisos: avisos, enCurso: enCurso, resumen: resumen, prDe: prDe, pedidoDe: pedidoDe, hace: hace, diasEntre: diasEntre, hoyIso: hoyIso,
+    solicitudes: solicitudes, lanzar: lanzar, esperan: esperan, cuenta: cuenta, vuelveHoy: vuelveHoy, maquetas: maquetas, aplazadas: aplazadas, tocaba: tocaba, atajosAplazar: atajosAplazar, sesionDe: sesionDe, propuestaDe: propuestaDe, cambios: cambios, siguientes: siguientes, avisos: avisos, enCurso: enCurso, resumen: resumen, prDe: prDe, pedidoDe: pedidoDe, hace: hace, diasEntre: diasEntre, hoyIso: hoyIso,
     incidencias: incidencias, veces: veces, enlaceDe: enlaceDe };
   if (typeof window === 'undefined' || !window.UN) { if (typeof module !== 'undefined') module.exports = CALC; return; }
 
@@ -310,6 +336,15 @@
   // T1040 · Un globo de conversación: abrir la sesión de Claude de la tarea.
   var ICO_SESION = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg>';
   var ICO_FUERA = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6"/><path d="M20 4l-9 9"/><path d="M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>';
+  // T0924 · Los iconos de las Aplazadas que vuelven: un reloj (cuándo), la cola, el calendario y descartar.
+  var ICO_RELOJ = '<svg class="u-icono" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>';
+  var ICO_COLA = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h10M4 18h7"/><path d="M17 15l3 3-3 3"/></svg>';
+  var ICO_CAL = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>';
+  var ICO_X = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
+  var MOTIVOS_DESCARTE = ['Ya no hace falta', 'Lo cubre otra tarea', 'El cliente no sigue'];
+  var DIAS_SEM = 'dom,lun,mar,mié,jue,vie,sáb'.split(',');
+  /** T0924 · «lun 29/12» de aaaa-mm-dd. */
+  function diaCorto(s) { var m = /^(\d{4})-(\d\d)-(\d\d)/.exec(String(s || '')); return m ? DIAS_SEM[new Date(+m[1], +m[2] - 1, +m[3]).getDay()] + ' ' + m[3] + '/' + m[2] : ''; }
   var TI = 'INICIATIVAS';
   var TS = 'BANDEJA'; // T0412: las solicitudes de los clientes
   /** Días que una tarea puede esperar sin que se marque: el plan avisa si nadie revisa en 3 días. */
@@ -358,6 +393,7 @@
       var borrador = {}, enviando = {};   // lo escrito en cada respuesta (por tarea) y las que se están mandando
       var pedida = new URLSearchParams(location.search).get('t') || '';   // T1040: la tarjeta que abre un aviso
       var aprob = {};                     // T1040: Aprobar desde la tarjeta, en dos toques: { paso: 'mirando' | 'confirmar' | 'aprobando', pr }
+      var aplazar = {};                   // T0924: en qué tarjeta de una Aplazada se está eligiendo { id: 'fecha' | 'descartar' }
       var INC = null, cerrando = {};      // T0433: las incidencias (null: no las ve o aún no han llegado) y las que se están cerrando
       el.innerHTML = '<section class="pm"><div id="pm-cont"></div></section>';
       var cont = el.querySelector('#pm-cont');
@@ -410,7 +446,7 @@
         if (!fs.length && !leido) { cont.innerHTML = '<p class="pm-vacio">Cargando lo tuyo…</p>'; return; }
         if (!yo) { cont.innerHTML = '<p class="pm-vacio">No sabemos quién eres en la base todavía. Vuelve a entrar.</p>'; return; }
         var sols = BANDEJA ? ctx.tablas.filas(TS) : [], ss = solicitudes(sols);
-        var es = esperan(fs, yo, hoy), cp = cambios(fs, yo), av = avisos(fs, yo, hoy), ec = enCurso(fs, yo, hoy), r = resumen(fs, yo, hoy, sols);
+        var es = esperan(fs, yo, hoy), cp = cambios(fs, yo), ap = aplazadas(fs, yo, hoy), av = avisos(fs, yo, hoy), ec = enCurso(fs, yo, hoy), r = resumen(fs, yo, hoy, sols);
         var varias = fs.reduce(function (o, t) { o[t.INICIATIVA] = 1; return o; }, {});
         varias = Object.keys(varias).length > 1;
 
@@ -422,6 +458,7 @@
           cifra('pm-espera', r.esperan, r.esperan === 1 ? 'te espera' : 'te esperan',
             [r.respuestas ? uno(r.respuestas, 'respuesta', 'respuestas') : '', r.revisiones ? uno(r.revisiones, 'revisión', 'revisiones') : '',
               r.cambios ? uno(r.cambios, 'con cambios pedidos', 'con cambios pedidos') : '',
+              r.aplazadas ? uno(r.aplazadas, 'aplazada', 'aplazadas') : '',
               r.solicitudes ? uno(r.solicitudes, 'solicitud', 'solicitudes') : ''].filter(String).join(' · '), r.esperan ? ' pm-cifra-pr' : '') +
           cifra(r.vencidas ? 'pm-avisos' : 'pm-sig', r.enCurso, 'en curso', r.vencidas ? '<span class="pm-mal">' + uno(r.vencidas, 'vencida', 'vencidas') + '</span>' : '', r.vencidas ? ' pm-cifra-bl' : '') +
           cifra('pm-sig', r.enCola, 'en tu cola', r.autonomas ? uno(r.autonomas, 'autónoma', 'autónomas') : '') + '</div>';
@@ -453,7 +490,40 @@
             : '<a class="u-btn" href="' + ficha(t) + '" data-sx="TABLERO">Abrir la ficha</a><span class="pm-orden">En una sesión: /empezar ' + texto(t.ID) + '</span>') + '</div>';
           return tarjeta(t, 's-pr', dentro, despues, varias);
         }).join('');
-        var nEs = es.length + ss.length + cp.length;
+        // T0924 · Las Aplazadas que ya toca volver a mirar, en su propio apartado de Te espera: cuándo tocaba, por qué se
+        // aplazó y tres botones iguales (a la cola, otra fecha, descartar). Otra fecha: los días en casillas, un toque; descartar:
+        // el porqué, con motivos de un toque.
+        var htmlAplazadas = ap.map(function (t) {
+          var id = String(t.ID), modo = aplazar[id] || '', ocupado = !!enviando[id], cuando = tocaba(t, hoy), hoyToca = cuando === 'Vuelve hoy';
+          var desde = hace(t.ESTADO_DESDE, ahora);
+          var dentro = '<span class="pm-apl-cuando' + (hoyToca ? '' : ' tarde') + '">' + ICO_RELOJ + '<b>' + texto(cuando) + '</b>' +
+              (desde ? '<span>· aplazada ' + texto(desde.replace(/^desde /, 'hace ').replace(/^hace ayer$/, 'ayer')) + '</span>' : '') + '</span>' +
+            (t.MOTIVO ? '<span class="pm-apl-por">' + texto(String(t.MOTIVO).length > 160 ? String(t.MOTIVO).slice(0, 159).replace(/\s+\S*$/, '') + '…' : t.MOTIVO) + '</span>' : '');
+          var boton = function (que, ico, txt) {
+            return '<button type="button" class="u-btn pm-apl-b" data-apl="' + que + '" data-id="' + texto(id) + '" aria-pressed="' + (modo === que ? 'true' : 'false') + '"' +
+              (ocupado ? ' disabled' : '') + '>' + ico + '<span>' + texto(txt) + '</span></button>';
+          };
+          var despues = '<div class="pm-apl">' +
+            '<p class="pm-apl-pre">¿Qué hacemos con ella?</p>' +
+            '<div class="pm-apl-bs">' + boton('cola', ICO_COLA, ocupado && !modo ? 'Moviendo…' : 'A la cola') + boton('fecha', ICO_CAL, 'Otra fecha') + boton('descartar', ICO_X, 'Descartar') + '</div>';
+          if (modo === 'fecha') {
+            despues += '<div class="pm-apl-caja"><p class="pm-apl-lab">¿Cuándo la vuelves a mirar?</p><div class="pm-apl-dias">' + atajosAplazar(hoy).map(function (a) {
+              return '<button type="button" class="pm-apl-dia" data-apl-el="' + a.el + '" data-id="' + texto(id) + '"' + (ocupado ? ' disabled' : '') + '>' + texto(a.txt) + '<small>' + texto(diaCorto(a.el)) + '</small></button>';
+            }).join('') + '<button type="button" class="pm-apl-dia" data-apl-otro="' + texto(id) + '" aria-pressed="' + (aplazar[id + '_otro'] ? 'true' : 'false') + '"' + (ocupado ? ' disabled' : '') + '>Otro día<small>en el calendario</small></button></div>' +
+              (aplazar[id + '_otro'] ? '<form class="pm-apl-otro" data-apl-form="fecha" data-id="' + texto(id) + '"><label class="u-oculto" for="pm-f-' + texto(id) + '">Nueva fecha para volver a mirar ' + texto(id) + '</label>' +
+                '<input id="pm-f-' + texto(id) + '" type="date" min="' + manana + '" value="' + texto(borrador['f' + id] || '') + '"' + (ocupado ? ' disabled' : '') + '>' +
+                '<button class="u-btn" type="submit"' + (ocupado ? ' disabled' : '') + '>' + (ocupado ? 'Aplazando…' : 'Aplazar') + '</button></form>' : '') + '</div>';
+          }
+          if (modo === 'descartar') {
+            despues += '<form class="pm-apl-caja" data-apl-form="descartar" data-id="' + texto(id) + '"><label class="pm-apl-lab" for="pm-r-' + texto(id) + '">¿Por qué ya no se hace?</label>' +
+              '<div class="pm-apl-motivos">' + MOTIVOS_DESCARTE.map(function (m) { return '<button type="button" class="pm-chip" data-apl-motivo="' + texto(m) + '" data-id="' + texto(id) + '"' + (ocupado ? ' disabled' : '') + '>' + texto(m) + '</button>'; }).join('') + '</div>' +
+              '<textarea id="pm-r-' + texto(id) + '" rows="2" placeholder="O escríbelo con tus palabras"' + (ocupado ? ' disabled' : '') + '>' + texto(borrador[id] || '') + '</textarea>' +
+              '<div class="pm-apl-fin"><button type="button" class="u-btn u-btn-texto" data-apl="descartar" data-id="' + texto(id) + '">Cancelar</button>' +
+              '<button class="u-btn pm-apl-desc" type="submit"' + (ocupado ? ' disabled' : '') + '>' + (ocupado ? 'Descartando…' : 'Descartar ' + texto(id)) + '</button></div></form>';
+          }
+          return tarjeta(t, 's-pr', dentro, despues + '</div>', varias);
+        }).join('');
+        var nEs = es.length + ss.length + cp.length + ap.length;
         var izq = bloque('pm-espera', 'Te espera', nEs, nEs ? '<ul class="pm-l">' + htmlSols + htmlCambios + es.map(function (t) {
           var resp = t.ESTADO === 'Necesita tu respuesta', cuanto = hace(t.ESTADO_DESDE, ahora);
           var quien = t.EMPLEADO || t.ASIGNADO !== yo ? deQuien(t) : '';   // si la lleva quien mira, no se dice
@@ -477,7 +547,7 @@
               // T1040 · Una caja y un botón: vacía, aprueba (dos toques: fusiona y no se deshace); con texto, pide cambios.
               decidir(t, 'revisar', '¿Algo que cambiar?', aprobarTxt(t), 'Pedir cambios');
           return tarjeta(t, 's-pr', dentro, despues, varias);
-        }).join('') + '</ul>' : '<div class="pm-libre">' + ICO_BIEN + '<p><b>Nada te espera.</b> Ninguna pregunta' + (BANDEJA ? ', revisión ni solicitud pendiente.' : ' ni revisión pendiente.') + '</p></div>');
+        }).join('') + '</ul>' + (ap.length ? '<h3 class="pm-h3 pm-apl-h">Aplazadas que vuelven <span class="pm-n">' + ap.length + '</span></h3><ul class="pm-l">' + htmlAplazadas + '</ul>' : '') : '<div class="pm-libre">' + ICO_BIEN + '<p><b>Nada te espera.</b> Ninguna pregunta' + (BANDEJA ? ', revisión ni solicitud pendiente.' : ' ni revisión pendiente.') + '</p></div>');
 
         // T0957 · Las maquetas que esperan su visto bueno: el enlace y qué decidir; se contesta en la sesión de la tarea.
         var mq = maquetas(fs, yo);
@@ -573,6 +643,22 @@
         // T1040 · «Vale la tuya»: responde con la propuesta de Claude, en un toque.
         var tuya = e.target.closest('[data-tuya]');
         if (tuya) { var tid = tuya.getAttribute('data-tuya'), tt = ctx.tablas.fila(T, tid); responde(tid, null, 'Vale la tuya: ' + propuestaDe(tt && tt.PREGUNTA)); return; }
+        // T0924 · Una Aplazada que toca mirar: a la cola en un toque; otra fecha y descartar abren su caja.
+        var amo = e.target.closest('[data-apl-motivo]');
+        if (amo) { var mid = amo.getAttribute('data-id'), ta = cont.querySelector('#pm-r-' + mid.replace(/[^\w-]/g, '')); borrador[mid] = amo.getAttribute('data-apl-motivo'); if (ta) { ta.value = borrador[mid]; ta.focus(); } return; }
+        var ael = e.target.closest('[data-apl-el]');
+        if (ael) { mueveAplazada(ael.getAttribute('data-id'), 'fecha', ael.getAttribute('data-apl-el')); return; }
+        var aot = e.target.closest('[data-apl-otro]');
+        if (aot) { var oid = aot.getAttribute('data-apl-otro'); aplazar[oid + '_otro'] = !aplazar[oid + '_otro']; pintar(); var fi = cont.querySelector('#pm-f-' + oid.replace(/[^\w-]/g, '')); if (fi) fi.focus(); return; }
+        var apl = e.target.closest('[data-apl]');
+        if (apl) {
+          var aid = apl.getAttribute('data-id'), que = apl.getAttribute('data-apl');
+          if (que === 'cola') { mueveAplazada(aid, 'cola'); return; }
+          aplazar[aid] = aplazar[aid] === que ? '' : que; pintar();
+          var caja = cont.querySelector('form[data-apl-form][data-id="' + aid.replace(/[^\w-]/g, '') + '"] input, form[data-apl-form][data-id="' + aid.replace(/[^\w-]/g, '') + '"] textarea');
+          if (caja) caja.focus();
+          return;
+        }
         var cer = e.target.closest('[data-cerrar]');
         if (cer) { cerrarIncidencia(cer.getAttribute('data-cerrar')); return; }
         var ir = e.target.closest('[data-ir]'), dst = ir && cont.querySelector('#' + ir.getAttribute('data-ir'));
@@ -581,6 +667,8 @@
       cont.addEventListener('input', function (e) {
         var f = e.target.closest('form[data-resp]');
         if (f && e.target.tagName === 'TEXTAREA') borrador[f.getAttribute('data-resp')] = e.target.value;
+        var fa = e.target.closest('form[data-apl-form]');   // T0924: lo escrito o la fecha, para que un repintado no lo borre
+        if (fa) borrador[(fa.getAttribute('data-apl-form') === 'fecha' ? 'f' : '') + fa.getAttribute('data-id')] = e.target.value;
         // T1040 · La caja que decide: el botón dice lo que hará (vacía, aprueba; con texto, cambios), sin repintar.
         var d = e.target.closest('form[data-dec]');
         if (d && e.target.tagName === 'TEXTAREA') {
@@ -593,6 +681,8 @@
         if (e.target.tagName === 'TEXTAREA' && e.target.closest('.pm-resp')) { e.target.style.height = 'auto'; e.target.style.height = e.target.scrollHeight + 'px'; }
       });
       cont.addEventListener('submit', function (e) {
+        var fa = e.target.closest('form[data-apl-form]');
+        if (fa) { e.preventDefault(); var c = fa.querySelector('input, textarea'); mueveAplazada(fa.getAttribute('data-id'), fa.getAttribute('data-apl-form'), String((c || {}).value || '').trim(), c); return; }
         var d = e.target.closest('form[data-dec]');
         if (d) { e.preventDefault(); decide(d.getAttribute('data-id'), d.getAttribute('data-dec'), String((d.querySelector('textarea') || {}).value || '').trim()); return; }
         var f = e.target.closest('form[data-resp]');
@@ -656,6 +746,28 @@
             return hecho(txt ? 'Cambios enviados: la sesión de ' + id + ' retoca la maqueta y te la vuelve a dejar aquí.' : 'Visto bueno a ' + id + ': su sesión se pone a programarla.');
           }, fallo('No se ha enviado: '));
         return p.then(fin, fin);
+      }
+
+      /**
+       * T0924 · Lo que se decide de una Aplazada que toca mirar: a la cola (mover_tarea), otra fecha (aplazar_otra_vez, desde
+       * mañana) o descartarla con el motivo (mover_tarea). Lo que la base no deja, lo dice; la tarjeta se queda.
+       */
+      function mueveAplazada(id, que, valor, caja) {
+        if (enviando[id]) return;
+        if (que === 'fecha' && !valor) { if (caja) caja.focus(); ctx.aviso('Elige el día en que se vuelve a mirar.'); return; }
+        if (que === 'fecha' && valor <= hoyIso()) { if (caja) caja.focus(); ctx.aviso('La nueva fecha es a partir de mañana.'); return; }
+        if (que === 'descartar' && !valor) { if (caja) caja.focus(); ctx.aviso('Escribe por qué ya no se hace.'); return; }
+        enviando[id] = true; pintar();
+        var p = que === 'fecha' ? ctx.llamar('aplazar_otra_vez', [{ tarea: id, el: valor }])
+          : ctx.llamar('mover_tarea', [que === 'cola' ? { tarea: id, estado: 'En cola', texto: 'Vuelve de Aplazada: toca volver a mirarla' }
+            : { tarea: id, estado: 'Descartada', motivo: valor, texto: 'Descartada al volver a mirarla: ' + valor }]);
+        p.then(function () {
+          delete aplazar[id]; delete aplazar[id + '_otro']; delete borrador[id]; delete borrador['f' + id];
+          if (ctx.abierta()) ctx.aviso(que === 'cola' ? id + ' vuelve a la cola.' : que === 'fecha' ? id + ' se vuelve a mirar el ' + fechaEs(valor) + '.' : id + ' descartada.');
+          return ctx.tablas.refrescar([T], true);
+        }, function (e) {
+          if (ctx.abierta()) ctx.aviso('No se ha podido: ' + String(e.message).replace(/^\w+:\s*/, ''));
+        }).then(function () { delete enviando[id]; if (ctx.abierta()) pintar(); }, function () { delete enviando[id]; if (ctx.abierta()) pintar(); });
       }
 
       /** T0433 · Las incidencias de Utilo. A quien no administra Utilo la base le da null: no hay bloque. */
