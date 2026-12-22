@@ -2022,10 +2022,10 @@
    "tarea": "T0305",
    "titulo": "Ordenar cualquier tabla tocando el título de su columna",
    "pr": 685,
-   "commit": "02090fbb",
-   "ultimo": "T0305: ordenar cualquier tabla tocando el título de su columna",
+   "commit": "b3add0f2",
+   "ultimo": "T0305: en el móvil, el título que ordena se toca con 44 × 44 de zona",
    "quien": "Javi Canela",
-   "fecha": "2026-12-22T11:05:16.577Z",
+   "fecha": "2026-12-22T13:10:42.176Z",
    "toca": [],
    "comun": true,
    "paginas": [

@@ -1338,7 +1338,9 @@ body.u-con-barra .u-cab h1 { color: var(--color-texto); }
   font-size: var(--letra-p); opacity: 0; transition: opacity .12s; }
 .u .u-tabla th.num .u-ord-f { left: auto; right: 100%; margin: 0 3px 0 0; }
 .u .u-tabla th .u-ord:focus-visible .u-ord-f { opacity: .55; } @media (hover: hover) { .u .u-tabla th .u-ord:hover .u-ord-f { opacity: .55; } }
-@media (hover: none) { .u .u-tabla th .u-ord-f { opacity: .35; } }
+@media (hover: none), (max-width: 699px) { .u .u-tabla th .u-ord-f { opacity: .35; }
+  /* Se toca con el dedo: 44 × 44 de zona de toque, sin mover nada (como .li-circ). */
+  .u .u-tabla th .u-ord::after { content: ''; position: absolute; left: 50%; top: 50%; width: max(100%, 44px); height: 44px; transform: translate(-50%, -50%); } }
 .u .u-tabla th .u-ord-on .u-ord-f { opacity: 1; }
 .u .li-tabla .li-mas-f td { padding: 6px 14px; background: transparent; }
 .u .li-tarjetas > .li-mas-f, .u .li-gal-g > .li-mas-f { list-style: none; padding: var(--e1) 0; }
