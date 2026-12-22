@@ -3765,9 +3765,9 @@
    ]
   },
   "utilo": {
-   "rama": "T0621-historial-ficha",
+   "rama": "T0448-comercial-plataforma",
    "commit": "eb80d72b",
-   "fecha": "2026-12-22T15:12:55.234Z",
+   "fecha": "2026-12-22T15:14:35.629Z",
    "migraciones": [
     "20261105150000_latido.sql",
     "20261105170000_acceso.sql",
@@ -3835,6 +3835,8 @@
     "20261222093218_bitacora_iniciativas.sql",
     "20261222093219_gestion_iniciativas.sql",
     "20261222113724_aplazadas_toca_mirar.sql",
+    "20261222135546_comercial_tablas.sql",
+    "20261222135547_comercial.sql",
     "20261222135652_lecciones_tablas.sql",
     "20261222135653_lecciones.sql",
     "20261222135654_lecciones_datos.sql",
