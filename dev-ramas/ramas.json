@@ -1730,9 +1730,9 @@
    ]
   },
   "telas": {
-   "rama": "main y las ramas abiertas",
-   "commit": "23c18c6c",
-   "fecha": "2026-12-22T10:45:54.123Z",
+   "rama": "T0621-historial-ficha",
+   "commit": "eb80d72b",
+   "fecha": "2026-12-22T14:38:43.383Z",
    "migraciones": [
     "20261105150000_latido.sql",
     "20261105170000_acceso.sql",
@@ -1753,7 +1753,9 @@
     "20261218170000_economia.sql",
     "20261219090000_factura_pdf.sql",
     "20261220120000_en_directo.sql",
-    "20261221150000_ajustes_usos.sql"
+    "20261221150000_ajustes_usos.sql",
+    "20261222150000_historial.sql",
+    "20261222150100_historial.sql"
    ]
   }
  },
