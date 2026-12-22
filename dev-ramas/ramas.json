@@ -941,57 +941,6 @@
    },
    "rama": "T0977-runner-mac"
   },
-  "casa-abuela.T1054-utilo-digital": {
-   "tarea": "T1054",
-   "titulo": "Los avisos llevan a utilo.digital/casa-abuela/",
-   "pr": 129,
-   "commit": "14cf587",
-   "ultimo": "T1054: los avisos llevan a utilo.digital/casa-abuela/",
-   "quien": "Javi Canela",
-   "fecha": "2026-12-22T09:35:56.157Z",
-   "toca": [
-    "personal"
-   ],
-   "comun": false,
-   "paginas": [
-    {
-     "ruta": "",
-     "nombre": "Casa Abuela",
-     "iniciativa": "personal",
-     "proyecto": "",
-     "repo": "casa-abuela",
-     "carga": [],
-     "local": true,
-     "cambia": true,
-     "personas": [
-      {
-       "id": "carmen",
-       "nombre": "Carmen · lleva la web"
-      },
-      {
-       "id": "abuela",
-       "nombre": "Abuela"
-      },
-      {
-       "id": "pablo",
-       "nombre": "Pablo · nieto"
-      },
-      {
-       "id": "luis",
-       "nombre": "Luis · pareja de Carmen"
-      },
-      {
-       "id": "rosa",
-       "nombre": "Rosa · servicio"
-      }
-     ]
-    }
-   ],
-   "migraciones": {},
-   "principal": false,
-   "rama": "T1054-utilo-digital",
-   "repo": "casa-abuela"
-  },
   "T0883-staff-y-copas": {
    "tarea": "T0883",
    "titulo": "La carga reconoce el staff por su apodo y el histórico conserva las inscripciones de la SUPERCOPA",
