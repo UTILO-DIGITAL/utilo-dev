@@ -99,7 +99,84 @@
   /** T1011 · El nombre de quien entra, en la cabecera y el menú: sin lo que lleva entre paréntesis al final («Marta Canela
    *  (cuenta personal)» → «Marta Canela»), que en el móvil se cortaba. En su Perfil sale entero. */
   function nombreCorto(p) { var s = String(p == null ? '' : p).replace(/\s*\([^()]*\)\s*$/, '').trim(); return s || String(p == null ? '' : p); }
-  if (typeof window === 'undefined') { if (typeof module !== 'undefined') module.exports = { plano: plano, nombreCorto: nombreCorto, esqueleto: esqueleto, cumpleCifra: cumpleCifra, nombreCifra: nombreCifra, miaCifra: miaCifra, versionesSinVer: versionesSinVer, novedadesCortas: novedadesCortas, escucharTodo: escucharTodo }; return; }
+  /* T0305 · Ordenar cualquier tabla tocando el título de su columna (lo del navegador, en ordenarTablas, al final). Aquí, lo
+     que se prueba en Node: qué valor tiene una celda para ordenar, de qué tipo es la columna y en qué orden quedan. */
+  var MESES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
+  var MES = 'ene(?:ro)?|feb(?:rero)?|mar(?:zo)?|abr(?:il)?|may(?:o)?|jun(?:io)?|jul(?:io)?|ago(?:sto)?|sep(?:t|tiembre)?|set(?:iembre)?|oct(?:ubre)?|nov(?:iembre)?|dic(?:iembre)?';
+  /** El valor de una celda para ordenar, por su texto: { t, v, s }. t: 'n' (número, importe, porcentaje o «3 partidos»), 'f'
+   *  (fecha: «28/12/2026», «2026-12-28», «3 ene 2027», «lun 3 ene», hoy, ayer, mañana; con su hora si la lleva), 'x' (texto)
+   *  o '' (vacía, o un guion: va siempre al final). v, lo que se compara; s, el texto. hoy: la fecha de hoy (en las pruebas). */
+  function valorOrden(texto, hoy) {
+    var s = String(texto == null ? '' : texto).replace(/\s+/g, ' ').trim(), m, p = plano(s);
+    if (!s || /^[—–-]+$/.test(s)) return { t: '', v: 0, s: '' };
+    var h = hoy ? new Date(hoy) : new Date(), dia = function (y, mes, d, hh, mm) { return { t: 'f', v: Date.UTC(y, mes, d, hh || 0, mm || 0), s: s }; };
+    var hora = '(?:\\s*[,·]?\\s*(?:a las\\s*)?(\\d{1,2})[:.h](\\d{2})\\s*h?)?$';
+    /** Sin año, el más cerca de hoy: en diciembre, «lun 3 ene» o «lu 4/1» son del enero que viene. */
+    var cerca = function (mes, d) {
+      var y = h.getFullYear(), dd = Date.UTC(y, mes, d) - Date.UTC(y, h.getMonth(), h.getDate());
+      return dd > 182 * 864e5 ? y - 1 : (dd < -182 * 864e5 ? y + 1 : y);
+    };
+    if ((m = new RegExp('^(?:[a-z]{2,9}\\.?,?\\s+)?(\\d{1,2})[/.-](\\d{1,2})[/.-](\\d{4}|\\d{2})' + hora).exec(p))) {
+      return dia(+m[3] < 100 ? 2000 + (+m[3]) : +m[3], +m[2] - 1, +m[1], +m[4], +m[5]);
+    }
+    // «28/12» o «lu 28/12 · 20:00», solo con barra: «3-1» es un resultado, no el 3 de enero.
+    if ((m = new RegExp('^(?:[a-z]{2,9}\\.?,?\\s+)?(\\d{1,2})/(\\d{1,2})' + hora).exec(p)) && +m[2] >= 1 && +m[2] <= 12) {
+      return dia(cerca(+m[2] - 1, +m[1]), +m[2] - 1, +m[1], +m[3], +m[4]);
+    }
+    if ((m = /^(\d{4})-(\d{2})-(\d{2})(?:[t ](\d{2}):(\d{2})(?::\d{2}(?:\.\d+)?)?(?:z|[+-]\d{2}:?\d{2})?)?$/.exec(p))) return dia(+m[1], +m[2] - 1, +m[3], +m[4], +m[5]);
+    if ((m = new RegExp('^(?:[a-z]{2,9}\\.?,?\\s+)?(\\d{1,2})(?:\\s+de)?\\s+(' + MES + ')\\.?(?:\\s+(?:de\\s+)?(\\d{4}))?' + hora).exec(p))) {
+      var mes = MESES.indexOf(m[2].slice(0, 3).replace('set', 'sep'));
+      return dia(m[3] ? +m[3] : cerca(mes, +m[1]), mes, +m[1], +m[4], +m[5]);
+    }
+    if ((m = new RegExp('^(hoy|ayer|manana|pasado manana)' + hora).exec(p))) {
+      return dia(h.getFullYear(), h.getMonth(), h.getDate() + { hoy: 0, ayer: -1, manana: 1, 'pasado manana': 2 }[m[1]], +m[2], +m[3]);
+    }
+    // «hace 8 días», «dentro de 2 semanas», «en un mes»: también fechas (hacia atrás o hacia delante desde hoy).
+    if ((m = /^(hace|dentro de|en) (\d+|un|una) (dia|semana|mes|ano)(?:s|es)?$/.exec(p))) {
+      var k = /\d/.test(m[2]) ? +m[2] : 1, sg = m[1] === 'hace' ? -1 : 1;
+      return dia(h.getFullYear(), h.getMonth() + (m[3] === 'mes' ? sg * k : 0), h.getDate() + sg * k * ({ dia: 1, semana: 7, ano: 365 }[m[3]] || 0));
+    }
+    // Números como se escriben aquí: «1.234,56 €», «−12 €», «+3», «45 %», «3 partidos». «12.5» no es un número (¿12,5 o 125?).
+    if ((m = /^([+\-−]?)\s*(?:€\s*)?(\d{1,3}(?:\.\d{3})+|\d+)(?:,(\d+))?\s*(?:%|€|[a-zñ]{1,12}\.?)?$/.exec(p))) {
+      var n = Number(m[2].replace(/\./g, '') + (m[3] ? '.' + m[3] : ''));
+      return { t: 'n', v: m[1] && m[1] !== '+' ? -n : n, s: s };
+    }
+    // Un importe con algo delante («Devolver 233,36 €», «De más 50 €»): cuenta el importe.
+    if ((m = /(?:^|\s)([+\-−]?)\s*(\d{1,3}(?:\.\d{3})+|\d+)(?:,(\d+))?\s*€$/.exec(p))) {
+      var e = Number(m[2].replace(/\./g, '') + (m[3] ? '.' + m[3] : ''));
+      return { t: 'n', v: m[1] && m[1] !== '+' ? -e : e, s: s };
+    }
+    return { t: 'x', v: p, s: s };
+  }
+  /** El tipo de una columna: el de todas sus celdas con algo ('n' o 'f'); si se mezclan, 'x'; sin nada, ''. */
+  function tipoColumna(vals) {
+    var t = '';
+    for (var i = 0; i < vals.length; i++) { if (!vals[i].t) continue; if (!t) t = vals[i].t; else if (t !== vals[i].t) return 'x'; }
+    return t;
+  }
+  /** Al tocar un título: números y fechas, de mayor a menor (lo último, lo más caro arriba, como en el listado, T0690); los
+   *  textos, de la A a la Z. Otra vez, al revés; a la tercera, sin orden (0: el de la sección). */
+  function siguienteSentido(tipo, actualCol, actualDir, col) {
+    var primero = tipo === 'n' || tipo === 'f' ? -1 : 1;
+    if (actualCol !== col || !actualDir) return primero;
+    return actualDir === primero ? -primero : 0;
+  }
+  var COLACION = typeof Intl !== 'undefined' && Intl.Collator ? new Intl.Collator('es', { numeric: true, sensitivity: 'base' }) : null;
+  /** El orden de las filas (vals: el valor de cada una en la columna, en el orden de la sección): los índices ordenados. dir 1
+   *  o -1; las vacías, siempre al final; los empates, como estaban. Con la columna mezclada, como textos (con «3» antes de «10»). */
+  function ordenFilas(vals, dir) {
+    var tipo = tipoColumna(vals), idx = vals.map(function (_, i) { return i; });
+    var cmp = function (a, b) {
+      if (tipo === 'n' || tipo === 'f') return a.v - b.v;
+      return COLACION ? COLACION.compare(a.s, b.s) : (a.v < b.v ? -1 : (a.v > b.v ? 1 : 0));
+    };
+    return idx.sort(function (i, j) {
+      var a = vals[i], b = vals[j];
+      if (!a.t || !b.t) return (!a.t) - (!b.t) || i - j;
+      return dir * cmp(a, b) || i - j;
+    });
+  }
+  if (typeof window === 'undefined') { if (typeof module !== 'undefined') module.exports = { plano: plano, nombreCorto: nombreCorto, esqueleto: esqueleto, cumpleCifra: cumpleCifra, nombreCifra: nombreCifra, miaCifra: miaCifra, versionesSinVer: versionesSinVer, novedadesCortas: novedadesCortas, escucharTodo: escucharTodo, valorOrden: valorOrden, tipoColumna: tipoColumna, siguienteSentido: siguienteSentido, ordenFilas: ordenFilas }; return; }
   var C = window.KANBAN || {};
   var CLAVE = 'nucleo_' + (C.clave || 'negocio');
   // Raíz de utilo-web (…/utilo-web/): de aquí cuelgan nucleo/, kanban4/, estilos/ y la carpeta de cada negocio.
@@ -1597,8 +1674,136 @@
     p.classList.toggle('u-mas-izda', hay && p.scrollLeft > 1);
     p.classList.toggle('u-mas-dcha', hay && p.scrollLeft + p.clientWidth < p.scrollWidth - 1);
   }
+  /* T0305 · Cualquier tabla (.u-tabla) de cualquier sección se ordena tocando el título de su columna, sin que la sección
+     haga nada: como en el listado (T0690, que lleva su propio orden y aquí se salta), otra vez al revés y a la tercera, el
+     orden de la sección. Lo elegido se recuerda en el dispositivo (por sección y títulos de la tabla) y se vuelve a poner
+     cada vez que la sección la repinta. Las filas de total («total», «tot», data-ord-fija) se quedan abajo; una fila que
+     ocupa todo el ancho y va antes de otras es el título de su grupo (se ordena dentro de cada grupo) y, al final, se queda
+     al final («y 5 más»); el detalle de una fila (hidden, «detalle», data-ord-con) va con ella. No ordenan: una tabla o un
+     título con data-ord-no, los títulos con un botón, un enlace o un desplegable, los que no dicen nada a la vista y las
+     tablas sin cabecera o de menos de tres filas. Una celda puede dar su valor exacto con data-ord-valor. */
+  var ORD_CLAVE = 'nucleo_orden_' + (C.clave || 'negocio'), ORD_MAX = 200;
+  function ordenes() { try { var o = JSON.parse(localStorage.getItem(ORD_CLAVE) || '{}'); return o && typeof o === 'object' ? o : {}; } catch (e) { return {}; } }
+  function guardarOrden(firma, o) {
+    var t = ordenes(); delete t[firma];
+    if (o) t[firma] = o;
+    var ks = Object.keys(t); if (ks.length > ORD_MAX) ks.slice(0, ks.length - ORD_MAX).forEach(function (k) { delete t[k]; });
+    try { localStorage.setItem(ORD_CLAVE, JSON.stringify(t)); } catch (e) {}
+  }
+  /** Lo que se ve de una celda: sin las notas de debajo, lo que solo sale en el móvil ni lo que es solo para el lector. */
+  function textoVisto(c) {
+    if (c.hasAttribute('data-ord-valor')) return c.getAttribute('data-ord-valor');
+    var x = c.cloneNode(true);
+    [].forEach.call(x.querySelectorAll('.u-nota,.u-solo-movil,.u-oculto,[aria-hidden="true"],small'), function (n) { n.parentNode.removeChild(n); });
+    return x.textContent;
+  }
+  function anchoFila(tr) { var n = 0; [].forEach.call(tr.cells, function (c) { n += c.colSpan || 1; }); return n; }
+  function celdaEn(tr, col) { var n = 0; for (var i = 0; i < tr.cells.length; i++) { n += tr.cells[i].colSpan || 1; if (n > col) return tr.cells[i]; } return null; }
+  /** Las filas de cada tbody, por trozos: { cab, items: [[fila, su detalle…]], pie: [] }. */
+  function trozosDe(tbody, nCols) {
+    var filas = [].slice.call(tbody.rows), ts = [], t = { cab: null, items: [], pie: [] };
+    var ancha = function (tr) { return tr && tr.cells.length === 1 && nCols > 1 && anchoFila(tr) >= nCols; };
+    var fija = function (tr) { return tr.hasAttribute('data-ord-fija') || /(^|[\s-])(sub)?tot(al)?(\s|-|$)/i.test(tr.className); };
+    var detalle = function (tr) { return tr.hasAttribute('data-ord-con') || tr.hidden || /detalle/i.test(tr.className); };
+    var nuevo = function (cab) { if (t.cab || t.items.length || t.pie.length) ts.push(t); t = { cab: cab, items: [], pie: [] }; };
+    filas.forEach(function (tr, i) {
+      if (fija(tr)) { t.pie.push(tr); return; }
+      if (detalle(tr) && t.items.length && !t.pie.length) { t.items[t.items.length - 1].push(tr); return; }
+      if (ancha(tr) || tr.querySelector('th[scope=rowgroup],th[scope=colgroup]')) {
+        var sig = filas[i + 1];
+        if (sig && !ancha(sig) && !fija(sig)) nuevo(tr); else t.pie.push(tr);
+        return;
+      }
+      if (t.pie.length) nuevo(null);
+      t.items.push([tr]);
+    });
+    nuevo(null);
+    return ts;
+  }
+  function ordenarTabla(tb, col, dir) {
+    [].forEach.call(tb.tBodies, function (tbody, k) {
+      (tb._ordTrozos[k] || []).forEach(function (t) {
+        var items = t.items;
+        if (dir) {
+          var vals = items.map(function (it) { var c = celdaEn(it[0], col); return valorOrden(c ? textoVisto(c) : ''); });
+          items = ordenFilas(vals, dir).map(function (i) { return t.items[i]; });
+        }
+        if (t.cab) tbody.appendChild(t.cab);
+        items.forEach(function (it) { it.forEach(function (tr) { tbody.appendChild(tr); }); });
+        t.pie.forEach(function (tr) { tbody.appendChild(tr); });
+      });
+    });
+    tb._ordCol = dir ? col : -1; tb._ordDir = dir;
+    [].forEach.call(tb.tHead.rows[tb.tHead.rows.length - 1].cells, function (th) {
+      var b = th.querySelector(':scope > .u-ord'); if (!b) return;
+      var o = dir && b._col === col ? (dir > 0 ? 'ascending' : 'descending') : '';
+      if (o) th.setAttribute('aria-sort', o); else th.removeAttribute('aria-sort');
+      b.classList.toggle('u-ord-on', !!o);
+      b.lastChild.textContent = o === 'ascending' ? '↑' : (o === 'descending' ? '↓' : '↕');
+    });
+  }
+  /** Las filas de la tabla, por trozos, en el orden de la sección; y el orden guardado, otra vez. Si en ningún grupo hay tres
+   *  filas, no hay nada que ordenar: los títulos no se tocan (o se quedan como estaban). */
+  function filasDe(tb) {
+    tb._ordFilas = [].slice.call(tb.querySelectorAll(':scope > tbody > tr'));
+    tb._ordTrozos = [].map.call(tb.tBodies, function (b) { return trozosDe(b, tb._ordCols); });
+    var hay = 0; tb._ordTrozos.forEach(function (ts) { ts.forEach(function (t) { hay = Math.max(hay, t.items.length); }); });
+    tb._ordCol = -1; tb._ordDir = 0;
+    if (hay < 3) return false;
+    var g = ordenes()[tb._ordFirma];
+    if (g && g.d) [].forEach.call(tb.tHead.querySelectorAll('.u-ord'), function (b) { if (tb._ordTitulos[b._col] === g.c) ordenarTabla(tb, b._col, g.d > 0 ? 1 : -1); });
+    return true;
+  }
+  function ordenable(tb) {
+    tb._ord = 1;
+    if (tb.closest('[data-ord-no]') || !tb.tHead || !tb.tHead.rows.length || !tb.tBodies.length) return;
+    var cab = tb.tHead.rows[tb.tHead.rows.length - 1], col = 0, titulos = [], ths = [];
+    [].forEach.call(cab.cells, function (th) {
+      var c = col, dice = textoVisto(th).replace(/\s+/g, ' ').trim();
+      col += th.colSpan || 1; titulos[c] = dice;
+      if (th.colSpan > 1 || !dice || th.hasAttribute('data-ord-no') || th.querySelector('button,a,select,input,textarea,[tabindex]')) return;
+      ths.push([th, c, dice]);
+    });
+    if (!ths.length) return;  // el listado, que lleva su orden, o una tabla sin títulos que ordenar
+    tb._ordCols = col; tb._ordTitulos = titulos; tb._ordFirma = (actual || '') + '|' + titulos.join('|');
+    tb._ordFilas = [].slice.call(tb.querySelectorAll(':scope > tbody > tr'));
+    tb._ordTrozos = [].map.call(tb.tBodies, function (b) { return trozosDe(b, col); });
+    var hay = 0; tb._ordTrozos.forEach(function (ts) { ts.forEach(function (t) { hay = Math.max(hay, t.items.length); }); });
+    if (hay < 3) { tb._ordTrozos = null; return; }
+    ths.forEach(function (x) {
+      var th = x[0], b = document.createElement('button');
+      b.type = 'button'; b.className = 'u-ord'; b._col = x[1]; b.title = 'Ordenar por ' + x[2].toLowerCase();
+      while (th.firstChild) b.appendChild(th.firstChild);
+      var f = document.createElement('span'); f.className = 'u-ord-f'; f.setAttribute('aria-hidden', 'true'); f.textContent = '↕';
+      b.appendChild(f); th.appendChild(b);
+    });
+    filasDe(tb);
+  }
+  /** ¿La sección ha cambiado las filas sin repintar la tabla (otra fila, una menos)? Entonces se vuelven a leer. */
+  function filasCambiadas(tb) {
+    var ahora = tb.querySelectorAll(':scope > tbody > tr');
+    if (ahora.length !== tb._ordFilas.length) return true;
+    for (var i = 0; i < tb._ordFilas.length; i++) if (!tb.contains(tb._ordFilas[i])) return true;
+    return false;
+  }
+  function ordenarTablas() {
+    [].forEach.call(document.querySelectorAll('table.u-tabla'), function (tb) {
+      if (!tb._ord) ordenable(tb);
+      else if (tb._ordFirma && tb._ordFilas && filasCambiadas(tb)) { if (!filasDe(tb)) tb._ordTrozos = null; }
+    });
+  }
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest && e.target.closest('.u-ord'), tb = b && b.closest('table');
+    if (!tb || !tb._ordFirma) return;
+    if (!tb._ordTrozos || filasCambiadas(tb)) { if (!filasDe(tb)) { tb._ordTrozos = null; return; } }
+    var vals = [];
+    tb._ordTrozos.forEach(function (ts) { ts.forEach(function (t) { t.items.forEach(function (it) { var c = celdaEn(it[0], b._col); vals.push(valorOrden(c ? textoVisto(c) : '')); }); }); });
+    var dir = siguienteSentido(tipoColumna(vals), tb._ordCol, tb._ordDir, b._col);
+    ordenarTabla(tb, b._col, dir);
+    guardarOrden(tb._ordFirma, dir ? { c: tb._ordTitulos[b._col], d: dir } : null);
+  });
   var tPest = 0;
-  function pestanasLuego() { cancelAnimationFrame(tPest); tPest = requestAnimationFrame(pestanasAVista); }
+  function pestanasLuego() { cancelAnimationFrame(tPest); tPest = requestAnimationFrame(function () { pestanasAVista(); ordenarTablas(); }); }
   if (window.MutationObserver) new MutationObserver(pestanasLuego).observe(document.documentElement, { childList: true, subtree: true });
   window.addEventListener('resize', pestanasLuego);
 

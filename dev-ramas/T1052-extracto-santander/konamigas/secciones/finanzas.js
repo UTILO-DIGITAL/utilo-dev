@@ -321,7 +321,8 @@
     var sep = hay(/\t/) ? '\t' : hay(/;/) ? ';' : hay(/\S {2,}\S/) ? '  ' : ',';
     return ls.map(function (l) {
       if (sep === '\t') return l.split('\t').map(function (c) { return c.trim(); });
-      if (sep === '  ') return l.trim().split(/ {2,}/);
+      // El TXT de Santander Empresas: el número de documento va pegado al saldo con un solo espacio («121.452,45 EUR 4843550700»).
+      if (sep === '  ') return l.trim().replace(/(\d,\d{2} ?(?:EUR|€)) (?=\S)/g, '$1  ').split(/ {2,}/);
       var r = [], c = '', q = false;
       for (var i = 0; i < l.length; i++) {
         var ch = l[i];
@@ -423,7 +424,7 @@
    */
   function hacerDePropuesta(p) {
     if (!p || !p.como) return null;
-    if (p.como === 'cobro') return { cobro: { ie: p.ie } };
+    if (p.como === 'cobro') return { cobro: p.para ? { ie: p.ie, para: p.para } : { ie: p.ie } }; // T1052: «Camisetas …», a las camisetas
     var m = { tipo: p.tipo, concepto: p.concepto, tipo_iva: p.tipo_iva };
     if (p.tipo === 'Interno') m.otra_cuenta = p.otra_cuenta;
     else { m.categoria = p.categoria; m.competicion = p.competicion || 'General'; m.liga = p.liga || undefined; m.contraparte = p.contraparte; }
@@ -1187,7 +1188,7 @@
       function formTraer() {
         var ult = M.ext.reduce(function (a, x) { return String(x.FECHA) > a ? String(x.FECHA).slice(0, 10) : a; }, '');
         formulario('Traer el extracto', '1 de 2 · El archivo del banco',
-          '<label class="u-campo ec5-soltar">' + ICO_SUBIR + '<span><b>Elige el Excel de Santander (o arrástralo aquí)</b><small>En Santander Empresas: Cuentas › Movimientos › Descargar en Excel. Puede ser de cualquier fecha: lo que ya está no entra otra vez.</small>' +
+          '<label class="u-campo ec5-soltar">' + ICO_SUBIR + '<span><b>Elige el archivo de Santander (o arrástralo aquí)</b><small>En Santander Empresas: la cuenta › Movimientos › el botón TXT (o el Excel). Puede ser de cualquier fecha: lo que ya está no entra otra vez.</small>' +
             '<em id="f-archivo-n"></em></span><input id="f-archivo" type="file" accept=".xlsx,.csv,.txt,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv"></label>' +
           (ult ? '<p class="aj5-nota">Lo último del banco que se trajo es del <b>' + fecha(ult) + '</b>: baja desde ese día.</p>' : '<p class="aj5-nota">Es la primera vez: trae el extracto desde el primer día que no esté apuntado a mano.</p>') +
           campo('O pega las líneas del extracto', '<textarea id="f-pega" rows="5" placeholder="dd/mm/aaaa   Concepto   Importe   Saldo"></textarea>', 'Copiadas de la web del banco: la fecha, el concepto, el importe y el saldo de cada una.'),

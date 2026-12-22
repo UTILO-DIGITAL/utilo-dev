@@ -767,6 +767,11 @@ window.NUCLEO_MONTAJE = {
       "nombre": "ENTREGA",
       "tipo": "ref",
       "ref": "ENTREGAS"
+     },
+     {
+      "nombre": "INICIATIVA",
+      "tipo": "ref",
+      "ref": "INICIATIVAS"
      }
     ],
     "restricciones": {
@@ -790,6 +795,9 @@ window.NUCLEO_MONTAJE = {
      ],
      "bitacora_entrega_fkey": [
       "ENTREGA"
+     ],
+     "bitacora_iniciativa_fkey": [
+      "INICIATIVA"
      ]
     }
    },

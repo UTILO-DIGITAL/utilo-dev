@@ -1510,10 +1510,10 @@
    "tarea": "T1052",
    "titulo": "Traer el extracto del banco a Movimientos, con lo que propone y sin repetir",
    "pr": 687,
-   "commit": "4db803ee",
-   "ultimo": "T1052: E-02, tras «Cancelar» mira que se va el repaso (la tabla de lo que espera también es .ec5-ext)",
+   "commit": "057278fe",
+   "ultimo": "Merge branch 'main' of https://github.com/UTILO-DIGITAL/utilo-apps into T1052-extracto-santander",
    "quien": "Javi Canela",
-   "fecha": "2026-12-22T13:21:58.899Z",
+   "fecha": "2026-12-22T13:41:33.162Z",
    "toca": [
     "konamigas"
    ],
@@ -1933,7 +1933,8 @@
      "20261221170001_gestoria_envios_tablas.sql",
      "20261221170002_gestoria.sql",
      "20261222092930_extracto_banco_tablas.sql",
-     "20261222092931_extracto_banco.sql"
+     "20261222092931_extracto_banco.sql",
+     "20261222092932_extracto_banco_telefono.sql"
     ],
     "telas": [
      "20261105150000_latido.sql",
@@ -2021,6 +2022,8 @@
      "20261219100000_mirar_maqueta.sql",
      "20261219100001_avisos_te_espera.sql",
      "20261221130000_avisos_solo_lo_tuyo.sql",
+     "20261222093218_bitacora_iniciativas.sql",
+     "20261222093219_gestion_iniciativas.sql",
      "20261222113724_aplazadas_toca_mirar.sql"
     ]
    },
