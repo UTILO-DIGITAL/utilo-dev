@@ -3765,9 +3765,9 @@
    ]
   },
   "utilo": {
-   "rama": "T0670-lecciones-gestion",
+   "rama": "T0621-historial-ficha",
    "commit": "eb80d72b",
-   "fecha": "2026-12-22T14:41:15.110Z",
+   "fecha": "2026-12-22T15:12:55.234Z",
    "migraciones": [
     "20261105150000_latido.sql",
     "20261105170000_acceso.sql",
@@ -3837,7 +3837,8 @@
     "20261222113724_aplazadas_toca_mirar.sql",
     "20261222135652_lecciones_tablas.sql",
     "20261222135653_lecciones.sql",
-    "20261222135654_lecciones_datos.sql"
+    "20261222135654_lecciones_datos.sql",
+    "20261222150000_historial.sql"
    ]
   },
   "telas": {
