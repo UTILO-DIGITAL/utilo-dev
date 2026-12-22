@@ -3564,6 +3564,57 @@
     ]
    },
    "rama": "T0448-comercial-plataforma"
+  },
+  "casa-abuela.main": {
+   "tarea": "",
+   "titulo": "Lo fusionado de Casa Abuela",
+   "pr": null,
+   "commit": "8829e5c",
+   "ultimo": "Merge pull request #129 from UTILO-DIGITAL/T1054-utilo-digital",
+   "quien": "",
+   "fecha": "2026-12-22T15:15:45.843Z",
+   "toca": [
+    "personal"
+   ],
+   "comun": false,
+   "paginas": [
+    {
+     "ruta": "",
+     "nombre": "Casa Abuela",
+     "iniciativa": "personal",
+     "proyecto": "",
+     "repo": "casa-abuela",
+     "carga": [],
+     "local": true,
+     "cambia": true,
+     "personas": [
+      {
+       "id": "carmen",
+       "nombre": "Carmen · lleva la web"
+      },
+      {
+       "id": "abuela",
+       "nombre": "Abuela"
+      },
+      {
+       "id": "pablo",
+       "nombre": "Pablo · nieto"
+      },
+      {
+       "id": "luis",
+       "nombre": "Luis · pareja de Carmen"
+      },
+      {
+       "id": "rosa",
+       "nombre": "Rosa · servicio"
+      }
+     ]
+    }
+   ],
+   "migraciones": {},
+   "principal": true,
+   "rama": "main",
+   "repo": "casa-abuela"
   }
  },
  "bases": {
