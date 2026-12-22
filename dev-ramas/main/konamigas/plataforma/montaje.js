@@ -238,7 +238,7 @@ window.NUCLEO_MONTAJE = {
    "titulo": "Economía",
    "icono": "<path d=\"M17.5 6.2A7 7 0 1 0 17.5 17.8\"/><path d=\"M4.5 10.5h9M4.5 13.5h9\"/>",
    "web": "konamigas/secciones/finanzas.js",
-   "version": "d69d0a28da",
+   "version": "a56da67f4f",
    "perfiles": [
     "socio"
    ],
@@ -258,7 +258,11 @@ window.NUCLEO_MONTAJE = {
     "economia_reparto",
     "economia_repartir",
     "economia_papel",
-    "economia_gestoria"
+    "economia_gestoria",
+    "economia_extracto_leer",
+    "economia_extracto_apuntar",
+    "economia_extracto_completar",
+    "economia_extracto_deshacer"
    ],
    "servidor": [
     "factura"
@@ -2983,6 +2987,86 @@ window.NUCLEO_MONTAJE = {
      ],
      "iva_trimestres_inicio_key": [
       "INICIO"
+     ]
+    }
+   },
+   "EXTRACTO_BANCO": {
+    "db": "extracto_banco",
+    "clave": "ID",
+    "prefijo": "EXB",
+    "columnas": [
+     {
+      "nombre": "ID",
+      "tipo": "id",
+      "obligatoria": true
+     },
+     {
+      "nombre": "ID_CUENTA",
+      "tipo": "ref",
+      "obligatoria": true,
+      "ref": "CUENTAS"
+     },
+     {
+      "nombre": "FECHA",
+      "tipo": "fecha",
+      "obligatoria": true
+     },
+     {
+      "nombre": "CONCEPTO",
+      "tipo": "texto",
+      "obligatoria": true
+     },
+     {
+      "nombre": "IMPORTE",
+      "tipo": "importe",
+      "obligatoria": true
+     },
+     {
+      "nombre": "SALDO",
+      "tipo": "importe"
+     },
+     {
+      "nombre": "TRAIDO",
+      "tipo": "fecha_hora",
+      "obligatoria": true
+     },
+     {
+      "nombre": "QUIEN",
+      "tipo": "persona"
+     },
+     {
+      "nombre": "ID_MOVIMIENTO",
+      "tipo": "ref",
+      "ref": "MOVIMIENTOS"
+     },
+     {
+      "nombre": "ID_COBRO",
+      "tipo": "ref",
+      "ref": "COBROS"
+     },
+     {
+      "nombre": "LOG",
+      "tipo": "log"
+     }
+    ],
+    "restricciones": {
+     "extracto_banco_pkey": [
+      "ID"
+     ],
+     "extracto_banco_id_formato": [
+      "ID"
+     ],
+     "extracto_banco_id_cuenta_fkey": [
+      "ID_CUENTA"
+     ],
+     "extracto_banco_quien_fkey": [
+      "QUIEN"
+     ],
+     "extracto_banco_id_movimiento_fkey": [
+      "ID_MOVIMIENTO"
+     ],
+     "extracto_banco_id_cobro_fkey": [
+      "ID_COBRO"
      ]
     }
    },

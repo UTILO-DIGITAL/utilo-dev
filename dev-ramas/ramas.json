@@ -4,10 +4,10 @@
    "tarea": "",
    "titulo": "Lo fusionado (aún no publicado)",
    "pr": null,
-   "commit": "e8c7516e",
-   "ultimo": "Merge pull request #685 from UTILO-DIGITAL/T0305-ordenar-tablas",
+   "commit": "eb80d72b",
+   "ultimo": "Merge pull request #687 from UTILO-DIGITAL/T1052-extracto-santander",
    "quien": "",
-   "fecha": "2026-12-22T13:23:27.465Z",
+   "fecha": "2026-12-22T14:05:53.211Z",
    "toca": [],
    "comun": false,
    "paginas": [
@@ -423,7 +423,10 @@
      "20261221161039_hoy_arbitro_a_la_vez.sql",
      "20261221170000_textos_ensayo_k6.sql",
      "20261221170001_gestoria_envios_tablas.sql",
-     "20261221170002_gestoria.sql"
+     "20261221170002_gestoria.sql",
+     "20261222092930_extracto_banco_tablas.sql",
+     "20261222092931_extracto_banco.sql",
+     "20261222092932_extracto_banco_telefono.sql"
     ],
     "telas": [
      "20261105150000_latido.sql",

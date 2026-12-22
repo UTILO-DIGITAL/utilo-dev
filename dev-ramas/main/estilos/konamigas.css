@@ -1748,6 +1748,39 @@ html.gs-sin-scroll, html.gs-sin-scroll body { overflow: hidden !important; }
 .u .ec5-mas { color: var(--estado-ec); }
 .u .ec5-tach { text-decoration: line-through; }
 .u .ec5-falta { color: var(--estado-pr); }
+/* T1052 · Traer el extracto del banco (Economía › Movimientos): el botón, el archivo, el repaso con su cifra protagonista
+   (el banco después de traerlo, como el saldo del extracto), los botones de abajo siempre a la vista y lo que espera. */
+.u .ec5-traer { margin-left: auto; }
+.u .ec5-soltar { display: flex; gap: var(--e3); align-items: center; padding: var(--e4) var(--e3); border: 1.5px dashed var(--color-linea); border-radius: var(--radio);
+  background: var(--color-tarjeta); cursor: pointer; position: relative; }
+.u .ec5-soltar > .u-icono { width: 28px; height: 28px; flex: none; }
+.u .ec5-soltar b { display: block; }
+.u .ec5-soltar small, .u .ec5-soltar em { display: block; font-size: var(--letra-p); color: var(--color-suave); font-style: normal; }
+.u .ec5-soltar em { color: var(--color-texto); font-weight: 600; }
+.u .ec5-soltar input[type=file] { position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; }
+.u .ec5-ext-cab h3 { margin: 0 0 var(--e1); font: var(--peso-titulos) var(--letra-m) var(--fuente-titulos); }
+.u .ec5-ext-cif { margin: var(--e3) 0; }
+.u .ec5-ext-cif .ec5-prota { background: var(--color-principal); color: var(--color-sobre-principal); border-radius: var(--radio); padding: var(--e2) var(--e3); }
+.u .ec5-ext-cif .ec5-prota small, .u .ec5-ext-cif .ec5-prota em { color: var(--color-sobre-principal); opacity: .85; }
+.u .ec5-ext-cif .ec5-prota b { color: var(--color-destacado); }
+.u .ec5-ext-cif .ec5-prota.ec5-peor { background: var(--color-error); }
+.u .ec5-ext-cif .ec5-prota.ec5-peor b { color: var(--color-sobre-principal); }
+.u .ec5-banco { display: block; font: var(--letra-p) ui-monospace, Menlo, monospace; color: var(--color-suave); overflow-wrap: anywhere; }
+.u .ec5-banco-b { overflow-wrap: anywhere; }
+.u .ec5-porque { display: block; color: var(--color-suave); }
+.u .ec5-porque i { font-style: normal; color: var(--color-texto); }
+.u .ec5-porque i.ec5-falta { color: var(--estado-pr); font-weight: 600; }
+.u .ec5-ext td:last-child { text-align: right; white-space: nowrap; }
+.u .ec5-ext-pie { position: sticky; bottom: 0; z-index: 2; display: flex; flex-wrap: wrap; gap: var(--e2); align-items: center; justify-content: flex-end;
+  margin-top: var(--e3); padding: var(--e3) 0; background: var(--color-fondo); border-top: 1px solid var(--color-linea); }
+.u .ec5-ext-pie .aj5-nota { flex: 1 1 240px; margin: 0; }
+.u .ec5-esperan { margin: 0 0 var(--e3); }
+@media (max-width: 899px) {
+  .u .ec5-traer { margin-left: 0; }
+  .u .ec5-ext-cif { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .u .ec5-ext-pie { bottom: 72px; }
+  .u .ec5-ext-pie .aj5-nota { display: none; }
+}
 .u .aj5-per.ec5-suave { color: var(--color-suave); font-size: var(--letra-p); min-height: 32px; }
 @media (max-width: 899px) {
   .u .ec5-cif { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--e3); }

@@ -21,16 +21,17 @@
 
   var TABLAS = ['TEMPORADAS', 'COMPETICIONES', 'LIGAS', 'CATEGORIAS', 'CUENTAS', 'CONTRAPARTES', 'STAFF', 'FACTURAS', 'PRESUPUESTOS', 'IVA_TRIMESTRES',
     'ECONOMIA_SALDOS', 'ECONOMIA_PENDIENTE', 'ECONOMIA_COMPETICIONES', 'ECONOMIA_RESULTADO', 'ECONOMIA_PRESUPUESTO', 'ECONOMIA_PRESUPUESTO_AVISOS',
-    'ECONOMIA_IVA', 'ECONOMIA_RENTABILIDAD', 'STAFF_RESUMEN', 'STAFF_CAJA', 'ECONOMIA_PREMIOS'];
+    'ECONOMIA_IVA', 'ECONOMIA_RENTABILIDAD', 'STAFF_RESUMEN', 'STAFF_CAJA', 'ECONOMIA_PREMIOS', 'EXTRACTO_BANCO'];
   /** Lo que calcula la base con el dinero: se vuelve a leer después de cualquier cambio. */
   var CUENTAS = ['MOVIMIENTOS', 'FACTURAS', 'ECONOMIA_SALDOS', 'ECONOMIA_PENDIENTE', 'ECONOMIA_COMPETICIONES', 'ECONOMIA_RESULTADO', 'ECONOMIA_PRESUPUESTO',
-    'ECONOMIA_PRESUPUESTO_AVISOS', 'ECONOMIA_IVA', 'ECONOMIA_RENTABILIDAD', 'STAFF_RESUMEN', 'STAFF_CAJA', 'ECONOMIA_PREMIOS'];
+    'ECONOMIA_PRESUPUESTO_AVISOS', 'ECONOMIA_IVA', 'ECONOMIA_RENTABILIDAD', 'STAFF_RESUMEN', 'STAFF_CAJA', 'ECONOMIA_PREMIOS', 'EXTRACTO_BANCO'];
   /** Lo que cambia en la base con cada función: se vuelve a leer al acabar. */
   var CAMBIA = {
     economia_apuntar: CUENTAS.concat(['CONTRAPARTES']), economia_contraparte_nueva: ['CONTRAPARTES'], economia_borrar: CUENTAS, economia_recuperar: CUENTAS,
     economia_emitir: CUENTAS, economia_anular: CUENTAS, economia_rectificar: CUENTAS, economia_pasar: CUENTAS, economia_resolver_caja: CUENTAS.concat(['CONTRAPARTES']),
     economia_pagar_staff: CUENTAS.concat(['CONTRAPARTES']), economia_preparar_presupuesto: ['PRESUPUESTOS'].concat(CUENTAS), economia_reparto: [],
-    economia_repartir: CUENTAS.concat(['CONTRAPARTES']), factura: ['FACTURAS'], economia_gestoria: []
+    economia_repartir: CUENTAS.concat(['CONTRAPARTES']), factura: ['FACTURAS'], economia_gestoria: [],
+    economia_extracto_leer: [], economia_extracto_apuntar: CUENTAS.concat(['CONTRAPARTES']), economia_extracto_completar: CUENTAS.concat(['CONTRAPARTES']), economia_extracto_deshacer: CUENTAS
   };
   var PESTANAS = { resumen: 'Resumen', movimientos: 'Movimientos', caja: 'Caja', pendientes: 'Pendientes', presupuesto: 'Presupuesto', ligas: 'Ligas' };
   var VISTAS = { movimientos: ['Movimientos', 'Facturas', 'IVA'], caja: ['Cajas', 'Staff'], presupuesto: ['Presupuesto', 'Histórico'] };
@@ -284,9 +285,156 @@
     return [era, 'Elige una categoría de ' + de + (m.TIPO !== 'Interno' && catAntes ? ': la de antes (' + catAntes + ') era de ' + (m.TIPO === 'Ingreso' ? 'ingreso' : 'gasto') + '.' : '.')];
   }
 
+
+  /* ---------- T1052 · el extracto del banco ---------- */
+
+  /** Un importe del banco: número, «1.234,56», «-13,80 EUR», «+50,00 €», «−38,99». NaN si no lo es. */
+  function importeBanco(v) {
+    if (typeof v === 'number') return v;
+    var t = String(v == null ? '' : v).replace(/\u2212/g, '-').replace(/[€\s]|EUR/gi, '');
+    if (!/\d/.test(t)) return NaN;
+    if (/,\d{1,2}$/.test(t)) t = t.replace(/\./g, '').replace(',', '.');
+    else if (/\.\d{3}(\.|$)/.test(t) && !/,/.test(t)) t = t.replace(/\./g, '');
+    else t = t.replace(/,/g, '');
+    var n = Number(t);
+    return isFinite(n) ? Math.round(n * 100) / 100 : NaN;
+  }
+  /** Una fecha del banco en ISO: «05/12/2026», «5-12-26», «2026-12-05» o el número de día de Excel. '' si no lo es. */
+  function fechaBanco(v) {
+    if (typeof v === 'number' && v > 20000 && v < 80000) return new Date(Date.UTC(1899, 11, 30) + Math.round(v) * 864e5).toISOString().slice(0, 10);
+    var t = String(v == null ? '' : v).trim(), m;
+    if ((m = /^(\d{4})-(\d{2})-(\d{2})/.exec(t))) return m[1] + '-' + m[2] + '-' + m[3];
+    if ((m = /^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{2}|\d{4})$/.exec(t))) {
+      var a = m[3].length === 2 ? '20' + m[3] : m[3], d = ('0' + m[1]).slice(-2), mm = ('0' + m[2]).slice(-2);
+      return Number(mm) >= 1 && Number(mm) <= 12 && Number(d) >= 1 && Number(d) <= 31 ? a + '-' + mm + '-' + d : '';
+    }
+    if (/^\d{5}(\.\d+)?$/.test(t)) return fechaBanco(Number(t));
+    return '';
+  }
+  /**
+   * Las filas de un texto pegado o de un CSV: por tabuladores (lo que se copia de la web del banco), por «;», por dos o más
+   * espacios seguidos (lo pegado que perdió los tabuladores: la coma de «50,00» no separa) o, si no, por «,».
+   */
+  function filasDeTexto(t) {
+    var ls = String(t || '').replace(/\r/g, '').split('\n').filter(function (l) { return l.trim(); });
+    var hay = function (re) { return ls.some(function (l) { return re.test(l); }); };
+    var sep = hay(/\t/) ? '\t' : hay(/;/) ? ';' : hay(/\S {2,}\S/) ? '  ' : ',';
+    return ls.map(function (l) {
+      if (sep === '\t') return l.split('\t').map(function (c) { return c.trim(); });
+      // El TXT de Santander Empresas: el número de documento va pegado al saldo con un solo espacio («121.452,45 EUR 4843550700»).
+      if (sep === '  ') return l.trim().replace(/(\d,\d{2} ?(?:EUR|€)) (?=\S)/g, '$1  ').split(/ {2,}/);
+      var r = [], c = '', q = false;
+      for (var i = 0; i < l.length; i++) {
+        var ch = l[i];
+        if (ch === '"') { if (q && l[i + 1] === '"') { c += '"'; i++; } else q = !q; }
+        else if (ch === sep && !q) { r.push(c.trim()); c = ''; }
+        else c += ch;
+      }
+      r.push(c.trim());
+      return r;
+    });
+  }
+  /**
+   * Las líneas de un extracto a partir de sus filas (de la hoja de Excel, del CSV o pegadas): { lineas: [{ fecha, concepto,
+   * importe, saldo }], error }. Con cabecera, por sus nombres: la primera «Fecha» (mejor «Fecha operación» que «Fecha valor»),
+   * «Concepto» (o «Descripción»), «Importe» y «Saldo». Sin cabecera (líneas pegadas): la fecha es la primera columna que lo es,
+   * el concepto el texto más largo y el importe y el saldo las dos últimas cifras (o solo el importe si hay una).
+   */
+  function lineasExtracto(filas) {
+    var norm = function (s) { return String(s == null ? '' : s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z ]/g, ' ').replace(/\s+/g, ' ').trim(); };
+    var col = { fecha: -1, concepto: -1, importe: -1, saldo: -1 }, desde = 0;
+    for (var i = 0; i < Math.min(filas.length, 40); i++) {
+      var cab = (filas[i] || []).map(norm);
+      var fe = cab.indexOf('fecha operacion'); if (fe < 0) fe = cab.findIndex(function (c) { return /^fecha/.test(c) && !/valor/.test(c); }); if (fe < 0) fe = cab.findIndex(function (c) { return /^fecha/.test(c); });
+      var co = cab.findIndex(function (c) { return /concepto|descripcion|movimiento/.test(c); });
+      var im = cab.findIndex(function (c) { return /^importe/.test(c); });
+      if (fe >= 0 && co >= 0 && im >= 0) { col = { fecha: fe, concepto: co, importe: im, saldo: cab.findIndex(function (c) { return /^saldo/.test(c); }) }; desde = i + 1; break; }
+    }
+    var sinCab = col.fecha < 0, ls = [];
+    filas.slice(desde).forEach(function (f) {
+      f = f || [];
+      var l;
+      if (sinCab) {
+        var fi = f.findIndex(function (c) { return fechaBanco(c); });
+        if (fi < 0) return;
+        var cifras = [], txt = '';
+        f.forEach(function (c, j) {
+          if (j === fi) return;
+          var s = String(c == null ? '' : c).trim();
+          if (fechaBanco(c) && j < fi + 3 && !txt) return; // la fecha valor, justo después
+          if (s && /^[+\-\u2212]?[\d.,\s]+(€|EUR)?$/i.test(s) && !isNaN(importeBanco(s))) cifras.push(importeBanco(s));
+          else if (s.length > txt.length) txt = s;
+        });
+        if (!cifras.length) return;
+        l = { fecha: fechaBanco(f[fi]), concepto: txt, importe: cifras.length > 1 ? cifras[cifras.length - 2] : cifras[0], saldo: cifras.length > 1 ? cifras[cifras.length - 1] : null };
+      } else {
+        l = { fecha: fechaBanco(f[col.fecha]), concepto: String(f[col.concepto] == null ? '' : f[col.concepto]).replace(/\s+/g, ' ').trim(), importe: importeBanco(f[col.importe]),
+          saldo: col.saldo >= 0 && String(f[col.saldo] == null ? '' : f[col.saldo]).trim() !== '' ? importeBanco(f[col.saldo]) : null };
+        if (!l.fecha && !l.concepto && isNaN(l.importe)) return; // una fila vacía o un total
+        if (!l.fecha || isNaN(l.importe)) return;
+      }
+      if (l.saldo != null && isNaN(l.saldo)) l.saldo = null;
+      if (l.concepto && l.importe) ls.push(l);
+    });
+    if (!ls.length) return { lineas: [], error: sinCab ? 'No encuentro líneas con fecha, concepto e importe. Copia las líneas de la web del banco, o sube el Excel que baja de Santander.'
+      : 'El extracto no trae ninguna línea con fecha e importe.' };
+    return { lineas: ls, error: '' };
+  }
+  /** Las filas de la primera hoja de un .xlsx (un ZIP): [[celda, …], …]. inflar(bytes) → Promise de los bytes descomprimidos. */
+  function filasXlsx(buf, inflar) {
+    var b = new Uint8Array(buf), dv = new DataView(b.buffer, b.byteOffset, b.byteLength);
+    if (b[0] === 0xD0 && b[1] === 0xCF) return Promise.reject(new Error('Es un Excel antiguo (.xls): ábrelo y guárdalo como .xlsx, o copia las líneas y pégalas.'));
+    if (b[0] !== 0x50 || b[1] !== 0x4B) return Promise.reject(new Error('Este archivo no es un Excel (.xlsx) ni un CSV: baja el extracto en Excel desde Santander.'));
+    var fin = -1;
+    for (var i = b.length - 22; i >= Math.max(0, b.length - 70000); i--) if (dv.getUint32(i, true) === 0x06054b50) { fin = i; break; }
+    if (fin < 0) return Promise.reject(new Error('El Excel está dañado: bájalo otra vez.'));
+    var n = dv.getUint16(fin + 10, true), p = dv.getUint32(fin + 16, true), arch = {};
+    for (var k = 0; k < n; k++) {
+      var met = dv.getUint16(p + 10, true), tam = dv.getUint32(p + 20, true), ln = dv.getUint16(p + 28, true), le = dv.getUint16(p + 30, true), lc = dv.getUint16(p + 32, true), off = dv.getUint32(p + 42, true);
+      var nom = new TextDecoder().decode(b.subarray(p + 46, p + 46 + ln));
+      arch[nom] = { met: met, tam: tam, off: off };
+      p += 46 + ln + le + lc;
+    }
+    function leer(nom) {
+      var a = arch[nom];
+      if (!a) return Promise.resolve('');
+      var ini = a.off + 30 + dv.getUint16(a.off + 26, true) + dv.getUint16(a.off + 28, true), datos = b.subarray(ini, ini + a.tam);
+      return (a.met === 0 ? Promise.resolve(datos) : inflar(datos)).then(function (x) { return new TextDecoder().decode(x); });
+    }
+    var hoja = arch['xl/worksheets/sheet1.xml'] ? 'xl/worksheets/sheet1.xml' : Object.keys(arch).filter(function (x) { return /^xl\/worksheets\/[^/]+\.xml$/.test(x); }).sort()[0];
+    if (!hoja) return Promise.reject(new Error('El Excel no tiene ninguna hoja.'));
+    var xml = function (s) { return s.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&#(\d+);/g, function (m, c) { return String.fromCharCode(c); }).replace(/&amp;/g, '&'); };
+    return Promise.all([leer('xl/sharedStrings.xml'), leer(hoja)]).then(function (r) {
+      var comp = (r[0].match(/<si>[\s\S]*?<\/si>/g) || []).map(function (si) { return xml((si.match(/<t[^>]*>[\s\S]*?<\/t>/g) || []).map(function (t) { return t.replace(/<[^>]+>/g, ''); }).join('')); });
+      return (r[1].match(/<row[^>]*>[\s\S]*?<\/row>|<row[^>]*\/>/g) || []).map(function (fila) {
+        var celdas = [];
+        (fila.match(/<c [^>]*?(\/>|>[\s\S]*?<\/c>)/g) || []).forEach(function (c) {
+          var ref = (/ r="([A-Z]+)\d+"/.exec(c) || [])[1], t = (/ t="(\w+)"/.exec(c) || [])[1], v = (/<v>([\s\S]*?)<\/v>/.exec(c) || [])[1];
+          var j = ref ? ref.split('').reduce(function (a, ch) { return a * 26 + ch.charCodeAt(0) - 64; }, 0) - 1 : celdas.length;
+          var val = t === 's' ? comp[Number(v)] : t === 'inlineStr' ? xml(((/<t[^>]*>([\s\S]*?)<\/t>/.exec(c) || [])[1]) || '') : t === 'str' ? xml(v || '') : v == null ? '' : isNaN(Number(v)) ? xml(v) : Number(v);
+          celdas[j] = val;
+        });
+        for (var x = 0; x < celdas.length; x++) if (celdas[x] === undefined) celdas[x] = '';
+        return celdas;
+      });
+    });
+  }
+  /**
+   * Lo que se apunta de cada línea en el repaso, de su propuesta: { cobro: { ie } }, { movimiento: {…} } o null (más tarde).
+   */
+  function hacerDePropuesta(p) {
+    if (!p || !p.como) return null;
+    if (p.como === 'cobro') return { cobro: p.para ? { ie: p.ie, para: p.para } : { ie: p.ie } }; // T1052: «Camisetas …», a las camisetas
+    var m = { tipo: p.tipo, concepto: p.concepto, tipo_iva: p.tipo_iva };
+    if (p.tipo === 'Interno') m.otra_cuenta = p.otra_cuenta;
+    else { m.categoria = p.categoria; m.competicion = p.competicion || 'General'; m.liga = p.liga || undefined; m.contraparte = p.contraparte; }
+    return { movimiento: m };
+  }
+
   var CALC = { premiosTemp: premiosTemp, avisoTipo: avisoTipo, euros: euros, gasto: gasto, hace: hace, sinIva: sinIva, conIva: conIva, pct: pct, fecha: fecha, temporadaDe: temporadaDe, cifras: cifras, partidas: partidas,
     piden: piden, pendientes: pendientes, importe: importe, movimientos: movimientos, staff: staff, niveles: niveles, ligas: ligas, presupuesto: presupuesto,
-    origen: origen, historico: historico, limpio: limpio, TABLAS: TABLAS, CAMBIA: CAMBIA, PESTANAS: PESTANAS, VISTAS: VISTAS };
+    origen: origen, historico: historico, limpio: limpio, importeBanco: importeBanco, fechaBanco: fechaBanco, filasDeTexto: filasDeTexto,
+    lineasExtracto: lineasExtracto, filasXlsx: filasXlsx, hacerDePropuesta: hacerDePropuesta, TABLAS: TABLAS, CAMBIA: CAMBIA, PESTANAS: PESTANAS, VISTAS: VISTAS };
   if (typeof module !== 'undefined' && module.exports) { module.exports = CALC; return; }
 
   /* ======================= pantalla ======================= */
@@ -299,6 +447,8 @@
     }).join('');
   }
   var ICO_MAS = '<svg class="u-icono" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>';
+  var ICO_SUBIR = '<svg class="u-icono" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4M7 9l5-5 5 5M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg>';
+  var ICO_BANCO = '<svg class="u-icono" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10l9-6 9 6M5 10v8M9.5 10v8M14.5 10v8M19 10v8M3 21h18"/></svg>';
   var ICO_ATRAS = '<svg class="u-icono" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>';
   var CLAVE = 'konamigas-economia';
   function nada() {}
@@ -330,7 +480,9 @@
           ctr: T.filas('CONTRAPARTES'), fac: T.filas('FACTURAS'), saldos: T.filas('ECONOMIA_SALDOS'), pend: T.filas('ECONOMIA_PENDIENTE'),
           compet: T.filas('ECONOMIA_COMPETICIONES'), resultado: T.filas('ECONOMIA_RESULTADO'), pres: T.filas('ECONOMIA_PRESUPUESTO'),
           avisos: T.filas('ECONOMIA_PRESUPUESTO_AVISOS'), iva: T.filas('ECONOMIA_IVA'), rent: T.filas('ECONOMIA_RENTABILIDAD'), staff: T.filas('STAFF_RESUMEN'),
-          cajaStaff: T.filas('STAFF_CAJA'), mov: T.filas('MOVIMIENTOS'), premios: T.filas('ECONOMIA_PREMIOS') };
+          cajaStaff: T.filas('STAFF_CAJA'), mov: T.filas('MOVIMIENTOS'), premios: T.filas('ECONOMIA_PREMIOS'), ext: T.filas('EXTRACTO_BANCO') };
+        // T1052 · Las líneas del banco que esperan: traídas sin apuntar (sin movimiento ni cobro).
+        M.extPend = M.ext.filter(function (x) { return !x.ID_MOVIMIENTO && !x.ID_COBRO; }).sort(function (a, b) { return String(b.FECHA).localeCompare(String(a.FECHA)); });
         M.ix = { comp: indice(M.comps), cat: indice(M.cats), cue: indice(M.cuentas), ctr: indice(M.ctr), fac: indice(M.fac), liga: indice(T.filas('LIGAS')) };
         M.temp = M.temps.filter(function (t) { return t.ID === S.temp; })[0] || temporadaDe(M.temps, hoy());
         if (M.temp) S.temp = M.temp.ID;
@@ -404,6 +556,7 @@
         var p = piden(M.saldos, M.pend, hoy()).map(function (x) { return { t: x.t, d: x.d, accion: x.tipo === 'emitir' ? 'data-ir="movimientos|Facturas"' : x.tipo === 'pdf' ? 'data-ir="movimientos|Facturas"' : 'data-ir="caja|Cajas"' }; });
         var npen = pendientes(M.pend, '', cajasPiden()).total;
         if (npen) p.push({ t: npen === 1 ? 'Ver el pendiente' : 'Ver los ' + npen + ' pendientes', d: '', accion: 'data-ir="pendientes|"' });
+        if (M.extPend.length) p.push({ t: M.extPend.length === 1 ? '1 del banco sin apuntar' : M.extPend.length + ' del banco sin apuntar', d: 'Traídas del extracto', accion: 'data-ir="movimientos|Movimientos"' });
         var tit = S.comp ? 'Piden algo (de toda la temporada)' : 'Piden algo';
         if (!c) return sel + franja(tit, p) + vacio('Aún no hay movimientos en ' + M.temp.NOMBRE, 'Apunta el primero con «Apuntar».');
         var cif = '<div class="ec5-cif">' +
@@ -442,13 +595,15 @@
         var v = vista();
         if (v === 'Facturas') return htmlFacturas();
         if (v === 'IVA') return htmlIva();
+        if (S.ext) return htmlExtracto();
         var f = S.f;
         var filtros = '<div class="ec5-filtros"><label class="aj5-busca"><span class="u-oculto">Buscar</span><input type="search" id="ec-busca" placeholder="Buscar" autocomplete="off" value="' + texto(S.busca) + '"></label>' +
           '<select id="ec-f-cuenta" aria-label="Cuenta">' + opciones(M.cuentas.map(function (c) { return [c.ID, c.NOMBRE]; }), f.cuenta, 'Todas las cuentas') + '</select>' +
           '<select id="ec-f-cat" aria-label="Categoría">' + opciones(M.cats.map(function (c) { return [c.ID, c.NOMBRE]; }), f.categoria || (f.categorias && f.categorias.length === 1 ? f.categorias[0] : ''), 'Todas las categorías') + '</select>' +
           '<label class="aj5-check"><input type="checkbox" id="ec-f-borrados"' + (f.borrados ? ' checked' : '') + '><span>Ver borrados</span></label>' +
           (f.categorias && f.competicion ? '<span class="aj5-nota">Solo ' + texto(comp(f.competicion)) + '</span>' : '') +
-          (f.categorias ? '<button type="button" class="u-btn u-btn-texto" data-quitar-desde>' + ICO_ATRAS + 'Volver al Resumen</button>' : '') + '</div>';
+          (f.categorias ? '<button type="button" class="u-btn u-btn-texto" data-quitar-desde>' + ICO_ATRAS + 'Volver al Resumen</button>' : '') +
+          '<button type="button" class="u-btn ec5-traer" data-extracto>' + ICO_BANCO + 'Traer el extracto</button></div>';
         var g = movimientos(M.mov, Object.assign({}, f, { busca: S.busca }));
         var l = tabla([{ t: 'Cuándo' }, { t: 'Concepto' }, { t: 'Competición', m: 1 }, { t: 'Importe', r: 1 }], g, function (m) {
           var b = !!m.BORRADO, sinFac = m.TIPO === 'Gasto' && !m.ID_FACTURA && String(m.TIPO_IVA) !== '0%';
@@ -460,7 +615,7 @@
             '<td class="num' + (b ? ' ec5-tach' : importe(m) > 0 && m.TIPO === 'Ingreso' ? ' ec5-sube' : '') + '">' + euros(importe(m), { signo: m.TIPO === 'Ingreso' }) + '</td></tr>';
         }, vacio(S.busca || f.cuenta || f.categoria ? 'Nada con esos filtros' : 'Aún no hay movimientos en ' + M.temp.NOMBRE, ''));
         var m = M.mov.filter(function (x) { return x.ID === S.sel; })[0];
-        return filtros + marco(l, m ? fichaMovimiento(m) : '');
+        return filtros + htmlHecho() + htmlEsperan() + marco(l, m ? fichaMovimiento(m) : '');
       }
       function fichaMovimiento(m) {
         var b = !!m.BORRADO, total = conIva(m.BASE, m.TIPO_IVA), fac = M.ix.fac[m.ID_FACTURA];
@@ -816,27 +971,32 @@
       function opcComps() { return M.compsTemp.map(function (c) { return [c.ID, c.NOMBRE_COMERCIAL || c.NOMBRE]; }).concat([['General', 'General (de ninguna)']]); }
 
       /** Apuntar o editar un movimiento. El importe se escribe con IVA (lo que dice el papel); la base la calcula la base. */
-      function formMovimiento(m) {
-        var tipo = m ? m.TIPO : 'Gasto';
+      function formMovimiento(m, opc) {
+        // T1052 · opc: { pre (lo que trae puesto: tipo, concepto, fecha, total, iva, categoria, cuenta, destino, contraparte,
+        // competicion, notas), titulo, sub, boton, fijo (la fecha y el importe, los del banco), guardar(x) (en vez de apuntar) }.
+        opc = opc || {}; var pre = opc.pre || {};
+        var tipo = m ? m.TIPO : pre.tipo || 'Gasto';
         var recibidas = M.fac.filter(function (f) { return f.TIPO !== 'Emitida' && f.ESTADO !== 'Anulada'; }).map(function (f) { return [f.ID, f.NUMERO + ' · ' + ctr(f.ID_CONTRAPARTE) + (f.ESTADO === 'Pendiente' ? ' (por pagar)' : '')]; });
-        formulario(m ? 'Editar el movimiento' : 'Apuntar', m ? m.CONCEPTO : 'Temporada ' + M.temp.NOMBRE,
+        var fijo = opc.fijo ? ' readonly' : '';
+        formulario(opc.titulo || (m ? 'Editar el movimiento' : 'Apuntar'), opc.sub || (m ? m.CONCEPTO : 'Temporada ' + M.temp.NOMBRE),
           // T0982 · Al editar también se cambia el tipo (un gasto que era un ingreso, una devolución): con su aviso.
           '<div class="ec5-filtros" role="group" aria-label="Tipo" id="f-tipo">' + [['Ingreso', 'Ingreso'], ['Gasto', 'Gasto'], ['Interno', 'Entre cuentas']].map(function (o) {
             return '<button type="button" class="u-btn' + (o[0] === tipo ? ' ec5-on' : '') + '" data-ftipo-m="' + o[0] + '" aria-pressed="' + (o[0] === tipo) + '">' + o[1] + '</button>'; }).join('') + '</div>' +
           (m ? '<div class="aj5-toca" id="f-tipo-aviso" hidden><span></span></div>' : '') +
-          campo('Qué es', inp('f-concepto', m ? m.CONCEPTO : '', 'text', ' autocomplete="off"')) +
-          '<div class="aj5-dos">' + campo('Fecha', inp('f-fecha', m ? m.FECHA : hoy(), 'date')) + campo('Importe (lo que dice el papel)', importeIn('f-total', m ? conIva(m.BASE, m.TIPO_IVA) : '')) + '</div>' +
-          campo('IVA', sel('f-iva', IVAS, m ? m.TIPO_IVA : '21%'), '', 'f-iva-l') +
+          campo('Qué es', inp('f-concepto', m ? m.CONCEPTO : pre.concepto || '', 'text', ' autocomplete="off"')) +
+          '<div class="aj5-dos">' + campo('Fecha', inp('f-fecha', m ? m.FECHA : pre.fecha || hoy(), 'date', fijo)) +
+            campo(opc.fijo ? 'Importe (el del banco)' : 'Importe (lo que dice el papel)', opc.fijo ? inp('f-total', pre.total, 'number', ' step="0.01" readonly') : importeIn('f-total', m ? conIva(m.BASE, m.TIPO_IVA) : pre.total || '')) + '</div>' +
+          campo('IVA', sel('f-iva', IVAS, m ? m.TIPO_IVA : pre.iva || '21%'), '', 'f-iva-l') +
           campo('Categoría', sel('f-cat', [], ''), '', 'f-cat-l') +
-          campo('Cuenta', sel('f-cuenta', opcCuentas(), m ? m.ID_CUENTA : banco()), '', 'f-cuenta-l') +
-          campo('A qué cuenta', sel('f-destino', opcCuentas(), m ? m.ID_CUENTA_DESTINO : banco(), '—'), '', 'f-destino-l') +
+          campo('Cuenta', sel('f-cuenta', opcCuentas(), m ? m.ID_CUENTA : pre.cuenta !== undefined ? pre.cuenta : banco(), pre.cuenta === '' ? '—' : undefined), '', 'f-cuenta-l') +
+          campo('A qué cuenta', sel('f-destino', opcCuentas(), m ? m.ID_CUENTA_DESTINO : pre.destino !== undefined ? pre.destino : banco(), '—'), '', 'f-destino-l') +
           campo('Quién paga o cobra', sel('f-ctr', M.ctr.slice().sort(function (a, b) { return String(a.NOMBRE).localeCompare(String(b.NOMBRE), 'es'); }).map(function (c) { return [c.ID, c.NOMBRE]; })
-            .concat([['+', '+ Nuevo…']]), m ? m.ID_CONTRAPARTE : '', '—'), '', 'f-ctr-l') +
+            .concat([['+', '+ Nuevo…']]), m ? m.ID_CONTRAPARTE : pre.contraparte || '', '—'), '', 'f-ctr-l') +
           '<div class="aj5-dos" id="f-nuevo" hidden>' + campo('Nombre', inp('f-nuevo-nom', '')) + campo('Qué es', sel('f-nuevo-tipo', TIPOS_ALTA, 'Proveedor')) + '</div>' +
-          campo('Competición', sel('f-comp', opcComps(), m ? (m.ID_COMPETICION || 'General') : '', '—'), 'O «General», si no es de ninguna.', 'f-comp-l') +
+          campo('Competición', sel('f-comp', opcComps(), m ? (m.ID_COMPETICION || 'General') : pre.competicion || '', '—'), 'O «General», si no es de ninguna.', 'f-comp-l') +
           campo('Factura o ticket', sel('f-fac', recibidas, m ? m.ID_FACTURA : '', 'Sin factura todavía'), '', 'f-fac-l') +
-          campo('Notas', inp('f-notas', m ? m.NOTAS : '')),
-          m ? 'Guardar' : 'Apuntar', function () {
+          campo('Notas', inp('f-notas', m ? m.NOTAS : pre.notas || '')),
+          opc.boton || (m ? 'Guardar' : 'Apuntar'), function () {
             var total = num(val('f-total')), iva = tipo === 'Interno' ? '0%' : val('f-iva');
             if (isNaN(total) || total <= 0) throw new Error('Escribe el importe.');
             var ctrv = val('f-ctr');
@@ -861,12 +1021,13 @@
               x.categoria = val('f-cat'); x.competicion = val('f-comp'); x.factura = val('f-fac');
               if (ctrv === '+') x.contraparte_nueva = { nombre: val('f-nuevo-nom'), tipo: val('f-nuevo-tipo') }; else x.contraparte = ctrv;
             }
+            if (opc.guardar) return opc.guardar(x);
             return llamar('economia_apuntar', { x: x }).then(function () { return 'Apuntado'; });
           }, function () {
             // La categoría se rehace solo al cambiar de tipo (las de ingreso o las de gasto), sin perder lo elegido.
             var ver = function (rehacer) {
               var interno = tipo === 'Interno', sc = vent.querySelector('#f-cat');
-              if (rehacer) { var antes = sc.value || (m ? m.ID_CATEGORIA : ''); sc.innerHTML = opciones(M.cats.filter(function (c) { return c.TIPO === tipo; }).map(function (c) { return [c.ID, c.NOMBRE]; }), antes, '—'); }
+              if (rehacer) { var antes = sc.value || (m ? m.ID_CATEGORIA : pre.categoria || ''); sc.innerHTML = opciones(M.cats.filter(function (c) { return c.TIPO === tipo; }).map(function (c) { return [c.ID, c.NOMBRE]; }), antes, '—'); }
               ['f-iva-l', 'f-cat-l', 'f-ctr-l', 'f-comp-l', 'f-fac-l'].forEach(function (id) { vent.querySelector('#' + id).hidden = interno; });
               vent.querySelector('#f-destino-l').hidden = !interno;
               vent.querySelector('#f-cuenta-l .u-etiqueta').textContent = interno ? 'De qué cuenta' : tipo === 'Ingreso' ? 'Entra en' : 'Sale de';
@@ -1020,6 +1181,160 @@
         }, function (e) { ctx.aviso(limpio(e)); });
       }
 
+
+      /* ---------- T1052 · traer el extracto del banco ---------- */
+
+      /** Paso 1: el archivo del banco (Excel o CSV) o las líneas pegadas. Lo lee la pantalla y la base dice qué propone. */
+      function formTraer() {
+        var ult = M.ext.reduce(function (a, x) { return String(x.FECHA) > a ? String(x.FECHA).slice(0, 10) : a; }, '');
+        formulario('Traer el extracto', '1 de 2 · El archivo del banco',
+          '<label class="u-campo ec5-soltar">' + ICO_SUBIR + '<span><b>Elige el archivo de Santander (o arrástralo aquí)</b><small>En Santander Empresas: la cuenta › Movimientos › el botón TXT (o el Excel). Puede ser de cualquier fecha: lo que ya está no entra otra vez.</small>' +
+            '<em id="f-archivo-n"></em></span><input id="f-archivo" type="file" accept=".xlsx,.csv,.txt,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv"></label>' +
+          (ult ? '<p class="aj5-nota">Lo último del banco que se trajo es del <b>' + fecha(ult) + '</b>: baja desde ese día.</p>' : '<p class="aj5-nota">Es la primera vez: trae el extracto desde el primer día que no esté apuntado a mano.</p>') +
+          campo('O pega las líneas del extracto', '<textarea id="f-pega" rows="5" placeholder="dd/mm/aaaa   Concepto   Importe   Saldo"></textarea>', 'Copiadas de la web del banco: la fecha, el concepto, el importe y el saldo de cada una.'),
+          'Leer el extracto', function () {
+            var a = vent.querySelector('#f-archivo').files[0], pega = val('f-pega');
+            if (!a && !pega) throw new Error('Elige el archivo del banco o pega sus líneas.');
+            var filas = a ? (/\.(csv|txt)$/i.test(a.name) ? a.text().then(filasDeTexto) : a.arrayBuffer().then(function (b) { return filasXlsx(b, inflar); })) : Promise.resolve(filasDeTexto(pega));
+            return filas.then(function (fs) {
+              var r = lineasExtracto(fs);
+              if (r.error) throw new Error(r.error);
+              return ctx.llamar('economia_extracto_leer', [{ cuenta: null, lineas: r.lineas }]);
+            }).then(function (d) {
+              if (!d.nuevas) { S.ext = null; return 'Todo lo de este extracto ya estaba (' + d.lineas.length + (d.lineas.length === 1 ? ' línea' : ' líneas') + ').'; }
+              var dec = {};
+              d.lineas.forEach(function (l) { if (!l.ya) dec[l.n] = hacerDePropuesta(l.propuesta); });
+              S.ext = { d: d, dec: dec, ya: false }; S.hecho = null; S.sel = '';
+              return '';
+            });
+          }, function () {
+            var i = vent.querySelector('#f-archivo');
+            i.onchange = function () { vent.querySelector('#f-archivo-n').textContent = i.files[0] ? i.files[0].name : ''; };
+          });
+      }
+      function inflar(bytes) {
+        if (typeof DecompressionStream === 'undefined') return Promise.reject(new Error('Este navegador no abre el Excel: copia las líneas y pégalas.'));
+        return new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer().then(function (b) { return new Uint8Array(b); });
+      }
+      function equipoExt(ie) { return (S.ext && S.ext.d.equipos || []).filter(function (e) { return e.ie === ie; })[0]; }
+      /** Lo que se hará con una línea, en palabras: [lo que manda, el detalle]. */
+      function decEnPalabras(h, eqs) {
+        if (!h) return ['', ''];
+        if (h.cobro) { var e = (eqs || []).filter(function (x) { return x.ie === h.cobro.ie; })[0]; return ['Cobro · ' + (e ? e.nombre : h.cobro.ie), e ? e.competicion : '']; }
+        var x = h.movimiento;
+        if (x.tipo === 'Interno') return [x.concepto || 'Entre cuentas', (x.otra_cuenta ? 'Entre cuentas: ' + cue(x.otra_cuenta) : 'Entre cuentas')];
+        return [x.concepto || '', [cat(x.categoria), comp(x.competicion === 'General' ? '' : x.competicion), x.tipo_iva && x.tipo_iva !== '0%' ? 'IVA ' + x.tipo_iva : ''].filter(String).join(' · ')];
+      }
+      /** Paso 2: el repaso. Lo que no reconoce arriba; lo que propone, con su porqué; lo que ya estaba, plegado. */
+      function htmlExtracto() {
+        var d = S.ext.d, dec = S.ext.dec, ls = d.lineas, nuevas = ls.filter(function (l) { return !l.ya; });
+        var desde = ls.reduce(function (a, l) { return !a || l.fecha < a ? l.fecha : a; }, ''), hasta = ls.reduce(function (a, l) { return l.fecha > a ? l.fecha : a; }, '');
+        var despues = Number(d.saldo_antes) + nuevas.reduce(function (a, l) { return a + Number(l.importe); }, 0);
+        var dif = d.saldo_extracto == null ? null : Math.round((Number(d.saldo_extracto) - despues) * 100) / 100, cuadra = dif === 0;
+        var apuntar = nuevas.filter(function (l) { return dec[l.n]; }).length;
+        var cab = '<div class="ec5-ext-cab"><h3>Extracto de ' + texto(d.nombre) + ' · del ' + fecha(desde) + ' al ' + fecha(hasta) + '</h3>' +
+          '<p class="aj5-nota">2 de 2 · Repasa lo que propone y apúntalo. Lo que dejes para más tarde espera en «Piden algo».</p></div>';
+        var cif = '<div class="ec5-cif ec5-ext-cif">' +
+          '<div class="ec5-prota' + (cuadra || dif == null ? '' : ' ec5-peor') + '"><small>' + (dif == null || cuadra ? 'El banco, después de traerlo' : 'El banco no cuadra') + '</small><b>' + euros(despues) + '</b><em>' +
+            (dif == null ? 'El extracto no trae el saldo' : cuadra ? 'Igual que el saldo del extracto' : 'El extracto dice ' + euros(d.saldo_extracto) + ': ' + (dif > 0 ? 'faltan ' : 'sobran ') + euros(Math.abs(dif))) + '</em></div>' +
+          '<div><small>Nuevas</small><b>' + nuevas.length + '</b><em>' + apuntar + ' se apuntan · ' + (nuevas.length - apuntar) + ' para más tarde</em></div>' +
+          '<div><small>Entra</small><b class="ec5-sube">' + euros(d.entra, { signo: true }) + '</b><em>&nbsp;</em></div>' +
+          '<div><small>Sale</small><b>' + euros(d.sale) + '</b><em>&nbsp;</em></div></div>' +
+          (dif != null && !cuadra ? '<div class="aj5-toca"><span><b>Falta algo del banco por apuntar, o sobra.</b>Suele ser un pago del banco apuntado a mano con otro importe o en otra cuenta, o uno borrado. Puedes apuntarlo igual y buscarlo después.</span></div>' : '');
+        var grupos = [
+          { titulo: 'Para más tarde · esperarán en «Piden algo»', filas: nuevas.filter(function (l) { return !dec[l.n]; }) },
+          { titulo: 'Se apuntan', filas: nuevas.filter(function (l) { return dec[l.n]; }) },
+          { titulo: 'Ya estaban · no se apuntan otra vez', filas: S.ext.ya ? ls.filter(function (l) { return l.ya; }) : [], plegado: ls.some(function (l) { return l.ya; }) && !S.ext.ya }
+        ];
+        var nYa = ls.filter(function (l) { return l.ya; }).length;
+        var t = '<div class="aj5-lista"><table class="u-tabla aj5-t ec5-t ec5-o3 ec5-ext"><thead><tr><th>Cuándo</th><th>Del banco y lo que se apunta</th><th class="num">Importe</th><th></th></tr></thead><tbody>' +
+          grupos.map(function (g) {
+            if (!g.filas.length && !g.plegado) return '';
+            return '<tr class="aj5-grp"><td colspan="4">' + texto(g.titulo) + (g.plegado || g.filas.length && g.titulo.indexOf('Ya') === 0 ? ' · ' + nYa + ' <button type="button" class="u-btn u-btn-texto" data-ext-ya>' + (S.ext.ya ? 'Ocultar' : 'Ver') + '</button>' : '') + '</td></tr>' +
+              g.filas.map(function (l) {
+                var h = dec[l.n], p = l.propuesta || {}, w = decEnPalabras(h, d.equipos);
+                // El porqué: el de la propuesta si sigue como estaba; «Cambiado a mano» si no; sin propuesta, por qué no la hay.
+                var comoPropuso = h && p.como && JSON.stringify(h) === JSON.stringify(hacerDePropuesta(p));
+                var porque = l.ya ? '' : comoPropuso ? 'Por ' + texto(p.porque) + (p.nota ? ' · <i class="' + (p.aviso ? 'ec5-falta' : '') + '">' + texto(p.nota) + '</i>' : '') :
+                  h ? 'Cambiado a mano' : texto(p.porque || '');
+                return '<tr><td><b>' + fecha(l.fecha, true) + '</b></td><td>' + (h ? '<b>' + texto(w[0]) + '</b><span class="ec5-banco">' + texto(l.concepto) + '</span>' + (w[1] ? '<small>' + texto(w[1]) + '</small>' : '') : '<b class="ec5-banco-b">' + texto(l.concepto) + '</b>') +
+                  (porque ? '<small class="ec5-porque">' + porque + '</small>' : '') + '</td>' +
+                  '<td class="num' + (l.importe > 0 ? ' ec5-sube' : '') + '">' + euros(l.importe, { signo: l.importe > 0 }) + '</td>' +
+                  '<td>' + (l.ya ? '' : '<button type="button" class="u-btn u-btn-texto" data-ext-n="' + l.n + '">' + (h ? 'Cambiar' : 'Elegir') + '</button>') + '</td></tr>';
+              }).join('');
+          }).join('') + '</tbody></table></div>';
+        var pie = '<div class="ec5-ext-pie"><span class="aj5-nota">Se apuntan ' + apuntar + ' en ' + texto(d.nombre) + (nuevas.length - apuntar ? '; ' + (nuevas.length - apuntar) + ' esperarán en «Piden algo»' : '') + '.</span>' +
+          '<button type="button" class="u-btn" data-ext-cancelar>Cancelar</button><button type="button" class="u-btn u-btn-accion" data-ext-apuntar>' + (apuntar ? 'Apuntar ' + (nuevas.length === 1 ? 'la línea' : 'las ' + nuevas.length) : 'Dejarlas para más tarde') + '</button></div>';
+        return cab + cif + t + pie;
+      }
+      /** A qué va una línea del banco: más tarde, el cobro de un equipo o apuntarla (con el formulario de Apuntar, ya rellenado). */
+      function formLinea(l, eqs, propuesta, actual, alElegir, conMasTarde) {
+        var ent = Number(l.importe) > 0, cobro = actual && actual.cobro ? 'ie:' + actual.cobro.ie : '';
+        var ops = (conMasTarde ? '<option value="">Más tarde (espera en «Piden algo»)</option>' : '') +
+          (ent && eqs.length ? '<optgroup label="Cobro de un equipo">' + opciones(eqs.map(function (e) { return ['ie:' + e.ie, e.nombre + ' · ' + e.competicion + (Number(e.debe) > 0 ? ' (debe ' + euros(e.debe) + ')' : '')]; }), cobro) + '</optgroup>' : '') +
+          '<option value="mov"' + (actual && actual.movimiento ? ' selected' : '') + '>Apuntarlo como ' + (ent ? 'ingreso' : 'gasto') + ' o entre cuentas…</option>';
+        formulario('¿A qué va?', fecha(l.fecha || l.FECHA) + ' · ' + euros(l.importe, { signo: ent }),
+          '<p class="ec5-banco">' + texto(l.concepto) + '</p>' + campo('Va a', '<select id="f-va">' + ops + '</select>', ent ? 'Un cobro de un equipo se reparte solo entre su señal, la inscripción y las camisetas.' : ''),
+          'Seguir', function () {
+            var v = val('f-va');
+            if (v.indexOf('ie:') === 0) return alElegir({ cobro: { ie: v.slice(3) } });
+            if (v !== 'mov') return alElegir(null);
+            var x = actual && actual.movimiento || (propuesta && propuesta.como === 'movimiento' ? hacerDePropuesta(propuesta).movimiento : {});
+            var tipo = x.tipo || (ent ? 'Ingreso' : 'Gasto'), otra = x.otra_cuenta || '';
+            setTimeout(function () {
+              formMovimiento(null, { titulo: 'Apuntar del banco', sub: l.concepto, boton: 'Listo', fijo: true,
+                pre: { tipo: tipo, concepto: x.concepto || '', fecha: String(l.fecha).slice(0, 10), total: Math.abs(Number(l.importe)), iva: x.tipo_iva, categoria: x.categoria, contraparte: x.contraparte,
+                  competicion: x.competicion, cuenta: tipo === 'Interno' && ent ? otra : banco(), destino: tipo === 'Interno' && !ent ? otra : banco(), notas: x.notas },
+                guardar: function (y) {
+                  if ((y.tipo === 'Ingreso' && !ent) || (y.tipo === 'Gasto' && ent)) throw new Error(ent ? 'Esto entra en el banco: es un ingreso o entre cuentas.' : 'Esto sale del banco: es un gasto o entre cuentas.');
+                  var mv = { tipo: y.tipo, concepto: y.concepto, tipo_iva: y.tipo_iva, notas: y.notas || undefined };
+                  if (y.tipo === 'Interno') {
+                    mv.otra_cuenta = ent ? y.cuenta : y.destino;
+                    if ((ent ? y.destino : y.cuenta) !== banco()) throw new Error(ent ? 'Lo que entra va a ' + cue(banco()) + ': elige de qué cuenta viene.' : 'Sale de ' + cue(banco()) + ': elige a qué cuenta va.');
+                    if (!mv.otra_cuenta || mv.otra_cuenta === banco()) throw new Error(ent ? 'Di de qué cuenta viene.' : 'Di a qué cuenta va.');
+                  } else {
+                    if (!y.categoria) throw new Error('Elige una categoría de ' + (y.tipo === 'Ingreso' ? 'ingreso' : 'gasto') + '.');
+                    if (!y.competicion) throw new Error('Di de qué competición es, o «General».');
+                    if (!y.contraparte && !y.contraparte_nueva) throw new Error('Di quién ' + (y.tipo === 'Ingreso' ? 'paga' : 'cobra') + '.');
+                    Object.assign(mv, { categoria: y.categoria, competicion: y.competicion, contraparte: y.contraparte, contraparte_nueva: y.contraparte_nueva, factura: y.factura || undefined });
+                  }
+                  return alElegir({ movimiento: mv });
+                } });
+            }, 0);
+            return '';
+          });
+      }
+      /** Lo que acaba de traerse: cuántas, cómo queda el banco y deshacerlo. */
+      function htmlHecho() {
+        var h = S.hecho;
+        if (!h) return '';
+        var dif = h.saldo_extracto == null ? null : Math.round((Number(h.saldo_extracto) - Number(h.saldo)) * 100) / 100;
+        return '<div class="aj5-toca aj5-toca-ok"><span><b>Apuntadas ' + h.apuntadas + ' líneas del extracto' + (h.esperan ? '; ' + h.esperan + ' esperan en «Piden algo»' : '') + '.</b>' +
+          (dif == null ? 'El banco da ' + euros(h.saldo) + '.' : dif === 0 ? 'El banco da ' + euros(h.saldo) + ', como el extracto.' : 'El banco da ' + euros(h.saldo) + ' y el extracto ' + euros(h.saldo_extracto) + '.') + '</span>' +
+          '<button type="button" class="u-btn u-btn-texto" data-ext-deshacer>Deshacer este extracto</button></div>';
+      }
+      /** Las líneas del banco que esperan: arriba de Movimientos, cada una con «Apuntar». */
+      function htmlEsperan() {
+        var ls = M.extPend;
+        if (!ls.length) return '';
+        return '<div class="aj5-lista ec5-esperan"><table class="u-tabla aj5-t ec5-t ec5-ext"><tbody><tr class="aj5-grp"><td colspan="4">Piden algo · del banco, sin apuntar · ' + ls.length + '</td></tr>' +
+          ls.map(function (x) {
+            return '<tr><td><b>' + fecha(x.FECHA, true) + '</b></td><td><b class="ec5-banco-b">' + texto(x.CONCEPTO) + '</b><small>Sin categoría · ' + texto(cue(x.ID_CUENTA)) + '</small></td>' +
+              '<td class="num' + (Number(x.IMPORTE) > 0 ? ' ec5-sube' : '') + '">' + euros(x.IMPORTE, { signo: Number(x.IMPORTE) > 0 }) + '</td>' +
+              '<td><button type="button" class="u-btn" data-ext-linea="' + texto(x.ID) + '">Apuntar</button></td></tr>';
+          }).join('') + '</tbody></table></div>';
+      }
+      /** Apunta una línea que esperaba: los equipos (y lo que propondría) los da la base, como al traerla. */
+      function completarLinea(x) {
+        var l = { fecha: String(x.FECHA).slice(0, 10), concepto: x.CONCEPTO, importe: Number(x.IMPORTE), saldo: x.SALDO == null || x.SALDO === '' ? null : Number(x.SALDO) };
+        ctx.llamar('economia_extracto_leer', [{ cuenta: x.ID_CUENTA, lineas: [l] }]).then(function (d) {
+          formLinea(l, d.equipos || [], null, null, function (h) {
+            if (!h) return '';
+            return llamar('economia_extracto_completar', { linea: x.ID, hacer: h }).then(function () { return 'Apuntado'; });
+          }, false);
+        }, function (e) { ctx.aviso(limpio(e)); });
+      }
+
       /* ---------- eventos ---------- */
 
       function ir(tab, v) { S.tab = tab; if (v) S.vista[tab] = v; S.sel = ''; guardarLocal('tab', tab); (tab === 'movimientos' || tab === 'caja' ? leerMovimientos() : Promise.resolve()).then(pintar, sinMovimientos); }
@@ -1032,6 +1347,31 @@
         if ((b = t.closest('[data-vista]'))) { S.vista[S.tab] = b.getAttribute('data-vista'); S.sel = ''; pintar(); return; }
         if (t.closest('#ec-mas')) { leerMovimientos().then(function () { formMovimiento(null); }); return; }
         if ((b = t.closest('[data-ir]'))) { var p = b.getAttribute('data-ir').split('|'); ir(p[0], p[1]); return; }
+        // T1052 · El extracto del banco.
+        if (t.closest('[data-extracto]')) { formTraer(); return; }
+        if (t.closest('[data-ext-ya]')) { S.ext.ya = !S.ext.ya; pintar(); return; }
+        if (t.closest('[data-ext-cancelar]')) { S.ext = null; pintar(); return; }
+        if ((b = t.closest('[data-ext-n]'))) {
+          var ln = Number(b.getAttribute('data-ext-n')), le = S.ext.d.lineas.filter(function (x) { return x.n === ln; })[0];
+          formLinea(le, S.ext.d.equipos || [], le.propuesta, S.ext.dec[ln], function (h) { S.ext.dec[ln] = h; return ''; }, true);
+          return;
+        }
+        if ((b = t.closest('[data-ext-apuntar]'))) {
+          var ex = S.ext, lin = ex.d.lineas.filter(function (x) { return !x.ya; }).map(function (x) { return { fecha: x.fecha, concepto: x.concepto, importe: x.importe, saldo: x.saldo, hacer: ex.dec[x.n] || null }; });
+          b.disabled = true;
+          llamar('economia_extracto_apuntar', { cuenta: ex.d.cuenta, lineas: lin, saldo_extracto: ex.d.saldo_extracto }).then(function (r) {
+            S.ext = null; S.hecho = r; leerMovimientos().then(pintar, sinMovimientos);
+          }, function (er) { b.disabled = false; ctx.aviso(limpio(er)); });
+          return;
+        }
+        if ((b = t.closest('[data-ext-linea]'))) { var xl = M.ext.filter(function (x) { return x.ID === b.getAttribute('data-ext-linea'); })[0]; if (xl) completarLinea(xl); return; }
+        if (t.closest('[data-ext-deshacer]') && S.hecho) {
+          var hc = S.hecho;
+          UN.confirmar({ titulo: '¿Deshacer el extracto?', texto: 'Se quitan sus ' + hc.nuevas + (hc.nuevas === 1 ? ' línea' : ' líneas') + ': sus movimientos quedan borrados y sus cobros, anulados, con el motivo. Después puedes traerlo otra vez.',
+            accion: 'Deshacer el extracto', hacer: function () { return llamar('economia_extracto_deshacer', { traido: hc.traido }).then(function () { S.hecho = null; return 'Extracto deshecho'; }); },
+            hecho: function (msg) { cerrar(); if (msg) ctx.aviso(msg); leerMovimientos().then(pintar, sinMovimientos); } });
+          return;
+        }
         if ((b = t.closest('[data-partida]'))) { var k = b.getAttribute('data-partida'); S.abiertas[k] = !S.abiertas[k]; pintar(); return; }
         if ((b = t.closest('[data-cat]'))) { S.f = { categorias: [b.getAttribute('data-cat')], competicion: S.comp }; ir('movimientos', 'Movimientos'); return; }
         if (t.closest('[data-quitar-desde]')) { S.f = {}; ir('resumen'); return; }
