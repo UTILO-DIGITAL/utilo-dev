@@ -1553,3 +1553,14 @@ body.u-con-barra .u-cab h1 { color: var(--color-texto); }
 /* En el ordenador se desplaza el velo, no la ventana: con overflow: hidden (para las esquinas), el pie no se pegaba. clip
    recorta igual sin ser la caja que se desplaza. */
 @media (min-width: 640px) { .u #eco-velo > .u-ventana { overflow: clip; } }
+/* T0621 · El historial de la ficha (al final, antes de «Más»): cuándo a la izquierda, qué y quién a la derecha; lo de antes, tachado y suave. */
+.u .li-hist-l { list-style: none; margin: 0; padding: 0; }
+.u .li-hist-l li { display: grid; grid-template-columns: 6.2em minmax(0, 1fr); gap: var(--e2, 8px); padding: 8px 0; border-top: 1px solid var(--linea-fila, var(--color-linea)); }
+.u .li-hist-l li:first-child { border-top: 0; padding-top: 0; }
+.u .li-hist-c { font-size: var(--letra-p); line-height: 1.35; color: var(--color-suave); }
+.u .li-hist-q { font-size: var(--letra); overflow-wrap: anywhere; }
+.u .li-hist-q b { font-weight: 600; }
+.u .li-hist-de { color: var(--color-suave); }
+.u s.li-hist-de { text-decoration: line-through; text-decoration-color: color-mix(in srgb, var(--color-suave) 70%, transparent); }
+.u .li-hist-p { color: var(--color-suave); font-size: var(--letra-p); }
+.u .li-hist-mas { justify-self: start; }

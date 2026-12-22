@@ -54,13 +54,19 @@
   var es = function (n) { return idDe(ESTADOS_TELA, n); }, tc = function (n) { return idDe(TECNICAS, n); }, te = function (n) { return idDe(TEMAS, n); };
 
   /* ---------- marcas (clientes y prospección juntos: ser cliente es la fase), proveedores y otros ---------- */
-  var MARCAS = tabla(['ID', 'NOMBRE', 'ID_FASE', 'ID_TIPO_MARCA', 'ID_PRIORIDAD', 'ID_VIA', 'CIUDAD', 'DIRECCION', 'WEB', 'INSTAGRAM', 'QUE_FABRICAN', 'NOTA', 'NOTAS'], [
+  // T0621: con LOG («fecha · persona · qué»), como las tablas de GESTION: la ficha lo enseña en «Historial». M-004 trae varios
+  // cambios (uno de Claude, uno con dos columnas, uno de lo que no sale en la ficha); M-002, solo el alta; las demás, nada.
+  var logM004 = [diaBarras(-8) + ' 09:46 · Marta Canela · Alta', diaBarras(-8) + ' 09:48 · Marta Canela · ID_TIPO_MARCA: TM01 → TM03',
+    diaBarras(-7) + ' 17:30 · Marta Canela · CIUDAD: — → Bilbao; ID_VIA: — → VI01', diaBarras(-5) + ' 12:00 · Motor · ID_ORIGEN: — → X',
+    diaBarras(-3) + ' 11:05 · Marta Canela · NOTAS: — → Aún sin persona de contacto.', diaBarras(-1) + ' 18:40 · Ana Ejemplo · ID_PRIORIDAD: PR03 → PR02'];
+  var MARCAS = tabla(['ID', 'NOMBRE', 'ID_FASE', 'ID_TIPO_MARCA', 'ID_PRIORIDAD', 'ID_VIA', 'CIUDAD', 'DIRECCION', 'WEB', 'INSTAGRAM', 'QUE_FABRICAN', 'NOTA', 'NOTAS', 'LOG'], [
     { ID: 'M-001', NOMBRE: 'Casa Albero', ID_FASE: f('6 Propuesta enviada'), ID_TIPO_MARCA: 'TM01', ID_PRIORIDAD: 'PR01', ID_VIA: 'VI01', CIUDAD: 'Valencia', DIRECCION: 'Polígono Sur, nave 4 (Valencia)',
       WEB: 'https://casaalbero.example', INSTAGRAM: '@casaalbero', QUE_FABRICAN: 'Sofás y cabeceros', NOTA: 'Quieren ver colores tierra.', NOTAS: 'Les gusta el lino lavado.' },
-    { ID: 'M-002', NOMBRE: 'Nido Sur', ID_FASE: f('3 Reunión hecha'), ID_TIPO_MARCA: 'TM02', ID_PRIORIDAD: 'PR01', ID_VIA: 'VI02', CIUDAD: 'Sevilla', QUE_FABRICAN: 'Cojines y ropa de cama' },
+    { ID: 'M-002', LOG: diaBarras(-20) + ' 16:02 · Marta Canela · Alta', NOMBRE: 'Nido Sur', ID_FASE: f('3 Reunión hecha'), ID_TIPO_MARCA: 'TM02', ID_PRIORIDAD: 'PR01', ID_VIA: 'VI02', CIUDAD: 'Sevilla', QUE_FABRICAN: 'Cojines y ropa de cama' },
     { ID: 'M-003', NOMBRE: 'Lumbre Estudio', ID_FASE: f('8 Primer pedido'), ID_TIPO_MARCA: 'TM01', ID_PRIORIDAD: 'PR01', ID_VIA: 'VI03', CIUDAD: 'Madrid', QUE_FABRICAN: 'Tapicería a medida',
       NOTAS: 'Pagan por transferencia a la cuenta ES91 2100 0418 4502 0005 1332' },
-    { ID: 'M-004', NOMBRE: 'Atelier Olmo', ID_FASE: f('2 Interesado'), ID_TIPO_MARCA: 'TM03', ID_PRIORIDAD: 'PR02', ID_VIA: 'VI01', CIUDAD: 'Bilbao', NOTAS: 'Aún sin persona de contacto.' },
+    { ID: 'M-004', NOMBRE: 'Atelier Olmo', ID_FASE: f('2 Interesado'), ID_TIPO_MARCA: 'TM03', ID_PRIORIDAD: 'PR02', ID_VIA: 'VI01', CIUDAD: 'Bilbao', NOTAS: 'Aún sin persona de contacto.',
+      LOG: logM004.concat([diaBarras(0) + ' 10:12 · Marta Canela · (Claude) · ID_FASE: ' + f('1 Contactado') + ' → ' + f('2 Interesado')]).join('\n') },
     { ID: 'M-005', NOMBRE: 'Telar Gris', ID_FASE: f('Descartado'), ID_TIPO_MARCA: 'TM01', CIUDAD: 'Barcelona', NOTA: 'Pedido mínimo demasiado alto para ellos.' }
   ].concat(['Hogar Brisa', 'Cardo & Lana', 'Estudio Marea', 'La Tapicera', 'Sofás Duna', 'Cojín Azul', 'Taller Ocre', 'Mimbre Norte', 'Casa Vela', 'Interiorismo Pino', 'Butacas Roble', 'Deco Salitre']
     .map(function (n, i) {

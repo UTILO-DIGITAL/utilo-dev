@@ -21,6 +21,32 @@
             dato: function (c) { return esRuta(c) ? seguirCrudo(a, D, a.tabla, crudo, c) : crudo[c]; } });
         });
       }
+      /**
+       * T0621 · El historial de la fila abierta en su apartado: las últimas HIST_VISIBLES líneas y «Ver los N cambios», que
+       * enseña las demás ahí mismo. De la base (historial_fila: los 50 últimos) o del LOG de la fila. Sin líneas, no sale.
+       */
+      function pintarHistorial(a, id, crudo, cols) {
+        var sitio = vent.querySelector('#li-hist');
+        if (!sitio) return;
+        var val = function (c, v) { var cp = campo(a, c), x = {}; x[c] = cp.ref ? nombreDe(D, cp.ref, v) : v; return verTexto(cp, x, VAL, PROHIB) || String(v); };
+        var pintar = function (ents) {
+          if (!sitio.isConnected || fichaVent !== String(id)) return;
+          var ls = lineasHistorial(ents, cols, function (c) { return campo(a, c).titulo; }, val);
+          if (!ls.length) { sitio.hidden = true; return; }
+          sitio.innerHTML = '<h3 class="li-fg-t">Historial <span class="u-cifra">' + ls.length + '</span></h3><ul class="li-hist-l">' + ls.map(function (l, i) {
+            var que = l.alta ? 'Se añadió' : l.cambios.length ? l.cambios.map(function (x) {
+              return '<b>' + texto(x.titulo) + '</b>: ' + (x.antes ? '<s class="li-hist-de">' + texto(x.antes) + '</s> → ' : '') + (x.despues ? texto(x.despues) : '<span class="li-hist-de">vacío</span>');
+            }).join('<br>') : texto(l.texto);
+            return '<li' + (i >= HIST_VISIBLES ? ' hidden' : '') + '><span class="li-hist-c">' + texto(l.dia) + '<br>' + texto(l.hora) + '</span><span class="li-hist-q">' + que +
+              (l.quien ? ' <span class="li-hist-p">· ' + texto(l.quien) + '</span>' : '') + '</span></li>';
+          }).join('') + '</ul>' + (ls.length > HIST_VISIBLES ? '<button type="button" class="u-btn u-btn-texto li-hist-mas">Ver los ' + ls.length + ' cambios</button>' : '');
+          var mas = sitio.querySelector('.li-hist-mas');
+          if (mas) mas.addEventListener('click', function () { [].forEach.call(sitio.querySelectorAll('li[hidden]'), function (li) { li.hidden = false; }); mas.remove(); });
+          sitio.hidden = false;
+        };
+        if (cfg._hay && cfg._hay.historial_fila) ctx.llamar('historial_fila', [{ tabla: a.tabla, fila: String(id), limite: 50 }]).then(function (r) { pintar(historialDeBase(r)); }, function () { sitio.hidden = true; });
+        else { var fr = filaVista(a, id); pintar(historialDeLog(fr && fr.__crudo ? fr.__crudo.LOG : crudo.LOG)); } // la fila de ahora: tras guardar, con su línea
+      }
       function ficha(id, nueva, puesto) {
         var a = ap(), vista = vistaActual(a), fuera = ocultas(a, vista), f = nueva ? {} : filaVista(a, id), hoy = hoyIso(), cli = !!vista.cliente;
         if (!f) { ctx.aviso('Esa fila ya no está.'); return; }
@@ -269,12 +295,21 @@
         // T0630: «Copiar para Claude», al final: arriba va lo que se decide. T0642: dentro de «Más», que no es para el día a día.
         // T0689: con lo que cambia la fila de ACCIONES («Pasar a Prospección»), también sin código.
         // T0651: borrar, lo último (lejos de lo del día a día).
+        // T0621: el historial (quién cambió qué y cuándo), al final y antes de «Más»: de la base o del LOG de la fila. Solo lo
+        // que se ve en esta ficha; su sitio se rellena al llegar (y no sale si no hay nada que enseñar).
+        var histCols = nueva || cli ? [] : puestos.concat([a.nombre]).filter(function (c, i, l) {
+          var cp = campo(a, c);
+          return l.indexOf(c) === i && c !== 'LOG' && c !== a.codigo && !esRuta(c) && !cp.calculo && !cp.de && !cp.primero && !cp.plantilla;
+        });
+        var conHist = histCols.length && ((cfg._hay && cfg._hay.historial_fila) || !vacio(crudo.LOG));
+        if (conHist) h += '<section class="li-fgrupo li-hist" id="li-hist" hidden aria-live="polite"></section>';
         if (!nueva && !cli && (a.codigo || masAcc || masBorrar)) h += '<details class="li-mas"><summary>Más</summary>' + masAcc + (a.codigo ? '<div class="li-claude"><button type="button" class="u-btn" data-claude>' + ICONO_COPIAR + 'Copiar para Claude</button><span class="u-nota">Pégalo al empezar una sesión de Claude para trabajar ' + texto(vacio(f[a.codigo]) ? 'esta fila' : f[a.codigo]) + '.</span></div>' : '') + masBorrar + '</details>';
         h += pie;
         abrirVentana(h);
         partir(nueva ? '' : id);
         fichaVent = nueva ? '+' : String(id);
         if (!llegada) apuntarFicha(fichaVent); // T0732 (R50)
+        if (conHist) pintarHistorial(a, id, crudo, histCols); // T0621
         // T0679: la pastilla de la fase o el estado cambia de color al elegir otro valor.
         [].forEach.call(vent.querySelectorAll('select[data-pil]'), function (sel) {
           sel.addEventListener('change', function () { var m = json(sel.getAttribute('data-pil')) || {}; sel.className = 'li-sel-pil li-estado li-' + (m[sel.value] || 'gris'); });

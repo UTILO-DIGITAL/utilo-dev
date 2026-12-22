@@ -183,6 +183,21 @@ window.NUCLEO_MONTAJE = {
     "uso_apps",
     "uso_de"
    ]
+  },
+  {
+   "id": "LECCIONES",
+   "modulo": "lecciones",
+   "titulo": "Lecciones",
+   "icono": "<path d=\"M4 19.5V5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2.5z\"/><path d=\"M9 7h6\"/><path d=\"M9 11h4\"/>",
+   "web": "utilo/secciones/lecciones.js",
+   "version": "039af845b4",
+   "perfiles": [
+    "admin"
+   ],
+   "config": {},
+   "api": [
+    "lecciones"
+   ]
   }
  ],
  "perfilEnMenu": false,

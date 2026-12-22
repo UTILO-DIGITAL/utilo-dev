@@ -2100,6 +2100,90 @@
   /* ---------- T0651 · editar tocando, dar de alta, borrar y lo de dentro de una ficha ---------- */
 
   function aRegex(x) { return String(x).split('').map(function (ch) { return '\\^$.*+?()|{}[]/-'.indexOf(ch) >= 0 ? '\\' + ch : ch; }).join(''); }
+
+  /* ---------- T0621 · el historial de la ficha: quién cambió qué y cuándo ----------
+   * Sale de la base (historial_fila, si la iniciativa lo tiene: config._hay.historial_fila) o, sobre un Sheet, de la columna LOG
+   * de la fila. Las dos se pasan a las mismas entradas, de la más nueva a la más vieja:
+   *   { cuando: 'aaaa-mm-ddThh:mm' (o el instante de la base), quien, sistema, alta, cambios: [[COLUMNA, antes, después]], texto }
+   * y la ficha enseña solo lo que se ve en ella, con el nombre de cada campo y cada valor como en la ficha. */
+
+  /** Un valor de la base (jsonb: texto, número, sí/no) como texto. */
+  function histValor(v) { return v === null || v === undefined ? '' : (typeof v === 'object' ? JSON.stringify(v) : String(v)); }
+  /**
+   * El LOG de una fila («dd/MM/yyyy HH:mm · persona · qué», una línea por cambio, la última abajo). «qué» es «Alta», «COL:
+   * antes → después; COL2: …» (con algo delante, «(Claude) · …») o un texto libre; «—» es vacío.
+   */
+  function historialDeLog(log) {
+    var out = [];
+    String(log || '').split('\n').forEach(function (l) {
+      var m = /^(\d{2})\/(\d{2})\/(\d{4})\s+(\d{1,2}):(\d{2})\s+·\s+(.+?)\s+·\s+(.*)$/.exec(l.trim());
+      if (!m) return;
+      var e = { cuando: m[3] + '-' + m[2] + '-' + m[1] + 'T' + dos(+m[4]) + ':' + m[5], quien: m[6].trim(), sistema: false, alta: false, cambios: [], texto: '' };
+      var que = m[7].trim(), resto = [];
+      if (/^alta$/i.test(que)) e.alta = true;
+      else que.split(/;\s*/).forEach(function (p) {
+        var c = /^(?:.*?\s·\s)?([A-Z][A-Z0-9_]*):\s*(.*?)\s*→\s*(.*)$/.exec(p.trim());
+        if (c) e.cambios.push([c[1], c[2] === '—' ? '' : c[2], c[3] === '—' ? '' : c[3]]); else if (p.trim()) resto.push(p.trim());
+      });
+      e.texto = resto.join('; ');
+      out.push(e);
+    });
+    return out.reverse();
+  }
+  /** Lo que da historial_fila (del más nuevo al más viejo: { cuando, que, quien, sistema, antes, despues }), como entradas. */
+  function historialDeBase(filas) {
+    return lista(filas).map(function (r) {
+      var a = r.antes || {}, d = r.despues || {};
+      var e = { cuando: String(r.cuando || ''), quien: String(r.quien || ''), sistema: !!r.sistema, alta: r.que === 'Alta', cambios: [], texto: '' };
+      if (r.que === 'Cambio') Object.keys(d).concat(Object.keys(a).filter(function (k) { return !(k in d); })).forEach(function (k) {
+        e.cambios.push([k.toUpperCase(), histValor(a[k]), histValor(d[k])]);
+      });
+      return e;
+    });
+  }
+  /** Un instante del historial como fecha de aquí: con zona (la base), tal cual; sin ella (el LOG), es la hora de aquí. */
+  function histFecha(s) {
+    var m = /^(\d{4})-(\d{2})-(\d{2})[T ](\d{2}):(\d{2})/.exec(String(s || ''));
+    if (!m) return null;
+    if (/(Z|[+-]\d{2}(:?\d{2})?)$/.test(String(s).trim())) { var d = new Date(String(s).trim().replace(' ', 'T')); return isNaN(d) ? null : d; }
+    return new Date(+m[1], +m[2] - 1, +m[3], +m[4], +m[5]);
+  }
+  /** Cuándo, en dos partes: { dia: «Hoy», «Ayer», «Sáb 19/12» (de otro año, «19/12/2025»), hora: «10:12» }. ahora: Date. */
+  function cuandoHistorial(s, ahora) {
+    var d = histFecha(s);
+    if (!d) return { dia: '', hora: '' };
+    var h = ahora || new Date(), cero = function (x) { return new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime(); };
+    var dias = Math.round((cero(h) - cero(d)) / DIA), hora = dos(d.getHours()) + ':' + dos(d.getMinutes());
+    if (dias === 0) return { dia: 'Hoy', hora: hora };
+    if (dias === 1) return { dia: 'Ayer', hora: hora };
+    if (d.getFullYear() !== h.getFullYear()) return { dia: dos(d.getDate()) + '/' + dos(d.getMonth() + 1) + '/' + d.getFullYear(), hora: hora };
+    var sem = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'][d.getDay()];
+    return { dia: sem + ' ' + dos(d.getDate()) + '/' + dos(d.getMonth() + 1), hora: hora };
+  }
+  /**
+   * Las líneas del historial como se enseñan, de la más nueva a la más vieja. Solo lo que se ve en la ficha: cols, las
+   * columnas que enseña (lo demás, el LOG, lo de otras vistas, lo que no ve su perfil, no sale); tituloDe(c), su nombre
+   * («Primer contacto por»); val(c, v), un valor de esa columna como en la ficha (el nombre de una referencia, la fecha, el
+   * importe). Un cambio de lo que no se ve no deja línea; un alta, sí («La añadió»). Lo que hizo el sistema sale sin quién.
+   * → [{ dia, hora, quien, alta, cambios: [{ titulo, antes, despues }], texto }]
+   */
+  function lineasHistorial(entradas, cols, tituloDe, val, ahora) {
+    var ver = {};
+    lista(cols).forEach(function (c) { ver[c] = true; });
+    var out = [];
+    lista(entradas).forEach(function (e) {
+      var cs = e.cambios.filter(function (x) { return ver[x[0]]; }).map(function (x) {
+        return { titulo: tituloDe(x[0]), antes: vacio(x[1]) ? '' : val(x[0], x[1]), despues: vacio(x[2]) ? '' : val(x[0], x[2]) };
+      }).filter(function (x) { return x.antes !== x.despues; });
+      if (!e.alta && !cs.length && !e.texto) return;
+      // El LOG puede traer un texto libre con nombres de columna (una carga, Claude): sale tal cual solo si no hay nada más.
+      var c = cuandoHistorial(e.cuando, ahora);
+      out.push({ dia: c.dia, hora: c.hora, quien: e.sistema || /^(sistema|motor)$/i.test(e.quien) ? '' : e.quien, alta: !!e.alta, cambios: cs, texto: cs.length || e.alta ? '' : e.texto });
+    });
+    return out;
+  }
+  /** Cuántas líneas enseña la ficha antes de «Ver los N cambios». */
+  var HIST_VISIBLES = 3;
   /**
    * El código de una fila nueva con una plantilla: «{ID_DISENO}-{n:2}» → BOR-004-04 (cada {COLUMNA}, el valor de la fila
    * nueva; {n:k}, el número siguiente con k cifras entre los códigos que ya empiezan y acaban igual). Sin {n}, la plantilla
@@ -2366,7 +2450,8 @@
     avisosDe: avisosDe, avisosActivos: avisosActivos, avisosBarra: avisosBarra, filtrar: filtrar, agrupar: agrupar, juntarSueltos: juntarSueltos, muestrasDe: muestrasDe, esPrincipal: esPrincipal, muestrasCfg: muestrasCfg, columnasTablero: columnasTablero,
     relacionadas: relacionadas, juntarDe: juntarDe, partes: partes, verTexto: verTexto, rellenar: rellenar, enPlantilla: enPlantilla, veRelacionado: veRelacionado, expandir: expandir, camposTarjeta: camposTarjeta, desglose: desglose, cuando: cuando, comparar: comparar,
     filtrables: filtrables, aIntervalo: aIntervalo, cumpleFiltros: cumpleFiltros, filtrosQueValen: filtrosQueValen, textoFiltro: textoFiltro, sinVentas: sinVentas, deVentas: deVentas, sinCampos: sinCampos, htmlVentas: htmlVentas,
-    compararCampo: compararCampo, siguienteOrden: siguienteOrden, plegados: plegados, POR_GRUPO: POR_GRUPO, POR_COLUMNA: POR_COLUMNA, EN_FICHA: EN_FICHA };
+    compararCampo: compararCampo, siguienteOrden: siguienteOrden, plegados: plegados, POR_GRUPO: POR_GRUPO, POR_COLUMNA: POR_COLUMNA, EN_FICHA: EN_FICHA,
+    historialDeLog: historialDeLog, historialDeBase: historialDeBase, cuandoHistorial: cuandoHistorial, lineasHistorial: lineasHistorial, HIST_VISIBLES: HIST_VISIBLES };
   if (typeof window === 'undefined' || !window.UN) { if (typeof module !== 'undefined') module.exports = CALC; return; }
 
   /* ======================= pantalla ======================= */
@@ -3314,6 +3399,32 @@
             dato: function (c) { return esRuta(c) ? seguirCrudo(a, D, a.tabla, crudo, c) : crudo[c]; } });
         });
       }
+      /**
+       * T0621 · El historial de la fila abierta en su apartado: las últimas HIST_VISIBLES líneas y «Ver los N cambios», que
+       * enseña las demás ahí mismo. De la base (historial_fila: los 50 últimos) o del LOG de la fila. Sin líneas, no sale.
+       */
+      function pintarHistorial(a, id, crudo, cols) {
+        var sitio = vent.querySelector('#li-hist');
+        if (!sitio) return;
+        var val = function (c, v) { var cp = campo(a, c), x = {}; x[c] = cp.ref ? nombreDe(D, cp.ref, v) : v; return verTexto(cp, x, VAL, PROHIB) || String(v); };
+        var pintar = function (ents) {
+          if (!sitio.isConnected || fichaVent !== String(id)) return;
+          var ls = lineasHistorial(ents, cols, function (c) { return campo(a, c).titulo; }, val);
+          if (!ls.length) { sitio.hidden = true; return; }
+          sitio.innerHTML = '<h3 class="li-fg-t">Historial <span class="u-cifra">' + ls.length + '</span></h3><ul class="li-hist-l">' + ls.map(function (l, i) {
+            var que = l.alta ? 'Se añadió' : l.cambios.length ? l.cambios.map(function (x) {
+              return '<b>' + texto(x.titulo) + '</b>: ' + (x.antes ? '<s class="li-hist-de">' + texto(x.antes) + '</s> → ' : '') + (x.despues ? texto(x.despues) : '<span class="li-hist-de">vacío</span>');
+            }).join('<br>') : texto(l.texto);
+            return '<li' + (i >= HIST_VISIBLES ? ' hidden' : '') + '><span class="li-hist-c">' + texto(l.dia) + '<br>' + texto(l.hora) + '</span><span class="li-hist-q">' + que +
+              (l.quien ? ' <span class="li-hist-p">· ' + texto(l.quien) + '</span>' : '') + '</span></li>';
+          }).join('') + '</ul>' + (ls.length > HIST_VISIBLES ? '<button type="button" class="u-btn u-btn-texto li-hist-mas">Ver los ' + ls.length + ' cambios</button>' : '');
+          var mas = sitio.querySelector('.li-hist-mas');
+          if (mas) mas.addEventListener('click', function () { [].forEach.call(sitio.querySelectorAll('li[hidden]'), function (li) { li.hidden = false; }); mas.remove(); });
+          sitio.hidden = false;
+        };
+        if (cfg._hay && cfg._hay.historial_fila) ctx.llamar('historial_fila', [{ tabla: a.tabla, fila: String(id), limite: 50 }]).then(function (r) { pintar(historialDeBase(r)); }, function () { sitio.hidden = true; });
+        else { var fr = filaVista(a, id); pintar(historialDeLog(fr && fr.__crudo ? fr.__crudo.LOG : crudo.LOG)); } // la fila de ahora: tras guardar, con su línea
+      }
       function ficha(id, nueva, puesto) {
         var a = ap(), vista = vistaActual(a), fuera = ocultas(a, vista), f = nueva ? {} : filaVista(a, id), hoy = hoyIso(), cli = !!vista.cliente;
         if (!f) { ctx.aviso('Esa fila ya no está.'); return; }
@@ -3562,12 +3673,21 @@
         // T0630: «Copiar para Claude», al final: arriba va lo que se decide. T0642: dentro de «Más», que no es para el día a día.
         // T0689: con lo que cambia la fila de ACCIONES («Pasar a Prospección»), también sin código.
         // T0651: borrar, lo último (lejos de lo del día a día).
+        // T0621: el historial (quién cambió qué y cuándo), al final y antes de «Más»: de la base o del LOG de la fila. Solo lo
+        // que se ve en esta ficha; su sitio se rellena al llegar (y no sale si no hay nada que enseñar).
+        var histCols = nueva || cli ? [] : puestos.concat([a.nombre]).filter(function (c, i, l) {
+          var cp = campo(a, c);
+          return l.indexOf(c) === i && c !== 'LOG' && c !== a.codigo && !esRuta(c) && !cp.calculo && !cp.de && !cp.primero && !cp.plantilla;
+        });
+        var conHist = histCols.length && ((cfg._hay && cfg._hay.historial_fila) || !vacio(crudo.LOG));
+        if (conHist) h += '<section class="li-fgrupo li-hist" id="li-hist" hidden aria-live="polite"></section>';
         if (!nueva && !cli && (a.codigo || masAcc || masBorrar)) h += '<details class="li-mas"><summary>Más</summary>' + masAcc + (a.codigo ? '<div class="li-claude"><button type="button" class="u-btn" data-claude>' + ICONO_COPIAR + 'Copiar para Claude</button><span class="u-nota">Pégalo al empezar una sesión de Claude para trabajar ' + texto(vacio(f[a.codigo]) ? 'esta fila' : f[a.codigo]) + '.</span></div>' : '') + masBorrar + '</details>';
         h += pie;
         abrirVentana(h);
         partir(nueva ? '' : id);
         fichaVent = nueva ? '+' : String(id);
         if (!llegada) apuntarFicha(fichaVent); // T0732 (R50)
+        if (conHist) pintarHistorial(a, id, crudo, histCols); // T0621
         // T0679: la pastilla de la fase o el estado cambia de color al elegir otro valor.
         [].forEach.call(vent.querySelectorAll('select[data-pil]'), function (sel) {
           sel.addEventListener('change', function () { var m = json(sel.getAttribute('data-pil')) || {}; sel.className = 'li-sel-pil li-estado li-' + (m[sel.value] || 'gris'); });
@@ -3683,7 +3803,7 @@
             return textoCambio(a, c, i.tagName === 'SELECT' && i.selectedIndex >= 0 ? i.options[i.selectedIndex].text : i.value, VAL, PROHIB);
           },
           estado: function (i, txt, mal) { marcaCampo(i, txt, mal); },
-          hecho: function (i, txt, deshacer) { deshacible(txt, deshacer); },
+          hecho: function (i, txt, deshacer) { deshacible(txt, deshacer); if (conHist) pintarHistorial(a, id, crudo, histCols); }, // T0621: con el cambio
           volver: function (i, k, v) { if (vent.contains(i) || datoDe(k)) ponerValor(k, v); },
           fallo: function (i, c, e) { ctx.aviso('No se ha guardado ' + campo(a, c).titulo.toLowerCase() + ': ' + ((e && e.message) || e)); }
         });
