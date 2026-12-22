@@ -4607,10 +4607,10 @@
    "tarea": "T0924",
    "titulo": "Avisar cuando toca mirar una tarea aplazada",
    "pr": 689,
-   "commit": "798307de",
+   "commit": "22766bf4",
    "ultimo": "T0924: al día con main",
    "quien": "Javi Canela",
-   "fecha": "2026-12-22T12:17:04.591Z",
+   "fecha": "2026-12-22T12:27:57.198Z",
    "toca": [
     "konamigas",
     "telas",
