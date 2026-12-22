@@ -990,10 +990,10 @@
    "tarea": "T0665",
    "titulo": "El modo local dice su rama y su puerto, y coge uno libre",
    "pr": 679,
-   "commit": "d9b9a11b",
-   "ultimo": "T0665: el modo local dice su rama y su puerto, y coge uno libre",
+   "commit": "97550667",
+   "ultimo": "T0665: npm run pantallas -- <filtro> --solo iphone ya no se come el filtro",
    "quien": "Javi Canela",
-   "fecha": "2026-12-22T09:59:46.998Z",
+   "fecha": "2026-12-22T12:27:33.197Z",
    "toca": [],
    "comun": false,
    "paginas": [
