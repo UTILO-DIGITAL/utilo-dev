@@ -243,6 +243,12 @@
     if (dl !== 7) xs.push({ txt: 'En una semana', el: enDias(7) });
     return xs;
   }
+  /** T0924 · Los atajos de aplazar a otra fecha: en una semana, en un mes y en tres meses (el mismo día; si no lo tiene, el último). */
+  function atajosAplazar() {
+    var mes = function (n) { var h = new Date(); h.setHours(12, 0, 0, 0); var d = h.getDate(); h.setDate(1); h.setMonth(h.getMonth() + n);
+      h.setDate(Math.min(d, new Date(h.getFullYear(), h.getMonth() + 1, 0).getDate())); return h.getFullYear() + '-' + ('0' + (h.getMonth() + 1)).slice(-2) + '-' + ('0' + h.getDate()).slice(-2); };
+    return [{ txt: 'En una semana', el: enDias(7) }, { txt: 'En un mes', el: mes(1) }, { txt: 'En tres meses', el: mes(3) }];
+  }
   function hoyISO() { var d = new Date(); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
   function lineas(s) { return String(s || '').split('\n').map(function (l) { return l.replace(/\s+$/, ''); }).filter(function (l) { return l.trim(); }); }
 
@@ -709,7 +715,8 @@
         if (varias) m.push(iniciativa(t.INICIATIVA));
         if (col.estados.length > 1) x.push('<div class="x"><b>' + texto(nom(t.ESTADO)) + '</b></div>');
         if (t.ESTADO === 'Necesita tu respuesta' && t.PREGUNTA) x.push('<div class="x">Pregunta: ' + texto(t.PREGUNTA) + '</div>');
-        if (t.ESTADO === 'Aplazada' && t.REVISAR_EL) x.push('<div class="x">Se vuelve a mirar el ' + fechaEs(t.REVISAR_EL) + '</div>');
+        if (t.ESTADO === 'Aplazada' && t.REVISAR_EL) x.push(dias(t.REVISAR_EL) <= 0 ? '<div class="x tb-vuelve">Toca volver a mirarla</div>'   // T0924
+          : '<div class="x">Se vuelve a mirar el ' + fechaEs(t.REVISAR_EL) + '</div>');
         // T0933: Revisar más tarde: cuándo vuelve, o que vuelve hoy.
         if (esLuego(t)) x.push('<div class="x">Vuelve el ' + texto(diaSemana(t.REVISAR_LUEGO)) + '</div>');
         else if (t.ESTADO === 'Para revisar' && dias(t.REVISAR_LUEGO) === 0) x.push('<div class="x tb-vuelve">Vuelve hoy</div>');
@@ -1454,6 +1461,54 @@
         }).then(function () { if (ctx.abierta() && abiertaId === id && !ocupado()) pintarFicha(); });
       }
 
+      /**
+       * T0924 · Una Aplazada: cuándo se vuelve a mirar y, si ya toca, que toca. Quien lleva la iniciativa (aplazar es suyo)
+       * la pasa a la cola, la aplaza a otra fecha (aplazar_otra_vez() de la base, desde mañana, con un porqué opcional) o la
+       * descarta (la ventanita del motivo, como desde el tablero).
+       */
+      var apl = {};   // por tarea: { abierto, el, otro, por, enviando }
+      function puedeAplazar(t) { return t.ESTADO === 'Aplazada' && !SOLO_LEE && !t._nueva && !t._pendiente && (ctx.admin || /^responsable/.test(ctx.perfil || '')); }
+      function htmlAplazada(t) {
+        var id = String(t.ID), l = apl[id] || {}, puede = puedeAplazar(t), manana = enDias(1), n = dias(t.REVISAR_EL);
+        if (!t.REVISAR_EL) return '';
+        var bot = function (txt, attr, c, ico) { return '<button type="button" class="u-btn ' + (c || '') + '" ' + attr + (l.enviando ? ' disabled' : '') + '>' + (ico || '') + (ico ? '<span>' + texto(txt) + '</span>' : texto(txt)) + '</button>'; };
+        if (!l.abierto) {
+          var toca = n !== null && n <= 0;
+          return '<div class="bloque fluego fluego-espera' + (toca ? '' : ' fapl-luego') + '"><p class="fluego-cuando"><b>' +
+            texto(!toca ? 'Se vuelve a mirar el ' + diaSemana(t.REVISAR_EL, true) : n === 0 ? 'Toca volver a mirarla hoy' : 'Tocaba volver a mirarla el ' + diaSemana(t.REVISAR_EL, true)) + '</b></p>' +
+            '<p class="u-nota">' + texto(toca ? 'Decide qué se hace: a la cola, otra fecha o descartarla.' : 'Ese día sale en Para mí de quien la pidió y avisa al móvil.') + '</p>' +
+            // Los mismos tres botones, con su icono, que la tarjeta de Para mí (kanban.css, .pm-apl-bs).
+            (puede ? '<div class="pm-apl-bs fapl-bs">' +
+              bot(l.enviando ? 'Guardando…' : 'A la cola', 'data-apl-cola', 'pm-apl-b', '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h10M4 18h7"/><path d="M17 15l3 3-3 3"/></svg>') +
+              bot('Otra fecha', 'data-apl-abrir', 'pm-apl-b', '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>') +
+              bot('Descartar', 'data-apl-desc', 'pm-apl-b', '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>') + '</div>' : '') + '</div>';
+        }
+        var el = l.el || '';
+        var chips = atajosAplazar().map(function (a) {
+          return '<button type="button" class="fluego-dia" data-apl-dia="' + a.el + '" aria-pressed="' + (!l.otro && l.el === a.el ? 'true' : 'false') + '">' + texto(a.txt) + '<small>' + texto(diaSemana(a.el)) + '</small></button>';
+        }).join('') + '<button type="button" class="fluego-dia" data-apl-otro aria-pressed="' + (l.otro ? 'true' : 'false') + '">Otro día<small>calendario</small></button>';
+        return '<div class="bloque fluego fluego-abierto"><h3>Aplazarla a otra fecha</h3>' +
+          '<p class="u-nota">Sigue Aplazada; ese día vuelve a salir en Para mí y avisa al móvil.</p>' +
+          '<p class="lab" id="tb-apl-l">¿Cuándo se vuelve a mirar?</p><div class="fluego-dias" role="group" aria-labelledby="tb-apl-l">' + chips + '</div>' +
+          (l.otro ? '<label class="lab" for="tb-apl-fecha">El día</label><input type="date" id="tb-apl-fecha" min="' + manana + '" value="' + texto(el) + '">' +
+            '<p class="u-nota">A partir de mañana.</p>' : '') +
+          '<label class="lab" for="tb-apl-por">Por qué (opcional)</label><input type="text" id="tb-apl-por" maxlength="200" value="' + texto(l.por || '') + '">' +
+          '<div class="fcl-b">' + bot(l.enviando ? 'Guardando…' : el ? 'Aplazarla al ' + diaSemana(el) : 'Elige el día', 'data-apl-si' + (el ? '' : ' disabled')) +
+            bot('Cancelar', 'data-apl-no', 'u-btn-texto') + '</div></div>';
+      }
+      function aplazarOtraVez(id, el) {
+        var l = apl[id] = Object.assign(apl[id] || {}, { enviando: true });
+        pintarFicha();
+        return ctx.llamar('aplazar_otra_vez', [{ tarea: id, el: el, motivo: String(l.por || '').trim() || null }]).then(function () {
+          delete apl[id];
+          if (ctx.abierta()) ctx.aviso(id + ' se vuelve a mirar el ' + diaSemana(el) + '.');
+          return alDia(id);
+        }, function (e) {
+          l.enviando = false;
+          if (ctx.abierta()) ctx.aviso('No se ha guardado: ' + sinPrefijo(e));
+        }).then(function () { if (ctx.abierta() && abiertaId === id && !ocupado()) pintarFicha(); });
+      }
+
       /** T0617 · Si, al quedar Por publicar, la función ha lanzado «Por publicar» para ver si ya está publicada. */
       function porPublicarYa(r) {
         return r.estado === 'Aprobada' && r.comprobar === 'lanzada' ? ' Si ya está publicada, pasa a Publicada en un par de minutos.' : '';
@@ -1616,6 +1671,15 @@
         if (e.target.closest('[data-luego-otro]')) { Object.assign(luego[abiertaId] = luego[abiertaId] || { abierto: true }, { otro: true, el: '' }); pintarFicha(); var lf = caja.querySelector('#tb-luego-fecha'); if (lf) lf.focus(); return; }
         if (e.target.closest('[data-luego-si]')) { var ls = luego[abiertaId] || {}; if (ls.el && ls.el > hoyISO()) dejarLuego(abiertaId, ls.el); else ctx.aviso('Elige un día a partir de mañana.'); return; }
         if (e.target.closest('[data-luego-ya]')) { dejarLuego(abiertaId, null); return; }
+        // T0924 · Una Aplazada: a la cola, otra fecha o descartarla.
+        if (e.target.closest('[data-apl-cola]')) { mover(abiertaId, 'En cola'); return; }
+        if (e.target.closest('[data-apl-desc]')) { mover(abiertaId, 'Descartada'); return; }
+        if (e.target.closest('[data-apl-abrir]')) { apl[abiertaId] = { abierto: true, el: '', por: '' }; pintarFicha(); return; }
+        if (e.target.closest('[data-apl-no]')) { delete apl[abiertaId]; pintarFicha(); return; }
+        var ad = e.target.closest('[data-apl-dia]');
+        if (ad) { Object.assign(apl[abiertaId] = apl[abiertaId] || { abierto: true }, { el: ad.getAttribute('data-apl-dia'), otro: false }); pintarFicha(); return; }
+        if (e.target.closest('[data-apl-otro]')) { Object.assign(apl[abiertaId] = apl[abiertaId] || { abierto: true }, { otro: true, el: '' }); pintarFicha(); var af = caja.querySelector('#tb-apl-fecha'); if (af) af.focus(); return; }
+        if (e.target.closest('[data-apl-si]')) { var as = apl[abiertaId] || {}; if (as.el && as.el > hoyISO()) aplazarOtraVez(abiertaId, as.el); else ctx.aviso('Elige un día a partir de mañana.'); return; }
         var pc0 = e.target.closest('[data-pedir-cambios]');
         if (pc0) { var pa = caja.querySelector('#tb-cambios'), pt = pa ? pa.value.trim() : ''; if (pt) pedirCambios(abiertaId, pt, pc0); else if (pa) { pa.focus(); ctx.aviso('Di qué hay que cambiar.'); } return; }
         var rb = e.target.closest('[data-responder]');
@@ -1627,6 +1691,7 @@
         if (e.target.id === 'tb-resp' && abiertaId) respuestas[abiertaId] = e.target.value;
         if (e.target.id === 'tb-cambios' && abiertaId) cambiosTxt[abiertaId] = e.target.value;
         if (e.target.id === 'tb-luego-por' && abiertaId && luego[abiertaId]) luego[abiertaId].por = e.target.value;   // T0933
+        if (e.target.id === 'tb-apl-por' && abiertaId && apl[abiertaId]) apl[abiertaId].por = e.target.value;   // T0924
       });
       fv.addEventListener('change', function (e) {
         if (e.target.id === 'kb-f-est') { mover(abiertaId, e.target.value); return; }
@@ -1635,6 +1700,12 @@
           var v = e.target.value;
           luego[abiertaId].el = v && v > hoyISO() ? v : '';
           if (v && v <= hoyISO()) ctx.aviso('El día es a partir de mañana.');
+          pintarFicha(); return;
+        }
+        if (e.target.id === 'tb-apl-fecha' && abiertaId && apl[abiertaId]) {   // T0924, como el de Revisar más tarde
+          var va = e.target.value;
+          apl[abiertaId].el = va && va > hoyISO() ? va : '';
+          if (va && va <= hoyISO()) ctx.aviso('El día es a partir de mañana.');
           pintarFicha(); return;
         }
         if (e.target.id === 'fed' && cambiando && (e.target.tagName === 'SELECT' || (TACTIL && e.target.type === 'date'))) guardarCampo(cambiando, e.target.value);
@@ -1824,6 +1895,7 @@
           publicar + (motivo.length ? '<div class="bloque">' + motivo.join('') + '</div>' : '') + revision +
           (puedeAprobar(t) || aprob[id] ? htmlAprobar(t) : '') +
           (t.ESTADO === 'Para revisar' ? htmlLuego(t) : '') +
+          (t.ESTADO === 'Aplazada' ? htmlAplazada(t) : '') +
           (puedeClaude(t) ? htmlClaude(t) : '') +
           '<div class="datos"><div class="fila"><b>Fechas</b><div class="ffechas">' + fs.join('') + '</div></div></div>' +
           largoFx('DESCRIPCION') +

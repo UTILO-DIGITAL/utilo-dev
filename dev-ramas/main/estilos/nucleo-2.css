@@ -1327,6 +1327,21 @@ body.u-con-barra .u-cab h1 { color: var(--color-texto); }
 .u .u-tabla th .li-ord-f { font-size: var(--letra-p); opacity: 0; transition: opacity .12s; }
 .u .u-tabla th .li-ord:focus-visible .li-ord-f { opacity: .55; } @media (hover: hover) { .u .u-tabla th .li-ord:hover .li-ord-f { opacity: .55; } }
 .u .u-tabla th .li-ord-on .li-ord-f { opacity: 1; }
+/* T0305 · Lo mismo en cualquier tabla del núcleo (nucleo.js, ordenarTablas), con la flecha fuera del sitio del título (va en
+   el hueco del borde de la celda, detrás; en las de cifras, delante): con ella, una tabla que cabía en el móvil sigue cabiendo.
+   En el móvil no hay «pasar por encima»: la flecha, tenue, dice que el título se puede tocar. */
+.u .u-tabla th .u-ord { all: unset; box-sizing: border-box; position: relative; display: inline-block; max-width: 100%; cursor: pointer; font: inherit; color: inherit;
+  border-radius: 4px; white-space: inherit; }
+.u .u-tabla th .u-ord-on { color: var(--color-texto); } @media (hover: hover) { .u .u-tabla th .u-ord:hover { color: var(--color-texto); } }
+.u .u-tabla th .u-ord:focus-visible { outline: 2px solid var(--color-accion); outline-offset: 2px; }
+.u .u-tabla th .u-ord-f { position: absolute; top: 50%; left: 100%; margin-left: 3px; transform: translateY(-50%); line-height: 1;
+  font-size: var(--letra-p); opacity: 0; transition: opacity .12s; }
+.u .u-tabla th.num .u-ord-f { left: auto; right: 100%; margin: 0 3px 0 0; }
+.u .u-tabla th .u-ord:focus-visible .u-ord-f { opacity: .55; } @media (hover: hover) { .u .u-tabla th .u-ord:hover .u-ord-f { opacity: .55; } }
+@media (hover: none), (max-width: 699px) { .u .u-tabla th .u-ord-f { opacity: .35; }
+  /* Se toca con el dedo: 44 × 44 de zona de toque, sin mover nada (como .li-circ). */
+  .u .u-tabla th .u-ord::after { content: ''; position: absolute; left: 50%; top: 50%; width: max(100%, 44px); height: 44px; transform: translate(-50%, -50%); } }
+.u .u-tabla th .u-ord-on .u-ord-f { opacity: 1; }
 .u .li-tabla .li-mas-f td { padding: 6px 14px; background: transparent; }
 .u .li-tarjetas > .li-mas-f, .u .li-gal-g > .li-mas-f { list-style: none; padding: var(--e1) 0; }
 .u .li-vermas, .u .li-plegar { all: unset; box-sizing: border-box; display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 var(--e2);

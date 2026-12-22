@@ -4,10 +4,10 @@
    "tarea": "",
    "titulo": "Lo fusionado (aún no publicado)",
    "pr": null,
-   "commit": "ce80012a",
-   "ultimo": "Merge pull request #681 from UTILO-DIGITAL/T0447-alta-cliente-base-nueva",
+   "commit": "e8c7516e",
+   "ultimo": "Merge pull request #685 from UTILO-DIGITAL/T0305-ordenar-tablas",
    "quien": "",
-   "fecha": "2026-12-22T11:04:53.457Z",
+   "fecha": "2026-12-22T13:23:27.465Z",
    "toca": [],
    "comun": false,
    "paginas": [
@@ -510,7 +510,10 @@
      "20261218120000_uso_tiempos.sql",
      "20261219100000_mirar_maqueta.sql",
      "20261219100001_avisos_te_espera.sql",
-     "20261221130000_avisos_solo_lo_tuyo.sql"
+     "20261221130000_avisos_solo_lo_tuyo.sql",
+     "20261222093218_bitacora_iniciativas.sql",
+     "20261222093219_gestion_iniciativas.sql",
+     "20261222113724_aplazadas_toca_mirar.sql"
     ]
    },
    "rama": "main"

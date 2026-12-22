@@ -615,6 +615,39 @@ body.ver-entregas .filtros, body.ver-entregas #tablero, body.ver-entregas .bj { 
 .u .fluego-espera .fluego-cuando { margin: 0 0 var(--e1); font-size: var(--letra-m); }
 .u .fluego-espera .fcl-b { margin-top: var(--e3); }
 .u .card .x.tb-vuelve { color: var(--estado-pr); font-weight: 700; }
+/* T0924 · Una Aplazada que aún no toca mirar, en gris; la que ya toca, en ámbar como lo que espera. En Para mí, el botón elegido. */
+.u .fluego-espera.fapl-luego { border-left-color: var(--estado-x); background: var(--color-fondo); }
+/* T0924 · Las Aplazadas que vuelven, en Para mí: cuándo (con un reloj), por qué en una caja suave, tres botones iguales con
+   icono (el elegido, marcado), los días en casillas y, al descartar, motivos de un toque. Sin rellenos de color: un solo botón
+   de acción por pantalla (PROTOCOLO_DISENO). */
+.u .pm-apl-h { display: flex; align-items: center; gap: var(--e2); }
+.u .pm-apl-cuando { display: flex; flex-wrap: wrap; align-items: center; gap: var(--e1) var(--e2); font-size: var(--letra); color: var(--color-suave); }
+.u .pm-apl-cuando .u-icono { width: 18px; height: 18px; stroke: var(--estado-pr); }
+.u .pm-apl-cuando b { color: var(--estado-pr); }
+.u .pm-apl-cuando.tarde b { color: var(--color-error); }
+.u .pm-apl-cuando.tarde .u-icono { stroke: var(--color-error); }
+.u .pm-apl-por { display: block; padding: var(--e2) var(--e3); border-radius: var(--radio-peq); background: var(--color-fondo); font-size: var(--letra); color: var(--color-texto); overflow-wrap: anywhere; }
+.u .pm-apl { padding: 0 var(--e4) var(--e4); }
+.u .pm-apl-pre { margin: 0 0 var(--e2); font-size: var(--letra); color: var(--color-suave); }
+.u .pm-apl-bs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--e2); }
+.u .pm-apl-b { flex-direction: column; gap: 2px; min-height: 60px; padding: var(--e2) var(--e1); background: var(--color-superficie); font-size: var(--letra); line-height: 1.2; }
+.u .pm-apl-b svg { width: 20px; height: 20px; }
+.u .pm-apl-b[aria-pressed=true] { border-color: var(--color-principal); box-shadow: inset 0 0 0 1px var(--color-principal); background: color-mix(in srgb, var(--color-principal) 7%, var(--color-superficie)); }
+.u .pm-apl-caja { margin-top: var(--e3); padding: var(--e3); border-radius: var(--radio); background: var(--color-fondo); }
+.u .pm-apl-lab { display: block; margin: 0 0 var(--e2); font: 700 var(--letra)/1.3 var(--fuente-texto); color: var(--color-principal-oscuro); }
+.u .pm-apl-dias { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--e2); }
+.u .pm-apl-dia { min-height: 52px; padding: var(--e1) var(--e3); border: 1.5px solid var(--color-borde-campo); border-radius: var(--radio); background: var(--color-superficie);
+  font: 700 var(--letra)/1.25 var(--fuente-texto); color: var(--color-texto); text-align: left; cursor: pointer; }
+.u .pm-apl-dia small { display: block; font-weight: 400; color: var(--color-suave); }
+.u .pm-apl-dia:hover { border-color: var(--color-principal); }
+.u .pm-apl-dia[aria-pressed=true] { border-color: var(--color-principal); box-shadow: inset 0 0 0 1px var(--color-principal); }
+.u .pm-apl-otro { display: flex; gap: var(--e2); margin-top: var(--e2); }
+.u .pm-apl-otro input { flex: 1; min-height: 44px; padding: var(--e2) var(--e3); border: 1.5px solid var(--color-borde-campo); border-radius: var(--radio); background: var(--color-superficie); font: inherit; font-size: var(--letra-m); }
+.u .pm-apl-motivos { display: flex; flex-wrap: wrap; gap: var(--e2); margin-bottom: var(--e2); }
+.u .pm-apl-caja textarea { width: 100%; min-height: 64px; padding: var(--e2) var(--e3); border: 1.5px solid var(--color-borde-campo); border-radius: var(--radio); background: var(--color-superficie); font: inherit; font-size: var(--letra-m); resize: vertical; }
+.u .pm-apl-fin { display: flex; justify-content: flex-end; align-items: center; gap: var(--e2); margin-top: var(--e2); }
+.u .fapl-bs { margin-top: var(--e3); max-width: 480px; }
+.u .pm-apl-desc { color: var(--color-error); border-color: var(--color-error); background: var(--color-superficie); }
 .u .card.tb-tarde { background: var(--color-fondo); border-left-color: var(--color-borde-campo); }
 .u .tb-luego { margin-top: var(--e2); border-top: 1px solid var(--color-linea); padding-top: var(--e1); }
 .u .tb-luego-h { display: flex; align-items: center; gap: var(--e2); width: 100%; min-height: 44px; padding: 0 var(--e1); border: 0; background: none;

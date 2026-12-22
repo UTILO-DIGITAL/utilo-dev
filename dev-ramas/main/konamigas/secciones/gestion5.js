@@ -490,7 +490,7 @@
   /** T0343 · El enlace con el que la capitana elige el color: la página de inscripciones (FORMULARIO_JUGADORAS, si es la propia) con ?f=color&e=…&k=…. */
   function enlaceColor(url, idIe, clave) {
     url = txt(url);
-    var u = /\/inscripciones\/?(\?|$)/.test(url) ? url.replace(/[?#].*$/, '') : 'https://utilo-digital.github.io/utilo-web/konamigas/inscripciones/';
+    var u = /\/inscripciones\/?(\?|$)/.test(url) ? url.replace(/[?#].*$/, '') : 'https://utilo.digital/konamigas/inscripciones/';
     return u + (/\/$/.test(u) ? '' : '/') + '?f=color&e=' + encodeURIComponent(txt(idIe)) + '&k=' + encodeURIComponent(txt(clave));
   }
   /** T0343 · El mensaje con el enlace del color (config MENSAJE_COLOR): x { CAPITANA, EQUIPO, LIGA, CUANDO, ENLACE }. Como el de la liga. */
