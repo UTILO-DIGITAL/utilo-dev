@@ -385,6 +385,78 @@
     var v = m && s.trim() ? { ruta: m[1].replace(/^\/+/, '') + '/', como: (m[2] || '').toLowerCase() } : null;
     return APP_DEV + '?probar&tarea=' + encodeURIComponent(id) + (v ? '&web=' + encodeURIComponent(v.ruta) + (v.como ? '&como=' + encodeURIComponent(v.como) : '') : '');
   }
+  /* ---------- T0438 · Las acciones de GitHub de una tarea (bloque «En GitHub») ---------- */
+  /** Los estados en que la ficha pregunta a GitHub (la función del servidor acciones). */
+  var GH_ESTADOS = ['En curso', 'Necesita tu respuesta', 'Bloqueada', 'Maqueta para ver', 'Para revisar', 'Aprobada'];
+  /** ¿Se le pregunta a GitHub por esta tarea? Las de sesión (Claude Code), las autónomas y las que ya tienen una PR. */
+  function conGithub(t) {
+    return !!t && GH_ESTADOS.indexOf(t.ESTADO) >= 0 && (t.HERRAMIENTA === 'Claude Code' || !!t.AUTONOMA || PR_GITHUB.test(String(t.DOCUMENTOS_RELEVANTES || '')));
+  }
+  /** «hace un momento», «hace 12 min», «hace 3 h», «el 21/12». */
+  function haceGh(iso, ahora) {
+    var d = Date.parse(iso), z = function (n) { return ('0' + n).slice(-2); };
+    if (isNaN(d)) return '';
+    var m = Math.max(0, Math.round((ahora - d) / 6e4));
+    if (m < 1) return 'hace un momento';
+    if (m < 60) return 'hace ' + m + ' min';
+    if (m < 24 * 60) return 'hace ' + Math.round(m / 60) + ' h';
+    var x = new Date(d);
+    return 'el ' + z(x.getDate()) + '/' + z(x.getMonth() + 1);
+  }
+  /** «desde las 11:02 (4 min)», en la hora de quien mira. */
+  function desdeGh(iso, ahora) {
+    var d = Date.parse(iso), z = function (n) { return ('0' + n).slice(-2); };
+    if (isNaN(d)) return '';
+    var x = new Date(d), m = Math.max(0, Math.round((ahora - d) / 6e4));
+    return 'desde las ' + z(x.getHours()) + ':' + z(x.getMinutes()) + ' (' + (m < 60 ? m + ' min' : Math.floor(m / 60) + ' h ' + (m % 60) + ' min') + ')';
+  }
+  /** ¿Algo de esta tarea está en marcha en GitHub? Entonces la ficha vuelve a mirar sola cada minuto. */
+  function ghEnMarcha(a) {
+    return !!a && [a.pruebas, a.autonomo, a.dev && a.dev.carga].some(function (x) { return x && x.estado === 'en marcha'; });
+  }
+  /**
+   * Las líneas del bloque «En GitHub» de lo que da la función acciones para una tarea: [{ tono: 'bien'|'mal'|'va'|'nada',
+   * titulo, detalle, enlace, url }], en este orden: el agente, «Pruebas», la PR y DEV. Vacía si no hay nada que enseñar (sin
+   * rama, sin PR y sin agente): entonces el bloque no sale. dev: el enlace a la app DEV de la tarea.
+   */
+  function lineasGithub(a, ahora, dev) {
+    if (!a) return [];
+    var L = [], ej = 'Ver la ejecución';
+    var paso = function (x) { return x && x.paso ? 'en «' + x.paso + '» · ' : ''; };
+    var au = a.autonomo;
+    if (au) {
+      var fase = au.fase ? au.fase + ' · ' : '';
+      if (au.estado === 'en marcha') L.push({ tono: 'va', titulo: 'Autónomo trabajando', detalle: fase + desdeGh(au.desde, ahora), enlace: ej, url: au.url });
+      else if (au.estado === 'mal') L.push({ tono: 'mal', titulo: 'Autónomo falló', detalle: paso(au) + haceGh(au.hasta || au.desde, ahora), enlace: ej, url: au.url });
+      else if (au.estado === 'cancelada') L.push({ tono: 'nada', titulo: 'Autónomo se paró', detalle: haceGh(au.hasta || au.desde, ahora), enlace: ej, url: au.url });
+      else L.push({ tono: 'bien', titulo: 'Autónomo acabó', detalle: haceGh(au.hasta || au.desde, ahora), enlace: ej, url: au.url });
+    }
+    var p = a.pruebas;
+    if (p) {
+      if (p.estado === 'en marcha') L.push({ tono: 'va', titulo: '«Pruebas» en marcha', detalle: desdeGh(p.desde, ahora), enlace: ej, url: p.url });
+      else if (p.estado === 'mal') L.push({ tono: 'mal', titulo: '«Pruebas» fallan', detalle: paso(p) + haceGh(p.hasta || p.desde, ahora), enlace: ej, url: p.url });
+      else if (p.estado === 'cancelada') L.push({ tono: 'nada', titulo: '«Pruebas» se pararon', detalle: haceGh(p.hasta || p.desde, ahora) + ' · las relanza el siguiente push', enlace: ej, url: p.url });
+      else L.push({ tono: 'bien', titulo: '«Pruebas» bien', detalle: haceGh(p.hasta || p.desde, ahora), enlace: ej, url: p.url });
+    }
+    var pr = a.pr;
+    if (pr) {
+      var n = 'PR #' + pr.numero, vp = 'Ver la PR';
+      if (pr.estado === 'fusionada') L.push({ tono: 'bien', titulo: n + ' fusionada', detalle: 'Ya está en main', enlace: vp, url: pr.url });
+      else if (pr.estado === 'cerrada') L.push({ tono: 'nada', titulo: n + ' cerrada sin fusionar', detalle: '', enlace: vp, url: pr.url });
+      else if (pr.conflictos) L.push({ tono: 'mal', titulo: n + ' ya no se une con main', detalle: 'Tiene conflictos: su sesión la pone al día', enlace: vp, url: pr.url });
+      else L.push({ tono: pr.borrador || pr.conflictos == null ? 'nada' : 'bien', titulo: n + (pr.borrador ? ', borrador' : ' abierta'),
+        detalle: pr.conflictos == null ? 'GitHub aún está mirando si choca con main' : 'Sin conflictos con main', enlace: vp, url: pr.url });
+    }
+    var d = a.dev;
+    if (d) {
+      if (d.carga && d.carga.estado === 'en marcha') L.push({ tono: 'va', titulo: 'Subiendo su web a DEV', detalle: desdeGh(d.carga.desde, ahora), enlace: ej, url: d.carga.url });
+      else if (d.carga && d.carga.estado === 'mal') L.push({ tono: 'mal', titulo: 'La subida a DEV falló', detalle: haceGh(d.carga.desde, ahora), enlace: ej, url: d.carga.url });
+      else if (d.fecha) L.push({ tono: d.al_dia === false ? 'nada' : 'bien', titulo: 'En DEV',
+        detalle: 'Su web, subida ' + haceGh(d.fecha, ahora) + (d.al_dia === false ? ' · con un commit anterior al de la PR' : ''), enlace: dev ? 'Abrir DEV' : '', url: dev || '' });
+    }
+    if (!L.length && a.rama) L.push({ tono: 'nada', titulo: 'Rama ' + a.rama, detalle: 'Aún sin PR ni ejecuciones', enlace: '', url: '' });
+    return L;
+  }
   /* ---------- T0466 · Qué falta por publicar ---------- */
   var PR_GITHUB = /https:\/\/github\.com\/[^/\s]+\/[^/\s]+\/pull\/\d+/;
   /**
@@ -523,7 +595,8 @@
 
   var CALC = { descripcionConCriterio: descripcionConCriterio, desbloquea: desbloquea, fraseDesbloquea: fraseDesbloquea, frases: frases, numerada: numerada, partesTexto: partesTexto, htmlTexto: htmlTexto, conEnlaces: conEnlaces, sesionDe: sesionDe, motivoClaude: motivoClaude, ANTES_DE_EMPEZAR: ANTES_DE_EMPEZAR,
     enlaceDev: enlaceDev, COMPROBAR: COMPROBAR, EN_REVISION: EN_REVISION, VER_EN_DEV: VER_EN_DEV, SIN_CODIGO: SIN_CODIGO,
-    porPublicar: porPublicar, gruposPorPublicar: gruposPorPublicar, enlaceBoton: enlaceBoton, botonesQuePulsar: botonesQuePulsar, sitioTexto: sitioTexto };
+    porPublicar: porPublicar, gruposPorPublicar: gruposPorPublicar, enlaceBoton: enlaceBoton, botonesQuePulsar: botonesQuePulsar, sitioTexto: sitioTexto,
+    conGithub: conGithub, lineasGithub: lineasGithub, ghEnMarcha: ghEnMarcha, haceGh: haceGh, desdeGh: desdeGh };
   // En las pruebas (node, sin navegador), solo las cuentas.
   if (typeof window === 'undefined' || !window.UN) { if (typeof module !== 'undefined') module.exports = CALC; return; }
 
@@ -543,8 +616,28 @@
     setTimeout(ver, 3000); // si tarda mucho, mejor sin estilos que en blanco
   }
 
+  /** T0438 · Los estilos del bloque «En GitHub» de la ficha (suyos, para no tocar kanban.css). */
+  var CSS_GH = [
+    '.u .fgh h3 small{font-weight:600;text-transform:none;color:var(--color-suave);margin-left:var(--e2)}',
+    '.u .fgh-l{list-style:none;margin:0;padding:0}',
+    '.u .fgh-l li{display:grid;grid-template-columns:22px minmax(0,1fr) auto;gap:var(--e2);align-items:start;padding:var(--e2) 0;border-top:1px solid var(--color-linea)}',
+    '.u .fgh-l li:first-child{border-top:0}',
+    '.u .fgh-x b{display:block}.u .fgh-x span{display:block;color:var(--color-suave);font-size:var(--letra-p)}',
+    '.u .fgh-l a{font-weight:700;white-space:nowrap;align-self:center}',
+    '.u .fgh-i{width:20px;height:20px;margin-top:2px;border-radius:50%;display:grid;place-items:center;font-size:12px;font-weight:800;color:var(--fgh-c);background:color-mix(in srgb,var(--fgh-c) 14%,var(--color-superficie))}',
+    '.u .fgh-bien{--fgh-c:var(--estado-co)}.u .fgh-mal{--fgh-c:var(--estado-bl)}.u .fgh-va{--fgh-c:var(--estado-ec)}.u .fgh-nada{--fgh-c:var(--color-suave)}',
+    '.u .fgh .pie{margin-top:var(--e2)}'
+  ].join('\n');
+  function estilosGh() {
+    if (document.getElementById('fgh-css')) return;
+    var s = document.createElement('style');
+    s.id = 'fgh-css'; s.textContent = CSS_GH;
+    document.head.appendChild(s);
+  }
+
   window.UN.registrar('TABLERO', {
     abrir: function (el, ctx) {
+      estilosGh(); // T0438
       estilos(el);
       var C = ctx.config || {};
       var DIAS = Number(C.DIAS_CERRADAS) || 30;
@@ -1585,6 +1678,47 @@
         }).then(function () { if (ctx.abierta() && abiertaId === id && !ocupado()) pintarFicha(); });
       }
 
+      /**
+       * T0438 · «En GitHub»: cómo van sus «Pruebas», su «Autónomo», su PR y su web en DEV (la función del servidor acciones,
+       * que solo lee). Se mira al abrir la ficha y con «Volver a mirar»; mientras algo está en marcha, otra vez cada minuto,
+       * solo con esa ficha abierta. Si no hay nada que enseñar (sin rama, PR ni agente), el bloque no sale.
+       */
+      var gh = {};      // por tarea: { mirando, a: lo de la función para ella, mirado: ms, error }
+      var ghReloj = null;
+      function pedirGithub(id) {
+        var t = tarea(id);
+        if (!conGithub(t) || (gh[id] && gh[id].mirando)) return;
+        var g = gh[id] = Object.assign(gh[id] || {}, { mirando: true });
+        if (abiertaId === id && !ocupado()) pintarFicha();
+        ctx.llamar('acciones', [{ tareas: [id] }]).then(function (r) {
+          var a = ((r && r.tareas) || []).filter(function (x) { return x.tarea === id; })[0] || null;
+          gh[id] = { a: a, mirado: Date.now(), error: a && a.error ? a.error : '' };
+        }, function (e) {
+          gh[id] = { a: g.a, mirado: g.mirado, error: sinPrefijo(e) };
+        }).then(function () {
+          if (!ctx.abierta() || abiertaId !== id) return;
+          if (!ocupado()) pintarFicha();
+          clearTimeout(ghReloj);
+          if (ghEnMarcha(gh[id].a)) ghReloj = setTimeout(function () { if (ctx.abierta() && abiertaId === id) pedirGithub(id); }, 60000);
+        });
+      }
+      function htmlGithub(t) {
+        var id = String(t.ID), g = gh[id];
+        if (!g || !conGithub(t)) return '';
+        var ahora = Date.now(), L = lineasGithub(g.a, ahora, t.VER_EN_DEV || t.COMPROBAR === 'DEV' ? enlaceDev(id, t.VER_EN_DEV) : '');
+        if (!L.length && !g.error) return g.mirando && !g.mirado ? '<div class="bloque fgh"><h3>En GitHub</h3><p class="u-nota">Mirando…</p></div>' : '';
+        var ico = { bien: '✓', mal: '✕', va: '◌', nada: '–' };
+        var cuando = g.mirando ? 'Mirando…' : g.mirado ? 'Mirado ' + haceGh(new Date(g.mirado).toISOString(), ahora) + (ghEnMarcha(g.a) ? ' · se pone al día solo' : '') : '';
+        return '<div class="bloque fgh"><h3>En GitHub' + (cuando ? ' <small>' + texto(cuando) + '</small>' : '') + '</h3>' +
+          (L.length ? '<ul class="fgh-l">' + L.map(function (l) {
+            return '<li class="fgh-' + l.tono + '"><span class="fgh-i" aria-hidden="true">' + ico[l.tono] + '</span><span class="fgh-x"><b>' + texto(l.titulo) + '</b>' +
+              (l.detalle ? '<span>' + texto(l.detalle.charAt(0).toUpperCase() + l.detalle.slice(1)) + '</span>' : '') + '</span>' +
+              (l.url ? '<a href="' + texto(l.url) + '" target="_blank" rel="noopener">' + texto(l.enlace) + '</a>' : '') + '</li>';
+          }).join('') + '</ul>' : '') +
+          (g.error ? '<p class="fcl-no">No se ha podido mirar GitHub: ' + texto(g.error) + '</p>' : '') +
+          '<div class="pie"><button type="button" class="u-btn" data-gh-mirar' + (g.mirando ? ' disabled' : '') + '>Volver a mirar</button></div></div>';
+      }
+
       /** Una nota en la bitácora de la tarea abierta. */
       function anotar(id, txt, b) {
         b.disabled = true;
@@ -1610,6 +1744,7 @@
         if (!sinUrl) urlFicha(id);
         var b = caja.querySelector('.volver'); if (b) b.focus();
         bitacora(id);
+        pedirGithub(id); // T0438
       }
       /** La bitácora de esta tarea, solo la suya (tiene miles de líneas entre todas). fresco: aunque ya esté. */
       function bitacora(id, fresco) {
@@ -1631,6 +1766,7 @@
       function cerrarFicha() {
         if (!abiertaId) return;
         abiertaId = ''; editando = false; cambiando = '';
+        clearTimeout(ghReloj); // T0438: con la ficha cerrada, no se vuelve a mirar GitHub
         fv.classList.remove('abierto');
         document.documentElement.classList.remove('fv-abierta');
         urlFicha('');
@@ -1660,6 +1796,7 @@
         if (e.target.closest('[data-claude]')) { pedirClaude(abiertaId, true); return; }
         if (e.target.closest('[data-claude-si]')) { pedirClaude(abiertaId, false); return; }
         if (e.target.closest('[data-claude-no]')) { delete claude[abiertaId]; pintarFicha(); return; }
+        if (e.target.closest('[data-gh-mirar]')) { pedirGithub(abiertaId); return; }
         if (e.target.closest('[data-aprobar]')) { pedirAprobar(abiertaId, true); return; }
         if (e.target.closest('[data-aprobar-si]')) { pedirAprobar(abiertaId, false); return; }
         if (e.target.closest('[data-aprobar-no]')) { delete aprob[abiertaId]; pintarFicha(); return; }
@@ -1892,7 +2029,7 @@
           '<div class="cab"><div class="id"><span class="n">' + texto(id) + '</span></div>' +
             (ab('TITULO') ? '<h1 id="kb-f-tit" class="fed-abierto">' + control(t, 'TITULO') + '</h1>' : '<h1 id="kb-f-tit"' + pulsa(t, 'TITULO') + '>' + texto(t.TITULO) + '</h1>') + '</div>' +
           '<div class="fmeta">' + tags.join('') + '</div>' + estado +
-          publicar + (motivo.length ? '<div class="bloque">' + motivo.join('') + '</div>' : '') + revision +
+          publicar + (motivo.length ? '<div class="bloque">' + motivo.join('') + '</div>' : '') + revision + htmlGithub(t) +
           (puedeAprobar(t) || aprob[id] ? htmlAprobar(t) : '') +
           (t.ESTADO === 'Para revisar' ? htmlLuego(t) : '') +
           (t.ESTADO === 'Aplazada' ? htmlAplazada(t) : '') +
