@@ -1765,9 +1765,9 @@
    ]
   },
   "telas": {
-   "rama": "T0621-historial-ficha",
-   "commit": "eb80d72b",
-   "fecha": "2026-12-22T14:38:43.383Z",
+   "rama": "main y las ramas abiertas",
+   "commit": "63004d9d",
+   "fecha": "2026-12-23T10:52:34.905Z",
    "migraciones": [
     "20261105150000_latido.sql",
     "20261105170000_acceso.sql",
