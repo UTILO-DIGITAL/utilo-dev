@@ -4215,9 +4215,9 @@
  },
  "bases": {
   "konamigas": {
-   "rama": "T0303-equipo-liga-empezada",
+   "rama": "T0328-cerrar-campo-obras",
    "commit": "85b9cab0",
-   "fecha": "2026-12-23T19:54:58.200Z",
+   "fecha": "2026-12-23T20:11:01.944Z",
    "migraciones": [
     "20261105150000_latido.sql",
     "20261105170000_acceso.sql",
@@ -4359,7 +4359,8 @@
     "20261222092932_extracto_banco_telefono.sql",
     "20261222150000_historial.sql",
     "20261223100000_volver_modelo_antes.sql",
-    "20261223190000_meter_en_liga.sql"
+    "20261223190000_meter_en_liga.sql",
+    "20261223200000_campo_cerrado.sql"
    ]
   },
   "utilo": {
