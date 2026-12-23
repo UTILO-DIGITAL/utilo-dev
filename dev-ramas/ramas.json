@@ -4749,9 +4749,9 @@
  },
  "bases": {
   "konamigas": {
-   "rama": "T0328-cerrar-campo-obras",
+   "rama": "T0301-disponibilidad-staff",
    "commit": "85b9cab0",
-   "fecha": "2026-12-23T20:11:01.944Z",
+   "fecha": "2026-12-23T20:19:37.394Z",
    "migraciones": [
     "20261105150000_latido.sql",
     "20261105170000_acceso.sql",
@@ -4894,7 +4894,8 @@
     "20261222150000_historial.sql",
     "20261223100000_volver_modelo_antes.sql",
     "20261223190000_meter_en_liga.sql",
-    "20261223200000_campo_cerrado.sql"
+    "20261223200000_campo_cerrado.sql",
+    "20261223213017_disponibilidad_staff.sql"
    ]
   },
   "utilo": {
