@@ -3146,10 +3146,10 @@
    "tarea": "T0301",
    "titulo": "Apuntar la disponibilidad del staff en su Perfil",
    "pr": 705,
-   "commit": "82295290",
-   "ultimo": "T0301: Cada árbitro y gestor apunta en su Perfil cuándo puede, y Ligas y Hoy lo tienen en cuenta",
+   "commit": "4ea69e5d",
+   "ultimo": "T0301: La migración, con una hora que no choca con otra rama",
    "quien": "Javi Canela",
-   "fecha": "2026-12-23T20:05:18.126Z",
+   "fecha": "2026-12-23T20:18:59.206Z",
    "toca": [
     "konamigas"
    ],
@@ -3574,7 +3574,7 @@
      "20261222092931_extracto_banco.sql",
      "20261222092932_extracto_banco_telefono.sql",
      "20261222150000_historial.sql",
-     "20261223200000_disponibilidad_staff.sql"
+     "20261223213017_disponibilidad_staff.sql"
     ],
     "telas": [
      "20261105150000_latido.sql",
