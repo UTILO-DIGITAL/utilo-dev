@@ -3146,10 +3146,10 @@
    "tarea": "T0301",
    "titulo": "Apuntar la disponibilidad del staff en su Perfil",
    "pr": 705,
-   "commit": "4ea69e5d",
-   "ultimo": "T0301: La migración, con una hora que no choca con otra rama",
+   "commit": "8323c8ae",
+   "ultimo": "T0301: Pruebas de pantalla de «Cuándo puedes», el aviso de Hoy y el árbitro en Ligas",
    "quien": "Javi Canela",
-   "fecha": "2026-12-23T20:18:59.206Z",
+   "fecha": "2026-12-23T20:43:44.375Z",
    "toca": [
     "konamigas"
    ],
