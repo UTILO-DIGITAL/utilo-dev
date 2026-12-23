@@ -624,12 +624,7 @@
    */
   function entradaHtml(b, liga, v, dto, tx) {
     if (!b) return window.UN.esqueleto('bloques', [52, 52, 52]);
-    var html = '';
-    if (b.entrada) {
-      html += '<div class="aj5-toca"><span><b>Entró en ' + tx(b.entrada.liga) + ' ya empezada</b>Desde el ' + tx(b.entrada.desde) + '.' +
-        (b.entrada.deshacer ? ' Se puede deshacer hasta ese partido.' : '') + '</span>' +
-        (b.entrada.deshacer ? '<div class="n-botones eq5-arreglo"><button type="button" class="u-btn" data-ml-deshacer>Deshacer la entrada</button></div>' : '') + '</div>';
-    }
+    var html = entradaEnPieHtml(b.entrada, tx);
     var ligas = b.ligas || [];
     if (!ligas.length) return html + '<p class="aj5-nota">No hay ninguna liga empezada de su competición, de un día que pueda, con jornadas por jugar.</p>';
     html += '<label class="u-campo"><span class="u-etiqueta">Liga</span><select id="ml-liga"><option value="">Elige la liga</option>' + ligas.map(function (l) {
@@ -638,6 +633,13 @@
     }).join('') + '</select><small class="aj5-ayuda">Las ligas ya empezadas de su competición, de un día que puede.</small></label>';
     if (!v) return html + '<div id="ml-pasa"></div>';
     return html + '<div id="ml-pasa">' + entradaPasaHtml(v, dto, tx) + '</div>';
+  }
+  /** La entrada en pie de un equipo que llegó tarde (en «Meter en una liga» y en «Cambiar de liga»), con «Deshacer la entrada» hasta su primer partido. */
+  function entradaEnPieHtml(en, tx) {
+    if (!en) return '';
+    return '<div class="aj5-toca"><span><b>Entró en ' + tx(en.liga) + ' ya empezada</b>Desde el ' + tx(en.desde) + '.' +
+      (en.deshacer ? ' Se puede deshacer hasta ese partido.' : '') + '</span>' +
+      (en.deshacer ? '<div class="n-botones eq5-arreglo"><button type="button" class="u-btn" data-ml-deshacer>Deshacer la entrada</button></div>' : '') + '</div>';
   }
   /** «Qué va a pasar» y «Lo que paga» al meter un equipo en una liga empezada. */
   function entradaPasaHtml(v, dto, tx) {
@@ -704,7 +706,7 @@
       ' a las ' + o.hora + (o.campo ? ' en ' + o.campo : '') + ', porque ' + eq + ' no puede ese día. ¡Gracias!';
   }
 
-  var CALC = { diaCortoNp: diaCortoNp, diaNoPuede: diaNoPuede, cartaNoPuede: cartaNoPuede, mensajeMovido: mensajeMovido, ligaCorta: ligaCorta, cambioHtml: cambioHtml, quePasaHtml: quePasaHtml, entradaHtml: entradaHtml, entradaPasaHtml: entradaPasaHtml, menos: menos, euros: euros, motivoEquipo: motivoEquipo, detalleRevision: detalleRevision, temporadaDe: temporadaDe, esBaja: esBaja, activos: activos, pospuestos: pospuestos, avisosEquipo: avisosEquipo, avisosJugadora: avisosJugadora,
+  var CALC = { diaCortoNp: diaCortoNp, diaNoPuede: diaNoPuede, cartaNoPuede: cartaNoPuede, mensajeMovido: mensajeMovido, ligaCorta: ligaCorta, cambioHtml: cambioHtml, quePasaHtml: quePasaHtml, entradaHtml: entradaHtml, entradaPasaHtml: entradaPasaHtml, entradaEnPieHtml: entradaEnPieHtml, menos: menos, euros: euros, motivoEquipo: motivoEquipo, detalleRevision: detalleRevision, temporadaDe: temporadaDe, esBaja: esBaja, activos: activos, pospuestos: pospuestos, avisosEquipo: avisosEquipo, avisosJugadora: avisosJugadora,
     motivos: motivos, motivoTexto: motivoTexto, opcionesPosponer: opcionesPosponer, proximoPartido: proximoPartido, partidosPorJugar: partidosPorJugar,
     jugadorasTxt: jugadorasTxt, debeTxt: debeTxt, pideEquipo: pideEquipo, lineaEquipo: lineaEquipo, filtrarEquipos: filtrarEquipos, gruposEquipos: gruposEquipos,
     ligasPorDia: ligasPorDia, edad: edad, tapar: tapar, telefono: telefono, partirTelefono: partirTelefono, PREFIJOS: PREFIJOS, whatsapp: whatsapp, casaJugadora: casaJugadora, filtrarJugadoras: filtrarJugadoras,
@@ -1704,7 +1706,7 @@
           }
           function pintarCuerpo() {
             var b = V.base, v = V.vista;
-            cuerpo.innerHTML = CALC.cambioHtml(b, V.liga, v, texto);
+            cuerpo.innerHTML = CALC.entradaEnPieHtml(V.entrada, texto) + CALC.cambioHtml(b, V.liga, v, texto);
           }
           cuerpo.onchange = function (ev) {
             var t = ev.target;
@@ -1712,6 +1714,7 @@
             else if (t.name === 'cl-con' || t.id === 'cl-otro') { V.con = t.value; if (V.con) previa(); else btn.disabled = true; }
           };
           cuerpo.onclick = function (ev) {
+            if (ev.target.closest('[data-ml-deshacer]')) { ev.preventDefault(); deshacerEntrada(e, true); return; }
             if (!ev.target.closest('[data-cl-deshacer]')) return;
             ev.preventDefault();
             deshacerCambio(e, true);
@@ -1727,6 +1730,11 @@
               avisoDeshacerCambio(e, e.NOMBRE + ', a ' + r.destino);
             }, function (er) { btn.disabled = false; verError(limpio(er)); });
           };
+          // T0303 · si entró tarde en esta liga, su entrada en pie, para deshacerla hasta su primer partido
+          ctx.llamar('ligas_meter_en_liga', [{ equipo: e.ID, liga: null, descuento: null, hacer: false }]).then(function (m) {
+            V.entrada = m && m.entrada && m.entrada.deshacer ? m.entrada : null;
+            if (V.base) pintarCuerpo();
+          }, nada);
           pedir(false).then(function (b) {
             V.base = b;
             var ahora = vent.querySelector('#cl-ahora'); if (ahora && b.origen) ahora.textContent = 'Ahora en ' + b.origen;

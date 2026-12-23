@@ -2076,10 +2076,10 @@
    "tarea": "T0303",
    "titulo": "Meter en una liga ya empezada a un equipo que llega tarde",
    "pr": 703,
-   "commit": "2ecb914c",
-   "ultimo": "T0303: Meter en una liga ya empezada a un equipo que llega tarde",
+   "commit": "d76e2de5",
+   "ultimo": "T0303: «Deshacer la entrada» también desde Cambiar de liga, hasta su primer partido",
    "quien": "Javi Canela",
-   "fecha": "2026-12-23T19:53:28.429Z",
+   "fecha": "2026-12-23T20:57:17.700Z",
    "toca": [
     "konamigas"
    ],
