@@ -15,7 +15,7 @@ window.NUCLEO_MONTAJE = {
    "titulo": "Hoy",
    "icono": "<circle cx=\"12\" cy=\"12\" r=\"4\"/><path d=\"M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4\"/>",
    "web": "nucleo/secciones/listado.js",
-   "version": "b6e1931f42",
+   "version": "5afc7d977b",
    "perfiles": "todos",
    "config": {
     "TABLA": "SEGUIMIENTO",
@@ -622,7 +622,7 @@ window.NUCLEO_MONTAJE = {
    "titulo": "Marcas",
    "icono": "<circle cx=\"9\" cy=\"8\" r=\"3.5\"/><path d=\"M2.5 20c.8-3.5 3.4-5.5 6.5-5.5s5.7 2 6.5 5.5M16 4.5a3.5 3.5 0 0 1 0 7M18.5 14.8c1.6.9 2.6 2.6 3 5.2\"/>",
    "web": "nucleo/secciones/listado.js",
-   "version": "b6e1931f42",
+   "version": "5afc7d977b",
    "perfiles": "todos",
    "config": {
     "TABLA": "MARCAS",
@@ -2112,7 +2112,7 @@ window.NUCLEO_MONTAJE = {
    "titulo": "Mis telas",
    "icono": "<path d=\"M4 5h12a3 3 0 0 1 0 6H8a3 3 0 0 0 0 6h12\"/><path d=\"M4 5v14\"/>",
    "web": "nucleo/secciones/listado.js",
-   "version": "b6e1931f42",
+   "version": "5afc7d977b",
    "perfiles": [
     "equipo"
    ],
@@ -2385,6 +2385,24 @@ window.NUCLEO_MONTAJE = {
         "ID_FIBRA"
        ]
       }
+     },
+     "SIRVE_PARA": {
+      "titulo": "Sirve para",
+      "varios": true,
+      "sin": "Ningún producto",
+      "ayuda": "Sale de su peso y de tu tabla de gramajes por producto (Ajustes). Vacío: no tiene peso o ningún producto de tu tabla lo admite.",
+      "de": {
+       "tabla": "PRODUCTOS",
+       "rango": {
+        "valor": "ID_DISENO.GSM",
+        "desde": "GSM_DESDE",
+        "hasta": "GSM_HASTA"
+       },
+       "orden": "ORDEN",
+       "columnas": [
+        "NOMBRE"
+       ]
+      }
      }
     },
     "FICHA": [
@@ -2405,6 +2423,7 @@ window.NUCLEO_MONTAJE = {
        "ID_DISENO.BORDADO_HILO",
        "ID_DISENO.ANCHO",
        "ID_DISENO.GSM",
+       "SIRVE_PARA",
        "ID_DISENO.GLM",
        "ID_DISENO.RAPPORT_ANCHO",
        "ID_DISENO.RAPPORT_LARGO",
@@ -2867,6 +2886,7 @@ window.NUCLEO_MONTAJE = {
     ],
     "TEXTO": "Tu catálogo, color por color.",
     "FILTROS": [
+     "SIRVE_PARA",
      "ID_DISENO.ID_TECNICA",
      "ID_DISENO.ID_PROVEEDOR",
      "FIBRAS",
@@ -2925,6 +2945,7 @@ window.NUCLEO_MONTAJE = {
       "ID_DISENO": "DISENOS",
       "ID_ESTADO": "ESTADOS_COMPARATIVA"
      },
+     "PRODUCTOS": {},
      "PROPUESTAS": {
       "ID_MARCA": "MARCAS",
       "ID_TELA": "TELAS"
@@ -3001,7 +3022,7 @@ window.NUCLEO_MONTAJE = {
    "titulo": "Historial",
    "icono": "<rect x=\"4\" y=\"4\" width=\"16\" height=\"16\" rx=\"2\"/><path d=\"M8 9l2 2 4-4M8 15h8\"/>",
    "web": "nucleo/secciones/listado.js",
-   "version": "b6e1931f42",
+   "version": "5afc7d977b",
    "perfiles": "todos",
    "config": {
     "TABLA": "SEGUIMIENTO",
@@ -3419,7 +3440,7 @@ window.NUCLEO_MONTAJE = {
    "titulo": "Proveedores",
    "icono": "<path d=\"M3 7l9-4 9 4v10l-9 4-9-4z\"/><path d=\"M3 7l9 4 9-4M12 11v10\"/>",
    "web": "nucleo/secciones/listado.js",
-   "version": "b6e1931f42",
+   "version": "5afc7d977b",
    "perfiles": [
     "equipo"
    ],
@@ -4142,7 +4163,7 @@ window.NUCLEO_MONTAJE = {
    "titulo": "Ferias",
    "icono": "<rect x=\"3\" y=\"5\" width=\"18\" height=\"16\" rx=\"2\"/><path d=\"M3 10h18M8 3v4M16 3v4\"/>",
    "web": "nucleo/secciones/listado.js",
-   "version": "b6e1931f42",
+   "version": "5afc7d977b",
    "perfiles": [
     "equipo"
    ],
@@ -4420,7 +4441,7 @@ window.NUCLEO_MONTAJE = {
    "titulo": "Documentos",
    "icono": "<path d=\"M6 3h8l4 4v14H6z\"/><path d=\"M14 3v4h4M9 12h6M9 16h6\"/>",
    "web": "nucleo/secciones/listado.js",
-   "version": "b6e1931f42",
+   "version": "5afc7d977b",
    "perfiles": [
     "equipo"
    ],
@@ -4549,7 +4570,7 @@ window.NUCLEO_MONTAJE = {
    "titulo": "Referentes",
    "icono": "<path d=\"M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z\"/>",
    "web": "nucleo/secciones/listado.js",
-   "version": "b6e1931f42",
+   "version": "5afc7d977b",
    "perfiles": [
     "equipo"
    ],
@@ -5037,6 +5058,36 @@ window.NUCLEO_MONTAJE = {
       ]
      },
      {
+      "titulo": "Gramajes",
+      "tablas": [
+       {
+        "tabla": "PRODUCTOS",
+        "titulo": "Gramaje por producto",
+        "nombre": "NOMBRE",
+        "editar": [
+         "NOMBRE",
+         "GSM_DESDE",
+         "GSM_HASTA"
+        ],
+        "ver": [
+         "NOMBRE",
+         "GSM_DESDE",
+         "GSM_HASTA"
+        ],
+        "crear": true,
+        "baja": {
+         "borrar": true
+        },
+        "titulos": {
+         "NOMBRE": "Producto",
+         "GSM_DESDE": "De (g/m²)",
+         "GSM_HASTA": "A (g/m²)"
+        },
+        "orden": "ORDEN"
+       }
+      ]
+     },
+     {
       "titulo": "Tus listas",
       "tablas": [
        {
@@ -5133,7 +5184,7 @@ window.NUCLEO_MONTAJE = {
       "id": "TUS_AJUSTES",
       "titulo": "Ajustes",
       "web": "telas/ajustes/inicio.js",
-      "v": "6426ddbd51",
+      "v": "af10e2a501",
       "inicio": true
      }
     ],
@@ -5157,6 +5208,10 @@ window.NUCLEO_MONTAJE = {
      "OTROS_CONTACTOS": [
       "otro contacto",
       "otros contactos"
+     ],
+     "PRODUCTOS": [
+      "producto",
+      "productos"
      ],
      "COMPOSICION": [
       "tela con esa fibra",
@@ -5209,6 +5264,42 @@ window.NUCLEO_MONTAJE = {
        {
         "n": "ENVIO_ARANCEL",
         "tipo": "importe"
+       }
+      ]
+     },
+     "PRODUCTOS": {
+      "clave": "ID",
+      "prefijo": "PRD",
+      "nombre": "NOMBRE",
+      "unicas": [
+       [
+        "NOMBRE"
+       ]
+      ],
+      "columnas": [
+       {
+        "n": "ID",
+        "tipo": "texto",
+        "ob": true
+       },
+       {
+        "n": "NOMBRE",
+        "tipo": "texto",
+        "ob": true
+       },
+       {
+        "n": "GSM_DESDE",
+        "tipo": "numero",
+        "ob": true
+       },
+       {
+        "n": "GSM_HASTA",
+        "tipo": "numero",
+        "ob": true
+       },
+       {
+        "n": "ORDEN",
+        "tipo": "numero"
        }
       ]
      },
@@ -5406,7 +5497,8 @@ window.NUCLEO_MONTAJE = {
   "ferias": "FERIAS",
   "documentos": "DOCUMENTOS",
   "referentes": "REFERENTES",
-  "ajustes": "AJUSTES"
+  "ajustes": "AJUSTES",
+  "productos": "PRODUCTOS"
  },
  "buscar": {
   "grupos": [
@@ -8127,6 +8219,48 @@ window.NUCLEO_MONTAJE = {
     "restricciones": {
      "ajustes_pkey": [
       "ID"
+     ]
+    }
+   },
+   "PRODUCTOS": {
+    "db": "productos",
+    "clave": "ID",
+    "prefijo": "PRD",
+    "columnas": [
+     {
+      "nombre": "ID",
+      "tipo": "id",
+      "obligatoria": true
+     },
+     {
+      "nombre": "NOMBRE",
+      "tipo": "texto",
+      "obligatoria": true
+     },
+     {
+      "nombre": "GSM_DESDE",
+      "tipo": "numero",
+      "obligatoria": true
+     },
+     {
+      "nombre": "GSM_HASTA",
+      "tipo": "numero",
+      "obligatoria": true
+     },
+     {
+      "nombre": "ORDEN",
+      "tipo": "numero"
+     }
+    ],
+    "restricciones": {
+     "productos_pkey": [
+      "ID"
+     ],
+     "productos_id_formato": [
+      "ID"
+     ],
+     "productos_nombre_key": [
+      "NOMBRE"
      ]
     }
    }
