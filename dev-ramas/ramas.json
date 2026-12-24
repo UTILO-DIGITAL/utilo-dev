@@ -1550,10 +1550,10 @@
    "tarea": "T0306",
    "titulo": "El Histórico de Economía, con gráficos: lo que deja jugar, la estructura y el punto muerto",
    "pr": 710,
-   "commit": "46dea7d3",
-   "ultimo": "T0306: Los ensayos de la Kopa mueven las fechas sin rellenar el cuadro por cada partido; se rellena una vez al final",
+   "commit": "9515dcf5",
+   "ultimo": "T0306: Los ensayos de la Kopa ponen la capitana solo si entró en el equipo (en DEV, encima de la copia, se podía saltar)",
    "quien": "Javi Canela",
-   "fecha": "2026-12-24T17:40:58.746Z",
+   "fecha": "2026-12-24T17:47:12.927Z",
    "toca": [
     "konamigas"
    ],
