@@ -2331,8 +2331,10 @@
             var caja = vent.querySelector('#lg-huecos');
             if (!caja) return;
             caja.innerHTML = hs.length ? '<div class="lg-huecos" role="radiogroup" aria-label="Hueco">' + hs.map(function (x, i) {
-              var otro = x.otro && T.fila('PARTIDOS', x.otro), que = { actual: 'Ahora está aquí', libre: 'Libre', cambio: 'Se intercambia con ' + (otro ? titulo(otro) : 'otro partido'), ocupado: 'Ocupado' + (otro ? ': ' + titulo(otro) : ' por otra liga') }[x.estado];
-              return '<button type="button" role="radio" aria-checked="false" data-h="' + i + '"' + (x.estado === 'actual' || x.estado === 'ocupado' ? ' disabled' : '') + ' class="lg-h lg-h-' + x.estado + '">' +
+              var otro = x.otro && T.fila('PARTIDOS', x.otro), que = { actual: 'Ahora está aquí', libre: 'Libre', cambio: 'Se intercambia con ' + (otro ? titulo(otro) : 'otro partido'), ocupado: 'Ocupado' + (otro ? ': ' + titulo(otro) : ' por otra liga'),
+                // T0328 · su campo está cerrado ese día (obras…): no se elige
+                cerrado: x.motivo ? x.motivo.charAt(0).toUpperCase() + x.motivo.slice(1) : 'Cerrado ese día' }[x.estado];
+              return '<button type="button" role="radio" aria-checked="false" data-h="' + i + '"' + (x.estado === 'actual' || x.estado === 'ocupado' || x.estado === 'cerrado' ? ' disabled' : '') + ' class="lg-h lg-h-' + x.estado + '">' +
                 '<b class="u-cifra">' + texto(x.hora) + '</b><span>' + texto(campoLargo(x.campo)) + '</span><small>' + texto(que) + '</small></button>';
             }).join('') + '</div>' : '<p class="u-vacio">Esta liga no tiene horarios para ese día: no se puede mover.</p>';
           }, function (e) { verError([limpio(e)]); });
