@@ -864,7 +864,10 @@
         if (x.falta !== undefined && (typeof x.falta !== 'string' || !x.falta.trim())) errores.push(donde + bt + ': «falta» es la frase que dice por qué sale apagado.');
         if (x.falta !== undefined && !lista(x.si).length) errores.push(donde + bt + ' lleva «falta» sin «si»: nunca saldría apagado.');
         camposCond(x.si).forEach(function (c) { hay(c, bt + ' sale con'); });
-      } else if (x.junto !== undefined || x.falta !== undefined) errores.push(donde + 'el botón «' + (x.titulo || '') + '»: «junto» y «falta» son de un botón con «vista».');
+        // T0792: «alta», que también sale en el menú de «Añadir» de la lista (sin fila); «cargar», que se carga al abrir la sección.
+        if (x.alta !== undefined && !(x.alta && typeof x.alta === 'object' && !Array.isArray(x.alta) && typeof x.alta.titulo === 'string' && x.alta.titulo.trim() && (x.alta.texto === undefined || typeof x.alta.texto === 'string'))) errores.push(donde + bt + ': «alta» es { titulo, texto }: lo que dice en el menú de «Añadir».');
+        if (x.cargar !== undefined && x.cargar !== true) errores.push(donde + bt + ': «cargar» es true (se carga al abrir la sección) o no va.');
+      } else if (x.junto !== undefined || x.falta !== undefined || x.alta !== undefined || x.cargar !== undefined || x.cubos !== undefined) errores.push(donde + 'el botón «' + (x.titulo || '') + '»: «junto», «falta», «alta», «cargar» y «cubos» son de un botón con «vista».');
       Object.keys(x.con || {}).forEach(function (k) { columnasCon(x.con[k]).forEach(function (c) { hay(c, 'el botón «' + (x.titulo || '') + '» usa'); }); }); // T0689: también las {COLUMNA} de una plantilla
       // T1017: «principal», true o { si } (cuándo es la principal), y solo en uno que lleva a otra sección (va en el pie).
       if (x.principal !== undefined && x.principal !== true && x.principal !== false && !(x.principal && typeof x.principal === 'object' && !Array.isArray(x.principal) && lista(x.principal.si).length)) errores.push(donde + 'el botón «' + (x.titulo || '') + '»: «principal» es true o { si: [condiciones] }.');
@@ -2737,7 +2740,16 @@
         html += '<div class="li-barra">' + (MIAS && !miasArriba ? '<div class="li-mias" role="group" aria-label="De quién">' + [['mias', 'Mías'], ['todas', 'Todas']].map(function (o) {
           return '<button type="button" data-mias="' + o[0] + '" aria-pressed="' + (S.mias === o[0]) + '">' + o[1] + '</button>'; }).join('') + '</div>' : '') + '<div class="li-buscar"><label class="u-oculto" for="li-q">Buscar</label><input id="li-q" type="search" placeholder="Buscar en ' + texto((a.titulo || '').toLowerCase()) + '" value="' + texto(S.q) + '" autocomplete="off"></div>' +
           (disp.length ? '<button type="button" class="u-btn li-filtrar" data-filtrar aria-haspopup="dialog"' + (nf ? ' aria-pressed="true"' : '') + '>' + ICONO_FILTRO + '<span class="li-bt">Filtrar</span>' + (nf ? ' <span class="li-nf" aria-label="' + nf + (nf === 1 ? ' puesto' : ' puestos') + '">' + nf + '</span>' : '') + '</button>' : '') +
-          (a.crear && editables(a).length && !vista.cliente ? '<button type="button" class="u-btn u-btn-accion li-nueva" data-nueva aria-label="Añadir">' + ICONO_MAS + '<span class="li-bt">Añadir</span></button>' : '') + '</div>';
+          (a.crear && editables(a).length && !vista.cliente ? '<button type="button" class="u-btn u-btn-accion li-nueva" data-nueva aria-label="Añadir"' + (altasVista(a).length ? ' aria-haspopup="menu" aria-expanded="' + !!S.altaMenu + '"' : '') + '>' + ICONO_MAS + '<span class="li-bt">Añadir</span></button>' : '') + '</div>';
+        // T0792: con botones de vista con «alta» (la cámara de Mis telas), «Añadir» abre un menú: el alta de siempre y cada vista.
+        // Va dentro de la barra, flotando bajo el botón.
+        if (S.altaMenu && a.crear && !vista.cliente && altasVista(a).length) {
+          html = html.replace(/<\/div>$/, '') + '<div class="li-alta-menu" role="menu" aria-label="Añadir">' +
+            '<button type="button" role="menuitem" data-alta-tal><b>' + texto((a.alta && a.alta.titulo) || ('Añadir ' + ((a.filas && a.filas[0]) || 'una fila'))) + '</b><span class="u-nota">Con sus datos</span></button>' +
+            altasVista(a).map(function (x) {
+              return '<button type="button" role="menuitem" data-alta-vista="' + a.acciones.indexOf(x) + '"><b>' + texto(x.alta.titulo || x.titulo) + '</b>' + (x.alta.texto ? '<span class="u-nota">' + texto(x.alta.texto) + '</span>' : '') + '</button>';
+            }).join('') + '</div></div>';
+        }
         // T0679: el primer filtro de pocas opciones (hasta 5), a la vista sobre la lista: «Todas» y cada opción, en pastillas.
         var rap = a.rapido ? disp.filter(function (d) { return d.tipo === 'lista' && d.opciones.length >= 2 && d.opciones.length <= 5; })[0] : null;
         if (rap) {
@@ -2759,6 +2771,12 @@
         if (avs.length) html += '<div class="li-avisos" role="group" aria-label="Avisos">' + avs.map(function (x) {
           return '<button type="button" class="li-av li-' + texto(x.a.nivel || 'medio') + '" data-aviso="' + texto(x.a.id) + '" aria-pressed="' + (S.aviso === x.a.id) + '"><b>' + x.n + '</b> ' + texto(conCifra(x.a, x.n)) + '</button>';
         }).join('') + (S.aviso ? '<button type="button" class="u-btn u-btn-texto" data-aviso="">Ver todas</button>' : '') + '</div>';
+        // T0792: la línea de una vista cargada al abrir la sección («2 fotos por subir»); tocarla abre la vista.
+        if (!vista.cliente) vistasArranque.forEach(function (v, iv) {
+          var av = null;
+          try { av = typeof v.fn.aviso === 'function' ? v.fn.aviso() : null; } catch (e) { av = null; }
+          if (av && av.texto) html += '<button type="button" class="li-vaviso" data-vaviso="' + iv + '"><b>' + texto(av.texto) + '</b>' + (av.sub ? '<span class="u-nota">' + texto(av.sub) + '</span>' : '') + '</button>';
+        });
         // T0710: lo de otra tabla que pide una decisión (la feria a 45 días sin decidir), arriba, con sus botones. T0752: debajo
         // de la cabecera (vistas, buscar y avisos), justo encima de la lista: la cabecera es igual en todas las secciones.
         // T0774 (T0844): plegadas en una línea («3 ferias por decidir»), abierta de entrada en el ordenador y cerrada en el móvil,
@@ -3382,22 +3400,46 @@
        * window.NUCLEO_VISTAS con su nombre («ambientes»), y la llama con la fila. La vista pinta encima de todo y se cierra sola.
        * Recibe: fila (lo que se ve), crudo (los códigos), codigo, titulo, valor(c) (el texto de un campo, también una ruta),
        * dato(c) (su valor de verdad), imagen(v) (la de un campo foto), aviso y raiz (la de la web, para sus archivos).
+       * T0792 · Y, para la vista que escribe (la cámara de Mis telas): tabla (la de la sección), tablas (la capa de tablas:
+       * filas, fila, crear, actualizar), llamar (el de la sección: archivo_subir…), repintar (la lista) y desde: «ficha», «alta»
+       * (el «Añadir» de la lista, sin fila), «cargar» (al abrir la sección) o «aviso» (la línea de la vista sobre la lista).
        */
       var vistasCargando = {};
-      function abrirVista(x, a, f, crudo) {
+      var vistasArranque = []; // T0792: [{ x, fn }] las vistas con «cargar», ya cargadas al abrir la sección
+      /** T0792 · Los botones de vista que también salen en «Añadir» de la lista (con «alta»: { titulo, texto }). */
+      function altasVista(a) { return (a.acciones || []).filter(function (x) { return x && x.vista && x.alta && typeof x.alta === 'object'; }); }
+      /** T0792 · Carga las vistas con «cargar» (la cámara: sube lo que quedó sin cobertura) y les da su contexto, sin fila. */
+      function arrancarVistas(a) {
+        (a.acciones || []).filter(function (x) { return x && x.vista && x.cargar === true; }).forEach(function (x) {
+          cargarVista(x).then(function (fn) {
+            if (vistasArranque.some(function (v) { return v.x === x; })) return;
+            vistasArranque.push({ x: x, fn: fn });
+            if (typeof fn.arrancar === 'function') fn.arrancar(ctxVista(x, a, null, null, 'cargar'));
+            if (S.leido) pintar();
+          }, function () { /* sin la vista, la sección sigue igual */ });
+        });
+      }
+      function cargarVista(x) {
         var nom = nombreVista(x.vista), reg = window.NUCLEO_VISTAS || (window.NUCLEO_VISTAS = {});
-        var carga = reg[nom] ? Promise.resolve(reg[nom]) : (vistasCargando[nom] || (vistasCargando[nom] = new Promise(function (ok, ko) {
+        return reg[nom] ? Promise.resolve(reg[nom]) : (vistasCargando[nom] || (vistasCargando[nom] = new Promise(function (ok, ko) {
           var sc = document.createElement('script');
           sc.src = RAIZ_WEB + x.vista + '?v=' + encodeURIComponent(x.version || '1');
           sc.onload = function () { if (reg[nom]) ok(reg[nom]); else { delete vistasCargando[nom]; ko(new Error('la vista «' + nom + '» no se ha registrado.')); } };
           sc.onerror = function () { delete vistasCargando[nom]; ko(new Error('no se ha podido cargar ' + x.vista + '.')); };
           document.head.appendChild(sc);
         })));
-        return carga.then(function (fn) {
-          return fn({ fila: f, crudo: crudo, titulo: x.titulo, codigo: a.codigo ? f[a.codigo] : '', raiz: RAIZ_WEB, imagen: imagen, aviso: ctx.aviso,
-            valor: function (c) { return verTexto(campo(a, c), f, VAL, PROHIB); },
-            dato: function (c) { return esRuta(c) ? seguirCrudo(a, D, a.tabla, crudo, c) : crudo[c]; } });
-        });
+      }
+      function ctxVista(x, a, f, crudo, desde) {
+        f = f || {}; crudo = crudo || {};
+        return { fila: f, crudo: crudo, titulo: x.titulo, codigo: a.codigo ? f[a.codigo] || '' : '', raiz: RAIZ_WEB, imagen: imagen, aviso: ctx.aviso,
+          valor: function (c) { return verTexto(campo(a, c), f, VAL, PROHIB); },
+          dato: function (c) { return esRuta(c) ? seguirCrudo(a, D, a.tabla, crudo, c) : crudo[c]; },
+          tabla: a.tabla, tablas: T, llamar: ctx.llamar, repintar: function () { if (S.leido) pintar(); }, desde: desde || 'ficha', boton: x,
+          // La ficha de esa fila, otra vez, si es la que está abierta (con su dato nuevo: la foto recién subida).
+          refrescarFicha: function (id) { if (fichaVent && fichaVent === String(id)) { cerrarVentana(true); ficha(String(id)); } } };
+      }
+      function abrirVista(x, a, f, crudo, desde) {
+        return cargarVista(x).then(function (fn) { return fn(ctxVista(x, a, f, crudo, desde)); });
       }
       /**
        * T0621 · El historial de la fila abierta en su apartado: las últimas HIST_VISIBLES líneas y «Ver los N cambios», que
@@ -4519,6 +4561,21 @@
         if (bm) { S.mias = bm.getAttribute('data-mias') === 'todas' ? 'todas' : 'mias'; guardado(KM, S.mias); pintar(); var bv = cont.querySelector('[data-mias="' + S.mias + '"]'); if (bv) bv.focus(); return; }
         // T1011: «Borrar la búsqueda» de la lista vacía; el foco, al buscador.
         if (ev.target.closest('[data-borrarq]')) { S.q = ''; pintar(); var iq = cont.querySelector('#li-q'); if (iq) iq.focus(); return; }
+        // T0792: el menú de «Añadir» (el alta de siempre o una vista sin fila, como la cámara) y la línea de una vista cargada.
+        var bav = ev.target.closest('[data-alta-vista],[data-alta-tal],[data-vaviso]');
+        if (bav) {
+          var aA = ap(); S.altaMenu = false;
+          if (bav.hasAttribute('data-alta-tal')) { pintar(); ficha(null, true); return; }
+          if (bav.hasAttribute('data-vaviso')) {
+            var va = vistasArranque[+bav.getAttribute('data-vaviso')];
+            if (va) abrirVista(va.x, aA, null, null, 'aviso').then(null, function (e) { ctx.aviso('No se ha podido abrir: ' + ((e && e.message) || e)); });
+            return;
+          }
+          pintar();
+          abrirVista(aA.acciones[+bav.getAttribute('data-alta-vista')], aA, null, null, 'alta').then(null, function (e) { ctx.aviso('No se ha podido abrir: ' + ((e && e.message) || e)); });
+          return;
+        }
+        if (S.altaMenu && !ev.target.closest('[data-nueva]')) { S.altaMenu = false; pintar(); }
         var t = ev.target.closest('[data-vista],[data-aviso],[data-id],[data-pers],[data-qes],[data-nueva],[data-filtrar],[data-quitar]');
         if (!t) return;
         if (t.hasAttribute('data-filtrar')) { panelFiltros(); return; }
@@ -4534,7 +4591,10 @@
         if (t.hasAttribute('data-aviso')) { var x = t.getAttribute('data-aviso'); S.aviso = S.aviso === x ? '' : x; pintar(); return; }
         if (t.hasAttribute('data-pers')) { personalizar(); return; }
         if (t.hasAttribute('data-qes')) { S.qes = !S.qes; pintar(); return; }
-        if (t.hasAttribute('data-nueva')) { ficha(null, true); return; }
+        if (t.hasAttribute('data-nueva')) {
+          if (altasVista(ap()).length) { S.altaMenu = !S.altaMenu; pintar(); var pm = cont.querySelector('.li-alta-menu button'); if (pm) pm.focus(); return; }
+          ficha(null, true); return;
+        }
         ficha(t.getAttribute('data-id'));
       });
       cont.addEventListener('keydown', function (ev) {
@@ -4660,6 +4720,7 @@
       document.addEventListener('click', alTocarFuera, true);
       teclaEsc = function (ev) {
         if (ev.key !== 'Escape' || !ctx.abierta()) return;
+        if (S.altaMenu) { S.altaMenu = false; pintar(); var bn = cont.querySelector('[data-nueva]'); if (bn) bn.focus(); return; } // T0792
         if (velo.classList.contains('abierto')) { if (escDato && escDato()) return; cerrarVentana(); return; }
         if (S.ctx) { cerrarCtx(); return; }
         if (S.menu) { var b = S.menu; S.menu = ''; pintar(); var bb = cont.querySelector('[data-pasar-menu="' + b.replace(/"/g, '') + '"]'); if (bb && bb.offsetParent) bb.focus(); }
@@ -4681,6 +4742,7 @@
       });
       T.leer(tablas).then(function () {
         S.leido = true;
+        arrancarVistas(ap()); // T0792
         // El orden del menú que ha guardado quien personaliza (para todos), por si este dispositivo aún no lo tiene.
         if (PREF && window.UN.ordenMenu) { var m = prefDe(MENU); if (Array.isArray(m)) window.UN.ordenMenu(m); }
         pintar();
