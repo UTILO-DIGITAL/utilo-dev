@@ -1390,6 +1390,13 @@ html.gs-sin-scroll, html.gs-sin-scroll body { overflow: hidden !important; }
 .u .aj5-mini small { color: var(--color-suave); font-size: var(--letra-p); }
 .u .aj5-pasado td { color: var(--color-suave); }
 .u .aj5-cerrado td { color: var(--color-error); }
+/* T0328 · Los partidos que han quedado en un campo cerrado, con su enlace a Ligas (el aviso naranja de Temporada, .tp-aviso). */
+.u .aj5-por-mover { margin: var(--e2) var(--e3); }
+.u .aj5-por-mover ul { list-style: none; margin: var(--e1) 0 0; padding: 0; }
+.u .aj5-por-mover li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--e1) var(--e2); padding: var(--e1) 0; border-top: 1px solid var(--color-linea); }
+.u .aj5-por-mover li span { color: var(--color-texto); }
+.u .aj5-por-mover li b { display: inline; }
+.u .aj5-por-mover small { color: var(--color-suave); }
 .u .aj5-bots { padding: var(--e2) var(--e3); border-top: 1px solid var(--color-linea); }
 .u .aj5-bots .u-btn { min-height: 36px; font-size: var(--letra); }
 .u .aj5-pie { margin: var(--e3) 0; }
