@@ -1564,3 +1564,16 @@ body.u-con-barra .u-cab h1 { color: var(--color-texto); }
 .u s.li-hist-de { text-decoration: line-through; text-decoration-color: color-mix(in srgb, var(--color-suave) 70%, transparent); }
 .u .li-hist-p { color: var(--color-suave); font-size: var(--letra-p); }
 .u .li-hist-mas { justify-self: start; }
+
+/* T0792 · El menú de «Añadir» con una vista (la cámara de Mis telas) y la línea de una vista sobre la lista («2 fotos por subir»). */
+.u .li-barra:has(.li-alta-menu) { position: relative; }
+.u .li-alta-menu { position: absolute; top: calc(100% + 4px); right: 0; z-index: 30; display: grid; width: min(100%, 300px); background: var(--color-superficie);
+  border: 1px solid var(--color-borde-campo); border-radius: 8px; box-shadow: var(--sombra-flota); overflow: hidden; }
+.u .li-alta-menu button { display: grid; gap: 2px; min-height: 52px; padding: var(--e2) var(--e3); text-align: left; cursor: pointer;
+  border: 0; border-bottom: 1px solid var(--color-borde-campo); background: none; color: var(--color-texto); font: 600 var(--letra) / 1.25 var(--fuente-texto); }
+.u .li-alta-menu button:last-child { border-bottom: 0; }
+.u .li-alta-menu button .u-nota { font-weight: 400; }
+@media (hover: hover) { .u .li-alta-menu button:hover { background: var(--color-bloque); } }
+.u .li-vaviso { display: grid; gap: 2px; width: 100%; margin: 0 0 var(--e3); padding: var(--e2) var(--e3); text-align: left; cursor: pointer;
+  border: 0; border-radius: 8px; background: color-mix(in srgb, var(--estado-ec, var(--color-enlace)) 9%, var(--color-superficie)); color: var(--color-texto); font: 600 var(--letra) / 1.25 var(--fuente-texto); }
+.u .li-vaviso .u-nota { font-weight: 400; }

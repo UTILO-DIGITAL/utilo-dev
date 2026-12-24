@@ -68,6 +68,7 @@
       document.addEventListener('click', alTocarFuera, true);
       teclaEsc = function (ev) {
         if (ev.key !== 'Escape' || !ctx.abierta()) return;
+        if (S.altaMenu) { S.altaMenu = false; pintar(); var bn = cont.querySelector('[data-nueva]'); if (bn) bn.focus(); return; } // T0792
         if (velo.classList.contains('abierto')) { if (escDato && escDato()) return; cerrarVentana(); return; }
         if (S.ctx) { cerrarCtx(); return; }
         if (S.menu) { var b = S.menu; S.menu = ''; pintar(); var bb = cont.querySelector('[data-pasar-menu="' + b.replace(/"/g, '') + '"]'); if (bb && bb.offsetParent) bb.focus(); }
@@ -89,6 +90,7 @@
       });
       T.leer(tablas).then(function () {
         S.leido = true;
+        arrancarVistas(ap()); // T0792
         // El orden del menú que ha guardado quien personaliza (para todos), por si este dispositivo aún no lo tiene.
         if (PREF && window.UN.ordenMenu) { var m = prefDe(MENU); if (Array.isArray(m)) window.UN.ordenMenu(m); }
         pintar();

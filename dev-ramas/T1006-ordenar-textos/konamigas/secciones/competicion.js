@@ -698,7 +698,34 @@
     return n + (d && sinTildes(n).indexOf(sinTildes(d)) < 0 ? ' (' + d.toLowerCase() + ')' : '');
   }
 
-  var CALC = { nombreLiga: nombreLiga, esqueleto: esqueleto, esqueletoLista: esqueletoLista, minus: minus, fasesLiga: fasesLiga, premioPorNombre: premioPorNombre, quePremio: quePremio, premiosAgrupados: premiosAgrupados, resumenPremios: resumenPremios, destinosPremio: destinosPremio,
+  /**
+   * T0301 · ¿Puede este árbitro ese día a esa hora? Con sus franjas de DISPONIBILIDAD_STAFF, la regla del calendario (y de la
+   * base, disponibilidad.puede): sin franjas, siempre; si tiene, una de ese día, vigente esa fecha y con la hora dentro (si
+   * HORA_HASTA < HORA_DESDE, pasa de medianoche). { puede, porque }: el porqué, corto, para la lista de árbitros.
+   */
+  function puedeArbitrar(disp, staffId, fechaIso, hora) {
+    var fr = (disp || []).filter(function (d) { return d.ID_STAFF === staffId; });
+    if (!fr.length) return { puede: true, porque: 'no ha dicho cuándo puede' };
+    var d0 = deIso(fechaIso), dia = d0 ? DIAS[d0.getDay()] : '', f = String(fechaIso || '').slice(0, 10), h = String(hora || '').slice(0, 5);
+    var hm = function (x) { return String(x || '').slice(0, 5); };
+    var delDia = fr.filter(function (d) { return d.DIA_SEMANA === dia; });
+    var vigentes = delDia.filter(function (d) { return (!d.FECHA_DESDE || f >= String(d.FECHA_DESDE).slice(0, 10)) && (!d.FECHA_HASTA || f <= String(d.FECHA_HASTA).slice(0, 10)); });
+    var dentro = vigentes.filter(function (d) {
+      var x = hm(d.HORA_DESDE), y = hm(d.HORA_HASTA);
+      return !h || (x <= y ? h >= x && h <= y : h >= x || h <= y);
+    });
+    if (dentro.length) return { puede: true, porque: '' };
+    var los = 'los ' + dia.toLowerCase() + (/s$/.test(dia) ? '' : 's');
+    if (!delDia.length) return { puede: false, porque: 'no apunta ' + los };
+    if (!vigentes.length) {
+      var dm = function (x) { var y = deIso(x); return y ? y.getDate() + '/' + (y.getMonth() + 1) : ''; };
+      var antes = delDia.filter(function (d) { return d.FECHA_HASTA && f > String(d.FECHA_HASTA).slice(0, 10); })[0];
+      return { puede: false, porque: antes ? los + ' hasta el ' + dm(antes.FECHA_HASTA) : los + ' desde el ' + dm(delDia[0].FECHA_DESDE) };
+    }
+    return { puede: false, porque: los + ' solo ' + vigentes.map(function (d) { return 'de ' + hm(d.HORA_DESDE) + ' a ' + hm(d.HORA_HASTA); }).join(' y ') };
+  }
+
+  var CALC = { puedeArbitrar: puedeArbitrar, nombreLiga: nombreLiga, esqueleto: esqueleto, esqueletoLista: esqueletoLista, minus: minus, fasesLiga: fasesLiga, premioPorNombre: premioPorNombre, quePremio: quePremio, premiosAgrupados: premiosAgrupados, resumenPremios: resumenPremios, destinosPremio: destinosPremio,
     diaDe: diaDe, formatoKopa: formatoKopa, nombreCruce: nombreCruce, origenKopa: origenKopa, cabezasKopa: cabezasKopa, sinRepetirKopa: sinRepetirKopa, rondasCuadro: rondasCuadro, hoy: hoy, sumarDias: sumarDias, fecha: fecha, fechaDia: fechaDia, fechaLarga: fechaLarga, euros: euros, configuracion: configuracion,
     temporadaActual: temporadaActual, ligasDe: ligasDe, conMarcador: conMarcador, resultadoDe: resultadoDe, incompleto: incompleto, jornadas: jornadas,
     diasDeJuego: diasDeJuego, resumenDia: resumenDia, diaInicial: diaInicial, descansan: descansan, equiposDe: equiposDe, golesEquipo: golesEquipo,
@@ -2106,6 +2133,15 @@
           suspendido: 'Se suspendió por lluvia u otra causa (se vuelve a jugar otro día)', aplazado: 'Se aplaza a otro día (el equipo avisó con tiempo, u otra causa)',
           anulado: 'Anulado sin culpable, por algo excepcional (no cuenta)', porjugar: 'Por jugar', libre: 'Campo libre' };
         var dos = [p.ID_INSCRIPCION_LOCAL, p.ID_INSCRIPCION_VISITANTE].filter(Boolean).map(function (e) { return [e, equipo(e)]; });
+        /** T0301 · Los árbitros: primero los que pueden ese día a esa hora; después, los que no, con el porqué (se pueden elegir igual). */
+        var opcionesArbitro = function (p, l) {
+          var disp = T.filas('DISPONIBILIDAD_STAFF'), si = [], no = [];
+          l.forEach(function (o) { var r = puedeArbitrar(disp, o[0], p.FECHA, p.HORA); (r.puede ? si : no).push([o[0], o[1] + (r.porque ? ' (' + r.porque + ')' : '')]); });
+          if (!disp.length || !p.FECHA) return opciones(l, p.ID_ARBITRO, 'Sin asignar');
+          return opciones([], p.ID_ARBITRO, 'Sin asignar') +
+            (si.length ? '<optgroup label="Pueden ese día a esa hora">' + opciones(si, p.ID_ARBITRO) + '</optgroup>' : '') +
+            (no.length ? '<optgroup label="No pueden">' + opciones(no, p.ID_ARBITRO) + '</optgroup>' : '');
+        };
         var conStaff = function (f, yaEsta) {
           var l = staff.staff.filter(function (s) { return f(s) && s.ACTIVO; }).map(function (s) { return s.ID; });
           if (yaEsta && l.indexOf(yaEsta) < 0) l.push(yaEsta);
@@ -2124,7 +2160,7 @@
               '<label class="u-check"><input type="radio" name="lg-decide" value="pierde"' + (p.ESTADO === 'Anulado' ? ' checked' : '') + '> No se aplaza: lo pierde' + (nAn > 0 ? ' 0-' + nAn : '') + '</label></fieldset>' : '') +
           campoF('Motivo', '<input type="text" id="lg-MOTIVO" maxlength="200" value="' + texto(p.MOTIVO) + '">', 'u-ancho lg-si-motivo') +
           '<div class="lg-fila-chips lg-chips-liga lg-si-susp u-ancho" role="group" aria-label="Motivo">' + MOTIVOS_SUSPENDER.map(function (m) { return '<button type="button" data-motivo="' + texto(m) + '">' + texto(m) + '</button>'; }).join('') + '</div>' +
-          (gestiona ? campoF('Árbitro', '<select id="lg-ID_ARBITRO">' + opciones(conStaff(function (s) { return s.ARBITRO; }, p.ID_ARBITRO), p.ID_ARBITRO, 'Sin asignar') + '</select>') +
+          (gestiona ? campoF('Árbitro', '<select id="lg-ID_ARBITRO">' + opcionesArbitro(p, conStaff(function (s) { return s.ARBITRO; }, p.ID_ARBITRO)) + '</select>') +
             campoF('Notas', '<textarea id="lg-NOTAS" rows="2">' + texto(p.NOTAS) + '</textarea>', 'u-ancho') : '') + '</div>' +
           '<p class="u-nota lg-si-jugado">Al seguir, el marcador y quién marcó cada gol.</p><p class="u-nota lg-si-np lg-si-npsolo">Su sanción de no presentado se apunta sola, con la multa de la normativa.</p>' +
           '<p class="u-nota lg-si-ind">Se le apunta su sanción de alineación indebida, con su multa, en vez de la de no presentado.</p>' +
@@ -2632,12 +2668,12 @@
       velo.addEventListener('click', function (e) { if (e.target === velo) cerrar(); });
       // Lo que cambia mientras se ve: la lista, o la ficha abierta (si no hay un formulario a medias).
       ctx.alCambiar(function (t) {
-        if (TABLAS.indexOf(t) < 0 && DETALLE.indexOf(t) < 0 && TABLAS_PREMIOS.indexOf(t) < 0) return;
+        if (TABLAS.indexOf(t) < 0 && DETALLE.indexOf(t) < 0 && TABLAS_PREMIOS.indexOf(t) < 0 && t !== 'DISPONIBILIDAD_STAFF') return;
         rehacerHoja();
         if (!velo.classList.contains('abierto')) pintar();
         else if (/^[PE]:/.test(abierta)) { preparar(); (abierta.charAt(0) === 'P' ? ficha : fichaEquipo)(abierta.slice(2)); }
       });
-      ctx.tablas.leer(TABLAS.concat(DETALLE).concat(conPremios ? TABLAS_PREMIOS : [])).then(function () {
+      ctx.tablas.leer(TABLAS.concat(DETALLE).concat(conPremios ? TABLAS_PREMIOS : []).concat(publica ? [] : ['DISPONIBILIDAD_STAFF'])).then(function () { // T0301: cuándo puede cada árbitro, solo dentro
         S.leido = true;
         var p = pedido && T.fila('PARTIDOS', pedido);
         if (p) { F.liga = p.ID_LIGA; S.tab = 'PARTIDOS'; S.fecha = String(p.FECHA || ''); }

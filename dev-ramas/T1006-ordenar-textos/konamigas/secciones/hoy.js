@@ -42,14 +42,15 @@
     temporada: ['competición por preparar', 'competiciones por preparar'],
     premio: ['competición con premios por entregar', 'competiciones con premios por entregar'], // T0875
     avisar_cambio: ['cambio de hora sin avisar', 'cambios de hora sin avisar'], // T0831
-    no_puede_dia: ['equipo que no puede y juega', 'equipos que no pueden y juegan'] // T0832
+    no_puede_dia: ['equipo que no puede y juega', 'equipos que no pueden y juegan'], // T0832
+    arbitro_no_puede: ['árbitro que no puede y pita', 'árbitros que no pueden y pitan'] // T0301
   };
   /**
    * T1007 · Lo que para algo de hoy o mañana (un partido sin árbitro, una jornada sin gestor, un cambio sin avisar…), con el
    * botón de lo que toca hacer; va arriba, en «Lo primero», con lo que más para en grande.
    */
   var BLOQUEA = { sin_arbitro: 'Buscar árbitro', doble_arbitro: 'Cambiar el árbitro', doble_equipo: 'Mover el partido', sin_gestor: 'Poner gestor',
-    avisar_cambio: 'Avisar del cambio', no_puede_dia: 'Mover el partido' };
+    avisar_cambio: 'Avisar del cambio', no_puede_dia: 'Mover el partido', arbitro_no_puede: 'Cambiar el árbitro' };
   /** T1007 · El orden de las secciones en lo atrasado y cómo se llaman. */
   var SECCIONES = [['LIGAS', 'Ligas'], ['EQUIPOS', 'Equipos'], ['CAMISETAS', 'Camisetas'], ['ECONOMIA', 'Economía'], ['TEMPORADA', 'Temporada'], ['TAREAS', 'Tareas']];
   /** Adónde lleva un montón (la lista de su sección). */
@@ -336,7 +337,33 @@
         '<p class="hy-error" role="alert"></p><button type="button" class="u-btn u-btn-accion" data-hy-aceptar="' + texto(c.version) + '" disabled>Aceptar el compromiso</button>') + '</section>';
   }
 
-  var CALC = { htmlCompromiso: htmlCompromiso, grupos: grupos, esPrimero: esPrimero, porSeccion: porSeccion, BLOQUEA: BLOQUEA, fila: fila, cuando: cuando, juntar: juntar, filaSemana: filaSemana, cobroMes: cobroMes, nivel: nivel, porQue: porQue,
+  /* ---------- T0301 · «Cuándo puedes» (DISPONIBILIDAD_STAFF) ---------- */
+
+  var SEMANA = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo'];
+  function fechaCorta(iso) { var d = deIso(iso); return d ? d.getUTCDate() + '/' + (d.getUTCMonth() + 1) : ''; }
+  /** Una franja en una línea: «Jueves» y «de 20:00 a 23:30, hasta el 31/1» (con «desde el …» si aún no ha empezado). */
+  function franja(f, hoyIso) {
+    var x = [];
+    x.push('de ' + f.desde + ' a ' + f.hasta + (String(f.hasta) < String(f.desde) ? ' (del día siguiente)' : ''));
+    if (f.fecha_desde && hoyIso && String(f.fecha_desde) > String(hoyIso)) x.push('desde el ' + fechaCorta(f.fecha_desde));
+    if (f.fecha_hasta) x.push((hoyIso && String(f.fecha_hasta) < String(hoyIso) ? 'acabó el ' : 'hasta el ') + fechaCorta(f.fecha_hasta));
+    return { dia: f.dia, detalle: x.join(', '), pasada: !!(f.fecha_hasta && hoyIso && String(f.fecha_hasta) < String(hoyIso)) };
+  }
+  /** Las franjas, por día de la semana (de lunes a domingo) y hora; las que ya acabaron, al final. */
+  function franjas(l, hoyIso) {
+    return (l || []).map(function (f) { var y = franja(f, hoyIso); y.f = f; return y; }).sort(function (a, b) {
+      return (a.pasada - b.pasada) || (SEMANA.indexOf(a.dia) - SEMANA.indexOf(b.dia)) || String(a.f.desde).localeCompare(String(b.f.desde));
+    });
+  }
+  /** Lo que avisa antes de guardar: los partidos que ya pita y quedarían fuera. */
+  function avisoFuera(l) {
+    if (!l || !l.length) return '';
+    return (l.length === 1 ? 'Pitas 1 partido que queda fuera' : 'Pitas ' + l.length + ' partidos que quedan fuera') + ': ' +
+      l.slice(0, 3).map(function (p) { return p.cruce + ', ' + diaCorto(p.fecha) + (p.hora ? ' a las ' + p.hora : ''); }).join('; ') +
+      (l.length > 3 ? ' y ' + (l.length - 3) + ' más' : '') + '. Si guardas, se avisa a tu gestor para que busque otro árbitro.';
+  }
+
+  var CALC = { franja: franja, franjas: franjas, avisoFuera: avisoFuera, SEMANA: SEMANA, htmlCompromiso: htmlCompromiso, grupos: grupos, esPrimero: esPrimero, porSeccion: porSeccion, BLOQUEA: BLOQUEA, fila: fila, cuando: cuando, juntar: juntar, filaSemana: filaSemana, cobroMes: cobroMes, nivel: nivel, porQue: porQue,
     papeles: papeles, mensajeCobro: mensajeCobro, enlaceWhatsApp: enlaceWhatsApp, euros: euros, diaCorto: diaCorto, nombreMes: nombreMes, JUNTAR: JUNTAR };
   if (typeof window === 'undefined' || !window.UN) { if (typeof module !== 'undefined') module.exports = CALC; return; }
 
@@ -487,6 +514,7 @@
     if (!st) return '';
     var n = nivel(d.nivel), cm = cobroMes(d.cobro), de = d.deuda || {}, html = '';
     html += '<p class="hy-papeles">' + texto(papeles(d)) + '</p>';
+    html += htmlCuando(d, o);
     // Lo que cobra este mes.
     html += '<section class="hy-ap"><h3><span>Lo que cobras</span><small>' + texto(nombreMes(d.hoy)) + '</small></h3>' +
       (cm.lineas.length ? cm.lineas.map(function (l) { return '<p class="hy-per' + (l.sin ? ' hy-gris' : '') + '"><span>' + texto(l.texto) + '</span><span class="hy-num">' + (l.sin ? '' : euros(l.importe)) + '</span></p>'; }).join('') +
@@ -526,6 +554,88 @@
       '<p class="hy-per"><span>Talla</span><span>' + texto(st.talla || 'Sin talla') + '</span></p>' +
       (o.como ? '' : '<p class="hy-per hy-gris"><span>Los correos con los que entras, en «Tus correos», más abajo.</span></p>') + '</section>';
     return html;
+  }
+
+  /** T0301 · «Cuándo puedes»: una línea por franja, con «Cambiar»; mirando como otra, solo se ve. */
+  function htmlCuando(d, o) {
+    var p = d.persona || {}, l = franjas(p.disponibilidad, d.hoy);
+    if (!p.arbitro && !p.gestor) return '';
+    return '<section class="hy-ap hy-cuando"><h3><span>' + (o.como ? 'Cuándo puede' : 'Cuándo puedes') + '</span>' +
+      (o.como ? '' : '<button type="button" class="u-btn-texto" data-hy-franja="">Añadir</button>') + '</h3>' +
+      (l.length ? l.map(function (x) {
+        return '<p class="hy-per' + (x.pasada ? ' hy-gris' : '') + '"><span>' + texto(x.dia) + '<small>' + texto(x.detalle) + (x.f.notas ? ' (' + texto(x.f.notas) + ')' : '') + '</small></span>' +
+          (o.como ? '' : '<button type="button" class="u-btn-texto" data-hy-franja="' + texto(x.f.id) + '">Cambiar</button>') + '</p>';
+      }).join('') + '<p class="hy-per hy-gris"><span>' + (o.como ? 'Los días que no están, no cuentan con ' + texto(((p.staff || {}).apodo) || 'esta persona') + '.' :
+        'Los días que no están, no cuentan contigo' + (p.arbitro ? ' para pitar' : '') + '.') + '</span></p>' :
+        '<p class="hy-per hy-gris"><span>' + (o.como ? 'No ha dicho cuándo puede: cuentan con ' + texto(((p.staff || {}).apodo) || 'esta persona') + ' cualquier día.' :
+          'No has dicho cuándo puedes: cuentan contigo cualquier día.') + '</span></p>') + '</section>';
+  }
+
+  /**
+   * T0301 · Añadir (varios días a la vez) o cambiar una franja, en la caja de «Cuándo puedes». Antes de guardar, pregunta a la
+   * base qué partidos que ya pita quedarían fuera (hoy_disponibilidad con probar) y lo dice; «Guardar igual» lo guarda.
+   */
+  function editarFranja(caja, d, ctx, id, alGuardar) {
+    var p = d.persona || {}, st = p.staff || {}, f = (p.disponibilidad || []).filter(function (x) { return x.id === id; })[0] || null;
+    var sel = f ? [f.dia] : [];
+    caja.innerHTML = '<h3><span>' + (f ? 'Cambiar cuándo puedes' : 'Añadir cuándo puedes') + '</span></h3><form class="hy-form" novalidate>' +
+      '<fieldset class="u-campo hy-dias"><legend class="u-etiqueta">' + (f ? 'Día' : 'Días') + '</legend><div class="lg-fila-chips" role="group">' +
+      SEMANA.map(function (x) { return '<button type="button" data-dia="' + x + '" aria-pressed="' + (sel.indexOf(x) >= 0) + '" aria-label="' + x + '">' + x.slice(0, 2).toLowerCase() + '</button>'; }).join('') + '</div></fieldset>' +
+      '<div class="hy-dos"><label class="u-campo"><span class="u-etiqueta">Desde las</span><input type="time" name="desde" value="' + texto(f ? f.desde : '19:00') + '"></label>' +
+      '<label class="u-campo"><span class="u-etiqueta">Hasta las</span><input type="time" name="hasta" value="' + texto(f ? f.hasta : '23:30') + '"></label></div>' +
+      '<div class="hy-dos"><label class="u-campo"><span class="u-etiqueta">Desde el</span><input type="date" name="fd" value="' + texto(f ? f.fecha_desde : d.hoy) + '"></label>' +
+      '<label class="u-campo"><span class="u-etiqueta">Hasta el (si acaba)</span><input type="date" name="fh" value="' + texto(f && f.fecha_hasta || '') + '"></label></div>' +
+      '<p class="hy-aviso" role="status" hidden></p><p class="hy-error" role="alert"></p>' +
+      '<div class="n-botones">' + (f ? '<button type="button" class="u-btn u-btn-texto" data-hy-quitar>Quitar este día</button>' : '') +
+      '<button type="button" class="u-btn" data-hy-cancelar>Cancelar</button><button type="submit" class="u-btn u-btn-accion">Guardar los días</button></div></form>';
+    var fo = caja.querySelector('form'), err = caja.querySelector('.hy-error'), av = caja.querySelector('.hy-aviso'), b = fo.querySelector('[type=submit]'), visto = null;
+    function datos(extra) {
+      var x = { staff: st.id, dias: sel.slice(), desde: fo.desde.value, hasta: fo.hasta.value, fecha_desde: fo.fd.value, fecha_hasta: fo.fh.value };
+      if (f) x.id = f.id;
+      Object.keys(extra || {}).forEach(function (k) { x[k] = extra[k]; });
+      return x;
+    }
+    function nuevo() { visto = null; av.hidden = true; b.textContent = 'Guardar los días'; }
+    function noSale(x, boton, txt) { // T1006: el error dice qué hacer (UN.fallo), no el texto de la base
+      boton.disabled = false; boton.textContent = txt;
+      err.textContent = x ? fallo(x) : 'No se ha podido guardar.';
+    }
+    function hecho(r, que) {
+      p.disponibilidad = r.franjas || [];
+      ctx.aviso(que + ((r.fuera || []).length ? ': se avisa a tu gestor de ' + plural(r.fuera.length, 'partido', 'partidos') + '.' : '.'));
+      alGuardar(r);
+    }
+    caja.querySelector('.hy-dias').onclick = function (e) {
+      var t = e.target.closest && e.target.closest('[data-dia]');
+      if (!t) return;
+      var x = t.getAttribute('data-dia');
+      if (f) sel = [x]; else if (sel.indexOf(x) >= 0) sel.splice(sel.indexOf(x), 1); else sel.push(x);
+      [].forEach.call(caja.querySelectorAll('[data-dia]'), function (y) { y.setAttribute('aria-pressed', String(sel.indexOf(y.getAttribute('data-dia')) >= 0)); });
+      nuevo();
+    };
+    fo.oninput = nuevo;
+    caja.querySelector('[data-hy-cancelar]').onclick = function () { alGuardar(null); };
+    var q = caja.querySelector('[data-hy-quitar]');
+    if (q) q.onclick = function () {
+      q.disabled = true; q.textContent = 'Quitando…'; err.textContent = '';
+      ctx.llamar('hoy_disponibilidad', [{ datos: datos({ quitar: true }) }]).then(function (r) { hecho(r, 'Quitado'); }, function (x) { noSale(x, q, 'Quitar este día'); });
+    };
+    fo.onsubmit = function (e) {
+      e.preventDefault();
+      err.textContent = '';
+      if (!sel.length) { err.textContent = 'Elige al menos un día.'; return; }
+      var guardar = visto !== null; // ya se ha dicho lo que queda fuera: «Guardar igual»
+      b.disabled = true; b.textContent = guardar ? 'Guardando…' : 'Mirando tus partidos…';
+      ctx.llamar('hoy_disponibilidad', [{ datos: datos(guardar ? {} : { probar: true }) }]).then(function (r) {
+        if (guardar || !(r.fuera || []).length) {
+          if (!guardar) return ctx.llamar('hoy_disponibilidad', [{ datos: datos() }]).then(function (r2) { hecho(r2, 'Guardado'); });
+          return hecho(r, 'Guardado');
+        }
+        visto = r.fuera; av.textContent = avisoFuera(r.fuera); av.hidden = false;
+        b.disabled = false; b.textContent = 'Guardar igual';
+      }).catch(function (x) { noSale(x, b, visto !== null ? 'Guardar igual' : 'Guardar los días'); });
+    };
+    var primero = caja.querySelector('[data-dia]'); if (primero) primero.focus();
   }
 
   /** El formulario de sus datos (teléfono y talla), en la caja de «Tus datos». */
@@ -646,6 +756,12 @@
         el.innerHTML = '<p class="u-nota">' + (e.message === 'OTRA_CUENTA' ? texto(AVISO_OTRA) : 'No se ha podido leer lo que cobras ni tu caja. ' + texto(fallo(e))) + '</p>';
       });
       el.addEventListener('click', function (e) {
+        var fr = e.target.closest && e.target.closest('[data-hy-franja]');
+        if (fr && D) { // T0301 · añadir o cambiar cuándo puede
+          var cj = fr.closest('.hy-cuando'), id = fr.getAttribute('data-hy-franja');
+          editarFranja(cj, D, ctx, id, function () { Object.keys(ULTIMO).forEach(function (k) { delete ULTIMO[k]; }); pintar(D); var x = el.querySelector('.hy-cuando [data-hy-franja]'); if (x) x.focus(); });
+          return;
+        }
         var b = e.target.closest && e.target.closest('[data-hy-editar]');
         if (!b || !D) return;
         var caja = b.closest('.hy-datos');

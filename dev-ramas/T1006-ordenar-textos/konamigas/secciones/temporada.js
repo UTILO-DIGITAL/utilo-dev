@@ -311,6 +311,7 @@
       if (d.DIA_SEMANA && d.DIA_SEMANA !== dia) return false;
       if ((d.FECHA_DESDE && fecha < d.FECHA_DESDE) || (d.FECHA_HASTA && fecha > d.FECHA_HASTA)) return false;
       var x = minutos(d.HORA_DESDE), y = minutos(d.HORA_HASTA);
+      if (!isNaN(x) && !isNaN(y) && y < x) return a >= x || a <= y; // T0301 · pasa de medianoche (22:00 a 01:00), como la base
       return (isNaN(x) || a >= x) && (isNaN(y) || a <= y);
     });
   }

@@ -79,6 +79,21 @@
         if (bm) { S.mias = bm.getAttribute('data-mias') === 'todas' ? 'todas' : 'mias'; guardado(KM, S.mias); pintar(); var bv = cont.querySelector('[data-mias="' + S.mias + '"]'); if (bv) bv.focus(); return; }
         // T1011: «Borrar la búsqueda» de la lista vacía; el foco, al buscador.
         if (ev.target.closest('[data-borrarq]')) { S.q = ''; pintar(); var iq = cont.querySelector('#li-q'); if (iq) iq.focus(); return; }
+        // T0792: el menú de «Añadir» (el alta de siempre o una vista sin fila, como la cámara) y la línea de una vista cargada.
+        var bav = ev.target.closest('[data-alta-vista],[data-alta-tal],[data-vaviso]');
+        if (bav) {
+          var aA = ap(); S.altaMenu = false;
+          if (bav.hasAttribute('data-alta-tal')) { pintar(); ficha(null, true); return; }
+          if (bav.hasAttribute('data-vaviso')) {
+            var va = vistasArranque[+bav.getAttribute('data-vaviso')];
+            if (va) abrirVista(va.x, aA, null, null, 'aviso').then(null, function (e) { ctx.aviso('No se ha podido abrir: ' + ((e && e.message) || e)); });
+            return;
+          }
+          pintar();
+          abrirVista(aA.acciones[+bav.getAttribute('data-alta-vista')], aA, null, null, 'alta').then(null, function (e) { ctx.aviso('No se ha podido abrir: ' + ((e && e.message) || e)); });
+          return;
+        }
+        if (S.altaMenu && !ev.target.closest('[data-nueva]')) { S.altaMenu = false; pintar(); }
         var t = ev.target.closest('[data-vista],[data-aviso],[data-id],[data-pers],[data-qes],[data-nueva],[data-filtrar],[data-quitar]');
         if (!t) return;
         if (t.hasAttribute('data-filtrar')) { panelFiltros(); return; }
@@ -94,7 +109,10 @@
         if (t.hasAttribute('data-aviso')) { var x = t.getAttribute('data-aviso'); S.aviso = S.aviso === x ? '' : x; pintar(); return; }
         if (t.hasAttribute('data-pers')) { personalizar(); return; }
         if (t.hasAttribute('data-qes')) { S.qes = !S.qes; pintar(); return; }
-        if (t.hasAttribute('data-nueva')) { ficha(null, true); return; }
+        if (t.hasAttribute('data-nueva')) {
+          if (altasVista(ap()).length) { S.altaMenu = !S.altaMenu; pintar(); var pm = cont.querySelector('.li-alta-menu button'); if (pm) pm.focus(); return; }
+          ficha(null, true); return;
+        }
         ficha(t.getAttribute('data-id'));
       });
       cont.addEventListener('keydown', function (ev) {

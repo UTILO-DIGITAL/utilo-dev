@@ -37,7 +37,7 @@
  * - T0394 · Funciones del servidor (o.servidor: las Edge Functions de la «api» de la sección, como justificante): llamar(fn,
  *   [{ args }]) va a functions/v1/<fn> con la sesión; contestan { code, message } como la base, con los mismos avisos.
  * - T0819 · Archivos (o.cubos: los cubos del almacenamiento que declara la sección en «cubos», como las fotos de
- *   Konamigas): llamar('archivo_subir', [{ cubo, ruta, archivo, tipo }]) → { ruta }; llamar('archivo_firmar', [{ cubo, rutas,
+ *   Konamigas): llamar('archivo_subir', [{ cubo, ruta, archivo, tipo }]) → { ruta, publica } (T0792); llamar('archivo_firmar', [{ cubo, rutas,
  *   segundos }]) → { ruta: url } (enlaces que caducan, para un cubo privado); llamar('archivo_borrar', [{ cubo, rutas }]).
  *   Con la sesión de quien ha entrado: quién puede lo dicen las reglas del cubo en la base.
  * Vale también en node (las pruebas y las herramientas): module.exports, con fetch de node 18+ o el que se pase.
@@ -460,7 +460,7 @@
 
     /**
      * T0819 · El almacenamiento de Supabase (storage/v1), con la sesión de quien ha entrado y solo en los cubos de o.cubos.
-     * subir: { cubo, ruta, archivo (Blob o File), tipo } → { ruta }; firmar: { cubo, rutas, segundos } → { ruta: url };
+     * subir: { cubo, ruta, archivo (Blob o File), tipo } → { ruta, publica }; firmar: { cubo, rutas, segundos } → { ruta: url };
      * borrar: { cubo, rutas } → { borradas }.
      */
     function archivo(fn, a) {
@@ -475,9 +475,10 @@
         if (fn === 'archivo_subir') {
           if (!a.ruta || !a.archivo) throw new Error('VALIDAR: falta el archivo.');
           h['Content-Type'] = a.tipo || (a.archivo && a.archivo.type) || 'application/octet-stream';
-          h['x-upsert'] = 'false';
+          h['x-upsert'] = a.sobrescribir === true ? 'true' : 'false'; // T0792: la misma foto (su nombre es su huella) se puede volver a subir
           return traer(raizSt + 'object/' + encodeURIComponent(cubo) + '/' + ruta(a.ruta), { method: 'POST', headers: h, body: a.archivo })
-            .then(function (r) { return leerSt(r).then(function () { return { ruta: String(a.ruta) }; }); });
+            // T0792: y su dirección pública (solo se abre si el cubo es público, como «fotos» de Telas).
+            .then(function (r) { return leerSt(r).then(function () { return { ruta: String(a.ruta), publica: raizSt + 'object/public/' + encodeURIComponent(cubo) + '/' + ruta(a.ruta) }; }); });
         }
         var rutas = [].concat(a.rutas || []).map(String).filter(Boolean);
         if (!rutas.length) return fn === 'archivo_firmar' ? {} : { borradas: 0 };

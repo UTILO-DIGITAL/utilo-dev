@@ -87,7 +87,10 @@
         if (x.falta !== undefined && (typeof x.falta !== 'string' || !x.falta.trim())) errores.push(donde + bt + ': «falta» es la frase que dice por qué sale apagado.');
         if (x.falta !== undefined && !lista(x.si).length) errores.push(donde + bt + ' lleva «falta» sin «si»: nunca saldría apagado.');
         camposCond(x.si).forEach(function (c) { hay(c, bt + ' sale con'); });
-      } else if (x.junto !== undefined || x.falta !== undefined) errores.push(donde + 'el botón «' + (x.titulo || '') + '»: «junto» y «falta» son de un botón con «vista».');
+        // T0792: «alta», que también sale en el menú de «Añadir» de la lista (sin fila); «cargar», que se carga al abrir la sección.
+        if (x.alta !== undefined && !(x.alta && typeof x.alta === 'object' && !Array.isArray(x.alta) && typeof x.alta.titulo === 'string' && x.alta.titulo.trim() && (x.alta.texto === undefined || typeof x.alta.texto === 'string'))) errores.push(donde + bt + ': «alta» es { titulo, texto }: lo que dice en el menú de «Añadir».');
+        if (x.cargar !== undefined && x.cargar !== true) errores.push(donde + bt + ': «cargar» es true (se carga al abrir la sección) o no va.');
+      } else if (x.junto !== undefined || x.falta !== undefined || x.alta !== undefined || x.cargar !== undefined || x.cubos !== undefined) errores.push(donde + 'el botón «' + (x.titulo || '') + '»: «junto», «falta», «alta», «cargar» y «cubos» son de un botón con «vista».');
       Object.keys(x.con || {}).forEach(function (k) { columnasCon(x.con[k]).forEach(function (c) { hay(c, 'el botón «' + (x.titulo || '') + '» usa'); }); }); // T0689: también las {COLUMNA} de una plantilla
       // T1017: «principal», true o { si } (cuándo es la principal), y solo en uno que lleva a otra sección (va en el pie).
       if (x.principal !== undefined && x.principal !== true && x.principal !== false && !(x.principal && typeof x.principal === 'object' && !Array.isArray(x.principal) && lista(x.principal.si).length)) errores.push(donde + 'el botón «' + (x.titulo || '') + '»: «principal» es true o { si: [condiciones] }.');

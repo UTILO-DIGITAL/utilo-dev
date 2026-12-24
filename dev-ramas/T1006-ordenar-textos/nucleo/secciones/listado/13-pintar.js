@@ -56,7 +56,16 @@
         html += '<div class="li-barra">' + (MIAS && !miasArriba ? '<div class="li-mias" role="group" aria-label="De quién">' + [['mias', 'Mías'], ['todas', 'Todas']].map(function (o) {
           return '<button type="button" data-mias="' + o[0] + '" aria-pressed="' + (S.mias === o[0]) + '">' + o[1] + '</button>'; }).join('') + '</div>' : '') + '<div class="li-buscar"><label class="u-oculto" for="li-q">Buscar</label><input id="li-q" type="search" placeholder="Buscar en ' + texto((a.titulo || '').toLowerCase()) + '" value="' + texto(S.q) + '" autocomplete="off"></div>' +
           (disp.length ? '<button type="button" class="u-btn li-filtrar" data-filtrar aria-haspopup="dialog"' + (nf ? ' aria-pressed="true"' : '') + '>' + ICONO_FILTRO + '<span class="li-bt">Filtrar</span>' + (nf ? ' <span class="li-nf" aria-label="' + nf + (nf === 1 ? ' puesto' : ' puestos') + '">' + nf + '</span>' : '') + '</button>' : '') +
-          (a.crear && editables(a).length && !vista.cliente ? '<button type="button" class="u-btn u-btn-accion li-nueva" data-nueva aria-label="Añadir">' + ICONO_MAS + '<span class="li-bt">Añadir</span></button>' : '') + '</div>';
+          (a.crear && editables(a).length && !vista.cliente ? '<button type="button" class="u-btn u-btn-accion li-nueva" data-nueva aria-label="Añadir"' + (altasVista(a).length ? ' aria-haspopup="menu" aria-expanded="' + !!S.altaMenu + '"' : '') + '>' + ICONO_MAS + '<span class="li-bt">Añadir</span></button>' : '') + '</div>';
+        // T0792: con botones de vista con «alta» (la cámara de Mis telas), «Añadir» abre un menú: el alta de siempre y cada vista.
+        // Va dentro de la barra, flotando bajo el botón.
+        if (S.altaMenu && a.crear && !vista.cliente && altasVista(a).length) {
+          html = html.replace(/<\/div>$/, '') + '<div class="li-alta-menu" role="menu" aria-label="Añadir">' +
+            '<button type="button" role="menuitem" data-alta-tal><b>' + texto((a.alta && a.alta.titulo) || ('Añadir ' + ((a.filas && a.filas[0]) || 'una fila'))) + '</b><span class="u-nota">Con sus datos</span></button>' +
+            altasVista(a).map(function (x) {
+              return '<button type="button" role="menuitem" data-alta-vista="' + a.acciones.indexOf(x) + '"><b>' + texto(x.alta.titulo || x.titulo) + '</b>' + (x.alta.texto ? '<span class="u-nota">' + texto(x.alta.texto) + '</span>' : '') + '</button>';
+            }).join('') + '</div></div>';
+        }
         // T0679: el primer filtro de pocas opciones (hasta 5), a la vista sobre la lista: «Todas» y cada opción, en pastillas.
         var rap = a.rapido ? disp.filter(function (d) { return d.tipo === 'lista' && d.opciones.length >= 2 && d.opciones.length <= 5; })[0] : null;
         if (rap) {
@@ -78,6 +87,12 @@
         if (avs.length) html += '<div class="li-avisos" role="group" aria-label="Avisos">' + avs.map(function (x) {
           return '<button type="button" class="li-av li-' + texto(x.a.nivel || 'medio') + '" data-aviso="' + texto(x.a.id) + '" aria-pressed="' + (S.aviso === x.a.id) + '"><b>' + x.n + '</b> ' + texto(conCifra(x.a, x.n)) + '</button>';
         }).join('') + (S.aviso ? '<button type="button" class="u-btn u-btn-texto" data-aviso="">Ver todas</button>' : '') + '</div>';
+        // T0792: la línea de una vista cargada al abrir la sección («2 fotos por subir»); tocarla abre la vista.
+        if (!vista.cliente) vistasArranque.forEach(function (v, iv) {
+          var av = null;
+          try { av = typeof v.fn.aviso === 'function' ? v.fn.aviso() : null; } catch (e) { av = null; }
+          if (av && av.texto) html += '<button type="button" class="li-vaviso" data-vaviso="' + iv + '"><b>' + texto(av.texto) + '</b>' + (av.sub ? '<span class="u-nota">' + texto(av.sub) + '</span>' : '') + '</button>';
+        });
         // T0710: lo de otra tabla que pide una decisión (la feria a 45 días sin decidir), arriba, con sus botones. T0752: debajo
         // de la cabecera (vistas, buscar y avisos), justo encima de la lista: la cabecera es igual en todas las secciones.
         // T0774 (T0844): plegadas en una línea («3 ferias por decidir»), abierta de entrada en el ordenador y cerrada en el móvil,

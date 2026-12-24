@@ -19,7 +19,7 @@ window.NUCLEO_MONTAJE = {
    "titulo": "Hoy",
    "icono": "<rect x=\"3.5\" y=\"5\" width=\"17\" height=\"15.5\" rx=\"2\"/><path d=\"M3.5 9.5h17M8 3v4M16 3v4M9 14.5l2 2 4-4\"/>",
    "web": "konamigas/secciones/hoy.js",
-   "version": "8a0435a57c",
+   "version": "670ee65ab0",
    "perfiles": [
     "socio",
     "gestor",
@@ -30,6 +30,7 @@ window.NUCLEO_MONTAJE = {
    "api": [
     "hoy",
     "hoy_mis_datos",
+    "hoy_disponibilidad",
     "proteccion_aceptar"
    ],
    "perfil": true
@@ -192,7 +193,7 @@ window.NUCLEO_MONTAJE = {
    "titulo": "Ligas",
    "icono": "<path d=\"M8 4h8v5a4 4 0 0 1-8 0z\"/><path d=\"M8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4\"/><path d=\"M12 13v4M9 20h6\"/>",
    "web": "konamigas/secciones/competicion.js",
-   "version": "cd7f212457",
+   "version": "56be06e8a0",
    "perfiles": "todos",
    "config": {},
    "api": [
@@ -277,7 +278,7 @@ window.NUCLEO_MONTAJE = {
    "titulo": "Temporada",
    "icono": "<circle cx=\"5.5\" cy=\"18\" r=\"2\"/><circle cx=\"18.5\" cy=\"6\" r=\"2\"/><path d=\"M7.5 18h7a3 3 0 0 0 0-6h-5a3 3 0 0 1 0-6h7\"/>",
    "web": "konamigas/secciones/temporada.js",
-   "version": "1d2cb0ceac",
+   "version": "fdbeaca094",
    "perfiles": [
     "socio"
    ],
