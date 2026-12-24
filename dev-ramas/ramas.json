@@ -3168,9 +3168,9 @@
  },
  "bases": {
   "konamigas": {
-   "rama": "T0301-disponibilidad-staff",
-   "commit": "85b9cab0",
-   "fecha": "2026-12-23T20:19:37.394Z",
+   "rama": "T0306-graficos-historico",
+   "commit": "2b3539f3",
+   "fecha": "2026-12-24T17:48:40.060Z",
    "migraciones": [
     "20261105150000_latido.sql",
     "20261105170000_acceso.sql",
@@ -3314,7 +3314,10 @@
     "20261223100000_volver_modelo_antes.sql",
     "20261223190000_meter_en_liga.sql",
     "20261223200000_campo_cerrado.sql",
-    "20261223213017_disponibilidad_staff.sql"
+    "20261223213017_disponibilidad_staff.sql",
+    "20261224104227_historico_tablas.sql",
+    "20261224104228_historico.sql",
+    "20261224104229_avisos_origen_una_vez.sql"
    ]
   },
   "utilo": {
