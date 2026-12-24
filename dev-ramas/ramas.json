@@ -4,10 +4,10 @@
    "tarea": "",
    "titulo": "Lo fusionado (aún no publicado)",
    "pr": null,
-   "commit": "8aa40249",
-   "ultimo": "Merge pull request #710 from UTILO-DIGITAL/T0306-graficos-historico",
+   "commit": "9bae80ca",
+   "ultimo": "Merge pull request #714 from UTILO-DIGITAL/T0883-equipos-lento",
    "quien": "",
-   "fecha": "2026-12-24T18:35:46.512Z",
+   "fecha": "2026-12-24T20:43:43.931Z",
    "toca": [],
    "comun": false,
    "paginas": [
@@ -436,7 +436,8 @@
      "20261223213017_disponibilidad_staff.sql",
      "20261224104227_historico_tablas.sql",
      "20261224104228_historico.sql",
-     "20261224104229_avisos_origen_una_vez.sql"
+     "20261224104229_avisos_origen_una_vez.sql",
+     "20261224180000_cobros_config_una_vez.sql"
     ],
     "telas": [
      "20261105150000_latido.sql",
