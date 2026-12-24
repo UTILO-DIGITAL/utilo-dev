@@ -4,22 +4,46 @@
        * window.NUCLEO_VISTAS con su nombre («ambientes»), y la llama con la fila. La vista pinta encima de todo y se cierra sola.
        * Recibe: fila (lo que se ve), crudo (los códigos), codigo, titulo, valor(c) (el texto de un campo, también una ruta),
        * dato(c) (su valor de verdad), imagen(v) (la de un campo foto), aviso y raiz (la de la web, para sus archivos).
+       * T0792 · Y, para la vista que escribe (la cámara de Mis telas): tabla (la de la sección), tablas (la capa de tablas:
+       * filas, fila, crear, actualizar), llamar (el de la sección: archivo_subir…), repintar (la lista) y desde: «ficha», «alta»
+       * (el «Añadir» de la lista, sin fila), «cargar» (al abrir la sección) o «aviso» (la línea de la vista sobre la lista).
        */
       var vistasCargando = {};
-      function abrirVista(x, a, f, crudo) {
+      var vistasArranque = []; // T0792: [{ x, fn }] las vistas con «cargar», ya cargadas al abrir la sección
+      /** T0792 · Los botones de vista que también salen en «Añadir» de la lista (con «alta»: { titulo, texto }). */
+      function altasVista(a) { return (a.acciones || []).filter(function (x) { return x && x.vista && x.alta && typeof x.alta === 'object'; }); }
+      /** T0792 · Carga las vistas con «cargar» (la cámara: sube lo que quedó sin cobertura) y les da su contexto, sin fila. */
+      function arrancarVistas(a) {
+        (a.acciones || []).filter(function (x) { return x && x.vista && x.cargar === true; }).forEach(function (x) {
+          cargarVista(x).then(function (fn) {
+            if (vistasArranque.some(function (v) { return v.x === x; })) return;
+            vistasArranque.push({ x: x, fn: fn });
+            if (typeof fn.arrancar === 'function') fn.arrancar(ctxVista(x, a, null, null, 'cargar'));
+            if (S.leido) pintar();
+          }, function () { /* sin la vista, la sección sigue igual */ });
+        });
+      }
+      function cargarVista(x) {
         var nom = nombreVista(x.vista), reg = window.NUCLEO_VISTAS || (window.NUCLEO_VISTAS = {});
-        var carga = reg[nom] ? Promise.resolve(reg[nom]) : (vistasCargando[nom] || (vistasCargando[nom] = new Promise(function (ok, ko) {
+        return reg[nom] ? Promise.resolve(reg[nom]) : (vistasCargando[nom] || (vistasCargando[nom] = new Promise(function (ok, ko) {
           var sc = document.createElement('script');
           sc.src = RAIZ_WEB + x.vista + '?v=' + encodeURIComponent(x.version || '1');
           sc.onload = function () { if (reg[nom]) ok(reg[nom]); else { delete vistasCargando[nom]; ko(new Error('la vista «' + nom + '» no se ha registrado.')); } };
           sc.onerror = function () { delete vistasCargando[nom]; ko(new Error('no se ha podido cargar ' + x.vista + '.')); };
           document.head.appendChild(sc);
         })));
-        return carga.then(function (fn) {
-          return fn({ fila: f, crudo: crudo, titulo: x.titulo, codigo: a.codigo ? f[a.codigo] : '', raiz: RAIZ_WEB, imagen: imagen, aviso: ctx.aviso,
-            valor: function (c) { return verTexto(campo(a, c), f, VAL, PROHIB); },
-            dato: function (c) { return esRuta(c) ? seguirCrudo(a, D, a.tabla, crudo, c) : crudo[c]; } });
-        });
+      }
+      function ctxVista(x, a, f, crudo, desde) {
+        f = f || {}; crudo = crudo || {};
+        return { fila: f, crudo: crudo, titulo: x.titulo, codigo: a.codigo ? f[a.codigo] || '' : '', raiz: RAIZ_WEB, imagen: imagen, aviso: ctx.aviso,
+          valor: function (c) { return verTexto(campo(a, c), f, VAL, PROHIB); },
+          dato: function (c) { return esRuta(c) ? seguirCrudo(a, D, a.tabla, crudo, c) : crudo[c]; },
+          tabla: a.tabla, tablas: T, llamar: ctx.llamar, repintar: function () { if (S.leido) pintar(); }, desde: desde || 'ficha', boton: x,
+          // La ficha de esa fila, otra vez, si es la que está abierta (con su dato nuevo: la foto recién subida).
+          refrescarFicha: function (id) { if (fichaVent && fichaVent === String(id)) { cerrarVentana(true); ficha(String(id)); } } };
+      }
+      function abrirVista(x, a, f, crudo, desde) {
+        return cargarVista(x).then(function (fn) { return fn(ctxVista(x, a, f, crudo, desde)); });
       }
       /**
        * T0621 · El historial de la fila abierta en su apartado: las últimas HIST_VISIBLES líneas y «Ver los N cambios», que
