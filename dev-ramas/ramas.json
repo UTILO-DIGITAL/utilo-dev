@@ -4,10 +4,10 @@
    "tarea": "",
    "titulo": "Lo fusionado (aún no publicado)",
    "pr": null,
-   "commit": "2a1ad9a9",
-   "ultimo": "Merge pull request #703 from UTILO-DIGITAL/T0303-equipo-liga-empezada",
+   "commit": "5f6e2195",
+   "ultimo": "Merge pull request #704 from UTILO-DIGITAL/T0782-permisos-tablas",
    "quien": "",
-   "fecha": "2026-12-24T17:30:08.693Z",
+   "fecha": "2026-12-24T17:35:54.900Z",
    "toca": [],
    "comun": false,
    "paginas": [
@@ -457,7 +457,8 @@
      "20261220120000_en_directo.sql",
      "20261221150000_ajustes_usos.sql",
      "20261222150000_historial.sql",
-     "20261222150100_historial.sql"
+     "20261222150100_historial.sql",
+     "20261223200000_permisos_tablas.sql"
     ],
     "utilo": [
      "20261105150000_latido.sql",
