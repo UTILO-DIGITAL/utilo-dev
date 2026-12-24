@@ -2187,6 +2187,13 @@ body.va-mirando .sx:not(.va-sx) { display: none; }
 .u .hy-form { padding: var(--e3); }
 .u .hy-form .u-campo + .u-nota { margin: var(--e1) 0 var(--e4); }
 .u .hy-form .n-botones { margin-top: var(--e5); }
+/* T0301 · «Cuándo puedes»: los días como interruptores (los de Ligas), dos campos por fila y el aviso de lo que queda fuera. */
+.u .hy-dias { border: 0; padding: 0; margin: 0 0 var(--e3); min-width: 0; }
+.u .hy-dias .lg-fila-chips { flex-wrap: wrap; overflow: visible; }
+.u .hy-dias .lg-fila-chips button { min-width: 44px; }
+.u .hy-dos { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--e3); }
+.u .hy-aviso { margin: var(--e2) 0 0; padding: var(--e2) var(--e3); border-radius: var(--radio); background: var(--color-pendiente-fondo); color: var(--color-texto); font-size: var(--letra-p); line-height: 1.45; }
+.u .hy-form .n-botones .u-btn-texto { margin-right: auto; }
 .u .hy-suyo .hy-perfil { max-width: none; }
 /* En el móvil, el cuándo debajo del texto (no le quita ancho), en la misma columna. */
 @media (max-width: 599px) {
