@@ -2103,8 +2103,7 @@ window.NUCLEO_MONTAJE = {
      },
      {
       "nombre": "TELEFONO",
-      "tipo": "texto",
-      "obligatoria": true
+      "tipo": "texto"
      },
      {
       "nombre": "EMAIL",
