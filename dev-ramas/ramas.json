@@ -1010,10 +1010,10 @@
    "tarea": "T0303",
    "titulo": "Meter en una liga ya empezada a un equipo que llega tarde",
    "pr": 703,
-   "commit": "f7213d88",
-   "ultimo": "Merge branch 'main' of https://github.com/UTILO-DIGITAL/utilo-apps into T0303-equipo-liga-empezada",
+   "commit": "7975546b",
+   "ultimo": "T0303: Al día con main (T0328)",
    "quien": "Javi Canela",
-   "fecha": "2026-12-24T11:58:04.895Z",
+   "fecha": "2026-12-24T16:58:03.667Z",
    "toca": [
     "konamigas"
    ],
@@ -1440,6 +1440,7 @@
      "20261222150000_historial.sql",
      "20261223100000_volver_modelo_antes.sql",
      "20261223190000_meter_en_liga.sql",
+     "20261223200000_campo_cerrado.sql",
      "20261223213017_disponibilidad_staff.sql"
     ],
     "telas": [
