@@ -5003,9 +5003,9 @@
    ]
   },
   "telas": {
-   "rama": "main y las ramas abiertas",
-   "commit": "7be9189d",
-   "fecha": "2026-12-24T10:54:54.074Z",
+   "rama": "T0786-telas-por-producto",
+   "commit": "9b55ad5e",
+   "fecha": "2026-12-24T17:25:29.848Z",
    "migraciones": [
     "20261105150000_latido.sql",
     "20261105170000_acceso.sql",
@@ -5029,7 +5029,9 @@
     "20261221150000_ajustes_usos.sql",
     "20261222150000_historial.sql",
     "20261222150100_historial.sql",
-    "20261223200000_permisos_tablas.sql"
+    "20261223200000_permisos_tablas.sql",
+    "20261224170841_productos.sql",
+    "20261224170900_productos_reglas.sql"
    ]
   }
  },
