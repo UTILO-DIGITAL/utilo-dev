@@ -4,10 +4,10 @@
    "tarea": "",
    "titulo": "Lo fusionado (aún no publicado)",
    "pr": null,
-   "commit": "2b3539f3",
-   "ultimo": "Merge pull request #711 from UTILO-DIGITAL/T0883-devolucion-interna",
+   "commit": "3590f7fc",
+   "ultimo": "Merge pull request #712 from UTILO-DIGITAL/T0786-telas-por-producto",
    "quien": "",
-   "fecha": "2026-12-24T17:45:06.932Z",
+   "fecha": "2026-12-24T17:49:03.884Z",
    "toca": [],
    "comun": false,
    "paginas": [
@@ -458,7 +458,9 @@
      "20261221150000_ajustes_usos.sql",
      "20261222150000_historial.sql",
      "20261222150100_historial.sql",
-     "20261223200000_permisos_tablas.sql"
+     "20261223200000_permisos_tablas.sql",
+     "20261224170841_productos.sql",
+     "20261224170900_productos_reglas.sql"
     ],
     "utilo": [
      "20261105150000_latido.sql",

@@ -218,6 +218,16 @@
       if (!sePuede(c)) errores.push(donde + 'DEDUCIR pone «' + c + '», que no está en EDITAR.');
       Object.keys(ap.deducir[c] || {}).forEach(function (o) { hay(o, 'DEDUCIR mira'); });
     });
+    // T0786: un «de» por rango dice qué valor mira y entre qué dos columnas de su tabla (las dos, de esa tabla).
+    Object.keys(ap.campos).forEach(function (c) {
+      var de = ap.campos[c].de, rg = de && de.rango;
+      if (!rg) return;
+      var q = donde + 'CAMPOS.' + c + '.de.rango', cs = columnasTabla ? columnasTabla(de.tabla) : null;
+      if (typeof rg !== 'object' || !rg.valor || !rg.desde || !rg.hasta) { errores.push(q + ' necesita «valor», «desde» y «hasta».'); return; }
+      if (de.campo) errores.push(q + ': con «rango» no va «campo» (las filas salen del rango, no de un código).');
+      [rg.desde, rg.hasta].forEach(function (x) { if (cs && cs.indexOf(x) < 0) errores.push(q + ' «' + x + '» no es una columna de ' + de.tabla + '.'); });
+      hay(rg.valor, 'CAMPOS.' + c + '.de.rango.valor es');
+    });
     // T0708: un «de» por una ruta (TELAS · ID_DISENO.ID_PROVEEDOR): su primer paso apunta a otra tabla; y las cifras del resumen.
     Object.keys(ap.campos).forEach(function (c) {
       var de = ap.campos[c].de;

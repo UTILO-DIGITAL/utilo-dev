@@ -10,6 +10,7 @@
       palabras: Array.isArray(d.palabras) && d.palabras.length >= 2 ? d.palabras : null,
       ir: d.ir && d.ir.seccion ? { seccion: String(d.ir.seccion), texto: d.ir.texto || '' } : null, // T0651: un «de» que lleva a su fila
       genero: d.genero === 'f' ? 'f' : '', // T0724 (R38): «Todas» en su filtro (Fase, Prioridad)
+      sin: d.sin ? String(d.sin) : '', // T0786: cómo se dicen las filas sin valor en Filtrar y en los grupos («Sin gramaje»); sin él, «Sin » y su título
       siVacio: d.siVacio ? String(d.siVacio) : '', // T0731 (R67, R71): lo que dice en una lista si está vacío («Contacto», «Sin nada pendiente»)
       // T0775 (revisión T0844): en una lista, una fecha con su fin en otra columna sale como «Del 6 al 9 de enero» y debajo
       // «En 20 días» (fin); el título de su columna puede ser otro que el de la ficha (columna: «Cuándo»); y un campo vacío
@@ -99,6 +100,8 @@
     for (var i = 0; i < ps.length - 1; i++) { tt = refDe(ap, tt, ps[i]); if (!tt) break; r.push(tt); }
     return r;
   }
+  /** T0786 · Cómo se llaman las filas sin valor de un campo en Filtrar, sus etiquetas y los grupos: su «sin» o «Sin » y su título. */
+  function sinDe(cp) { return cp.sin || 'Sin ' + String(cp.titulo || '').toLowerCase(); }
   /** Todas las columnas que nombra la configuración (para saber qué rutas preparar). */
   function nombradas(ap) {
     var t = [ap.nombre, ap.codigo, ap.orden].concat(ap.columnas, ap.detalle, ap.buscar || [], ap.filtros || []);
@@ -116,6 +119,7 @@
       var d = ap.campos[c]; t.push(c);
       if (d.calculo) t = t.concat(usa(expandir(d.calculo, ap.campos, [c])));
       t = t.concat(d.primero || [], d.plantilla ? enPlantilla(d.plantilla) : []);
+      if (d.de && d.de.rango && d.de.rango.valor) t.push(d.de.rango.valor); // T0786: el valor que se mira (el gramaje de su diseño)
       lista(d.desglose).forEach(function (p) { if (p && p.calculo) t = t.concat(usa(expandir(p.calculo, ap.campos))); });
     });
     return t.filter(function (c, i) { return c && typeof c === 'string' && c.charAt(0) !== '$' && t.indexOf(c) === i; }).map(function (c) { return c.replace(/^-/, ''); });
@@ -200,6 +204,29 @@
     var sub = { campos: de.campos || {}, refs: {}, tabla: de.tabla };
     return xs.map(function (x) { return de.columnas.map(function (c) { return verTexto(campo(sub, c), x, {}, []); }).filter(String).join(' '); }).filter(String).join(' · ');
   }
+  /**
+   * T0786 · Un número o un intervalo en un texto escrito a mano («300», «200–360», «300 gsm», «aprox. 300»): el de aIntervalo
+   * y, si no lo es, los números que lleva (uno, o dos como intervalo). null si no lleva ninguno, o lleva más de dos.
+   */
+  function intervaloLibre(v) {
+    var iv = aIntervalo(v);
+    if (iv || vacio(v)) return iv;
+    var ns = (String(v).match(/\d+(?:[.,]\d+)?/g) || []).map(aNumero).filter(function (n) { return !isNaN(n); });
+    return ns.length === 1 ? [ns[0], ns[0]] : (ns.length === 2 ? [Math.min(ns[0], ns[1]), Math.max(ns[0], ns[1])] : null);
+  }
+  /**
+   * T0786 · Las filas de otra tabla cuyo rango («desde» y «hasta», incluidos) se cruza con un valor de esta fila: los productos
+   * para los que sirve una tela por su gramaje (PRODUCTOS · GSM_DESDE–GSM_HASTA con ID_DISENO.GSM). Un valor que es un
+   * intervalo («200–360», las block print según su base) entra si se cruza; sin valor, o un rango a medias o al revés, ninguna.
+   */
+  function enRango(de, r, D) {
+    var iv = intervaloLibre(r[de.rango.valor]);
+    if (!iv) return [];
+    return (D.filas(de.tabla) || []).filter(function (x) {
+      var a = aNumero(x[de.rango.desde]), b = aNumero(x[de.rango.hasta]);
+      return !isNaN(a) && !isNaN(b) && a <= b && iv[0] <= b && iv[1] >= a;
+    });
+  }
   /** Las filas como se ven: con nombres, rutas, «de», «primero» y, con valores, las plantillas. Cada una guarda la de verdad en __crudo. */
   function preparar(a, filas, D, valores) {
     var rs = (a.refs || {})[a.tabla] || {}, rutas = nombradas(a).filter(function (c) { return c.indexOf('.') > 0; });
@@ -214,7 +241,8 @@
         var de = a.campos[c].de, clave = f[de.con || a.clave];
         // T0708: «campo» puede ser una ruta (las telas de un proveedor: TELAS · ID_DISENO.ID_PROVEEDOR).
         var ruta = String(de.campo || '').indexOf('.') > 0;
-        var xs = vacio(clave) ? [] : (D.filas(de.tabla) || []).filter(function (x) { return norm(ruta ? seguirCrudo(a, D, de.tabla, x, de.campo) : x[de.campo]) === norm(clave); }).map(function (x) { return conNombres(a, D, de.tabla, x); });
+        var xs = de.rango ? enRango(de, r, D).map(function (x) { return conNombres(a, D, de.tabla, x); })
+          : vacio(clave) ? [] : (D.filas(de.tabla) || []).filter(function (x) { return norm(ruta ? seguirCrudo(a, D, de.tabla, x, de.campo) : x[de.campo]) === norm(clave); }).map(function (x) { return conNombres(a, D, de.tabla, x); });
         if (de.filtro) xs = xs.filter(function (x) { return cumple(x, de.filtro, { hoy: de.hoy }); });
         if (de.orden) xs.sort(comparar(de.orden));
         r[c] = de.columnas ? enLinea(de, xs) : (de.columna ? (xs.length ? xs[0][de.columna] : '') : xs.length);
