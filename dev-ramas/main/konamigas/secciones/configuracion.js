@@ -25,7 +25,8 @@
   var CAMBIA = {
     ajustes_persona: ['PERSONAS_AJUSTES', 'STAFF'], ajustes_baja: ['PERSONAS_AJUSTES', 'STAFF'], ajustes_arbitro_horario: ['HUECOS', 'PERSONAS_AJUSTES'],
     proteccion_certificado: ['PERSONAS_AJUSTES'],
-    ajustes_precio_campo: ['CAMPOS_TEMPORADA', 'CAMPOS_PRECIOS'], ajustes_cerrar_campo: ['DISPONIBILIDAD_CAMPOS']
+    ajustes_precio_campo: ['CAMPOS_TEMPORADA', 'CAMPOS_PRECIOS'], ajustes_cerrar_campo: ['DISPONIBILIDAD_CAMPOS'],
+    ajustes_partidos_cerrados: [] // T0328 · solo lee
   };
   var PESTANAS = { personas: 'Personas', instalaciones: 'Instalaciones', dinero: 'Dinero', tareas: 'Tareas' };
   // T0838 · Las áreas de las épicas de Tareas (EPICAS.AREA).
@@ -367,6 +368,8 @@
       // T0863: ?persona=<ID> abre su ficha (al volver de «Ver lo que ve», se queda donde estaba).
       var S = { din: leerLocal('din') === 'categorias' ? 'categorias' : 'tarifas', tab: url.searchParams.get('pestana') || leerLocal('tab') || 'personas', temp: url.searchParams.get('temporada') || '', sel: url.searchParams.get('persona') || '', busca: '' };
       if (!PESTANAS[S.tab]) S.tab = 'personas';
+      // T0328 · Los partidos por jugar que han quedado en un campo cerrado (ajustes_partidos_cerrados), de la temporada que se ve.
+      var CERR = { temp: null, lista: [] };
       if (S.sel) S.tab = 'personas';
       if (url.searchParams.get('pestana') || url.searchParams.get('temporada') || url.searchParams.get('persona')) {
         url.searchParams.delete('pestana'); url.searchParams.delete('temporada'); url.searchParams.delete('persona'); history.replaceState(history.state, '', url.pathname + url.search);
@@ -525,7 +528,27 @@
         var i = M.ins.filter(function (x) { return x.ID === S.sel; })[0];
         return marco(l, i ? fichaInstalacion(i, h) : '');
       }
+      /** T0328 · El aviso de los partidos que han quedado en un campo cerrado, cada uno con su enlace para moverlo en Ligas. */
+      function htmlPorMover(ps) {
+        if (!ps.length) return '';
+        return '<div class="tp-aviso aj5-por-mover" role="status" style="--c:var(--estado-pr)"><b>' + (ps.length === 1 ? '1 partido' : ps.length + ' partidos') + ' en los días cerrados</b>' +
+          '<span>Siguen aquí: muévelos a otro campo o a otro día.</span><ul>' + ps.map(function (p) {
+            var d = DIAS[(new Date(p.fecha + 'T12:00:00').getDay() + 6) % 7].slice(0, 3);
+            return '<li><span><b class="u-cifra">' + texto(d + ' ' + fecha(p.fecha, true) + ' · ' + p.hora) + '</b> ' + texto(p.local + (p.visitante ? ' – ' + p.visitante : '')) +
+              ' <small>' + texto(p.liga) + '</small></span><a class="u-btn u-btn-texto" href="?s=ligas&amp;partido=' + encodeURIComponent(p.id) + '" data-sx="LIGAS">Moverlo en Ligas ›</a></li>';
+          }).join('') + '</ul></div>';
+      }
+      function cargarPorMover() {
+        if (!M.temp || CERR.temp === M.temp.ID) return;
+        var t = CERR.temp = M.temp.ID;
+        ctx.llamar('ajustes_partidos_cerrados', [{ temporada: t }]).then(function (r) {
+          if (CERR.temp !== t) return;
+          CERR.lista = r || [];
+          if (CERR.lista.length && S.tab === 'instalaciones') pintar();
+        }, nada);
+      }
       function fichaInstalacion(i, h) {
+        cargarPorMover();
         var cs = M.campos.filter(function (c) { return c.ID_INSTALACION === i.ID; }).sort(function (a, b) { return String(a.NOMBRE).localeCompare(String(b.NOMBRE), 'es'); });
         return '<div class="aj5-fcab"><div>' + (i.NOMBRE_CORTO ? '<span class="aj5-cod">' + texto(i.NOMBRE_CORTO) + '</span>' : '') + '<h2>' + texto(i.NOMBRE) + '</h2>' +
             '<span class="aj5-suave">' + texto([i.DIRECCION, i.ENTIDAD].filter(String).join(', ')) + '</span></div>' +
@@ -547,7 +570,8 @@
                 (!ps.length ? '<tr><td>Precio</td><td class="num">Sin precio</td></tr>' : '') +
                 hc.franjas.map(function (f) { return '<tr><td>' + texto(f.dias + (f.cuando ? ', ' + f.cuando : '')) + '</td><td class="num">' + texto(f.desde + ' a ' + f.hasta) + '</td></tr>'; }).join('') +
                 hc.cierres.map(function (x) { return '<tr class="aj5-cerrado"><td>Cerrado del ' + fecha(x.desde, true) + ' al ' + fecha(x.hasta, true) + '</td><td class="num">' + texto(x.motivo) + '</td></tr>'; }).join('') +
-                (!hc.franjas.length ? '<tr><td>Cuándo se juega</td><td class="num">Sin franjas</td></tr>' : '') + '</table>';
+                (!hc.franjas.length ? '<tr><td>Cuándo se juega</td><td class="num">Sin franjas</td></tr>' : '') + '</table>' +
+                htmlPorMover(CERR.lista.filter(function (p) { return p.id_campo === c.ID; }));
             }
             return ap(c.NOMBRE, c.TIPO + ', ' + String(c.SUPERFICIE || '').toLowerCase(), cuerpoC + '<div class="n-botones aj5-bots">' +
               (ct ? '<button type="button" class="u-btn" data-precio="' + texto(ct.ID) + '">Cambiar el precio desde una fecha</button>' +
@@ -818,7 +842,9 @@
           'Cerrar esos días', function () {
             if (!val('f-desde') || !val('f-hasta')) throw new Error('Di del día al día.');
             return llamar('ajustes_cerrar_campo', { campo_temporada: ct.ID, desde: val('f-desde'), hasta: val('f-hasta'), motivo: val('f-motivo') }).then(function (n) {
-              return n ? 'Cerrado. Ya había ' + (n === 1 ? '1 partido' : n + ' partidos') + ' esos días: muévelos en Ligas.' : 'Cerrado';
+              // T0328 · Los partidos de esos días salen en el campo, cada uno con su enlace a Ligas.
+              CERR.temp = null; CERR.lista = [];
+              return n ? 'Cerrado. Ya había ' + (n === 1 ? '1 partido' : n + ' partidos') + ' esos días: los tienes en el campo para moverlos.' : 'Cerrado';
             });
           });
       }
