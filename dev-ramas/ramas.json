@@ -1017,10 +1017,10 @@
    "tarea": "T1006",
    "titulo": "Los textos de la plataforma de Konamigas, ordenados",
    "pr": 707,
-   "commit": "0b2d8ec6",
-   "ultimo": "T1006: Al día con main (T0786, T0883, T0782)",
+   "commit": "37ac0534",
+   "ultimo": "T1006: Al día con main (T0306)",
    "quien": "Javi Canela",
-   "fecha": "2026-12-24T18:35:38.217Z",
+   "fecha": "2026-12-24T19:09:44.033Z",
    "toca": [
     "konamigas"
    ],
@@ -1448,7 +1448,10 @@
      "20261223100000_volver_modelo_antes.sql",
      "20261223190000_meter_en_liga.sql",
      "20261223200000_campo_cerrado.sql",
-     "20261223213017_disponibilidad_staff.sql"
+     "20261223213017_disponibilidad_staff.sql",
+     "20261224104227_historico_tablas.sql",
+     "20261224104228_historico.sql",
+     "20261224104229_avisos_origen_una_vez.sql"
     ],
     "telas": [
      "20261105150000_latido.sql",

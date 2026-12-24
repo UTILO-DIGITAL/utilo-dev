@@ -241,7 +241,7 @@ window.NUCLEO_MONTAJE = {
    "titulo": "Economía",
    "icono": "<path d=\"M17.5 6.2A7 7 0 1 0 17.5 17.8\"/><path d=\"M4.5 10.5h9M4.5 13.5h9\"/>",
    "web": "konamigas/secciones/finanzas.js",
-   "version": "3e9e6282b5",
+   "version": "9e20eb4b0d",
    "perfiles": [
     "socio"
    ],
@@ -308,7 +308,7 @@ window.NUCLEO_MONTAJE = {
    "titulo": "Ajustes",
    "icono": "<path d=\"M4 7h10M18 7h2M4 17h4M12 17h8\"/><circle cx=\"16\" cy=\"7\" r=\"2\"/><circle cx=\"10\" cy=\"17\" r=\"2\"/>",
    "web": "konamigas/secciones/configuracion.js",
-   "version": "34c2c01d67",
+   "version": "7d91779f7c",
    "perfiles": [
     "socio"
    ],
@@ -2419,6 +2419,10 @@ window.NUCLEO_MONTAJE = {
       ]
      },
      {
+      "nombre": "EXTRAORDINARIO",
+      "tipo": "booleano"
+     },
+     {
       "nombre": "LOG",
       "tipo": "log"
      }
@@ -2501,6 +2505,15 @@ window.NUCLEO_MONTAJE = {
       "tipo": "texto"
      },
      {
+      "nombre": "CUENTA_COMO",
+      "tipo": "lista",
+      "valores": [
+       "Jugar",
+       "Estructura",
+       "Impuestos"
+      ]
+     },
+     {
       "nombre": "LOG",
       "tipo": "log"
      }
@@ -2514,6 +2527,9 @@ window.NUCLEO_MONTAJE = {
      ],
      "categorias_tipo_valores": [
       "TIPO"
+     ],
+     "categorias_cuenta_como_valores": [
+      "CUENTA_COMO"
      ],
      "categorias_nombre_key": [
       "NOMBRE"
@@ -4404,6 +4420,42 @@ window.NUCLEO_MONTAJE = {
      {
       "nombre": "PASA",
       "tipo": "booleano"
+     },
+     {
+      "nombre": "CUENTA_COMO",
+      "tipo": "texto"
+     },
+     {
+      "nombre": "EXTRAORDINARIO",
+      "tipo": "importe"
+     }
+    ],
+    "restricciones": {}
+   },
+   "ECONOMIA_EQUIPOS": {
+    "db": "economia_equipos",
+    "clave": "ID_TEMPORADA",
+    "soloLeer": true,
+    "columnas": [
+     {
+      "nombre": "ID_TEMPORADA",
+      "tipo": "texto"
+     },
+     {
+      "nombre": "ID_ANTERIOR",
+      "tipo": "texto"
+     },
+     {
+      "nombre": "EQUIPOS",
+      "tipo": "numero"
+     },
+     {
+      "nombre": "LIGA",
+      "tipo": "numero"
+     },
+     {
+      "nombre": "REPITEN",
+      "tipo": "numero"
      }
     ],
     "restricciones": {}

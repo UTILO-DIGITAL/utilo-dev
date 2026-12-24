@@ -651,7 +651,8 @@
         var c = x.c, dev = categoriaDevoluciones(M.cats);
         return '<div class="aj5-fcab"><div><span class="aj5-suave">' + texto(c.TIPO + (c.GRUPO ? ' del grupo ' + c.GRUPO : '')) + '</span><h2>' + texto(c.NOMBRE) + '</h2></div>' +
           '<button type="button" class="u-btn" data-cat-cambiar>Cambiar la categoría</button></div>' +
-          ap('Uso', '', fila('Movimientos', String(x.movs)) + (M.temp ? fila('Temporada ' + texto(M.temp.NOMBRE), euros(x.base)) : '')) +
+          ap('Uso', '', fila('Movimientos', String(x.movs)) + (M.temp ? fila('Temporada ' + texto(M.temp.NOMBRE), euros(x.base)) : '') +
+          (c.TIPO === 'Gasto' ? fila('En el Histórico cuenta como', texto(String(c.CUENTA_COMO || 'Estructura'))) : '')) + // T0306, en su línea (T1006)
           (dev && dev.ID === c.ID ? '<div class="aj5-toca aj5-toca-ok"><span><b>Para las devoluciones</b>Las devoluciones de Equipos › Cobros van aquí.</span></div>' : '') +
           '<p class="aj5-nota">' + (x.todos ? 'Tiene movimientos: se puede cambiar el nombre y el grupo, pero no pasarla de ' + String(c.TIPO).toLowerCase() + ' a ' + (c.TIPO === 'Gasto' ? 'ingreso' : 'gasto') + '. Solo se quita una sin movimientos.'
             : 'Aún no tiene movimientos: se puede cambiar todo, o quitarla.') + '</p>' +
@@ -665,13 +666,16 @@
           '<div class="u-campo"><span class="u-etiqueta">Es de</span>' + (fija ? '<p class="aj5-ayuda">' + texto(tipo === 'Gasto' ? 'Gasto' : 'Ingreso') + ': ya tiene movimientos, no cambia.</p>'
             : '<div class="aj5-seg" role="radiogroup">' + ['Ingreso', 'Gasto'].map(function (t) { return '<label><input type="radio" name="f-tipo" value="' + t + '"' + (t === tipo ? ' checked' : '') + '><span>' + t + '</span></label>'; }).join('') + '</div>') + '</div>' +
           campo('Grupo', sel('f-grupo', grupos.concat([['+', 'Otro grupo…']]), c ? c.GRUPO : '', '—'), 'El grupo es la partida del Resumen y del Presupuesto.') +
+          // T0306 · Cómo cuenta un gasto en el Histórico de Economía.
+          campo('En el Histórico cuenta como', sel('f-cuenta-como', [['Jugar', 'Jugar: lo que cuesta cada partido'], ['Estructura', 'Estructura: lo que cuesta la empresa'], ['Impuestos', 'Impuestos: el de Sociedades, debajo del resultado']],
+            c ? c.CUENTA_COMO || 'Estructura' : 'Estructura')).replace('<label class="u-campo">', '<label class="u-campo" id="f-cuenta-como-l">') +
           '<label class="u-campo" id="f-grupo-n-l" hidden><span class="u-etiqueta">Grupo nuevo</span>' + inp('f-grupo-n', '', 'text', ' autocomplete="off"') + '</label>',
           c ? 'Guardar la categoría' : 'Crear la categoría', function () {
             var t = fija ? tipo : (vent.querySelector('[name=f-tipo]:checked') || {}).value || tipo;
             var g = val('f-grupo') === '+' ? val('f-grupo-n') : val('f-grupo');
             var av = avisoCategoria(val('f-nombre'), g, M.cats, c && c.ID);
             if (av) throw new Error(av);
-            var v = { NOMBRE: val('f-nombre'), TIPO: t, GRUPO: g };
+            var v = { NOMBRE: val('f-nombre'), TIPO: t, GRUPO: g, CUENTA_COMO: t === 'Gasto' ? val('f-cuenta-como') : '' };
             return (c ? T.actualizar('CATEGORIAS', c.ID, v) : T.crear('CATEGORIAS', v)).then(function (r) {
               return T.refrescar(['CATEGORIAS', 'CATEGORIAS_USO'], true).catch(nada).then(function () {
                 if (!c) { var n = T.filas('CATEGORIAS').filter(function (y) { return norm(y.NOMBRE) === norm(v.NOMBRE); })[0]; if (n) S.sel = n.ID; }
@@ -679,7 +683,10 @@
               });
             });
           });
-        var ver = function () { vent.querySelector('#f-grupo-n-l').hidden = val('f-grupo') !== '+'; };
+        var ver = function () {
+          vent.querySelector('#f-grupo-n-l').hidden = val('f-grupo') !== '+';
+          vent.querySelector('#f-cuenta-como-l').hidden = (fija ? tipo : (vent.querySelector('[name=f-tipo]:checked') || {}).value || tipo) !== 'Gasto';
+        };
         vent.onchange = ver; ver();
       }
       function htmlTarifas() {

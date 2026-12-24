@@ -1789,6 +1789,55 @@ html.gs-sin-scroll, html.gs-sin-scroll body { overflow: hidden !important; }
   .u .ec5-ext-pie .aj5-nota { display: none; }
 }
 .u .aj5-per.ec5-suave { color: var(--color-suave); font-size: var(--letra-p); min-height: 32px; }
+/* T0306 · El Histórico de Economía: las cuatro cifras, los dos gráficos (SVG), lo de cada equipo con su punto muerto y la columna elegida. */
+.u .ec5-hcif { margin: 0 0 var(--e3); }
+.u .ec5-hcif .ec5-prota { background: var(--color-principal); color: var(--color-sobre-principal); border-radius: var(--radio); padding: var(--e2) var(--e3); }
+.u .ec5-hcif .ec5-prota small, .u .ec5-hcif .ec5-prota em { color: var(--color-sobre-principal); opacity: .85; }
+.u .ec5-hcif .ec5-prota b { color: var(--color-destacado); }
+.u .ec5-hcif .ec5-prota.ec5-peor { background: var(--color-error); }
+.u .ec5-hcif .ec5-prota.ec5-peor b { color: var(--color-sobre-principal); }
+.u .ec5-graf { background: var(--color-superficie); border: 1px solid var(--color-linea); border-radius: var(--radio); padding: var(--e3); margin: 0 0 var(--e3); }
+.u .ec5-graf h3 { margin: 0; font: 600 var(--letra) var(--fuente-texto); }
+.u .ec5-graf .aj5-nota { margin: 2px 0 var(--e2); }
+.u .ec5-gcab { display: flex; justify-content: space-between; align-items: flex-start; gap: var(--e2); }
+.u .ec5-hmodo { margin: 0; flex: none; }
+.u .ec5-hmodo button { min-height: 32px; padding: 4px 12px; }
+.u .ec5-graf svg { display: block; width: 100%; height: auto; overflow: visible; }
+.u .ec5-graf svg text { font-family: var(--fuente-texto); fill: var(--color-suave); } /* el tamaño, en el SVG (font-size="11"), que se estira con él */
+.u .ec5-graf svg .ec5-g-v { fill: var(--color-texto); font-weight: 600; }
+.u .ec5-graf svg .ec5-g-dentro { fill: var(--color-sobre-principal); font-weight: 600; }
+.u .ec5-g-eje { stroke: var(--color-linea); }
+.u .ec5-g-sel { fill: var(--color-tarjeta-cab, #E4EBF8); }
+.u .ec5-g-tap { fill: transparent; cursor: pointer; }
+.u .ec5-g-jug { fill: #A9B3D6; background: #A9B3D6; }
+.u .ec5-g-est { fill: #F39AC6; background: #F39AC6; }
+.u .ec5-g-ext { fill: url(#ec5-rayas); background: repeating-linear-gradient(45deg, #D6006F 0 2px, #FFE8F3 2px 5px); }
+.u .ec5-g-res, .u .ec5-g-rep { fill: var(--color-principal); background: var(--color-principal); }
+.u .ec5-g-nue { fill: var(--color-accion, #FF1B8C); background: var(--color-accion, #FF1B8C); }
+.u .ec5-g-deja { background: #4A55A8; }
+.u .ec5-g-rf { fill: #FFE8F3; }
+.u .ec5-g-rl { stroke: #D6006F; stroke-width: 2; }
+.u .ec5-graf svg rect:not(.ec5-g-sel):not(.ec5-g-tap):not(.ec5-g-rf) { stroke: var(--color-superficie); stroke-width: .7; }
+.u .ec5-ley { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: var(--letra-p); color: var(--color-suave); margin-top: var(--e1); }
+.u .ec5-ley i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 5px; vertical-align: -1px; }
+.u .ec5-det { display: flex; flex-wrap: wrap; gap: 4px 18px; font-size: var(--letra-p); margin-top: var(--e2); padding-top: var(--e2); border-top: 1px solid var(--color-linea); font-variant-numeric: tabular-nums; }
+.u .ec5-pe { display: grid; gap: 6px; font-size: var(--letra-p); }
+.u .ec5-pe-f { display: grid; grid-template-columns: 150px minmax(0, 1fr) 80px; align-items: center; gap: var(--e2); }
+.u .ec5-pe-f b { text-align: right; font-variant-numeric: tabular-nums; }
+.u .ec5-pe-b i { display: block; height: 14px; border-radius: 2px; }
+.u .ec5-pe hr { border: 0; border-top: 1px solid var(--color-linea); margin: 4px 0; width: 100%; }
+.u .ec5-muerto { margin: var(--e3) 0 0; font-size: var(--letra-p); }
+.u .ec5-muerto p { margin: 0; }
+.u .ec5-reg { position: relative; height: 22px; background: var(--color-tarjeta); border-radius: 3px; margin: 6px 0 4px; }
+.u .ec5-reg i { position: absolute; top: 0; bottom: 0; left: 0; background: var(--color-principal); border-radius: 3px; }
+.u .ec5-reg s { position: absolute; top: -4px; bottom: -4px; width: 3px; margin-left: -1px; background: #D6006F; }
+.u .ec5-esc { display: flex; justify-content: space-between; font-size: var(--letra-p); color: var(--color-suave); }
+.u .ec5-htab { margin: var(--e4) 0 var(--e2); font: var(--peso-titulos) var(--letra-m) var(--fuente-titulos); }
+.u .ec5-hist .ec5-hcol { background: var(--color-tarjeta); font-weight: 600; }
+@media (max-width: 639px) {
+  .u .ec5-pe-f { grid-template-columns: 96px minmax(0, 1fr) 68px; }
+  .u .ec5-graf { padding: var(--e2); }
+}
 @media (max-width: 899px) {
   .u .ec5-cif { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--e3); }
   .u .ec5-dos { grid-template-columns: minmax(0, 1fr); }
