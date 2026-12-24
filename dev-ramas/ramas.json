@@ -3682,10 +3682,10 @@
    "tarea": "T1006",
    "titulo": "Los textos de la plataforma de Konamigas, ordenados",
    "pr": 707,
-   "commit": "d751b2f4",
-   "ultimo": "T1006: Las pruebas de pantalla, con los textos nuevos (facturas, confirmar, corregir jugadora)",
+   "commit": "fd5c9eac",
+   "ultimo": "Merge main en T1006-ordenar-textos (huella del montaje rehecha)",
    "quien": "Javi Canela",
-   "fecha": "2026-12-23T20:47:34.294Z",
+   "fecha": "2026-12-24T10:48:22.100Z",
    "toca": [
     "konamigas"
    ],
