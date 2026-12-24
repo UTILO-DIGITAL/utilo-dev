@@ -4,10 +4,10 @@
    "tarea": "",
    "titulo": "Lo fusionado (aún no publicado)",
    "pr": null,
-   "commit": "3590f7fc",
-   "ultimo": "Merge pull request #712 from UTILO-DIGITAL/T0786-telas-por-producto",
+   "commit": "8aa40249",
+   "ultimo": "Merge pull request #710 from UTILO-DIGITAL/T0306-graficos-historico",
    "quien": "",
-   "fecha": "2026-12-24T17:49:03.884Z",
+   "fecha": "2026-12-24T18:35:46.512Z",
    "toca": [],
    "comun": false,
    "paginas": [
@@ -433,7 +433,10 @@
      "20261223100000_volver_modelo_antes.sql",
      "20261223190000_meter_en_liga.sql",
      "20261223200000_campo_cerrado.sql",
-     "20261223213017_disponibilidad_staff.sql"
+     "20261223213017_disponibilidad_staff.sql",
+     "20261224104227_historico_tablas.sql",
+     "20261224104228_historico.sql",
+     "20261224104229_avisos_origen_una_vez.sql"
     ],
     "telas": [
      "20261105150000_latido.sql",
