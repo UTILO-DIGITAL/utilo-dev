@@ -93,7 +93,7 @@
   function textoFiltro(d, x) {
     var u = d.unidad ? (d.unidad === '%' ? ' %' : ' ' + d.unidad) : '';
     var n = function (v) { return num(v, v % 1 === 0 ? 0 : (Math.round(v * 10) / 10 === v ? 1 : 2)); }; // la unidad, una vez, al final
-    if (x.vacio) return 'Sin ' + d.titulo.toLowerCase();
+    if (x.vacio) return d.cp ? sinDe(d.cp) : 'Sin ' + d.titulo.toLowerCase();
     if (x.es !== undefined) return d.titulo + ': ' + (d.cp ? mostrar(d.cp, x.es) : x.es);
     var hayMin = typeof x.min === 'number', hayMax = typeof x.max === 'number';
     if (hayMin || hayMax) return d.titulo + ': ' + (hayMin && hayMax ? (x.min === x.max ? n(x.min) : 'de ' + n(x.min) + ' a ' + n(x.max)) : (hayMin ? 'desde ' + n(x.min) : 'hasta ' + n(x.max))) + u;
@@ -122,7 +122,7 @@
     });
     var hay = function (v) { return cols.some(function (x) { return x.valores.map(norm).indexOf(norm(v)) >= 0; }); };
     if (!dichas) filas.forEach(function (f) { var v = vacio(f[c]) ? '' : String(f[c]); if (v && !hay(v)) cols.push({ id: v, titulo: mostrar(cp, v), valores: [v], filas: [] }); });
-    var sin = { id: '', titulo: 'Sin ' + cp.titulo.toLowerCase(), valores: [''], filas: [] };
+    var sin = { id: '', titulo: sinDe(cp), valores: [''], filas: [] };
     filas.forEach(function (f) {
       // T0706: con columnas dichas, lo vacío va a la que lo lleva entre sus valores («Por empezar»: «», Contactado, Interesado).
       var v = vacio(f[c]) ? '' : String(f[c]), col = cols.filter(function (x) { return x.valores.map(norm).indexOf(norm(v)) >= 0; })[0] || null;
@@ -151,7 +151,7 @@
       if (ia >= 0 || ib >= 0) return (ia < 0 ? 1e6 : ia) - (ib < 0 ? 1e6 : ib);
       return a.localeCompare(b, 'es', { numeric: true });
     });
-    var gs = orden.map(function (k) { return { id: k, titulo: k ? mostrar(campo(ap, c), k) : 'Sin ' + campo(ap, c).titulo.toLowerCase(), filas: grupos[k] }; });
+    var gs = orden.map(function (k) { return { id: k, titulo: k ? mostrar(campo(ap, c), k) : sinDe(campo(ap, c)), filas: grupos[k] }; });
     return vista.sueltos ? juntarSueltos(gs, filas, String(vista.sueltos)) : gs;
   }
   /**

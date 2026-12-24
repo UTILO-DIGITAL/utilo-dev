@@ -546,6 +546,7 @@
       palabras: Array.isArray(d.palabras) && d.palabras.length >= 2 ? d.palabras : null,
       ir: d.ir && d.ir.seccion ? { seccion: String(d.ir.seccion), texto: d.ir.texto || '' } : null, // T0651: un «de» que lleva a su fila
       genero: d.genero === 'f' ? 'f' : '', // T0724 (R38): «Todas» en su filtro (Fase, Prioridad)
+      sin: d.sin ? String(d.sin) : '', // T0786: cómo se dicen las filas sin valor en Filtrar y en los grupos («Sin gramaje»); sin él, «Sin » y su título
       siVacio: d.siVacio ? String(d.siVacio) : '', // T0731 (R67, R71): lo que dice en una lista si está vacío («Contacto», «Sin nada pendiente»)
       // T0775 (revisión T0844): en una lista, una fecha con su fin en otra columna sale como «Del 6 al 9 de enero» y debajo
       // «En 20 días» (fin); el título de su columna puede ser otro que el de la ficha (columna: «Cuándo»); y un campo vacío
@@ -635,6 +636,8 @@
     for (var i = 0; i < ps.length - 1; i++) { tt = refDe(ap, tt, ps[i]); if (!tt) break; r.push(tt); }
     return r;
   }
+  /** T0786 · Cómo se llaman las filas sin valor de un campo en Filtrar, sus etiquetas y los grupos: su «sin» o «Sin » y su título. */
+  function sinDe(cp) { return cp.sin || 'Sin ' + String(cp.titulo || '').toLowerCase(); }
   /** Todas las columnas que nombra la configuración (para saber qué rutas preparar). */
   function nombradas(ap) {
     var t = [ap.nombre, ap.codigo, ap.orden].concat(ap.columnas, ap.detalle, ap.buscar || [], ap.filtros || []);
@@ -652,6 +655,7 @@
       var d = ap.campos[c]; t.push(c);
       if (d.calculo) t = t.concat(usa(expandir(d.calculo, ap.campos, [c])));
       t = t.concat(d.primero || [], d.plantilla ? enPlantilla(d.plantilla) : []);
+      if (d.de && d.de.rango && d.de.rango.valor) t.push(d.de.rango.valor); // T0786: el valor que se mira (el gramaje de su diseño)
       lista(d.desglose).forEach(function (p) { if (p && p.calculo) t = t.concat(usa(expandir(p.calculo, ap.campos))); });
     });
     return t.filter(function (c, i) { return c && typeof c === 'string' && c.charAt(0) !== '$' && t.indexOf(c) === i; }).map(function (c) { return c.replace(/^-/, ''); });
@@ -736,6 +740,29 @@
     var sub = { campos: de.campos || {}, refs: {}, tabla: de.tabla };
     return xs.map(function (x) { return de.columnas.map(function (c) { return verTexto(campo(sub, c), x, {}, []); }).filter(String).join(' '); }).filter(String).join(' · ');
   }
+  /**
+   * T0786 · Un número o un intervalo en un texto escrito a mano («300», «200–360», «300 gsm», «aprox. 300»): el de aIntervalo
+   * y, si no lo es, los números que lleva (uno, o dos como intervalo). null si no lleva ninguno, o lleva más de dos.
+   */
+  function intervaloLibre(v) {
+    var iv = aIntervalo(v);
+    if (iv || vacio(v)) return iv;
+    var ns = (String(v).match(/\d+(?:[.,]\d+)?/g) || []).map(aNumero).filter(function (n) { return !isNaN(n); });
+    return ns.length === 1 ? [ns[0], ns[0]] : (ns.length === 2 ? [Math.min(ns[0], ns[1]), Math.max(ns[0], ns[1])] : null);
+  }
+  /**
+   * T0786 · Las filas de otra tabla cuyo rango («desde» y «hasta», incluidos) se cruza con un valor de esta fila: los productos
+   * para los que sirve una tela por su gramaje (PRODUCTOS · GSM_DESDE–GSM_HASTA con ID_DISENO.GSM). Un valor que es un
+   * intervalo («200–360», las block print según su base) entra si se cruza; sin valor, o un rango a medias o al revés, ninguna.
+   */
+  function enRango(de, r, D) {
+    var iv = intervaloLibre(r[de.rango.valor]);
+    if (!iv) return [];
+    return (D.filas(de.tabla) || []).filter(function (x) {
+      var a = aNumero(x[de.rango.desde]), b = aNumero(x[de.rango.hasta]);
+      return !isNaN(a) && !isNaN(b) && a <= b && iv[0] <= b && iv[1] >= a;
+    });
+  }
   /** Las filas como se ven: con nombres, rutas, «de», «primero» y, con valores, las plantillas. Cada una guarda la de verdad en __crudo. */
   function preparar(a, filas, D, valores) {
     var rs = (a.refs || {})[a.tabla] || {}, rutas = nombradas(a).filter(function (c) { return c.indexOf('.') > 0; });
@@ -750,7 +777,8 @@
         var de = a.campos[c].de, clave = f[de.con || a.clave];
         // T0708: «campo» puede ser una ruta (las telas de un proveedor: TELAS · ID_DISENO.ID_PROVEEDOR).
         var ruta = String(de.campo || '').indexOf('.') > 0;
-        var xs = vacio(clave) ? [] : (D.filas(de.tabla) || []).filter(function (x) { return norm(ruta ? seguirCrudo(a, D, de.tabla, x, de.campo) : x[de.campo]) === norm(clave); }).map(function (x) { return conNombres(a, D, de.tabla, x); });
+        var xs = de.rango ? enRango(de, r, D).map(function (x) { return conNombres(a, D, de.tabla, x); })
+          : vacio(clave) ? [] : (D.filas(de.tabla) || []).filter(function (x) { return norm(ruta ? seguirCrudo(a, D, de.tabla, x, de.campo) : x[de.campo]) === norm(clave); }).map(function (x) { return conNombres(a, D, de.tabla, x); });
         if (de.filtro) xs = xs.filter(function (x) { return cumple(x, de.filtro, { hoy: de.hoy }); });
         if (de.orden) xs.sort(comparar(de.orden));
         r[c] = de.columnas ? enLinea(de, xs) : (de.columna ? (xs.length ? xs[0][de.columna] : '') : xs.length);
@@ -994,6 +1022,16 @@
       hay(c, 'DEDUCIR pone');
       if (!sePuede(c)) errores.push(donde + 'DEDUCIR pone «' + c + '», que no está en EDITAR.');
       Object.keys(ap.deducir[c] || {}).forEach(function (o) { hay(o, 'DEDUCIR mira'); });
+    });
+    // T0786: un «de» por rango dice qué valor mira y entre qué dos columnas de su tabla (las dos, de esa tabla).
+    Object.keys(ap.campos).forEach(function (c) {
+      var de = ap.campos[c].de, rg = de && de.rango;
+      if (!rg) return;
+      var q = donde + 'CAMPOS.' + c + '.de.rango', cs = columnasTabla ? columnasTabla(de.tabla) : null;
+      if (typeof rg !== 'object' || !rg.valor || !rg.desde || !rg.hasta) { errores.push(q + ' necesita «valor», «desde» y «hasta».'); return; }
+      if (de.campo) errores.push(q + ': con «rango» no va «campo» (las filas salen del rango, no de un código).');
+      [rg.desde, rg.hasta].forEach(function (x) { if (cs && cs.indexOf(x) < 0) errores.push(q + ' «' + x + '» no es una columna de ' + de.tabla + '.'); });
+      hay(rg.valor, 'CAMPOS.' + c + '.de.rango.valor es');
     });
     // T0708: un «de» por una ruta (TELAS · ID_DISENO.ID_PROVEEDOR): su primer paso apunta a otra tabla; y las cifras del resumen.
     Object.keys(ap.campos).forEach(function (c) {
@@ -1513,7 +1551,7 @@
   function textoFiltro(d, x) {
     var u = d.unidad ? (d.unidad === '%' ? ' %' : ' ' + d.unidad) : '';
     var n = function (v) { return num(v, v % 1 === 0 ? 0 : (Math.round(v * 10) / 10 === v ? 1 : 2)); }; // la unidad, una vez, al final
-    if (x.vacio) return 'Sin ' + d.titulo.toLowerCase();
+    if (x.vacio) return d.cp ? sinDe(d.cp) : 'Sin ' + d.titulo.toLowerCase();
     if (x.es !== undefined) return d.titulo + ': ' + (d.cp ? mostrar(d.cp, x.es) : x.es);
     var hayMin = typeof x.min === 'number', hayMax = typeof x.max === 'number';
     if (hayMin || hayMax) return d.titulo + ': ' + (hayMin && hayMax ? (x.min === x.max ? n(x.min) : 'de ' + n(x.min) + ' a ' + n(x.max)) : (hayMin ? 'desde ' + n(x.min) : 'hasta ' + n(x.max))) + u;
@@ -1542,7 +1580,7 @@
     });
     var hay = function (v) { return cols.some(function (x) { return x.valores.map(norm).indexOf(norm(v)) >= 0; }); };
     if (!dichas) filas.forEach(function (f) { var v = vacio(f[c]) ? '' : String(f[c]); if (v && !hay(v)) cols.push({ id: v, titulo: mostrar(cp, v), valores: [v], filas: [] }); });
-    var sin = { id: '', titulo: 'Sin ' + cp.titulo.toLowerCase(), valores: [''], filas: [] };
+    var sin = { id: '', titulo: sinDe(cp), valores: [''], filas: [] };
     filas.forEach(function (f) {
       // T0706: con columnas dichas, lo vacío va a la que lo lleva entre sus valores («Por empezar»: «», Contactado, Interesado).
       var v = vacio(f[c]) ? '' : String(f[c]), col = cols.filter(function (x) { return x.valores.map(norm).indexOf(norm(v)) >= 0; })[0] || null;
@@ -1571,7 +1609,7 @@
       if (ia >= 0 || ib >= 0) return (ia < 0 ? 1e6 : ia) - (ib < 0 ? 1e6 : ib);
       return a.localeCompare(b, 'es', { numeric: true });
     });
-    var gs = orden.map(function (k) { return { id: k, titulo: k ? mostrar(campo(ap, c), k) : 'Sin ' + campo(ap, c).titulo.toLowerCase(), filas: grupos[k] }; });
+    var gs = orden.map(function (k) { return { id: k, titulo: k ? mostrar(campo(ap, c), k) : sinDe(campo(ap, c)), filas: grupos[k] }; });
     return vista.sueltos ? juntarSueltos(gs, filas, String(vista.sueltos)) : gs;
   }
   /**
@@ -2452,7 +2490,7 @@
     ocultas: ocultas, vistasDe: vistasDe, vistaDeFila: vistaDeFila, enriquecer: enriquecer, preparar: preparar, seguir: seguir, conNombres: conNombres, nombradas: nombradas, columnasDe: columnasDe, comprobar: comprobar, aplicar: aplicar, accionesDe: accionesDe, vistaApagada: vistaApagada, nombreVista: nombreVista, recomendacionDe: recomendacionDe, camposCond: camposCond, irA: irA, ocultasDe: ocultasDe, mover: mover, paraClaude: paraClaude, cuenta: cuenta, textoDe: textoDe, repartir: repartir, valorCon: valorCon, columnasCon: columnasCon, cambioCampo: cambioCampo, textoCambio: textoCambio, miasDe: miasDe, equipoLimpio: equipoLimpio, hayMias: hayMias, esMia: esMia, nombrePara: nombrePara, conEquipo: conEquipo,
     avisosDe: avisosDe, avisosActivos: avisosActivos, avisosBarra: avisosBarra, filtrar: filtrar, agrupar: agrupar, juntarSueltos: juntarSueltos, muestrasDe: muestrasDe, esPrincipal: esPrincipal, muestrasCfg: muestrasCfg, columnasTablero: columnasTablero,
     relacionadas: relacionadas, juntarDe: juntarDe, partes: partes, verTexto: verTexto, rellenar: rellenar, enPlantilla: enPlantilla, veRelacionado: veRelacionado, expandir: expandir, camposTarjeta: camposTarjeta, desglose: desglose, cuando: cuando, comparar: comparar,
-    filtrables: filtrables, aIntervalo: aIntervalo, cumpleFiltros: cumpleFiltros, filtrosQueValen: filtrosQueValen, textoFiltro: textoFiltro, sinVentas: sinVentas, deVentas: deVentas, sinCampos: sinCampos, htmlVentas: htmlVentas,
+    filtrables: filtrables, aIntervalo: aIntervalo, intervaloLibre: intervaloLibre, cumpleFiltros: cumpleFiltros, filtrosQueValen: filtrosQueValen, textoFiltro: textoFiltro, sinVentas: sinVentas, deVentas: deVentas, sinCampos: sinCampos, htmlVentas: htmlVentas,
     compararCampo: compararCampo, siguienteOrden: siguienteOrden, plegados: plegados, POR_GRUPO: POR_GRUPO, POR_COLUMNA: POR_COLUMNA, EN_FICHA: EN_FICHA,
     historialDeLog: historialDeLog, historialDeBase: historialDeBase, cuandoHistorial: cuandoHistorial, lineasHistorial: lineasHistorial, HIST_VISIBLES: HIST_VISIBLES };
   if (typeof window === 'undefined' || !window.UN) { if (typeof module !== 'undefined') module.exports = CALC; return; }
@@ -4344,12 +4382,12 @@
               var val = x.vacio ? '!' : (x.es !== undefined ? '=' + (d.opciones.filter(function (o) { return norm(o) === norm(x.es); })[0] || x.es) : '');
               var pil = function (v, t) { return '<button type="button" class="li-fop" data-fop="' + texto(v) + '" aria-pressed="' + (val === v) + '">' + texto(t) + '</button>'; };
               return '<fieldset class="u-campo u-ancho li-fops"><legend class="u-etiqueta">' + texto(d.titulo) + '</legend><input type="hidden" id="' + id + '" data-f="' + texto(d.campo) + '" value="' + texto(val) + '">' +
-                '<div>' + d.opciones.map(function (o) { return pil('=' + o, mostrar(d.cp, o)); }).join('') + (d.vacios ? pil('!', 'Sin ' + d.titulo.toLowerCase()) : '') + '</div></fieldset>';
+                '<div>' + d.opciones.map(function (o) { return pil('=' + o, mostrar(d.cp, o)); }).join('') + (d.vacios ? pil('!', sinDe(d.cp)) : '') + '</div></fieldset>';
             }
             if (d.tipo === 'lista') {
               return '<div class="u-campo u-ancho">' + et(id) + '<select class="li-fsel" id="' + id + '" data-f="' + texto(d.campo) + '" data-elegir="filtro-' + texto(d.campo) + '"><option value="">Cualquiera</option>' +
                 d.opciones.map(function (o) { return '<option value="=' + texto(o) + '"' + (x.es !== undefined && norm(x.es) === norm(o) ? ' selected' : '') + '>' + texto(mostrar(d.cp, o)) + '</option>'; }).join('') +
-                (d.vacios ? '<option value="!"' + (x.vacio ? ' selected' : '') + '>Sin ' + texto(d.titulo.toLowerCase()) + '</option>' : '') + '</select></div>';
+                (d.vacios ? '<option value="!"' + (x.vacio ? ' selected' : '') + '>' + texto(sinDe(d.cp)) + '</option>' : '') + '</select></div>';
             }
             var fecha = d.tipo === 'fecha', t = fecha ? 'date' : 'text', k1 = fecha ? 'desde' : 'min', k2 = fecha ? 'hasta' : 'max';
             var v1 = x[k1] === undefined ? '' : (fecha ? x[k1] : String(x[k1]).replace('.', ',')), v2 = x[k2] === undefined ? '' : (fecha ? x[k2] : String(x[k2]).replace('.', ','));

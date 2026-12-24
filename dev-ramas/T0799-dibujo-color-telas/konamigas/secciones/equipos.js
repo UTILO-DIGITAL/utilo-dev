@@ -48,6 +48,9 @@
     cobros_devolver: ['COBROS_EQUIPOS', 'COBROS_PENDIENTES', 'COBROS_LISTA', 'ECONOMIA_SALDOS'], cobros_confirmar_sin_senal: ['COBROS_EQUIPOS', 'COBROS_PENDIENTES', 'EQUIPOS_LISTA'],
     ligas_cambiar_liga: ['EQUIPOS_LISTA', 'EQUIPOS_AVISOS', 'LIGAS_RESUMEN_EQUIPOS', 'JUGADORAS_LISTA'],
     ligas_deshacer_cambio: ['EQUIPOS_LISTA', 'EQUIPOS_AVISOS', 'LIGAS_RESUMEN_EQUIPOS', 'JUGADORAS_LISTA'],
+    // T0303 · meter en una liga ya empezada: el equipo pasa a la liga y puede apuntarse un descuento
+    ligas_meter_en_liga: ['EQUIPOS_LISTA', 'EQUIPOS_AVISOS', 'LIGAS_RESUMEN_EQUIPOS', 'JUGADORAS_LISTA', 'COBROS_DESCUENTOS', 'COBROS_EQUIPOS', 'COBROS_PENDIENTES'],
+    ligas_deshacer_entrada: ['EQUIPOS_LISTA', 'EQUIPOS_AVISOS', 'LIGAS_RESUMEN_EQUIPOS', 'JUGADORAS_LISTA', 'COBROS_DESCUENTOS', 'COBROS_EQUIPOS', 'COBROS_PENDIENTES'],
     // T0832 · los días que no puede un equipo: se leen y se guardan en la ficha (NOPUEDEN); mover cambia sus partidos (PARTIDOS, al pedirlos)
     ligas_dias_no_pueden: [], ligas_dia_no_pueden: [], ligas_dia_no_pueden_quitar: [], ligas_dia_no_pueden_opciones: [], ligas_dia_no_pueden_mover: [],
     cobros_mensaje: [], cobros_enviar: ['COBROS_EQUIPOS'], cobros_facturar: ['COBROS_EQUIPOS', 'COBROS_LISTA'], factura: [],
@@ -612,6 +615,66 @@
   }
   function fechaCorta(iso) { var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(iso || '')); return m ? Number(m[3]) + '/' + m[2] : String(iso || ''); }
 
+  /* ---------- T0303 · meter en una liga ya empezada ---------- */
+
+  /**
+   * Lo de dentro de la ventana «Meter en una liga» (maqueta https://claude.ai/artifact/TTw7WU58a2hiW1LSwRjZUz): la liga y,
+   * elegida, qué va a pasar y lo que paga (el descuento propuesto, que se cambia). b: ligas_meter_en_liga sin liga;
+   * v: con la liga (null si aún no); dto: el descuento escrito (null: el propuesto).
+   */
+  function entradaHtml(b, liga, v, dto, tx) {
+    if (!b) return window.UN.esqueleto('bloques', [52, 52, 52]);
+    var html = entradaEnPieHtml(b.entrada, tx);
+    var ligas = b.ligas || [];
+    if (!ligas.length) return html + '<p class="aj5-nota">No hay ninguna liga empezada de su competición, de un día que pueda, con jornadas por jugar.</p>';
+    html += '<label class="u-campo"><span class="u-etiqueta">Liga</span><select id="ml-liga"><option value="">Elige la liga</option>' + ligas.map(function (l) {
+      return '<option value="' + tx(l.id) + '"' + (l.id === liga ? ' selected' : '') + '>' + tx(l.nombre) + ' (' + plural(Number(l.equipos) || 0, 'equipo', 'equipos') +
+        ', ' + (Number(l.quedan) === 1 ? 'queda 1 jornada' : 'quedan ' + l.quedan + ' jornadas') + ')</option>';
+    }).join('') + '</select><small class="aj5-ayuda">Las ligas ya empezadas de su competición, de un día que puede.</small></label>';
+    if (!v) return html + '<div id="ml-pasa"></div>';
+    return html + '<div id="ml-pasa">' + entradaPasaHtml(v, dto, tx) + '</div>';
+  }
+  /** La entrada en pie de un equipo que llegó tarde (en «Meter en una liga» y en «Cambiar de liga»), con «Deshacer la entrada» hasta su primer partido. */
+  function entradaEnPieHtml(en, tx) {
+    if (!en) return '';
+    return '<div class="aj5-toca"><span><b>Entró en ' + tx(en.liga) + ' ya empezada</b>Desde el ' + tx(en.desde) + '.' +
+      (en.deshacer ? ' Se puede deshacer hasta ese partido.' : '') + '</span>' +
+      (en.deshacer ? '<div class="n-botones eq5-arreglo"><button type="button" class="u-btn" data-ml-deshacer>Deshacer la entrada</button></div>' : '') + '</div>';
+  }
+  /** «Qué va a pasar» y «Lo que paga» al meter un equipo en una liga empezada. */
+  function entradaPasaHtml(v, dto, tx) {
+    var eq = v.equipo, l = ligaCorta(v.liga), filas = [], plan = v.plan || [], desc = v.descansan || [];
+    filas.push([eq + ' juega ' + plural(Number(v.partidos) || 0, 'partido', 'partidos') + ' en ' + l,
+      'Uno por jornada de las ' + v.quedan + ' que quedan' + (v.proximo ? '. El primero, el ' + v.proximo + '.' : '.')]);
+    var huecos = plan.filter(function (p) { return p.tipo === 'hueco'; }).length;
+    if (huecos) filas.push([(huecos === plan.length ? 'Siempre' : plural(huecos, 'jornada', 'jornadas')) + ' contra el equipo que descansa', 'En un hueco libre: no se toca a nadie.']);
+    if (desc.length) {
+      filas.push([plural(desc.length, 'equipo descansa', 'equipos descansan') + ' una jornada',
+        desc.map(function (d) { return d.nombre + (Number(d.veces) > 1 ? ' (' + d.veces + ' veces)' : ''); }).join(', ') +
+        ': su partido lo juega ' + eq + ' en su lugar, a la misma hora y en el mismo campo. Así nadie juega partidos de más.']);
+    }
+    (v.no_juega || []).forEach(function (n) { filas.push(['El ' + n.dia + ' no juega', n.motivo]); });
+    if ((v.repite || []).length) filas.push(['Repite rival: ' + v.repite.join(', '), 'No había otra forma con las horas que pueden.']);
+    filas.push(['Lo jugado se queda', 'Las ' + v.jugadas + ' jornadas jugadas cuentan como siempre; ' + eq + ' empieza con 0 puntos. La liga sigue cerrada.']);
+    filas.push(['Se avisa por correo', 'A ' + plural(Number(v.capitanas) || 1, 'capitana', 'capitanas') + ' (a cada una, lo que le cambia) y al gestor de la liga.']);
+    var tabla = '<table class="u-tabla eq5-plan"><thead><tr><th>Día</th><th>Hora</th><th>Contra</th><th>Descansa</th></tr></thead><tbody>' + plan.map(function (p) {
+      return '<tr><td>' + tx(p.dia) + '</td><td>' + tx(p.hora) + '</td><td>' + tx(p.rival) + '</td><td>' + (p.sale ? tx(p.sale) : '<span class="aj5-nota">Nadie</span>') + '</td></tr>';
+    }).join('') + '</tbody></table>';
+    var paga = '';
+    if (v.cobrable) {
+      var d = dto == null ? Number(v.descuento) || 0 : dto;
+      paga = '<section class="aj5-ap"><h3>Lo que paga</h3><label class="u-campo"><span class="u-etiqueta">Descuento por llegar tarde (sin IVA)</span>' +
+        '<input id="ml-dto" type="text" inputmode="decimal" value="' + tx(String(d).replace('.', ',')) + '">' +
+        '<small class="aj5-ayuda">Propuesto: ' + tx(euros(Number(v.descuento) || 0)) + ', la parte de las ' + v.jugadas + ' jornadas jugadas de ' + v.jornadas +
+        ' (tarifa ' + tx(euros(Number(v.precio) || 0)) + ' sin IVA). Se apunta en sus Descuentos; 0, sin descuento.</small></label></section>';
+    } else {
+      paga = '<p class="aj5-nota">Lo que paga no cambia: su competición no tiene la tarifa con su IVA, o no paga aquí.</p>';
+    }
+    return '<section class="aj5-ap"><h3>Sus partidos</h3>' + tabla + '</section><section class="aj5-ap"><h3>Qué va a pasar</h3>' + filas.map(function (f) {
+      return '<div class="aj5-per"><span><b>' + tx(f[0]) + '</b>' + (f[1] ? '<small>' + tx(f[1]) + '</small>' : '') + '</span></div>';
+    }).join('') + '</section>' + paga;
+  }
+
   /* ---------- T0832 · los días que no puede un equipo ---------- */
 
   var DIAS_CORTOS = ['lu', 'ma', 'mi', 'ju', 'vi', 'sá', 'do'];
@@ -643,7 +706,7 @@
       ' a las ' + o.hora + (o.campo ? ' en ' + o.campo : '') + ', porque ' + eq + ' no puede ese día. ¡Gracias!';
   }
 
-  var CALC = { diaCortoNp: diaCortoNp, diaNoPuede: diaNoPuede, cartaNoPuede: cartaNoPuede, mensajeMovido: mensajeMovido, ligaCorta: ligaCorta, cambioHtml: cambioHtml, quePasaHtml: quePasaHtml, menos: menos, euros: euros, motivoEquipo: motivoEquipo, detalleRevision: detalleRevision, temporadaDe: temporadaDe, esBaja: esBaja, activos: activos, pospuestos: pospuestos, avisosEquipo: avisosEquipo, avisosJugadora: avisosJugadora,
+  var CALC = { diaCortoNp: diaCortoNp, diaNoPuede: diaNoPuede, cartaNoPuede: cartaNoPuede, mensajeMovido: mensajeMovido, ligaCorta: ligaCorta, cambioHtml: cambioHtml, quePasaHtml: quePasaHtml, entradaHtml: entradaHtml, entradaPasaHtml: entradaPasaHtml, entradaEnPieHtml: entradaEnPieHtml, menos: menos, euros: euros, motivoEquipo: motivoEquipo, detalleRevision: detalleRevision, temporadaDe: temporadaDe, esBaja: esBaja, activos: activos, pospuestos: pospuestos, avisosEquipo: avisosEquipo, avisosJugadora: avisosJugadora,
     motivos: motivos, motivoTexto: motivoTexto, opcionesPosponer: opcionesPosponer, proximoPartido: proximoPartido, partidosPorJugar: partidosPorJugar,
     jugadorasTxt: jugadorasTxt, debeTxt: debeTxt, pideEquipo: pideEquipo, lineaEquipo: lineaEquipo, filtrarEquipos: filtrarEquipos, gruposEquipos: gruposEquipos,
     ligasPorDia: ligasPorDia, edad: edad, tapar: tapar, telefono: telefono, partirTelefono: partirTelefono, PREFIJOS: PREFIJOS, whatsapp: whatsapp, casaJugadora: casaJugadora, filtrarJugadoras: filtrarJugadoras,
@@ -983,6 +1046,7 @@
           (SOCIO ? '' : '<p class="aj5-nota">Sin datos personales ni pagos: eso lo llevan las socias.</p>') +
           (SOCIO ? '<div class="n-botones aj5-pie">' + (num(e.DEBE) > 0 ? '' : '<button type="button" class="u-btn u-btn-texto" data-ir-cobros="' + texto(e.ID) + '">Sus cobros</button>') +
             (!baja && e.ID_LIGA ? '<button type="button" class="u-btn u-btn-texto" data-cambiar-liga="' + texto(e.ID) + '">Cambiar de liga</button>' : '') +
+            (!baja && !e.ID_LIGA && e.ESTADO === 'Confirmada' ? '<button type="button" class="u-btn u-btn-texto" data-meter-liga="' + texto(e.ID) + '">Meter en una liga</button>' : '') +
             (!baja ? '<button type="button" class="u-btn u-btn-texto" data-baja="' + texto(e.ID) + '">Dar de baja</button>' : '') + '</div>' : '');
       }
 
@@ -1642,7 +1706,7 @@
           }
           function pintarCuerpo() {
             var b = V.base, v = V.vista;
-            cuerpo.innerHTML = CALC.cambioHtml(b, V.liga, v, texto);
+            cuerpo.innerHTML = CALC.entradaEnPieHtml(V.entrada, texto) + CALC.cambioHtml(b, V.liga, v, texto);
           }
           cuerpo.onchange = function (ev) {
             var t = ev.target;
@@ -1650,6 +1714,7 @@
             else if (t.name === 'cl-con' || t.id === 'cl-otro') { V.con = t.value; if (V.con) previa(); else btn.disabled = true; }
           };
           cuerpo.onclick = function (ev) {
+            if (ev.target.closest('[data-ml-deshacer]')) { ev.preventDefault(); deshacerEntrada(e, true); return; }
             if (!ev.target.closest('[data-cl-deshacer]')) return;
             ev.preventDefault();
             deshacerCambio(e, true);
@@ -1665,6 +1730,11 @@
               avisoDeshacerCambio(e, e.NOMBRE + ', a ' + r.destino);
             }, function (er) { btn.disabled = false; verError(limpio(er)); });
           };
+          // T0303 · si entró tarde en esta liga, su entrada en pie, para deshacerla hasta su primer partido
+          ctx.llamar('ligas_meter_en_liga', [{ equipo: e.ID, liga: null, descuento: null, hacer: false }]).then(function (m) {
+            V.entrada = m && m.entrada && m.entrada.deshacer ? m.entrada : null;
+            if (V.base) pintarCuerpo();
+          }, nada);
           pedir(false).then(function (b) {
             V.base = b;
             var ahora = vent.querySelector('#cl-ahora'); if (ahora && b.origen) ahora.textContent = 'Ahora en ' + b.origen;
@@ -1680,14 +1750,82 @@
           ctx.aviso('Deshecho: ' + e.NOMBRE + ' sigue en ' + r.liga);
         }, function (er) { if (enVentana) verError(limpio(er)); else ctx.aviso(limpio(er)); });
       }
-      function avisoDeshacerCambio(e, t) {
+      /**
+       * T0303 · Meter en una liga ya empezada a un equipo que llega tarde (maqueta https://claude.ai/artifact/TTw7WU58a2hiW1LSwRjZUz).
+       * Se elige la liga; la base dice qué va a pasar (ligas_meter_en_liga sin «hacer») y el descuento propuesto, que se
+       * cambia; con el botón, lo hace. Al acabar, «Deshacer» unos segundos; después, desde aquí mismo hasta su primer partido.
+       */
+      function formMeterEnLiga(e) {
+        var V = { liga: '', vista: null, base: null, dto: null, pide: 0 };
+        ventana('<form novalidate><h2 id="eq-vt">Meter a ' + texto(e.NOMBRE) + ' en una liga</h2><p class="u-nota">Ya empezada: juega las jornadas que quedan.</p>' +
+          '<div class="aj5-form" id="ml-cuerpo">' + window.UN.esqueleto('bloques', [52, 52]) + '</div>' + pie('Meter en la liga') + '</form>', function () {
+          var f = vent.querySelector('form'), btn = f.querySelector('[type=submit]'), cuerpo = vent.querySelector('#ml-cuerpo');
+          btn.disabled = true;
+          function pedir(hacer) {
+            return ctx.llamar('ligas_meter_en_liga', [{ equipo: e.ID, liga: V.liga || null, descuento: hacer ? (V.dto == null ? null : V.dto) : null, hacer: !!hacer }]);
+          }
+          function pintarCuerpo() { cuerpo.innerHTML = CALC.entradaHtml(V.base, V.liga, V.vista, V.dto, texto); }
+          function previa() {
+            var n = ++V.pide, zona = vent.querySelector('#ml-pasa');
+            btn.disabled = true; verError('');
+            if (zona) zona.innerHTML = window.UN.esqueleto('bloques', [52, 52, 52]);
+            pedir(false).then(function (v) {
+              if (n !== V.pide) return;
+              V.vista = v; V.dto = null; pintarCuerpo();
+              btn.textContent = 'Meter en ' + CALC.ligaCorta(v.liga);
+              btn.disabled = false;
+            }, function (er) {
+              if (n !== V.pide) return;
+              V.vista = null; pintarCuerpo(); verError(limpio(er));
+            });
+          }
+          cuerpo.onchange = function (ev) {
+            if (ev.target.id !== 'ml-liga') return;
+            V.liga = ev.target.value; V.vista = null;
+            if (V.liga) previa(); else { pintarCuerpo(); btn.disabled = true; }
+          };
+          cuerpo.oninput = function (ev) {
+            if (ev.target.id !== 'ml-dto') return;
+            var x = num(ev.target.value);
+            V.dto = String(ev.target.value).trim() === '' ? 0 : x;
+          };
+          cuerpo.onclick = function (ev) {
+            if (!ev.target.closest('[data-ml-deshacer]')) return;
+            ev.preventDefault();
+            deshacerEntrada(e, true);
+          };
+          f.onsubmit = function (ev) {
+            ev.preventDefault();
+            if (!V.vista) return;
+            if (V.dto != null && (isNaN(V.dto) || V.dto < 0)) { verError('El descuento tiene que ser un importe, 0 o más.'); return; }
+            btn.disabled = true; verError('');
+            pedir(true).then(function (r) {
+              cerrar();
+              T.refrescar(CAMBIA.ligas_meter_en_liga, true).catch(nada).then(pintar);
+              PARTIDOS = null;
+              avisoDeshacer(e, e.NOMBRE + ', en ' + r.liga, deshacerEntrada);
+            }, function (er) { btn.disabled = false; verError(limpio(er)); });
+          };
+          pedir(false).then(function (b) { V.base = b; pintarCuerpo(); }, function (er) { cuerpo.innerHTML = ''; verError(limpio(er)); });
+        });
+      }
+      function deshacerEntrada(e, enVentana) {
+        return ctx.llamar('ligas_deshacer_entrada', [{ equipo: e.ID }]).then(function (r) {
+          if (enVentana) cerrar();
+          PARTIDOS = null;
+          T.refrescar(CAMBIA.ligas_deshacer_entrada, true).catch(nada).then(pintar);
+          ctx.aviso('Deshecho: ' + e.NOMBRE + ' vuelve a estar sin liga');
+        }, function (er) { if (enVentana) verError(limpio(er)); else ctx.aviso(limpio(er)); });
+      }
+      function avisoDeshacerCambio(e, t) { avisoDeshacer(e, t, deshacerCambio); }
+      function avisoDeshacer(e, t, deshacer) {
         var d = el.querySelector('.cm-deshacer');
         if (!d) { d = document.createElement('div'); d.className = 'cm-deshacer'; d.setAttribute('role', 'status'); el.appendChild(d); }
         d.innerHTML = '<span>' + texto(t) + '</span><button type="button" class="u-btn u-btn-texto">Deshacer</button>';
         d.hidden = false;
         clearTimeout(tDeshacer);
         tDeshacer = setTimeout(function () { d.hidden = true; }, 15000);
-        d.querySelector('button').onclick = function (ev) { ev.stopPropagation(); clearTimeout(tDeshacer); d.hidden = true; deshacerCambio(e, false); };
+        d.querySelector('button').onclick = function (ev) { ev.stopPropagation(); clearTimeout(tDeshacer); d.hidden = true; deshacer(e, false); };
       }
       function formColocar(id) {
         var b = M.buscan.filter(function (x) { return x.ID === id; })[0];
@@ -2152,6 +2290,7 @@
         if ((b = t.closest('[data-np-quitar]'))) { var q6 = b.getAttribute('data-np-quitar').split('|'); quitarDiaNoPuede(q6[0], q6[1]); return; }
         if ((b = t.closest('[data-np-mover]'))) { var m6 = b.getAttribute('data-np-mover').split('|'); if (M.ixEq[m6[0]]) formMoverNoPuede(M.ixEq[m6[0]], m6[1]); return; }
         if ((b = t.closest('[data-cambiar-liga]'))) { var e4 = M.ixEq[b.getAttribute('data-cambiar-liga')]; if (e4) formCambiarLiga(e4); return; }
+        if ((b = t.closest('[data-meter-liga]'))) { var e5 = M.ixEq[b.getAttribute('data-meter-liga')]; if (e5) formMeterEnLiga(e5); return; }
         if ((b = t.closest('[data-editar-j]'))) { formJugadora(b.getAttribute('data-editar-j')); return; }
         if ((b = t.closest('[data-dorsal]'))) { formDorsal(b.getAttribute('data-dorsal')); return; }
         if ((b = t.closest('[data-cambiar]'))) { formCambiar(b.getAttribute('data-cambiar')); return; }
