@@ -3,10 +3,13 @@
  *
  * La calculadora de Marta: lo que le cuesta una tela (de Mis telas o escribiendo el coste) con el envío y el precio para un
  * cliente, poniendo lo que quiere ganar o el precio, al lado de lo que ese cliente paga hoy (su Comparativa). Avisa si el
- * precio no cubre lo que le cuesta. Solo guarda, si Marta quiere, el precio propuesto a una marca (PROPUESTAS, T0687). Lo que le cuesta es el mismo cálculo que «Te cuesta con el envío» de
- * Mis telas y que «Te cuesta» de la Comparativa de una marca (la prueba compara los tres, T0728). T0657: lo que gana va en euros por metro, sin porcentajes ni mínimo (Marta, 19/11/2026: «Mi margen es precio de
+ * precio no cubre lo que le cuesta. Solo guarda, si Marta quiere, el precio propuesto a una marca (PROPUESTAS, T0687). Lo que le cuesta sin el envío es el mismo cálculo que «Te cuesta con
+ * el arancel» de Mis telas y que «Te cuesta» de la Comparativa de una marca (la prueba compara los tres, T0728; T0783). T0657: lo que gana va en euros por metro, sin porcentajes ni mínimo (Marta, 19/11/2026: «Mi margen es precio de
  * venta − (precio de coste + transporte). Por eso no quiero definir un %»).
  * T0659: junto a «Ganas», lo que suele ganar por metro con esa tela o esa marca, de sus facturas (solo para quien ve Economía).
+ * T0783 (punto 6 de Marta): en Ajustes ya no hay envío fijo sino el arancel (8 % de lo que paga al proveedor). Lo que le cuesta
+ * es el coste en euros + el arancel + el envío de este pedido, que se escribe aquí (vacío y «Del pedido» al abrir: lo cotiza
+ * en cada pedido). Sin envío, «Falta el envío»: nunca un precio sin él.
  */
 (function () {
   'use strict';
@@ -37,9 +40,9 @@
   function nombre(D, t, id) { var f = id ? D.fila(t, id) : null; return f ? String(f.NOMBRE || id) : ''; }
   function ajustes(D) {
     var a = D.fila('AJUSTES', 'AJUSTES') || {};
-    // T0678: un envío a 0 es que falta (en su Excel, una celda sin rellenar), como «Falta el envío» en Mis telas.
-    var e = aNum(a.ENVIO_ARANCEL);
-    return { rupias: aNum(a.RUPIAS_POR_EURO), envio: e > 0 ? e : NaN };
+    // T0783: el arancel en tanto por uno (0,08); vacío o 0 es que falta, como «Falta el arancel» en Mis telas.
+    var ar = aNum(a.ARANCEL);
+    return { rupias: aNum(a.RUPIAS_POR_EURO), arancel: ar > 0 ? ar : NaN };
   }
   /** Las telas que se pueden elegir (sin las descartadas), por código: { id, nombre, tec (su técnica), diseno, inr, ancho }. */
   function telas(D) {
@@ -70,17 +73,17 @@
     return [t.tec, c ? c.charAt(0).toLowerCase() + c.slice(1) : ''].filter(Boolean).join(', ');
   }
   /**
-   * T0775 · Las cuentas, en una línea: «1.950 ₹ son 17,73 € + 5,00 € de envío + 8,00 € que ganas = 30,73 €/m». Sin lo que
-   * gana (o perdiendo), hasta lo que cuesta: «… + 5,00 € de envío = 22,73 €/m».
+   * T0775 · Las cuentas, en una línea: «1.950 ₹ son 17,73 € + 1,42 € de arancel + 3,00 € de envío + 7,85 € que ganas =
+   * 30,00 €/m» (T0783: con el arancel). Sin lo que gana (o perdiendo), hasta lo que cuesta: «… de envío = 22,15 €/m».
    */
   function cuentas(t, r) {
-    if (!t || isNaN(r.base) || isNaN(r.envio)) return '';
+    if (!t || isNaN(r.base) || isNaN(r.arancel) || isNaN(r.envio)) return '';
     var origen = !isNaN(t.inr) && isNaN(t.eur) ? cifra(t.inr, 0) + ' ₹ son ' + cifra(r.base) + ' €' : cifra(r.base) + ' €';
     var gana = !isNaN(r.precio) && !r.perdida && r.gana > 0;
-    return origen + ' + ' + cifra(r.envio) + ' € de envío' + (gana ? ' + ' + cifra(r.gana) + ' € que ganas = ' + cifra(r.precio) : ' = ' + cifra(r.coste)) + ' €/m';
+    return origen + ' + ' + cifra(r.arancel) + ' € de arancel + ' + cifra(r.envio) + ' € de envío' + (gana ? ' + ' + cifra(r.gana) + ' € que ganas = ' + cifra(r.precio) : ' = ' + cifra(r.coste)) + ' €/m';
   }
   /**
-   * Lo que cuesta en euros, sin envío: las rupias entre el cambio (redondeado a céntimos, como Mis telas) o los euros escritos.
+   * Lo que cuesta en euros, sin arancel ni envío: las rupias entre el cambio (redondeado a céntimos, como Mis telas) o los euros escritos.
    * NaN si falta; T0728: también si es 0 o menos («falta el coste», como el envío a 0).
    */
   function costeEur(t, rupias) {
@@ -94,6 +97,13 @@
     if (e.modo === 'pedido') { var tot = aNum(e.total), m = aNum(e.metros); return tot > 0 && m > 0 ? tot / m : NaN; }
     var n = aNum(e.metro); return n > 0 ? n : NaN;
   }
+  /**
+   * T0783 · El arancel de un coste en euros (sin envío), redondeado a céntimos como Mis telas: 17,73 € al 8 % → 1,42 €.
+   * NaN si falta el coste o el arancel.
+   */
+  function arancelDe(base, arancel) { return isNaN(base) || !(arancel > 0) ? NaN : r2(base * arancel); }
+  /** T0783 · Lo que le cuesta sin el envío, que es de cada pedido: el coste en euros + el arancel (lo de Mis telas). */
+  function sinEnvio(t, a) { var b = costeEur(t, a.rupias); return r2(b + arancelDe(b, a.arancel)); }
   /** Lo que gana, en euros por metro: precio = lo que le cuesta + lo que gana (12 € + 6 € = 18 €). */
   function precioDe(coste, gana) { return r2(coste + gana); }
   function ganaDe(coste, precio) { return r2(precio - coste); }
@@ -128,13 +138,14 @@
   /**
    * Todo lo que enseña la pantalla, de lo que hay escrito: s = { tela (la de la lista, con eur si es «otra»), envio, gana
    * (euros por metro) o precio y modo (el último que se ha escrito: 'gana' o 'precio') }, a = ajustes(D).
-   * → { coste (con envío), base (sin envío), envio, precio, gana (negativo: pierde), perdida, imposible }
+   * → { coste (con arancel y envío), base (sin los dos), arancel, envio, precio, gana (negativo: pierde), perdida, imposible }
    * T0728: un precio de 0 o menos no es un precio (un «Ganas» de −20 con un coste de 14,27): sin precio ni ganancia, e imposible.
    */
   function calcular(s, a) {
-    var base = costeEur(s.tela, a.rupias), envio = envioMetro(s.envio), r = { base: base, envio: envio, coste: NaN, precio: NaN, gana: NaN };
-    if (isNaN(base) || isNaN(envio)) return r;
-    r.coste = r2(base + envio);
+    var base = costeEur(s.tela, a.rupias), envio = envioMetro(s.envio), ara = arancelDe(base, a.arancel);
+    var r = { base: base, arancel: ara, envio: envio, coste: NaN, precio: NaN, gana: NaN };
+    if (isNaN(base) || isNaN(ara) || isNaN(envio)) return r;
+    r.coste = r2(base + ara + envio);
     if (s.modo === 'gana') {
       var g = aNum(s.gana);
       if (!isNaN(g)) { r.precio = precioDe(r.coste, g); r.gana = ganaDe(r.coste, r.precio); }
@@ -200,8 +211,9 @@
   /**
    * Lo que ganó en cada venta de una tela de Mis telas: las líneas de sus facturas emitidas (sin las anuladas) cuyo concepto
    * acaba en el código de la tela (como las escribe Economía). Lo ganado es su precio por metro menos lo que esa tela le
-   * cuesta HOY (el cambio y el envío de sus ajustes, como la calculadora): los de aquel día no se guardan. Sin el coste de la
-   * tela o sin el envío, esa línea no cuenta; el envío escrito a mano tampoco (no es una tela).
+   * cuesta HOY (el cambio y el arancel de sus ajustes, como Mis telas; T0783: sin el envío, que es de cada pedido y no se
+   * guarda): los de aquel día no se guardan. Sin el coste de la tela o sin el arancel, esa línea no cuenta; el envío escrito a
+   * mano tampoco (no es una tela).
    * F = { lineas: FACTURA_LINEAS, facturas: FACTURAS, contrapartes: CONTRAPARTES } →
    * [{ numero, fecha, marca (ID_MARCA de su contraparte), tela, tec, m (metros), precio, gana }], de la más nueva a la más vieja.
    */
@@ -216,7 +228,7 @@
       if (!f || String(f.TIPO) !== 'Emitida' || String(f.ESTADO) === 'Anulada') return;
       var cod = String(l.CONCEPTO || '').split(' · ').pop().trim(), t = ts[cod];
       if (!t || (l.UNIDAD && String(l.UNIDAD) !== 'm')) return;
-      var coste = r2(costeEur(t, a.rupias) + a.envio), precio = aNum(l.PRECIO), m = aNum(l.CANTIDAD);
+      var coste = sinEnvio(t, a), precio = aNum(l.PRECIO), m = aNum(l.CANTIDAD);
       if (isNaN(coste) || isNaN(precio) || !(m > 0)) return;
       var c = ctr[String(f.ID_CONTRAPARTE)] || {};
       r.push({ numero: String(f.NUMERO || ''), fecha: String(f.FECHA || '').slice(0, 10), marca: String(c.ID_MARCA || ''), tela: t.id, tec: t.tec, m: m, precio: precio, gana: r2(precio - coste) });
@@ -255,7 +267,7 @@
     return p && !isNaN(p.gana) ? p : null;
   }
 
-  var CALC = { fotoMini: fotoMini, detalleTela: detalleTela, cuentas: cuentas, vendido: vendido, sueles: sueles, SUELES: SUELES, whatsapp: whatsapp, copiable: copiable, paganHoy: paganHoy, frenteA: frenteA, propuesta: propuesta, aNum: aNum, cifra: cifra, ajustes: ajustes, telas: telas, costeEur: costeEur, envioMetro: envioMetro,
+  var CALC = { arancelDe: arancelDe, sinEnvio: sinEnvio, fotoMini: fotoMini, detalleTela: detalleTela, cuentas: cuentas, vendido: vendido, sueles: sueles, SUELES: SUELES, whatsapp: whatsapp, copiable: copiable, paganHoy: paganHoy, frenteA: frenteA, propuesta: propuesta, aNum: aNum, cifra: cifra, ajustes: ajustes, telas: telas, costeEur: costeEur, envioMetro: envioMetro,
     precioDe: precioDe, ganaDe: ganaDe, comparativa: comparativa, quePrecio: quePrecio, calcular: calcular, ofrecer: ofrecer };
   if (typeof window === 'undefined' || !window.UN) { if (typeof module !== 'undefined') module.exports = CALC; return; }
 
@@ -273,7 +285,7 @@
       var FACTURAS = factura ? ['FACTURAS', 'FACTURA_LINEAS', 'CONTRAPARTES'] : [], facturasLeidas = false;
       // T0687: desde la ficha de una tela o de una marca llega ya puesta (?s=precio&tela=BOR-004-01 o &marca=M-002).
       var url = new URLSearchParams(location.search);
-      var S = { marca: url.get('marca') || '', tela: url.get('tela') || '', modo: 'precio', envioModo: 'metro', envioTocado: false };
+      var S = { marca: url.get('marca') || '', tela: url.get('tela') || '', modo: 'precio', envioModo: 'pedido' };
 
       el.innerHTML = '<p class="u-nota n-ayuda">Lo que te cuesta una tela y lo que le cobras a un cliente. Al copiarlo para WhatsApp, queda en la ficha de la marca.</p>' +
         '<div class="pr-barra" id="pr-barra" aria-hidden="true"></div>' +
@@ -288,10 +300,10 @@
             '<label class="u-campo"><span class="u-etiqueta">En</span><select id="pr-mud"><option value="inr">Rupias</option><option value="eur">Euros</option></select></label></div>' +
             '<label class="u-campo" id="pr-c-ancho"><span class="u-etiqueta">Ancho (si lo sabes)</span><span class="pr-ud"><input id="pr-mancho" inputmode="numeric" autocomplete="off"><i>cm</i></span>' +
             '<span class="u-nota">Para comparar por m² con lo que paga la marca.</span></label></div>' +
-          '<div class="u-campo"><span class="u-etiqueta" id="pr-env-et">Envío y arancel</span>' +
-            '<div class="pr-seg" role="group" aria-labelledby="pr-env-et"><button type="button" data-envio="metro" aria-pressed="true">Por metro</button><button type="button" data-envio="pedido" aria-pressed="false">Del pedido</button></div>' +
-            '<div id="pr-env-m"><span class="pr-ud"><input id="pr-envio" inputmode="decimal" autocomplete="off" aria-label="Envío y arancel por metro"><i>€/m</i></span></div>' +
-            '<div class="pr-dos" id="pr-env-p" hidden><span class="pr-ud"><input id="pr-etotal" inputmode="decimal" autocomplete="off" aria-label="Envío del pedido entero"><i>€</i></span>' +
+          '<div class="u-campo"><span class="u-etiqueta" id="pr-env-et">Envío</span>' +
+            '<div class="pr-seg" role="group" aria-labelledby="pr-env-et"><button type="button" data-envio="metro" aria-pressed="false">Por metro</button><button type="button" data-envio="pedido" aria-pressed="true">Del pedido</button></div>' +
+            '<div id="pr-env-m" hidden><span class="pr-ud"><input id="pr-envio" inputmode="decimal" autocomplete="off" aria-label="Envío por metro"><i>€/m</i></span></div>' +
+            '<div class="pr-dos" id="pr-env-p"><span class="pr-ud"><input id="pr-etotal" inputmode="decimal" autocomplete="off" aria-label="Envío del pedido entero"><i>€</i></span>' +
               '<span class="pr-ud"><input id="pr-metros" inputmode="decimal" autocomplete="off" aria-label="Metros del pedido"><i>m</i></span></div>' +
             '<span class="u-nota" id="pr-env-nota"></span></div>' +
           '<div class="pr-par"><label class="u-campo" id="pr-c-gana"><span class="u-etiqueta">Ganas</span><span class="pr-ud"><input id="pr-gana" inputmode="decimal" autocomplete="off"><i>€/m</i></span></label>' +
@@ -315,13 +327,12 @@
         var a = ajustes(D);
         $('pr-tela').innerHTML = '<option value="">Elige una tela</option>' + telas(D).map(function (t) {
           // T0775: el código en negrita, debajo técnica y color, su muestra y lo que le cuesta (elegir.js: data-foto, data-sub, data-cifra).
-          var c = costeEur(t, a.rupias), cuesta = isNaN(c) || isNaN(a.envio) ? '' : 'te cuesta ' + eur(r2(c + a.envio));
+          var c = sinEnvio(t, a), cuesta = isNaN(c) ? '' : 'te cuesta ' + eur(c) + ' sin envío'; // T0783: con el arancel
           return '<option value="' + texto(t.id) + '" data-foto="' + texto(t.foto) + '" data-sub="' + texto(detalleTela(t)) + '" data-cifra="' + texto(isNaN(t.inr) ? 'sin coste aún' : cuesta) + '">' + texto(t.id) + '</option>';
         }).join('') + '<option value="otra" data-siempre>Otra: escribo el coste</option>';
         $('pr-tela').value = S.tela;
         if (S.tela && $('pr-tela').value !== S.tela) S.tela = ''; // una tela que ya no está (descartada) no se queda puesta
         if (S.marca && $('pr-marca').value !== S.marca) S.marca = '';
-        if (!S.envioTocado) { var e = ajustes(D).envio; $('pr-envio').value = isNaN(e) ? '' : cifra(e); }
       }
 
       function telaAhora() {
@@ -349,10 +360,10 @@
         $('pr-env-m').hidden = S.envioModo !== 'metro';
         $('pr-env-p').hidden = S.envioModo !== 'pedido';
         var env = { modo: S.envioModo, metro: $('pr-envio').value, total: $('pr-etotal').value, metros: $('pr-metros').value }, em = envioMetro(env);
+        // T0783: el envío ya no viene de Ajustes: el de la cotización de este pedido.
         $('pr-env-nota').textContent = S.envioModo === 'pedido'
-          ? (isNaN(em) ? 'El envío de todo el pedido y cuántos metros lleva: sale por metro.' : 'Sale a ' + eur(em) + '.')
-          : (!isNaN(a.envio) && Math.abs(aNum(env.metro) - a.envio) < 0.005 ? 'El de Ajustes. Cámbialo si este envío sale distinto.'
-            : isNaN(a.envio) ? 'En Ajustes no hay envío: ponlo aquí.' : 'En Ajustes es ' + eur(a.envio) + '. Solo cambia para esta cuenta.');
+          ? (isNaN(em) ? 'Lo que te cuesta el envío de todo el pedido y cuántos metros lleva: sale por metro.' : 'Sale a ' + eur(em) + '.')
+          : 'El de la cotización de este pedido, por metro.';
         $('pr-c-gana').classList.toggle('pr-activo', S.modo === 'gana');
         $('pr-c-precio').classList.toggle('pr-activo', S.modo === 'precio');
 
@@ -366,6 +377,7 @@
         h += '<div class="pr-cab">' + (t && !t.otra ? muestra(t, 'pr-muestra') : '') + '<div><span class="u-etiqueta">Precio para ' + texto(para) + '</span>';
         if (!t) h += '<p class="u-vacio">Elige una tela de Mis telas o «Otra: escribo el coste».</p>';
         else if (isNaN(r.base)) h += '<p class="u-vacio">' + (t.otra || t.escrito ? 'Falta el coste: escríbelo para calcular.' : 'Falta el cambio de rupias en Ajustes.') + '</p>';
+        else if (isNaN(r.arancel)) h += '<p class="u-vacio">Falta el arancel en Ajustes.</p>';
         else if (isNaN(r.envio)) h += '<p class="u-vacio">Falta el envío: escríbelo arriba. Sin él no se sabe lo que te cuesta.</p>';
         else {
           if (r.imposible) h += '<p class="pr-grande pr-nada">— <small>con eso el precio sale a 0 o menos</small></p>';
@@ -426,7 +438,7 @@
             return '<li class="u-cifra">' + texto(v.numero) + ' · ' + texto(nm(v.marca)) + (p.que === 'tela' || p.que === 'ambas' ? '' : ' · ' + texto(v.tela)) +
               ': a ' + eur(v.precio) + ', ' + (v.gana < 0 ? 'perdiste ' + eur(-v.gana) : 'ganaste ' + eur(v.gana)) + ' (' + cifra(v.m, v.m % 1 ? 2 : 0) + ' m)</li>';
           }).join('') + (p.ventas.length > MAX ? '<li>y ' + (p.ventas.length - MAX) + ' más</li>' : '') + '</ul>' +
-          '<p class="u-nota">Con lo que te cuesta hoy esa tela; el cambio o el envío de aquel día pudo ser otro.</p></details>';
+          '<p class="u-nota">Con lo que te cuesta hoy esa tela, con el arancel y sin el envío; el cambio de aquel día pudo ser otro.</p></details>';
       }
       function ultimaPropuesta(marca, tela) {
         return D.filas('PROPUESTAS').filter(function (p) { return String(p.ID_MARCA) === String(marca) && String(p.ID_TELA) === String(tela); })
@@ -516,8 +528,7 @@
         var id = e.target.id;
         if (id === 'pr-gana') { S.modo = 'gana'; pintar('gana'); }
         else if (id === 'pr-precio') { S.modo = 'precio'; pintar('precio'); }
-        else if (id === 'pr-envio') { S.envioTocado = true; pintar(); }
-        else if (['pr-etotal', 'pr-metros', 'pr-mcoste', 'pr-mancho', 'pr-mnombre'].indexOf(id) >= 0) pintar();
+        else if (['pr-envio', 'pr-etotal', 'pr-metros', 'pr-mcoste', 'pr-mancho', 'pr-mnombre'].indexOf(id) >= 0) pintar();
       });
       /**
        * T0775 · Copiar para WhatsApp y, si hay marca y la tela es de Mis telas, guardar la propuesta en su ficha (lo que se manda

@@ -15,7 +15,7 @@ window.NUCLEO_MONTAJE = {
    "titulo": "Hoy",
    "icono": "<circle cx=\"12\" cy=\"12\" r=\"4\"/><path d=\"M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4\"/>",
    "web": "nucleo/secciones/listado.js",
-   "version": "bb003d37f1",
+   "version": "19f91fa9ea",
    "perfiles": "todos",
    "config": {
     "TABLA": "SEGUIMIENTO",
@@ -622,7 +622,7 @@ window.NUCLEO_MONTAJE = {
    "titulo": "Marcas",
    "icono": "<circle cx=\"9\" cy=\"8\" r=\"3.5\"/><path d=\"M2.5 20c.8-3.5 3.4-5.5 6.5-5.5s5.7 2 6.5 5.5M16 4.5a3.5 3.5 0 0 1 0 7M18.5 14.8c1.6.9 2.6 2.6 3 5.2\"/>",
    "web": "nucleo/secciones/listado.js",
-   "version": "bb003d37f1",
+   "version": "19f91fa9ea",
    "perfiles": "todos",
    "config": {
     "TABLA": "MARCAS",
@@ -1025,30 +1025,44 @@ window.NUCLEO_MONTAJE = {
         "tipo": "nota"
        },
        "MI_COSTE": {
-        "envio": "$ENVIO",
-        "titulo": "Te cuesta",
+        "envio": "$ARANCEL",
+        "falta": "Falta el arancel",
+        "titulo": "Te cuesta (sin envío)",
         "tipo": "importe",
         "unidad": "€/m",
         "calculo": [
-         "redondear",
+         "+",
          [
-          "+",
+          "redondear",
           [
            "/",
            "ID_DISENO.COSTE_INR",
            "$RUPIAS"
           ],
-          "$ENVIO"
+          2
          ],
-         2
-        ]
+         [
+          "redondear",
+          [
+           "*",
+           [
+            "/",
+            "ID_DISENO.COSTE_INR",
+            "$RUPIAS"
+           ],
+           "$ARANCEL"
+          ],
+          2
+         ]
+        ],
+        "ayuda": "Lo que pagas al proveedor más el arancel, sin envío: ese depende de cada pedido."
        },
        "HUECO": {
         "titulo": "Hasta su precio",
         "tipo": "importe",
         "unidad": "€/m",
         "signo": {
-         "mas": "Hasta su precio te quedan {}",
+         "mas": "Hasta su precio te quedan {} antes del envío",
          "menos": "Tu coste ya pasa su precio en {}",
          "cero": "Tu coste es su precio"
         },
@@ -1129,7 +1143,7 @@ window.NUCLEO_MONTAJE = {
        },
        "PROPUESTA": {
         "titulo": "Tu alternativa",
-        "plantilla": "{ID_DISENO}[: te cuesta {MI_COSTE}]"
+        "plantilla": "{ID_DISENO}[: te cuesta {MI_COSTE} sin envío]"
        },
        "PRECIO_SU": {
         "titulo": "Precio",
@@ -1980,10 +1994,10 @@ window.NUCLEO_MONTAJE = {
       "fila": "AJUSTES",
       "columna": "RUPIAS_POR_EURO"
      },
-     "ENVIO": {
+     "ARANCEL": {
       "tabla": "AJUSTES",
       "fila": "AJUSTES",
-      "columna": "ENVIO_ARANCEL"
+      "columna": "ARANCEL"
      }
     },
     "PROHIBIDO": [
@@ -2112,7 +2126,7 @@ window.NUCLEO_MONTAJE = {
    "titulo": "Mis telas",
    "icono": "<path d=\"M4 5h12a3 3 0 0 1 0 6H8a3 3 0 0 0 0 6h12\"/><path d=\"M4 5v14\"/>",
    "web": "nucleo/secciones/listado.js",
-   "version": "bb003d37f1",
+   "version": "19f91fa9ea",
    "perfiles": [
     "equipo"
    ],
@@ -2218,7 +2232,7 @@ window.NUCLEO_MONTAJE = {
       "tipo": "numero",
       "unidad": "₹/m",
       "privado": true,
-      "ayuda": "Lo que cobra el proveedor por metro, sin el envío. Vale para todos sus colores."
+      "ayuda": "Lo que cobra el proveedor por metro, sin arancel ni envío. Vale para todos sus colores."
      },
      "COSTE_INR": {
       "titulo": "Este color cuesta",
@@ -2257,23 +2271,36 @@ window.NUCLEO_MONTAJE = {
       }
      },
      "COSTE_ESPANA": {
-      "envio": "$ENVIO",
-      "titulo": "Te cuesta con el envío",
+      "envio": "$ARANCEL",
+      "falta": "Falta el arancel",
+      "titulo": "Te cuesta con el arancel",
       "tipo": "importe",
       "unidad": "€/m",
       "privado": true,
       "calculo": [
-       "redondear",
+       "+",
        [
-        "+",
+        "redondear",
         [
          "/",
          "COSTE",
          "$RUPIAS"
         ],
-        "$ENVIO"
+        2
        ],
-       2
+       [
+        "redondear",
+        [
+         "*",
+         [
+          "/",
+          "COSTE",
+          "$RUPIAS"
+         ],
+         "$ARANCEL"
+        ],
+        2
+       ]
       ],
       "desglose": [
        {
@@ -2289,12 +2316,34 @@ window.NUCLEO_MONTAJE = {
          "$RUPIAS"
         ]
        },
-       "+ envío",
+       "+",
        {
-        "calculo": "$ENVIO"
+        "calculo": [
+         "redondear",
+         [
+          "*",
+          "$ARANCEL",
+          100
+         ],
+         2
+        ],
+        "tipo": "numero",
+        "unidad": "%"
+       },
+       "de arancel",
+       {
+        "calculo": [
+         "*",
+         [
+          "/",
+          "COSTE",
+          "$RUPIAS"
+         ],
+         "$ARANCEL"
+        ]
        }
       ],
-      "ayuda": "El coste del proveedor en euros más el envío y el arancel de Ajustes. El precio para cada cliente lo pones tú."
+      "ayuda": "Lo que pagas al proveedor en euros más el arancel de Ajustes, sin envío: ese lo sabes en cada pedido. El precio para cada cliente lo pones tú."
      },
      "ID_DISENO.ID_PROVEEDOR": {
       "titulo": "Proveedor",
@@ -2309,7 +2358,7 @@ window.NUCLEO_MONTAJE = {
       "privado": true
      },
      "COSTE": {
-      "titulo": "Coste del proveedor (sin envío)",
+      "titulo": "Coste del proveedor (sin arancel ni envío)",
       "tipo": "numero",
       "unidad": "₹/m",
       "privado": true,
@@ -2625,7 +2674,7 @@ window.NUCLEO_MONTAJE = {
      {
       "id": "MUESTRARIO",
       "titulo": "Muestrario",
-      "texto": "Tus telas en fotos, con lo que te cuesta cada una con el envío. Toca una para ver su ficha.",
+      "texto": "Tus telas en fotos, con lo que te cuesta cada una con el arancel. Toca una para ver su ficha.",
       "filtro": [
        {
         "campo": "ID_ESTADO",
@@ -2649,7 +2698,7 @@ window.NUCLEO_MONTAJE = {
      {
       "id": "CATALOGO",
       "titulo": "Mi catálogo",
-      "texto": "Tu catálogo, color por color, con lo que te cuesta cada una con el envío.",
+      "texto": "Tu catálogo, color por color, con lo que te cuesta cada una con el arancel.",
       "filtro": [
        {
         "campo": "ID_ESTADO",
@@ -2922,10 +2971,10 @@ window.NUCLEO_MONTAJE = {
       "fila": "AJUSTES",
       "columna": "RUPIAS_POR_EURO"
      },
-     "ENVIO": {
+     "ARANCEL": {
       "tabla": "AJUSTES",
       "fila": "AJUSTES",
-      "columna": "ENVIO_ARANCEL"
+      "columna": "ARANCEL"
      }
     },
     "PROHIBIDO": [
@@ -3023,7 +3072,7 @@ window.NUCLEO_MONTAJE = {
    "titulo": "Calcular precio",
    "icono": "<rect x=\"5\" y=\"3\" width=\"14\" height=\"18\" rx=\"2\"/><path d=\"M8 7h8\"/><path d=\"M8 11h.01M12 11h.01M16 11h.01M8 15h.01M12 15h.01M16 15h.01M8 18h.01M12 18h4\"/>",
    "web": "telas/secciones/precio.js",
-   "version": "49ea0cb836",
+   "version": "a8e7f8b993",
    "perfiles": [
     "equipo"
    ],
@@ -3036,7 +3085,7 @@ window.NUCLEO_MONTAJE = {
    "titulo": "Historial",
    "icono": "<rect x=\"4\" y=\"4\" width=\"16\" height=\"16\" rx=\"2\"/><path d=\"M8 9l2 2 4-4M8 15h8\"/>",
    "web": "nucleo/secciones/listado.js",
-   "version": "bb003d37f1",
+   "version": "19f91fa9ea",
    "perfiles": "todos",
    "config": {
     "TABLA": "SEGUIMIENTO",
@@ -3454,7 +3503,7 @@ window.NUCLEO_MONTAJE = {
    "titulo": "Proveedores",
    "icono": "<path d=\"M3 7l9-4 9 4v10l-9 4-9-4z\"/><path d=\"M3 7l9 4 9-4M12 11v10\"/>",
    "web": "nucleo/secciones/listado.js",
-   "version": "bb003d37f1",
+   "version": "19f91fa9ea",
    "perfiles": [
     "equipo"
    ],
@@ -4177,7 +4226,7 @@ window.NUCLEO_MONTAJE = {
    "titulo": "Ferias",
    "icono": "<rect x=\"3\" y=\"5\" width=\"18\" height=\"16\" rx=\"2\"/><path d=\"M3 10h18M8 3v4M16 3v4\"/>",
    "web": "nucleo/secciones/listado.js",
-   "version": "bb003d37f1",
+   "version": "19f91fa9ea",
    "perfiles": [
     "equipo"
    ],
@@ -4455,7 +4504,7 @@ window.NUCLEO_MONTAJE = {
    "titulo": "Documentos",
    "icono": "<path d=\"M6 3h8l4 4v14H6z\"/><path d=\"M14 3v4h4M9 12h6M9 16h6\"/>",
    "web": "nucleo/secciones/listado.js",
-   "version": "bb003d37f1",
+   "version": "19f91fa9ea",
    "perfiles": [
     "equipo"
    ],
@@ -4584,7 +4633,7 @@ window.NUCLEO_MONTAJE = {
    "titulo": "Referentes",
    "icono": "<path d=\"M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z\"/>",
    "web": "nucleo/secciones/listado.js",
-   "version": "bb003d37f1",
+   "version": "19f91fa9ea",
    "perfiles": [
     "equipo"
    ],
@@ -4741,7 +4790,7 @@ window.NUCLEO_MONTAJE = {
    "titulo": "Pedidos",
    "icono": "<path d=\"M9 4h6v3H9z\"/><path d=\"M7 5.5H5v15h14v-15h-2M8.5 11.5h7M8.5 15.5h5\"/>",
    "web": "nucleo/secciones/economia.js",
-   "version": "86df07a3a8",
+   "version": "cb70baf34c",
    "perfiles": [
     "equipo"
    ],
@@ -4853,7 +4902,7 @@ window.NUCLEO_MONTAJE = {
    "titulo": "Economía",
    "icono": "<circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M15.5 8.6a4 4 0 1 0 0 6.8M7.5 10.5h6M7.5 13.5h6\"/>",
    "web": "nucleo/secciones/economia.js",
-   "version": "86df07a3a8",
+   "version": "cb70baf34c",
    "perfiles": [
     "equipo"
    ],
@@ -4947,9 +4996,9 @@ window.NUCLEO_MONTAJE = {
       }
      },
      "_coste": [
-      "redondear",
+      "+",
       [
-       "+",
+       "redondear",
        [
         "/",
         [
@@ -4959,21 +5008,38 @@ window.NUCLEO_MONTAJE = {
         ],
         "$RUPIAS"
        ],
-       "$ENVIO"
+       2
       ],
-      2
+      [
+       "redondear",
+       [
+        "*",
+        [
+         "/",
+         [
+          "o",
+          "COSTE_INR",
+          "ID_DISENO.COSTE_INR"
+         ],
+         "$RUPIAS"
+        ],
+        "$ARANCEL"
+       ],
+       2
+      ]
      ],
-     "_envioCoste": "$ENVIO",
+     "_envioCoste": "$ARANCEL",
+     "_faltaCoste": "Falta el arancel",
      "_valores": {
       "RUPIAS": {
        "tabla": "AJUSTES",
        "fila": "AJUSTES",
        "columna": "RUPIAS_POR_EURO"
       },
-      "ENVIO": {
+      "ARANCEL": {
        "tabla": "AJUSTES",
        "fila": "AJUSTES",
-       "columna": "ENVIO_ARANCEL"
+       "columna": "ARANCEL"
       }
      }
     },
@@ -5033,7 +5099,12 @@ window.NUCLEO_MONTAJE = {
    ],
    "config": {},
    "api": [
-    "catalogo_telas"
+    "catalogo_telas",
+    "reunion_marcas",
+    "reunion_empezar",
+    "reunion_ver",
+    "reunion_ensenar",
+    "reunion_acabar"
    ],
    "enPerfil": true
   },
@@ -5052,21 +5123,21 @@ window.NUCLEO_MONTAJE = {
       "tablas": [
        {
         "tabla": "AJUSTES",
-        "titulo": "Cambio y envío",
+        "titulo": "Cambio y arancel",
         "nombre": "ID",
         "editar": [
          "RUPIAS_POR_EURO",
-         "ENVIO_ARANCEL"
+         "ARANCEL"
         ],
         "ver": [
          "RUPIAS_POR_EURO",
-         "ENVIO_ARANCEL"
+         "ARANCEL"
         ],
         "crear": false,
         "baja": null,
         "titulos": {
          "RUPIAS_POR_EURO": "Rupias por 1 €",
-         "ENVIO_ARANCEL": "Envío y arancel por metro"
+         "ARANCEL": "Arancel (0,08 = 8 %)"
         }
        }
       ]
@@ -5198,7 +5269,7 @@ window.NUCLEO_MONTAJE = {
       "id": "TUS_AJUSTES",
       "titulo": "Ajustes",
       "web": "telas/ajustes/inicio.js",
-      "v": "af10e2a501",
+      "v": "a8e89e3182",
       "inicio": true
      }
     ],
@@ -5276,8 +5347,8 @@ window.NUCLEO_MONTAJE = {
         "tipo": "numero"
        },
        {
-        "n": "ENVIO_ARANCEL",
-        "tipo": "importe"
+        "n": "ARANCEL",
+        "tipo": "numero"
        }
       ]
      },
@@ -8245,8 +8316,8 @@ window.NUCLEO_MONTAJE = {
       "tipo": "numero"
      },
      {
-      "nombre": "ENVIO_ARANCEL",
-      "tipo": "importe"
+      "nombre": "ARANCEL",
+      "tipo": "numero"
      }
     ],
     "restricciones": {
