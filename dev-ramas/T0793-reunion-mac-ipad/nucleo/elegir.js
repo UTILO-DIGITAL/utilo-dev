@@ -103,11 +103,18 @@
     return f + '<span class="u-elegir-dos"><span class="u-elegir-1">' + (html || texto(t)) + '</span>' + (sub ? '<span class="u-elegir-2">' + texto(sub) + '</span>' : '') + '</span>' +
       (cifra ? '<span class="u-elegir-cifra">' + texto(cifra) + '</span>' : '');
   }
-  /** Lo que casa con lo escrito: cada palabra en el nombre; primero lo que empieza por la primera palabra. */
+  /** T0784 · Si una palabra con número es uno de los códigos de la opción escrito a su manera («bor41» es BOR-004-01). */
+  function codigo(o, p) {
+    plano('');
+    if (!UNT.casaCodigo || !/\d/.test(p)) return false;
+    return (o.t + ' ' + (o.sub || '')).split(/[\s·,()]+/).some(function (w) { return w && UNT.casaCodigo(p, w) > 0; });
+  }
+  /** Lo que casa con lo escrito: cada palabra en el nombre (o un código sin guiones ni ceros, T0784); primero lo que empieza
+   *  por la primera palabra. */
   function filtrar(ops, q) {
     var ps = plano(q).trim().split(/\s+/).filter(Boolean);
     if (!ps.length) return null;
-    var r = ops.filter(function (o) { return o.valor !== '' && !o.siempre && ps.every(function (p) { return o.p.indexOf(p) >= 0; }); });
+    var r = ops.filter(function (o) { return o.valor !== '' && !o.siempre && ps.every(function (p) { return o.p.indexOf(p) >= 0 || codigo(o, p); }); });
     var pos = function (o) { var k = o.p.indexOf(ps[0]); return k === 0 ? 0 : (/\s/.test(o.p.charAt(k - 1)) ? 1 : 2); };
     return r.map(function (o, n) { return { o: o, n: n, k: pos(o) }; }).sort(function (a, b) { return a.k - b.k || a.n - b.n; }).map(function (x) { return x.o; });
   }
