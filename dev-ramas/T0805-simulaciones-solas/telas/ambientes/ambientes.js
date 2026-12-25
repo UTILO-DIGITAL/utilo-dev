@@ -240,6 +240,7 @@
     '.amb-nota{font-size:13px;color:var(--color-gris,#5F594F);margin:6px 0 0}' +
     '.amb-pie{display:flex;gap:10px;flex-wrap:wrap;align-items:center;padding:10px 16px;border-top:1px solid var(--color-linea,#E1DDD3)}' +
     '.amb-pie .amb-nota{flex:1 1 220px;margin:0}' +
+    '.amb-velo [hidden]{display:none!important}' +
     '.amb-velo button:focus-visible{outline:2px solid var(--color-accion,#5E6B3D);outline-offset:2px}' +
     '@media(max-width:760px){' +
     '.amb-escena{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto}' +
