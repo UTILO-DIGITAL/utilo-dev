@@ -3747,10 +3747,10 @@
    "tarea": "T0790",
    "titulo": "Las facturas y los tickets se guardan por trimestre, y la gestoría recibe el ZIP con su Excel",
    "pr": 722,
-   "commit": "f038ac4d",
-   "ultimo": "T0790: La migración, a una hora libre (chocaba con T0805); sin tildes con el plano del núcleo; montaje al día",
+   "commit": "966e9742",
+   "ultimo": "Une main en T0790",
    "quien": "Javi Canela",
-   "fecha": "2026-12-25T01:11:19.726Z",
+   "fecha": "2026-12-25T07:46:25.166Z",
    "toca": [
     "telas"
    ],
@@ -4210,6 +4210,8 @@
      "20261223200000_permisos_tablas.sql",
      "20261224170841_productos.sql",
      "20261224170900_productos_reglas.sql",
+     "20261224190612_nombre_disenos.sql",
+     "20261224190700_nombre_disenos_ayuda.sql",
      "20261225100000_facturas_por_trimestre.sql"
     ],
     "utilo": [
