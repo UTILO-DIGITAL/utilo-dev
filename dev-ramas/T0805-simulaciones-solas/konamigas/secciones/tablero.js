@@ -280,7 +280,8 @@
 
   /** Quita «VALIDAR:», «P0001:» y el nombre de la columna en mayúsculas del aviso de la base. */
   function limpio(e) {
-    var s = String((e && e.message) || e || '').replace(/^(P0001|VALIDAR|ERROR):\s*/, '');
+    // T1006: lo técnico no se enseña (UN.fallo, en el núcleo); lo que es para ella, sin su prefijo.
+    var s = typeof window !== 'undefined' && window.UN && typeof window.UN.fallo === 'function' ? window.UN.fallo(e) : String((e && e.message) || e || '').replace(/^(P0001|VALIDAR|ERROR):\s*/, '');
     var m = /^([A-Z_]+):\s*(.*)$/.exec(s);
     if (m) s = /^(es obligatoria)/.test(m[2]) ? m[1].toLowerCase().replace(/_/g, ' ') + ': ' + m[2] : m[2];
     return s.charAt(0).toUpperCase() + s.slice(1);
@@ -539,7 +540,7 @@
         var verH = S.verHistorial ? hist : hist.slice(0, 3);
         var chat = t.ESTADO === 'No iniciada' ? nombreChat(t, M.epicas) : '';
         return '<div class="aj5-fcab"><div><span class="aj5-cod">' + texto(t.ID) + '</span><h2>' + texto(t.TITULO) + '</h2>' + pill(t.ESTADO) + (si(t.BLOQUEO_AUTO) ? ' <small class="aj5-suave">por otra tarea</small>' : '') + '</div>' +
-            (elim ? '' : '<button type="button" class="u-btn" data-editar>' + ICO_LAPIZ + 'Editar</button>') + '</div>' +
+            (elim ? '' : '<button type="button" class="u-btn" data-editar>' + ICO_LAPIZ + 'Editar la tarea</button>') + '</div>' +
           (elim ? '<div class="aj5-toca"><span><b>Eliminada</b>No sale en el tablero. Se puede recuperar.</span><button type="button" class="u-btn" data-recuperar>Recuperar</button></div>'
             : '<label class="tk-mover"><span>Mover a</span><select id="tk-mover">' + opciones(destinos(t).map(function (e) { return [e, e === 'Bloqueada' && si(t.BLOQUEO_AUTO) ? 'Bloqueada a mano' : e]; }), '', t.ESTADO) + '</select></label>') +
           toca +
@@ -632,7 +633,7 @@
               '<small class="aj5-ayuda">Mientras alguna no esté completada, la tarea espera en Bloqueada.</small></div>' +
             campo('Documentos', '<textarea id="f-docs" rows="2">' + texto(t ? t.DOCUMENTOS_RELEVANTES || '' : '') + '</textarea>', 'Uno por línea: «Nombre: enlace».') +
           '</div></details>',
-          t ? 'Guardar' : 'Guardar tarea', function () {
+          t ? 'Guardar los cambios' : 'Añadir la tarea', function () {
             var d = { descripcion: val('f-desc'), titulo: val('f-tit'), epica: val('f-epica'), asignado: val('f-para') || null, p: radio('f-p'), t: radio('f-t'),
               deadline: val('f-dl') || null, disponible_desde: val('f-dd') || null, documentos: val('f-docs') || null,
               depende_de: [].map.call(vent.querySelectorAll('#f-deps [data-dep]'), function (x) { return x.getAttribute('data-dep'); }) };
@@ -689,7 +690,7 @@
       /** T1009 · En la ventana común del núcleo para lo que no tiene vuelta atrás (UN.confirmar), sin escribir el código. */
       function formEliminar(t) {
         var esperan = relaciones(t.ID, M.esperas, M.ix).bloquea;
-        UN.confirmar({ titulo: '¿Eliminar ' + t.ID + '?', texto: t.TITULO + '. No se borra: queda como Eliminada y se puede recuperar desde el buscador.', accion: 'Eliminar',
+        UN.confirmar({ titulo: '¿Eliminar ' + t.ID + '?', texto: t.TITULO + '. No se borra: queda como Eliminada y se puede recuperar desde el buscador.', accion: 'Eliminar la tarea',
           cuerpo: '<div class="aj5-form">' + (esperan.length ? '<div class="aviso tk-aviso"><b>' + (esperan.length === 1 ? 'Una tarea espera a esta' : esperan.length + ' tareas esperan a esta') + '</b>' + esperan.map(function (b) { return texto(b.id + ' ' + b.titulo); }).join('<br>') + '<br>Al eliminarla, dejan de esperar.</div>' : '') +
             campo('Motivo', '<input id="f-motivo" type="text" maxlength="200" autocomplete="off">', 'Opcional. Queda en el historial.') + '</div>',
           hacer: function (f) {
@@ -716,7 +717,7 @@
           grupoHoja({ k: 'epica', t: 'Épica', vs: [['', 'Todas']].concat(M.epicas.map(function (e) { return [e.EPICA, epicaBonita(e.EPICA)]; })), sel: F.epica || '', abierto: ABIERTOS.epica, buscar: 'Buscar épica' }) +
           (S.vista === 'tablero' ? grupoHoja({ k: 'orden', t: 'Orden', vs: Object.keys(ORDENES).map(function (k) { return [k, ORDENES[k]]; }), sel: F.orden }) +
             grupoHoja({ k: 'completadas', t: 'Completadas de los últimos', vs: DIAS_COMPLETADAS.map(function (d) { return [String(d), d === 365 ? 'Un año' : d + ' días']; }), sel: String(F.completadas) }) : '') +
-          '<div class="botones"><button type="button" class="sec" data-quitar-filtros' + (cuantosFiltros() ? '' : ' disabled') + '>Quitar filtros</button><button type="submit" class="pri">Ver</button></div>';
+          '<div class="botones"><button type="button" class="sec" data-quitar-filtros' + (cuantosFiltros() ? '' : ' disabled') + '>Quitar filtros</button><button type="submit" class="pri">Ver las tareas</button></div>';
       }
       function guardarFiltros() { guardarLocal(CLAVE + '_f', { persona: F.persona, epica: F.epica, orden: F.orden, completadas: F.completadas }); }
       altaForm.addEventListener('click', function (ev) {

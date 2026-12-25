@@ -1563,10 +1563,10 @@
    "tarea": "T0805",
    "titulo": "Cada tela con foto, pintada sola en los 15 productos (también en el catálogo de las marcas)",
    "pr": 718,
-   "commit": "087ffd4a",
-   "ultimo": "T0805: Pruebas de pantalla de «Ver en ambientes» (Mis telas y catálogo) y el mensaje vacío ya no tapa el dibujo",
+   "commit": "8f438613",
+   "ultimo": "T0805: Al día con main (T0785, T1006, T0883, T1072)",
    "quien": "Javi Canela",
-   "fecha": "2026-12-25T01:01:06.718Z",
+   "fecha": "2026-12-25T07:50:30.131Z",
    "toca": [
     "telas"
    ],
@@ -2026,6 +2026,8 @@
      "20261223200000_permisos_tablas.sql",
      "20261224170841_productos.sql",
      "20261224170900_productos_reglas.sql",
+     "20261224190612_nombre_disenos.sql",
+     "20261224190700_nombre_disenos_ayuda.sql",
      "20261224200000_catalogo_simular.sql"
     ],
     "utilo": [

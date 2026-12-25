@@ -66,6 +66,8 @@
   }
 
   function texto(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  /** T1006 · Un fallo dicho para quien pide: lo técnico no se enseña, se dice qué hacer (UN.fallo, en el núcleo). */
+  function fallo(e) { return typeof window !== 'undefined' && window.UN && typeof window.UN.fallo === 'function' ? window.UN.fallo(e) : String((e && e.message) || e || '').replace(/^\w+:\s*/, ''); }
   var CLAVE = 'un_pedir_' + (typeof location !== 'undefined' ? location.pathname : '');
   function leerCopia() { try { return JSON.parse(localStorage.getItem(CLAVE) || 'null'); } catch (e) { return null; } }
   function guardarCopia(o) { try { localStorage.setItem(CLAVE, JSON.stringify(o)); } catch (e) {} }
@@ -192,8 +194,8 @@
           if (ctx.abierta()) { pintar(); ctx.aviso('Petición enviada. La verás aquí con su estado.'); }
         }, function (e) {
           pendientes = pendientes.filter(function (x) { return x !== p; });
-          var t = String((e && e.message) || e || '').replace(/^\w+:\s*/, '') || 'No se ha podido enviar.';
-          if (!ctx.abierta()) { ctx.aviso('No se ha podido enviar tu petición a Utilo: ' + t); return; }
+          var t = fallo(e) || 'No se ha podido enviar.';
+          if (!ctx.abierta()) { ctx.aviso('No se ha podido enviar tu petición a Utilo. ' + t); return; }
           pintar();
           if (!ta.value.trim()) { ta.value = p.texto; $('pd-cont').textContent = p.texto.length + ' / ' + MAX; $('pd-urg').checked = p.urgente; if (c) { captura = c; pintarCaptura(); } }
           aviso(t + ' Tu texto sigue aquí: vuelve a enviarlo cuando quieras.');
@@ -203,23 +205,24 @@
 
       /* ---------- la lista ---------- */
       function fila(s) {
-        var E = ESTADOS[s.estado], meta = [texto(s.persona || '')];
-        if (s.id) meta.push(texto(s.id));
-        if (s.urgente) meta.push('<b>Urgente</b>');
+        // T1006 · Quién lo pide, dicho («Urgente. Lo pide Ana (S0012).»), sin encadenar con «·».
+        var E = ESTADOS[s.estado], meta = [];
+        if (s.urgente) meta.push('<b>Urgente.</b>');
+        if (s.persona || s.id) meta.push((s.persona ? 'Lo pide ' + texto(s.persona) + (s.id ? ' (' + texto(s.id) + ')' : '') : texto(s.id)) + '.');
         var enlace = s._enviando ? s.captura : s.enlace;
         if (enlace && (/^https:\/\//.test(enlace) || /^data:image\//.test(enlace))) meta.push(s._enviando ? 'Con captura' : '<a href="' + texto(enlace) + '" target="_blank" rel="noopener">Ver la captura</a>');
         var ms = s.mensajes || [];
         var conv = ms.length ? ms.map(function (m) {
           var ok = m.enlace && /^https:\/\//.test(m.enlace);
           return '<div class="pd-r' + (m.de === 'Cliente' ? ' pd-r-cli' : '') + '"><b>' + texto(cabMensaje(m)) + ' <span class="pd-rf">' + texto(m.fecha) + '</span></b>' +
-            (m.texto ? texto(m.texto) : '') + (ok ? (m.texto ? ' · ' : '') + '<a href="' + texto(m.enlace) + '" target="_blank" rel="noopener">Ver la captura</a>' : '') + '</div>';
+            (m.texto ? texto(m.texto) : '') + (ok ? (m.texto ? ' ' : '') + '<a href="' + texto(m.enlace) + '" target="_blank" rel="noopener">Ver la captura</a>' : '') + '</div>';
         }).join('') : (s.respuesta ? '<div class="pd-r"><b>' + (s.estado === 'No la haremos' ? 'Por qué no la haremos' : 'Respuesta de Utilo') + '</b>' + texto(s.respuesta) + '</div>' : '');
         return '<li class="pd-s' + (s._enviando ? ' pd-enviando' : '') + '" data-id="' + texto(s.id) + '">' +
           '<div class="pd-top">' + (s._enviando ? '<span class="u-chip">Enviando</span>' :
             E ? '<span class="pd-e pd-e-' + E.c + '" title="' + texto(E.ayuda) + '">' + texto(s.estado) + '</span>' : '') +
           '<b class="pd-tipo-t">' + texto(s.tipo) + '</b><span class="pd-f">' + texto(s.fecha) + '</span></div>' +
           '<p class="pd-txt">' + texto(s.texto) + '</p>' +
-          '<div class="u-nota pd-m">' + meta.join(' · ') + '</div>' + conv + acciones(s) + '</li>';
+          '<div class="u-nota pd-m">' + meta.join(' ') + '</div>' + conv + acciones(s) + '</li>';
       }
       /* ---------- T0427 · seguir una petición: añadir o contestar, cambiar y retirar ---------- */
       function acciones(s) {
@@ -233,12 +236,12 @@
             (cambiar ? '' : capturaM ? '<div class="pd-captura"><img class="pd-mini" src="' + capturaM.url + '" alt="La captura que se enviará"><button type="button" class="u-btn" data-quitar-captura>Quitar la captura</button></div>'
               : '<div class="pd-captura"><label class="u-btn pd-elegir"><input type="file" accept="image/*" class="u-oculto" data-captura>Añadir una captura</label></div>') +
             '<div class="pd-mb"><button type="button" class="u-btn" data-cerrar>Cancelar</button><button type="button" class="u-btn u-btn-accion" data-hecho' + (ocupado ? ' disabled' : '') + '>' +
-            (ocupado ? 'Enviando…' : cambiar ? 'Guardar el cambio' : contesta(s) ? 'Contestar' : 'Añadir') + '</button></div></div>';
+            (ocupado ? 'Enviando…' : cambiar ? 'Guardar el cambio' : contesta(s) ? 'Mandar la respuesta' : 'Añadir a la petición') + '</button></div></div>';
         }
         var b = [];
-        if (P.escribir) b.push('<button type="button" class="u-btn" data-abrir="escribir">' + (contesta(s) ? 'Contestar' : 'Añadir algo') + '</button>');
-        if (P.cambiar) b.push('<button type="button" class="u-btn" data-abrir="cambiar">Cambiar</button>');
-        if (P.retirar) b.push('<button type="button" class="u-btn pd-retirar" data-abrir="retirar">Retirar</button>');
+        if (P.escribir) b.push('<button type="button" class="u-btn" data-abrir="escribir">' + (contesta(s) ? 'Contestar a Utilo' : 'Añadir algo a la petición') + '</button>');
+        if (P.cambiar) b.push('<button type="button" class="u-btn" data-abrir="cambiar">Cambiar la petición</button>');
+        if (P.retirar) b.push('<button type="button" class="u-btn pd-retirar" data-abrir="retirar">Retirar la petición</button>');
         return b.length ? '<div class="pd-acc">' + b.join('') + '</div>' : '';
       }
       /** T1009 · Retirar, en la ventana común del núcleo para lo que no tiene vuelta atrás (UN.confirmar), con su motivo. */
@@ -281,7 +284,7 @@
           if (ctx.abierta()) { pintar(); ctx.aviso(q === 'cambiar' ? 'Cambio guardado.' : 'Enviado a Utilo.'); }
         }, function (er) {
           enviando = '';
-          if (ctx.abierta()) { pintar(); ctx.aviso('No se ha podido guardar: ' + String((er && er.message) || er || '').replace(/^\w+:\s*/, '')); }
+          if (ctx.abierta()) { pintar(); ctx.aviso('No se ha podido guardar. ' + fallo(er)); }
         });
       });
 
@@ -306,9 +309,9 @@
         }, function (e) {
           if (!ctx.abierta()) return;
           b.disabled = false; b.textContent = 'Actualizar la lista';
-          var t = String((e && e.message) || e || '').replace(/^\w+:\s*/, '');
-          if (L) { ctx.aviso('No se ha podido actualizar la lista: ' + t); return; }
-          $('pd-l').innerHTML = '<p class="u-error">No se ha podido cargar lo que habéis pedido.</p><p class="u-nota">' + texto(t) + ' Pulsa «Actualizar la lista» para probar otra vez.</p>';
+          var t = fallo(e);
+          if (L) { ctx.aviso('No se ha podido actualizar la lista. ' + t); return; }
+          $('pd-l').innerHTML = '<p class="u-error">No se ha podido cargar lo que habéis pedido.</p><p class="u-nota">' + texto(t) + '</p>';
         });
       }
       $('pd-act').onclick = cargar;
