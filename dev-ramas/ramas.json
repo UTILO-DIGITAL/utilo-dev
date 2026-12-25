@@ -4363,7 +4363,7 @@
    "commit": "7dab04ff",
    "ultimo": "Merge remote-tracking branch 'origin/main' into T1075-montaje-fuera-de-git",
    "quien": "Javi Canela",
-   "fecha": "2026-12-25T14:53:50.891Z",
+   "fecha": "2026-12-25T14:57:31.247Z",
    "toca": [
     "konamigas",
     "telas",
@@ -4381,14 +4381,39 @@
       "web/kanban4/tablas.js",
       "web/konamigas/marca.css",
       "web/konamigas/plataforma/montaje.js",
+      "web/konamigas/secciones/competicion.js",
+      "web/konamigas/secciones/configuracion.js",
+      "web/konamigas/secciones/equipaciones.js",
+      "web/konamigas/secciones/equipos.js",
+      "web/konamigas/secciones/finanzas.js",
+      "web/konamigas/secciones/hoy.js",
+      "web/konamigas/secciones/miarea.js",
+      "web/konamigas/secciones/miequipo.js",
+      "web/konamigas/secciones/tablero.js",
+      "web/konamigas/secciones/temporada.js",
       "web/nucleo/acceso-supabase.js",
       "web/nucleo/nucleo.js",
+      "web/nucleo/secciones/pedir.js",
       "web/nucleo/supabase.js"
      ],
      "clave": "dev-konamigas-plataforma",
-     "perfiles": [],
+     "supabase": {
+      "url": "https://bizkhbuahaqmxmlrdios.supabase.co",
+      "clave": "sb_publishable_-7pWx7lxVtCygyO-hYLhOA_IfA_xCLF",
+      "nombre": "konamigas-dev"
+     },
+     "perfiles": [
+      "admin",
+      "socio",
+      "gestor",
+      "arbitro",
+      "staff",
+      "capitana",
+      "jugadora"
+     ],
      "entrar": [
-      "google"
+      "google",
+      "codigo"
      ],
      "cambia": true
     },
@@ -4407,10 +4432,28 @@
       "web/nucleo/supabase.js",
       "web/utilo/icono-180.png",
       "web/utilo/marca.css",
-      "web/utilo/plataforma/montaje.js"
+      "web/utilo/plataforma/montaje.js",
+      "web/utilo/secciones/avance.js",
+      "web/utilo/secciones/bandeja.js",
+      "web/utilo/secciones/comercial.js",
+      "web/utilo/secciones/entregas.js",
+      "web/utilo/secciones/lecciones.js",
+      "web/utilo/secciones/parami.js",
+      "web/utilo/secciones/tablero.js",
+      "web/utilo/secciones/uso.js"
      ],
      "clave": "dev-plataforma",
-     "perfiles": [],
+     "supabase": {
+      "url": "https://wpjcdszlkzxbmqkqyjsn.supabase.co",
+      "clave": "sb_publishable_bKp5qCd6Gk5NaToFOz0Wig_dKxkLaKV",
+      "nombre": "utilo-dev"
+     },
+     "perfiles": [
+      "admin",
+      "responsable",
+      "colaborador",
+      "lector"
+     ],
      "entrar": [
       "google"
      ],
@@ -4428,14 +4471,29 @@
       "web/nucleo/acceso-supabase.js",
       "web/nucleo/elegir.js",
       "web/nucleo/nucleo.js",
+      "web/nucleo/secciones/ajustes.js",
+      "web/nucleo/secciones/economia.js",
+      "web/nucleo/secciones/listado.js",
       "web/nucleo/supabase.js",
+      "web/telas/ajustes/inicio.js",
       "web/telas/marca.css",
-      "web/telas/plataforma/montaje.js"
+      "web/telas/plataforma/montaje.js",
+      "web/telas/secciones/catalogo.js",
+      "web/telas/secciones/precio.js"
      ],
      "clave": "dev-telas-plataforma",
-     "perfiles": [],
+     "supabase": {
+      "url": "https://kwrbgqozivazacbnipnp.supabase.co",
+      "clave": "sb_publishable_J4f3mRq_JWYif1GitUVs2A_61LZ0Fcx",
+      "nombre": "telas-dev"
+     },
+     "perfiles": [
+      "admin",
+      "equipo",
+      "ayuda"
+     ],
      "entrar": [
-      "google"
+      "codigo"
      ],
      "cambia": true
     },
@@ -4449,13 +4507,27 @@
       "web/kanban4/tablas.js",
       "web/konamigas/area/montaje.js",
       "web/konamigas/marca.css",
+      "web/konamigas/secciones/mificha.js",
       "web/nucleo/acceso-supabase.js",
       "web/nucleo/nucleo.js",
       "web/nucleo/supabase.js"
      ],
      "clave": "dev-area",
-     "perfiles": [],
+     "supabase": {
+      "url": "https://bizkhbuahaqmxmlrdios.supabase.co",
+      "clave": "sb_publishable_-7pWx7lxVtCygyO-hYLhOA_IfA_xCLF",
+      "nombre": "konamigas-dev"
+     },
+     "perfiles": [
+      "admin",
+      "socio",
+      "gestor",
+      "arbitro",
+      "capitana",
+      "jugadora"
+     ],
      "entrar": [
+      "codigo",
       "google"
      ],
      "cambia": true
@@ -4473,10 +4545,16 @@
       "web/konamigas/icono-180.png",
       "web/konamigas/icono-192.png",
       "web/konamigas/marca.css",
+      "web/konamigas/secciones/competicion.js",
       "web/nucleo/publica-supabase.js",
       "web/nucleo/supabase.js"
      ],
      "clave": "dev-konamigas-competiciones",
+     "supabase": {
+      "url": "https://bizkhbuahaqmxmlrdios.supabase.co",
+      "clave": "sb_publishable_-7pWx7lxVtCygyO-hYLhOA_IfA_xCLF",
+      "nombre": "konamigas-dev"
+     },
      "publica": true,
      "cambia": true
     },
@@ -4497,6 +4575,11 @@
       "web/konamigas/marca.css"
      ],
      "clave": "dev-konamigas-inscribir",
+     "supabase": {
+      "url": "https://bizkhbuahaqmxmlrdios.supabase.co",
+      "clave": "sb_publishable_-7pWx7lxVtCygyO-hYLhOA_IfA_xCLF",
+      "nombre": "konamigas-dev"
+     },
      "publica": true,
      "cambia": true
     },
