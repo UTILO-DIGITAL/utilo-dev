@@ -4548,9 +4548,9 @@
    ]
   },
   "telas": {
-   "rama": "T0790-facturas-por-trimestre",
-   "commit": "8895f585",
-   "fecha": "2026-12-25T01:12:06.025Z",
+   "rama": "T0793-reunion-mac-ipad",
+   "commit": "e8b87e44",
+   "fecha": "2026-12-25T08:57:56.384Z",
    "migraciones": [
     "20261105150000_latido.sql",
     "20261105170000_acceso.sql",
@@ -4583,7 +4583,8 @@
     "20261224190612_nombre_disenos.sql",
     "20261224190700_nombre_disenos_ayuda.sql",
     "20261224200000_catalogo_simular.sql",
-    "20261225100000_facturas_por_trimestre.sql"
+    "20261225100000_facturas_por_trimestre.sql",
+    "20261225150000_reunion_ipad.sql"
    ]
   }
  },
