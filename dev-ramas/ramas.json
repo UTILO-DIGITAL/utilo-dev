@@ -3197,10 +3197,10 @@
    "tarea": "T1074",
    "titulo": "Las sesiones que esperan dicen qué hacer y las PR chocan menos",
    "pr": 719,
-   "commit": "9cb49e71",
-   "ultimo": "T1074: La espera dice qué es y que no hace falta escribir; montaje.js?v=auto; /maquetar archiva las sesiones acabadas",
+   "commit": "60814226",
+   "ultimo": "T1074: La prueba de Equipos ya no depende de la fecha (el pospuesto, con ceros como en pantalla)",
    "quien": "Javi Canela",
-   "fecha": "2026-12-24T20:50:18.362Z",
+   "fecha": "2026-12-25T00:39:01.702Z",
    "toca": [
     "konamigas",
     "telas",
