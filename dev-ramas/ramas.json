@@ -2106,10 +2106,10 @@
    "tarea": "T0805",
    "titulo": "Cada tela con foto, pintada sola en los 15 productos (también en el catálogo de las marcas)",
    "pr": 718,
-   "commit": "ea1ece38",
-   "ultimo": "T0805: La tela con foto se ve sola en los 15 productos, en Mis telas y en el catálogo de las marcas",
+   "commit": "5392bf69",
+   "ultimo": "T0805: La prueba del aviso pospuesto de Equipos espera la fecha como la pinta la ficha (01/01)",
    "quien": "Javi Canela",
-   "fecha": "2026-12-24T19:37:39.553Z",
+   "fecha": "2026-12-25T00:37:42.388Z",
    "toca": [
     "telas"
    ],
