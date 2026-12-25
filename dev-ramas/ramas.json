@@ -4005,8 +4005,8 @@
   },
   "telas": {
    "rama": "T0793-reunion-mac-ipad",
-   "commit": "e8b87e44",
-   "fecha": "2026-12-25T08:57:56.384Z",
+   "commit": "e8a94649",
+   "fecha": "2026-12-25T09:56:26.741Z",
    "migraciones": [
     "20261105150000_latido.sql",
     "20261105170000_acceso.sql",
@@ -4040,7 +4040,8 @@
     "20261224190700_nombre_disenos_ayuda.sql",
     "20261224200000_catalogo_simular.sql",
     "20261225100000_facturas_por_trimestre.sql",
-    "20261225150000_reunion_ipad.sql"
+    "20261225150000_reunion_ipad.sql",
+    "20261225160000_reunion_catalogo_simular.sql"
    ]
   }
  },
