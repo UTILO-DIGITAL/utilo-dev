@@ -1020,11 +1020,12 @@
    "tarea": "T0799",
    "titulo": "Dibujo y color de cada tela, propuestos por Claude y confirmados por Marta",
    "pr": 713,
-   "commit": "58c95fcd",
-   "ultimo": "T0799: «Pruebas» con 45 min de límite, para las PR que lo prueban todo",
+   "commit": "cf99f90b",
+   "ultimo": "T0799: La prueba de meter en una liga, en un campo suyo: chocaba con un partido de la semilla los viernes",
    "quien": "Javi Canela",
-   "fecha": "2026-12-25T00:37:46.849Z",
+   "fecha": "2026-12-25T08:01:31.533Z",
    "toca": [
+    "konamigas",
     "telas"
    ],
    "comun": true,
@@ -1073,7 +1074,7 @@
       "google",
       "codigo"
      ],
-     "cambia": false
+     "cambia": true
     },
     {
      "ruta": "dev/plataforma/",
@@ -1188,7 +1189,7 @@
       "codigo",
       "google"
      ],
-     "cambia": false
+     "cambia": true
     },
     {
      "ruta": "dev/konamigas/competiciones/",
@@ -1214,7 +1215,7 @@
       "nombre": "konamigas-dev"
      },
      "publica": true,
-     "cambia": false
+     "cambia": true
     },
     {
      "ruta": "dev/konamigas/inscribir/",
@@ -1239,7 +1240,7 @@
       "nombre": "konamigas-dev"
      },
      "publica": true,
-     "cambia": false
+     "cambia": true
     },
     {
      "ruta": "dev/listado/",
@@ -1451,7 +1452,11 @@
      "20261223100000_volver_modelo_antes.sql",
      "20261223190000_meter_en_liga.sql",
      "20261223200000_campo_cerrado.sql",
-     "20261223213017_disponibilidad_staff.sql"
+     "20261223213017_disponibilidad_staff.sql",
+     "20261224104227_historico_tablas.sql",
+     "20261224104228_historico.sql",
+     "20261224104229_avisos_origen_una_vez.sql",
+     "20261224180000_cobros_config_una_vez.sql"
     ],
     "telas": [
      "20261105150000_latido.sql",
@@ -1480,7 +1485,9 @@
      "20261224165551_dibujo_color.sql",
      "20261224165600_dibujo_color_reglas.sql",
      "20261224170841_productos.sql",
-     "20261224170900_productos_reglas.sql"
+     "20261224170900_productos_reglas.sql",
+     "20261224190612_nombre_disenos.sql",
+     "20261224190700_nombre_disenos_ayuda.sql"
     ],
     "utilo": [
      "20261105150000_latido.sql",
