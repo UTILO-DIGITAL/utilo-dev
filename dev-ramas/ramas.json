@@ -2652,10 +2652,10 @@
    "tarea": "T0784",
    "titulo": "Buscar telas y proveedores sin el código exacto",
    "pr": 717,
-   "commit": "3cc976c8",
-   "ultimo": "Merge remote-tracking branch 'origin/main' into T0784-buscar-sin-codigo-exacto",
+   "commit": "7ef3147f",
+   "ultimo": "T0784: el caso de pantalla dice qué cubre de la lista y por qué la plataforma no lleva caso",
    "quien": "Javi Canela",
-   "fecha": "2026-12-25T00:56:52.976Z",
+   "fecha": "2026-12-25T01:27:03.648Z",
    "toca": [
     "telas"
    ],
