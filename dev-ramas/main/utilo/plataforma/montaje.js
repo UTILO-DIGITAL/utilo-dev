@@ -16,7 +16,7 @@ window.NUCLEO_MONTAJE = {
    "titulo": "Para mí",
    "icono": "<path d=\"M4 13h4l2 3h4l2-3h4\"/><path d=\"M6.5 5h11L20 13v6H4v-6z\"/>",
    "web": "utilo/secciones/parami.js",
-   "version": "5bb85c820e",
+   "version": "2eca5c547d",
    "perfiles": "todos",
    "config": {},
    "api": [
@@ -27,11 +27,13 @@ window.NUCLEO_MONTAJE = {
     "pedir_cambios",
     "mirar_maqueta",
     "mover_tarea",
-    "aplazar_otra_vez"
+    "aplazar_otra_vez",
+    "crear_tarea"
    ],
    "servidor": [
     "aprobar",
-    "acciones"
+    "acciones",
+    "tanda"
    ]
   },
   {
