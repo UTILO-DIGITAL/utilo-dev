@@ -11,6 +11,10 @@
  * - T1019 · La misma página en la app sobre Supabase (telas/plataforma/catalogo/, con nucleo/acceso-supabase.js): lo pide a
  *   la base (catalogo_telas, que da lo mismo que catalogoTelas) con la sesión de la app. Sin sesión, a entrar en la app.
  *   Sin manejadores en línea, «onerror» (la CSP de la plataforma no los deja): la foto que no carga la cambia un solo escuchador.
+ * - T0793 · La reunión con el iPad: la misma página en el iPad del cliente (telas/plataforma/reunion/, KANBAN.reunion: no
+ *   carga sola, se la da reunion.js con CATALOGO.poner) y en el Mac de Marta con su panel (reunion-marta.js). Avisa de lo que
+ *   se hace a quien escuche (CATALOGO.oir: filtro, busca, abre, cierra) y deja poner algo bajo el título de la ficha
+ *   (CATALOGO.extraFicha). Abrir otro color con la ficha abierta cierra la anterior (cuenta su rato).
  * - T0805 · «En ambientes»: en la ficha, bajo el nombre, la tela pintada al momento en 4 productos (el de su «Simular con»
  *   primero) y «Verla en los 15 productos», con la vista de Mis telas (../ambientes/ambientes.js) sin «− / +». Solo con
  *   una foto que se deja pintar (la del almacén o «data:»; la miniatura de Drive, no: no sale el bloque).
@@ -90,6 +94,8 @@
   var C = window.KANBAN || {};
   var $ = function (id) { return document.getElementById(id); };
   var datos = null, tecnica = 'Todas', buscado = '', abierta = '';
+  var oyentes = [], extra = null; // T0793
+  function avisar(ev, x) { oyentes.forEach(function (f) { try { f(ev, x); } catch (e) { if (window.console) console.error(e); } }); }
   var UG = window.UG || {};
   var SB = !!UG.supabase; // T1019: la app sobre Supabase
 
@@ -126,14 +132,20 @@
       }).join('');
   }
 
-  function abrir(id) {
+  /** Abre la ficha de una tela. «via»: '' (desde la rejilla), 'color' (desde otro color de la ficha) o 'marta' (la enseña
+   *  Marta en el iPad). */
+  function abrir(id, via) {
     var t = datos.telas.filter(function (x) { return x.id === id; })[0]; if (!t) return;
+    var desde = abierta;
+    if (abierta && abierta !== id) avisar('cierra', { id: abierta });
     abierta = t.id;
+    avisar('abre', { id: id, via: via || '', desde: via === 'color' ? desde : '' });
     var hermanas = datos.telas.filter(function (x) { return x.diseno && x.diseno === t.diseno; });
     var f = $('ca-ficha');
     f.innerHTML = '<div class="ca-arriba"><span class="ca-tecnica">' + texto(t.tecnica) + '</span><button class="ca-boton" type="button" data-cerrar>Cerrar</button></div>' +
       '<div class="ca-foto">' + foto(t, t.color) + '</div>' +
-      '<h3 id="ca-ficha-titulo">' + texto(t.color || t.id) + '</h3><div class="ca-codigo">' + texto(t.id) + '</div>' + bloqueAmbientes(t) +
+      '<h3 id="ca-ficha-titulo">' + texto(t.color || t.id) + '</h3><div class="ca-codigo">' + texto(t.id) + '</div>' +
+      (extra ? extra(t, via || '') || '' : '') + bloqueAmbientes(t) +
       (hermanas.length > 1 ? '<div class="ca-colores"><p>' + hermanas.length + ' colores de este diseño</p><div class="ca-muestras">' + hermanas.map(function (h) {
         return '<button class="ca-muestra" type="button" data-id="' + texto(h.id) + '" aria-label="' + texto(h.color || h.id) + '" aria-current="' + (h.id === t.id) + '">' +
           (h.foto ? '<img src="' + texto(mini(h.foto)) + '" alt="" referrerpolicy="no-referrer">' : texto(h.id.slice(-2))) + '</button>';
@@ -176,7 +188,17 @@
       imagen: function (u) { return u; },
       aviso: function () {} });
   }
-  function cerrar() { $('ca-ficha').hidden = true; $('ca-velo').hidden = true; }
+  function cerrar() {
+    if (abierta) avisar('cierra', { id: abierta });
+    abierta = '';
+    $('ca-ficha').hidden = true; $('ca-velo').hidden = true;
+  }
+  /** T0793 · Pinta un catálogo que llega de otro sitio (el iPad de la reunión). */
+  function poner(r) {
+    datos = { tecnicas: (r && r.tecnicas) || [], telas: (r && r.telas) || [] };
+    $('ca-barra').hidden = !datos.telas.length;
+    pintarFiltros(); pintar();
+  }
 
   function entrar(error) {
     $('ca-barra').hidden = true;
@@ -198,9 +220,8 @@
     $('ca-principal').innerHTML = '<p class="ca-nota">Cargando el catálogo…</p>';
     var pedir = SB ? { fn: 'catalogo_telas', args: [{}] } : { fn: 'catalogoTelas', args: [] };
     return UG.seccion(C.api, pedir, 'nucleo_' + (C.clave || 'telas')).then(function (r) {
-      datos = { tecnicas: (r && r.tecnicas) || [], telas: (r && r.telas) || [] };
-      $('ca-barra').hidden = !datos.telas.length;
-      pintarFiltros(); pintar();
+      poner(r);
+      avisar('cargado', datos);
     }, function (e) {
       var m = String(e.message || '');
       if (/caducad|google|entra /i.test(m)) return entrar(m);
@@ -209,14 +230,19 @@
     });
   }
 
-  $('ca-filtros').addEventListener('click', function (e) { var b = e.target.closest('.ca-filtro'); if (!b) return; tecnica = b.getAttribute('data-t'); pintarFiltros(); pintar(); });
-  $('ca-buscar').addEventListener('input', function (e) { buscado = e.target.value; pintar(); });
+  $('ca-filtros').addEventListener('click', function (e) {
+    var b = e.target.closest('.ca-filtro'); if (!b) return;
+    tecnica = b.getAttribute('data-t'); pintarFiltros(); pintar(); avisar('filtro', tecnica);
+  });
+  $('ca-buscar').addEventListener('input', function (e) { buscado = e.target.value; pintar(); avisar('busca', buscado); });
   $('ca-principal').addEventListener('click', function (e) { var b = e.target.closest('.ca-tarjeta'); if (b) abrir(b.getAttribute('data-id')); });
   $('ca-ficha').addEventListener('click', function (e) {
     if (e.target.closest('[data-cerrar]')) return cerrar();
     var t = datos.telas.filter(function (x) { return x.id === abierta; })[0], b = e.target.closest('[data-amb], [data-amb-todos]');
     if (b && t) return verAmbientes(t, b.getAttribute('data-amb'));
-    var m = e.target.closest('.ca-muestra'); if (m) abrir(m.getAttribute('data-id')); });
+    var m = e.target.closest('.ca-muestra');
+    if (m && m.getAttribute('data-id') !== abierta) abrir(m.getAttribute('data-id'), 'color');
+  });
   $('ca-velo').addEventListener('click', cerrar);
   // Si una foto no carga (borrada, sin permiso, sin conexión): «Sin foto» en la tarjeta y la ficha; en los colores, su número.
   document.addEventListener('error', function (e) {
@@ -228,5 +254,20 @@
   }, true);
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !$('ca-ficha').hidden) cerrar(); });
 
+  // T0793 · Para la reunión: el iPad (reunion.js) y el panel de Marta (reunion-marta.js).
+  window.CATALOGO = {
+    poner: poner,
+    abrir: abrir,
+    cerrar: cerrar,
+    abierta: function () { return abierta; },
+    datos: function () { return datos; },
+    oir: function (f) { oyentes.push(f); },
+    extraFicha: function (f) { extra = f; },
+    /** Vuelve a pintar la ficha abierta (cambia lo de extraFicha, p. ej. al empezar o acabar la reunión). */
+    repintarFicha: function () { if (abierta && !$('ca-ficha').hidden) { var a = abierta; abierta = ''; abrirSinAviso(a); } }
+  };
+  function abrirSinAviso(id) { var o = oyentes; oyentes = []; abrir(id); oyentes = o; }
+
+  if (C.reunion) return; // el iPad: lo carga reunion.js con el código
   if (UG.llave && (UG.llave() || UG.tieneSesion())) cargar(); else entrar('');
 })();

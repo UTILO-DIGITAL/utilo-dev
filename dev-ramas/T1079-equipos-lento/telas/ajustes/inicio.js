@@ -2,7 +2,7 @@
  * Ajustes de Telas · la pantalla de entrada (T0729, con el visto bueno de Javi a la maqueta de T0702)
  *
  * Solo Marta (quien administra). Arriba, lo que usa la app para calcular lo que le cuesta cada tela: las rupias por 1 € y
- * el envío y arancel por metro (la fila AJUSTES), que se guardan al cambiarlos. Debajo, «Tus listas»: las opciones de los
+ * el arancel (la fila AJUSTES; T0783: en vez del envío fijo por metro, que se cotiza en cada pedido), que se guardan al cambiarlos. Debajo, «Tus listas»: las opciones de los
  * desplegables que ella amplía (las tablas del bloque «Tus listas»), como etiquetas; tocar una abre su ficha (cambiarle el
  * nombre o quitarla, si nada la usa) y «+ Añadir» apunta otra sin salir. Lee y escribe con lo que ya tiene Ajustes
  * (ctx.ajustes), con sus comprobaciones y su LOG. La sección va sin la pestaña «Todas las tablas» (TODAS: false).
@@ -24,8 +24,9 @@
   }
   /**
    * Lo que se guarda de un ajuste escrito, o { mal } con el texto para la pantalla.
-   * RUPIAS_POR_EURO: un número mayor que 0 (sin él no hay coste en euros). ENVIO_ARANCEL: vacío o 0 se deja (sin envío la
-   * app dice «Falta el envío», T0678), pero no un número negativo.
+   * RUPIAS_POR_EURO: un número mayor que 0 (sin él no hay coste en euros). ARANCEL (T0783): Marta escribe el % («8», «8 %»,
+   * «8,5») y se guarda en tanto por uno (0,08), como lo usan los cálculos; vacío o 0 se deja (la app dice «Falta el
+   * arancel», como hacía con el envío, T0678), pero no un número negativo ni 100 % o más.
    */
   function valorAjuste(campo, s) {
     var n = leerNumero(s);
@@ -33,14 +34,19 @@
       if (n === '' || isNaN(n) || n <= 0) return { mal: 'Escribe cuántas rupias dan por 1 €: un número mayor que 0, como 110.' };
       return { valor: n };
     }
+    if (campo === 'ARANCEL') n = leerNumero(String(s == null ? '' : s).replace(/%/g, ''));
     if (n === '') return { valor: '' };
-    if (isNaN(n) || n < 0) return { mal: 'Escribe el envío y el arancel por metro en euros, como 5,00.' };
-    return { valor: Math.round(n * 100) / 100 };
+    if (campo === 'ARANCEL') {
+      if (isNaN(n) || n < 0 || n >= 100) return { mal: 'Escribe el arancel en %, como 8.' };
+      return { valor: Math.round(n * 100) / 10000 };
+    }
+    return { mal: 'No sé guardar ' + campo + '.' };
   }
-  /** Cómo se enseña un ajuste guardado: las rupias tal cual (110), el envío con dos decimales (5,00). */
+  /** Cómo se enseña un ajuste guardado: las rupias tal cual (110), el arancel en % (0,08 → 8; 0,085 → 8,5). */
   function verAjuste(campo, v) {
     if (v === '' || v == null || isNaN(Number(v))) return '';
-    return campo === 'ENVIO_ARANCEL' ? Number(v).toFixed(2).replace('.', ',') : String(v).replace('.', ',');
+    if (campo === 'ARANCEL') return String(Math.round(Number(v) * 10000) / 100).replace('.', ',');
+    return String(v).replace('.', ',');
   }
   /** T0736 · Sin tildes ni mayúsculas: la del núcleo (UN.plano; en Node, las pruebas, la de nucleo.js). */
   var UNT = null;
@@ -115,7 +121,7 @@
   var VISTOS = { VIAS: { IG: 'Instagram' } };
   var CAMPOS = [
     { c: 'RUPIAS_POR_EURO', t: 'Rupias por 1 €', tras: '₹' },
-    { c: 'ENVIO_ARANCEL', t: 'Envío y arancel por metro', tras: '€/m' }
+    { c: 'ARANCEL', t: 'Arancel', tras: '%' }
   ];
   var ESTILO = '.ta-aj{display:flex;flex-direction:column;gap:var(--e4);max-width:640px}' +
     '.ta-aj-caja{border:1px solid var(--color-linea);border-radius:8px;background:var(--color-superficie);padding:var(--e4);display:flex;flex-direction:column;gap:var(--e3)}' +
@@ -156,7 +162,7 @@
       function pintar() {
         if (!el.isConnected) return;
         var f = fila(), foco = document.activeElement && el.contains(document.activeElement) ? document.activeElement.id : '';
-        var env = f ? valorAjuste('ENVIO_ARANCEL', f.ENVIO_ARANCEL).valor : '';
+        var ara = f ? Number(f.ARANCEL) : NaN;
         el.innerHTML = '<div class="ta-aj">' +
           '<p class="u-nota">Solo tú. Lo que usa la app para calcular lo que te cuesta cada tela.</p>' +
           // La fila AJUSTES viene de la copia (T0716); sin ella no hay dónde guardar: que se vea, no que falle al escribir.
@@ -168,8 +174,8 @@
               '<span>' + texto(x.tras) + '</span><span class="u-nota" role="status">' + texto(estado[x.c] || '') + '</span></span>' +
               (aviso[x.c] ? '<span class="u-mal">' + texto(aviso[x.c]) + '</span>' : '') + '</label>';
           }).join('') +
-          (f && (env === '' || env === 0) ? '<p class="u-aviso">Sin el envío, Mis telas, la Comparativa y Calcular precio dicen «Falta el envío».</p>' : '') +
-          '<p class="u-nota">Cambiarlo recalcula Mis telas, la Comparativa y Calcular precio.</p></section>' +
+          (f && !(ara > 0) ? '<p class="u-aviso">Sin el arancel, Mis telas, la Comparativa y Calcular precio dicen «Falta el arancel».</p>' : '') +
+          '<p class="u-nota">El arancel va sobre lo que pagas al proveedor. El envío lo pones en cada pedido, en Calcular precio.</p></section>' +
           (prods ? cajaProductos() : '') +
           (listas.length ? '<section class="ta-aj-caja"><h2>Tus listas</h2><p class="u-nota">Lo que te ofrece la app al elegir. Toca una para cambiarle el nombre o quitarla.</p>' +
             listas.map(function (sp) {

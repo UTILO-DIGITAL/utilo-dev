@@ -1576,10 +1576,10 @@
    "tarea": "T1079",
    "titulo": "Equipos carga con la temporada entera",
    "pr": 725,
-   "commit": "15977409",
+   "commit": "ddb2f706",
    "ultimo": "Merge remote-tracking branch 'origin/main' into T1079-equipos-lento",
    "quien": "Javi Canela",
-   "fecha": "2026-12-25T10:04:52.302Z",
+   "fecha": "2026-12-25T11:35:31.269Z",
    "toca": [
     "konamigas"
    ],
@@ -2040,10 +2040,13 @@
      "20261223200000_permisos_tablas.sql",
      "20261224170841_productos.sql",
      "20261224170900_productos_reglas.sql",
+     "20261224190000_arancel.sql",
      "20261224190612_nombre_disenos.sql",
      "20261224190700_nombre_disenos_ayuda.sql",
      "20261224200000_catalogo_simular.sql",
-     "20261225100000_facturas_por_trimestre.sql"
+     "20261225100000_facturas_por_trimestre.sql",
+     "20261225150000_reunion_ipad.sql",
+     "20261225160000_reunion_catalogo_simular.sql"
     ],
     "utilo": [
      "20261105150000_latido.sql",

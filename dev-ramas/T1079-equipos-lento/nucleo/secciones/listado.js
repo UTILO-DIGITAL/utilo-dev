@@ -188,6 +188,22 @@
     });
     return r;
   }
+  /**
+   * T0783 · Lo que dice un calculado al que le falta su envío: su «falta» («Falta el arancel») o el del calculado que lo lleva
+   * (MI_COSTE dentro de «Hasta su precio»); '' si no dice nada, y entonces es «Falta el envío».
+   */
+  function faltaDe(d, campos, vistos) {
+    if (!d || !d.calculo) return '';
+    if (envioDe(d)) return d.falta ? String(d.falta) : '';
+    var r = '';
+    usa(d.calculo).some(function (u) {
+      var e = (campos || {})[u];
+      if (!e || !e.calculo || vistos.indexOf(u) >= 0 || !(envioDe(e) || conEnvio(e.calculo, campos, vistos.concat(u)))) return false;
+      r = faltaDe(e, campos, vistos.concat(u));
+      return true;
+    });
+    return r;
+  }
   /** Las columnas y valores ($…) que usa una expresión. */
   function usa(expr, acc) {
     acc = acc || [];
@@ -541,7 +557,7 @@
     var tipo = d.tipo || (d.calculo ? 'importe' : (d.de && !d.de.columna && !d.de.columnas ? 'numero' : (/^FECHA/.test(base) ? 'fecha' : (/^(ID_)?ESTADO$/.test(base) ? 'estado' : 'texto'))));
     return { n: c, titulo: d.titulo || (c === ap.codigo ? 'Código' : titulo(base)), tipo: tipo, opciones: d.opciones || null, ref: d.ref || refDe(ap, ap.tabla, c), ids: d._ids || null,
       de: d.de || null, primero: d.primero || null, grupos: d.grupos || null,
-      unidad: d.unidad || '', calculo: d.calculo ? expandir(d.calculo, ap.campos, [c]) : null, precio: d.precio || null, envio: d.calculo ? envioDe(d) || conEnvio(d.calculo, ap.campos, [c]) : null, privado: !!d.privado, colores: d.colores || null,
+      unidad: d.unidad || '', calculo: d.calculo ? expandir(d.calculo, ap.campos, [c]) : null, precio: d.precio || null, envio: d.calculo ? envioDe(d) || conEnvio(d.calculo, ap.campos, [c]) : null, falta: faltaDe(d, ap.campos, [c]), privado: !!d.privado, colores: d.colores || null,
       ayuda: d.ayuda || '', sinNumero: !!d.sinNumero, nombres: d.nombres || null, comun: d.comun || null, signo: d.signo || null, desglose: d.desglose || null, plantilla: d.plantilla || '', varios: !!d.varios,
       palabras: Array.isArray(d.palabras) && d.palabras.length >= 2 ? d.palabras : null,
       ir: d.ir && d.ir.seccion ? { seccion: String(d.ir.seccion), texto: d.ir.texto || '' } : null, // T0651: un «de» que lleva a su fila
@@ -863,6 +879,8 @@
       }
       // T0678: lo que cuesta con su envío («envio»), igual: tiene que sumarlo.
       if (d.envio && !lista(d.envio).some(function (e) { return usa(d.calculo).indexOf(e) >= 0; })) errores.push(donde + '«' + c + '» no suma su envío (' + lista(d.envio).join(' o ') + '): se vería un coste sin envío.');
+      // T0783: «falta» es lo que dice sin su envío; empieza por «Falta» (así lo reconocen la lista, la ficha y el catálogo).
+      if (d.falta !== undefined && (!d.envio || !/^Falta /.test(String(d.falta)))) errores.push(donde + '«' + c + '»: «falta» va con «envio» y empieza por «Falta» («Falta el arancel»).');
     });
     // T0656: los calculados de lo relacionado (la Comparativa en la ficha de una marca) también sacan sus $ de VALORES.
     lista(ap.relacionados).forEach(function (r) {
@@ -1394,16 +1412,43 @@
       return al * String(x).localeCompare(String(y), 'es', { numeric: true, sensitivity: 'base' });
     };
   }
+  /**
+   * T0784 · Si una fila sale con lo buscado (q, ya con norm) en sus campos cs: lo escrito tal cual en uno de ellos; o cada
+   * palabra en alguno (el color y el código: «rombos crudo», «bor4 crudo»); y un código escrito a su manera, sin guiones,
+   * mayúsculas ni ceros («bor41» es BOR-004-01; «bor4», BOR-004 y sus colores: UN.casaCodigo). enteros: los códigos de
+   * la lista que son enteros lo escrito (en trozos); si hay, lo que solo empieza así tiene que empezar por uno de ellos:
+   * «bor41» trae BOR-004-01 y no BOR-041-01; «bor4», BOR-004 y BOR-004-01.
+   */
+  function unUN() { return UNT || (UNT = typeof module !== 'undefined' && module.exports ? require('../nucleo.js') : window.UN); }
+  function enterosDe(filas, cs, q) {
+    var U = unUN(), r = [];
+    if (!U.casaCodigo || !/\d/.test(q)) return r;
+    filas.forEach(function (f) { cs.forEach(function (c) { if (U.casaCodigo(q, f[c]) === 2) { var t = U.trozos(f[c]).join('|'); if (r.indexOf(t) < 0) r.push(t); } }); });
+    return r;
+  }
+  function casaBusqueda(f, cs, q, enteros) {
+    var U = unUN();
+    var codigo = function (p, c) {
+      var n = U.casaCodigo ? U.casaCodigo(p, f[c]) : 0;
+      if (n !== 1 || p !== q || !enteros || !enteros.length) return n > 0;
+      var t = U.trozos(f[c]).join('|') + '|';
+      return enteros.some(function (e) { return t.indexOf(e + '|') === 0; });
+    };
+    if (cs.some(function (c) { return norm(f[c]).indexOf(q) >= 0 || codigo(q, c); })) return true;
+    var ps = q.split(/\s+/).filter(Boolean);
+    return ps.length > 1 && ps.every(function (p) { return cs.some(function (c) { return norm(f[c]).indexOf(p) >= 0 || codigo(p, c); }); });
+  }
   /** Las filas de una vista: su filtro, la búsqueda (en lo que se ve) y un aviso elegido, ordenadas. */
   function filtrar(ap, vista, filas, o) {
     o = o || {};
     var q = norm(o.q), fuera = ocultas(ap, vista);
     var dondeBuscar = (ap.buscar || [ap.nombre, ap.codigo].concat(columnasDe(ap, vista), ap.detalle || [])).filter(function (c) { return c && fuera.indexOf(c) < 0; });
+    var enteros = q ? enterosDe(filas, dondeBuscar, q) : []; // T0784
     var r = filas.filter(function (f) {
       if (ap.filtro && ap.filtro.length && !cumple(f, ap.filtro, { hoy: o.hoy })) return false; // FILTRO: las filas de esta sección
       if (vista && vista.filtro && !cumple(f, vista.filtro, { hoy: o.hoy })) return false;
       if (o.aviso) { var a = (ap.avisos || []).filter(function (x) { return x.id === o.aviso; })[0]; if (a && !cumple(f, a.si, { hoy: o.hoy, dias: a.dias === undefined ? 7 : a.dias })) return false; }
-      if (q && !dondeBuscar.some(function (c) { return norm(f[c]).indexOf(q) >= 0; })) return false;
+      if (q && !casaBusqueda(f, dondeBuscar, q, enteros)) return false;
       if (o.filtros && !cumpleFiltros(ap, f, o.filtros, o.valores)) return false; // T0625: lo de «Filtrar»
       return true;
     });
@@ -1680,7 +1725,7 @@
     if (cp.calculo) {
       // T0645: un envío a 0 no es un envío (en su Excel, una celda sin rellenar): el precio sin él no sale.
       // T0678: también lo que cuesta («envio»: lo que te cuesta puesta en España) y lo que lo usa (lo que te queda hasta su precio).
-      if (cp.envio && !lista(cp.envio).some(function (e) { return calcular(e, f, valores) > 0; })) return 'Falta el envío';
+      if (cp.envio && !lista(cp.envio).some(function (e) { return calcular(e, f, valores) > 0; })) return cp.falta || 'Falta el envío'; // T0783: o lo que diga («Falta el arancel»)
       if (isNaN(v)) return cp.precio ? 'Falta el coste o el envío' : '';
       // T0641: «signo» dice el número en palabras según sea positivo o negativo («Te quedan 17,04 €/m», «Tu coste ya pasa su precio en 2,27 €/m»).
       if (cp.signo) {

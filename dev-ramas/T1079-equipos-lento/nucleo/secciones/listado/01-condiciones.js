@@ -83,6 +83,22 @@
     });
     return r;
   }
+  /**
+   * T0783 · Lo que dice un calculado al que le falta su envío: su «falta» («Falta el arancel») o el del calculado que lo lleva
+   * (MI_COSTE dentro de «Hasta su precio»); '' si no dice nada, y entonces es «Falta el envío».
+   */
+  function faltaDe(d, campos, vistos) {
+    if (!d || !d.calculo) return '';
+    if (envioDe(d)) return d.falta ? String(d.falta) : '';
+    var r = '';
+    usa(d.calculo).some(function (u) {
+      var e = (campos || {})[u];
+      if (!e || !e.calculo || vistos.indexOf(u) >= 0 || !(envioDe(e) || conEnvio(e.calculo, campos, vistos.concat(u)))) return false;
+      r = faltaDe(e, campos, vistos.concat(u));
+      return true;
+    });
+    return r;
+  }
   /** Las columnas y valores ($…) que usa una expresión. */
   function usa(expr, acc) {
     acc = acc || [];
