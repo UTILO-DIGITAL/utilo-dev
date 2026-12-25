@@ -4322,10 +4322,10 @@
    "tarea": "T1080",
    "titulo": "Las PR ya no chocan por la huella de montaje.js en las páginas",
    "pr": 726,
-   "commit": "5f63f5a3",
-   "ultimo": "T1080: Las páginas piden montaje.js?v=auto, sin huella fija",
+   "commit": "1873b904",
+   "ultimo": "T1080: Al día con main (T0784)",
    "quien": "Javi Canela",
-   "fecha": "2026-12-25T10:06:25.853Z",
+   "fecha": "2026-12-25T10:24:44.478Z",
    "toca": [
     "konamigas",
     "telas",

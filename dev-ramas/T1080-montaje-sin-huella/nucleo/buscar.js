@@ -11,7 +11,8 @@
  *   qué sección se abre cada fila: la primera de «secciones» cuyo «si» cumple. Si quien busca no ve esa sección, la fila no sale.
  * - Lee con las tablas de quien ha entrado (las de las secciones: los mismos permisos y filtros; lo que su perfil no ve, ni se
  *   pide). Lo ya leído sale al momento.
- * - Sin tildes ni mayúsculas, cada palabra por su lado («casa gij» encuentra «Casa Alba Gijón»). Arriba lo que se llama así
+ * - Sin tildes ni mayúsculas, cada palabra por su lado («casa gij» encuentra «Casa Alba Gijón»). Un código, también sin
+ *   guiones ni ceros (T0784: «bor41» es BOR-004-01; «bor4», los colores de BOR-004, no los de BOR-040). Arriba lo que se llama así
  *   (y el código exacto, lo primero); después lo que sale por otra cosa, que lo dice («Contacto: Lucía»).
  * - 4 por grupo y «Ver las otras N»; el grupo con lo que más se parece, primero.
  * Pruebas: herramientas/probar-buscar.js.
@@ -24,6 +25,12 @@
   var UNT = null;
   function plano(s) { return (UNT || (UNT = typeof module !== 'undefined' && module.exports ? require('./nucleo.js') : window.UN)).plano(s); }
   function palabras(q) { return plano(q).split(/\s+/).filter(Boolean); }
+  /** T0784 · Un código escrito a su manera («bor41» es BOR-004-01): 2 entero, 1 su principio, 0 no (UN.casaCodigo). */
+  function casaCodigo(q, v) { plano(''); return UNT.casaCodigo ? UNT.casaCodigo(q, v) : 0; }
+  /** T0784 · Si una palabra sale en la fila: en su texto o, con un número, como uno de sus códigos sin guiones ni ceros. */
+  function tiene(x, p) {
+    return x.pTodo.indexOf(p) >= 0 || (/\d/.test(p) && [x.codigo].concat(x.textos.map(function (t) { return t.t; })).some(function (v) { return casaCodigo(p, v) > 0; }));
+  }
   function vacio(v) { return v === null || v === undefined || String(v).trim() === ''; }
   function texto(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
 
@@ -117,18 +124,18 @@
 
   /** Lo que se parece cada fila a lo buscado: 5 el código exacto, 3-4 el nombre (4 si empieza así), 1 por otra cosa. */
   function puntos(x, ps) {
-    if (!ps.every(function (p) { return x.pTodo.indexOf(p) >= 0; })) return 0;
-    if (ps.length === 1 && x.pCodigo === ps[0]) return 5;
+    if (!ps.every(function (p) { return tiene(x, p); })) return 0;
+    if (ps.length === 1 && (x.pCodigo === ps[0] || casaCodigo(ps[0], x.codigo) === 2)) return 5;
     if (ps.every(function (p) { return x.pNombre.indexOf(p) >= 0; })) {
       return x.pNombre.indexOf(ps[0]) === 0 || (' ' + x.pNombre).indexOf(' ' + ps[0]) >= 0 ? 4 : 3;
     }
-    if (ps.every(function (p) { return x.pNombre.indexOf(p) >= 0 || x.pCodigo.indexOf(p) >= 0; })) return 2;
+    if (ps.every(function (p) { return x.pNombre.indexOf(p) >= 0 || x.pCodigo.indexOf(p) >= 0 || casaCodigo(p, x.codigo) > 0; })) return 2;
     return 1;
   }
   /** Por qué sale una fila que no se llama así: el primer texto con título que casa («Contacto: Lucía Ejemplo»). */
   function porque(x, ps) {
     if (ps.every(function (p) { return x.pNombre.indexOf(p) >= 0; })) return null;
-    return x.textos.filter(function (t) { var pt = plano(t.t); return t.titulo && ps.some(function (p) { return pt.indexOf(p) >= 0; }); })[0] || null;
+    return x.textos.filter(function (t) { var pt = plano(t.t); return t.titulo && ps.some(function (p) { return pt.indexOf(p) >= 0 || (/\d/.test(p) && casaCodigo(p, t.t) > 0); }); })[0] || null;
   }
   /**
    * Busca en los índices ([{ g, filas }]): [{ g, filas: [{ x, puntos, porque }] }] con algo, el grupo con lo que más se parece
@@ -171,7 +178,7 @@
   /** El enlace de una fila: ?s=clientes&ficha=M-001. */
   function enlace(g, x) { return '?s=' + encodeURIComponent(x.seccion.toLowerCase()) + '&' + g.abrir + '=' + encodeURIComponent(x.codigo); }
 
-  var CALC = { plano: plano, palabras: palabras, ver: ver, cumple: cumple, textoDetalle: textoDetalle, indice: indice, puntos: puntos, buscar: buscar,
+  var CALC = { plano: plano, palabras: palabras, casaCodigo: casaCodigo, ver: ver, cumple: cumple, textoDetalle: textoDetalle, indice: indice, puntos: puntos, buscar: buscar,
     resaltar: resaltar, tablasDe: tablasDe, enlace: enlace, POR_GRUPO: POR_GRUPO, MAX_GRUPO: MAX_GRUPO };
   if (typeof window === 'undefined') { if (typeof module !== 'undefined') module.exports = CALC; return; }
   if (window.UBuscar) return;
