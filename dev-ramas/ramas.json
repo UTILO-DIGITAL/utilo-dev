@@ -4290,10 +4290,10 @@
    "tarea": "T0785",
    "titulo": "Los diseños de Marta pueden llevar nombre, y se encuentran por él",
    "pr": 721,
-   "commit": "b48bee0b",
-   "ultimo": "T0785: La prueba de Equipos espera la fecha del aviso pospuesto como la escribe la ficha (01/01)",
+   "commit": "abbcc3c4",
+   "ultimo": "T0785: Al día con main (T0883)",
    "quien": "Javi Canela",
-   "fecha": "2026-12-25T00:52:42.867Z",
+   "fecha": "2026-12-25T00:58:47.019Z",
    "toca": [
     "telas"
    ],
