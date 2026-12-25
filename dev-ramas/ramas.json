@@ -5613,9 +5613,9 @@
    ]
   },
   "telas": {
-   "rama": "T0805-simulaciones-solas",
-   "commit": "9bae80ca",
-   "fecha": "2026-12-24T19:35:01.224Z",
+   "rama": "T0785-nombre-disenos",
+   "commit": "c5f38648",
+   "fecha": "2026-12-25T00:46:29.767Z",
    "migraciones": [
     "20261105150000_latido.sql",
     "20261105170000_acceso.sql",
@@ -5645,6 +5645,8 @@
     "20261224170841_productos.sql",
     "20261224170900_productos_reglas.sql",
     "20261224190000_arancel.sql",
+    "20261224190612_nombre_disenos.sql",
+    "20261224190700_nombre_disenos_ayuda.sql",
     "20261224200000_catalogo_simular.sql"
    ]
   }
