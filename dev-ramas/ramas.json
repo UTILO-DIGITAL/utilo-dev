@@ -2672,14 +2672,14 @@
    "tarea": "T0793",
    "titulo": "Marta ve en su Mac qué telas mira el cliente en el iPad durante una reunión",
    "pr": 723,
-   "commit": "bdd7320b",
+   "commit": "7b7c75ac",
    "ultimo": "Merge branch 'main' of https://github.com/UTILO-DIGITAL/utilo-apps into T0793-reunion-mac-ipad",
    "quien": "Javi Canela",
-   "fecha": "2026-12-25T10:17:20.054Z",
+   "fecha": "2026-12-25T10:49:49.630Z",
    "toca": [
     "telas"
    ],
-   "comun": true,
+   "comun": false,
    "paginas": [
     {
      "ruta": "dev/konamigas/",
