@@ -1563,10 +1563,10 @@
    "tarea": "T0799",
    "titulo": "Dibujo y color de cada tela, propuestos por Claude y confirmados por Marta",
    "pr": 713,
-   "commit": "32747648",
-   "ultimo": "T0799: La semilla une las listas que carga una migración (T0799) con las de solo la base (T0786)",
+   "commit": "58c95fcd",
+   "ultimo": "T0799: «Pruebas» con 45 min de límite, para las PR que lo prueban todo",
    "quien": "Javi Canela",
-   "fecha": "2026-12-24T18:05:27.012Z",
+   "fecha": "2026-12-25T00:37:46.849Z",
    "toca": [
     "telas"
    ],
