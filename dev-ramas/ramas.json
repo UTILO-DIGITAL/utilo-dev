@@ -1018,10 +1018,10 @@
    "tarea": "T1006",
    "titulo": "Los textos de la plataforma de Konamigas, ordenados",
    "pr": 707,
-   "commit": "3e5c2555",
-   "ultimo": "T1006: La prueba del aviso pospuesto, con el día como lo escribe la ficha (01/01)",
+   "commit": "906db0f5",
+   "ultimo": "T1006: Al día con main (T0883, T1072)",
    "quien": "Javi Canela",
-   "fecha": "2026-12-25T00:31:12.301Z",
+   "fecha": "2026-12-25T00:51:31.533Z",
    "toca": [
     "konamigas"
    ],
