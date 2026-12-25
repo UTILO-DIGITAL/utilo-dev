@@ -4553,9 +4553,9 @@
    ]
   },
   "telas": {
-   "rama": "T0793-reunion-mac-ipad",
-   "commit": "e8a94649",
-   "fecha": "2026-12-25T09:56:26.741Z",
+   "rama": "main y las ramas abiertas",
+   "commit": "b427c693",
+   "fecha": "2026-12-25T11:04:13.472Z",
    "migraciones": [
     "20261105150000_latido.sql",
     "20261105170000_acceso.sql",
