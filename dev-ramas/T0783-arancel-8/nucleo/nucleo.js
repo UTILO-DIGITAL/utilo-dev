@@ -45,6 +45,40 @@
     var t = s == null ? '' : String(s);
     return t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^\S ]/g, ' ').slice(0, t.length);
   }
+  /** T0784 · Los trozos de un código, sin guiones, mayúsculas ni ceros a la izquierda: «BOR-004-01» → ['bor', '4', '1'];
+   *  «bor41» → ['bor', '41']. Letras y números van cada uno por su lado (también pegados). */
+  function trozos(s) {
+    return (plano(s).match(/[a-z]+|\d+/g) || []).map(function (p) { return /^\d/.test(p) ? String(+p) : p; });
+  }
+  /**
+   * T0784 · Si lo escrito es un código escrito a su manera (punto 13 de Marta): 2 si es el código entero, 1 si es su
+   * principio y 0 si no. Cada número escrito es uno de los del código o varios seguidos pegados («41» son el 4 y el 1 de
+   * BOR-004-01), nunca medio número: «bor4» es BOR-004 y sus colores, no BOR-040. Las letras del final valen a medias
+   * («bo»). Solo cuenta si lo escrito lleva algún número (con letras solas ya se busca por el texto).
+   */
+  function casaCodigo(q, v) {
+    var a = trozos(q), b = trozos(v);
+    if (!a.length || !b.length || !a.some(function (p) { return /^\d/.test(p); })) return 0;
+    function sigue(i, j) {
+      if (i === a.length) return j === b.length ? 2 : 1;
+      if (j >= b.length) return 0;
+      var p = a[i], ultimo = i === a.length - 1, mejor = 0;
+      if (!/^\d/.test(p)) {
+        if (/^\d/.test(b[j])) return 0;
+        if (p === b[j]) return sigue(i + 1, j + 1);
+        return ultimo && b[j].indexOf(p) === 0 ? 1 : 0;
+      }
+      // un número: uno o varios números seguidos del código, pegados
+      var junto = '';
+      for (var k = j; k < b.length && /^\d/.test(b[k]); k++) {
+        junto += b[k];
+        if (junto === p) mejor = Math.max(mejor, sigue(i + 1, k + 1));
+        if (junto.length >= p.length) break;
+      }
+      return mejor;
+    }
+    return sigue(0, 0);
+  }
   /**
    * T1006 · Un fallo, dicho para quien usa la app (UN.fallo): lo que el motor o la base le escriben a ella (VALIDAR:, SECCION:,
    * ACCESO:, CAMBIADO:, P0001:) va sin su prefijo; lo que escribe la propia sección («No se ha podido abrir: vuelve a
@@ -196,7 +230,7 @@
       return dir * cmp(a, b) || i - j;
     });
   }
-  if (typeof window === 'undefined') { if (typeof module !== 'undefined') module.exports = { plano: plano, nombreCorto: nombreCorto, esqueleto: esqueleto, cumpleCifra: cumpleCifra, nombreCifra: nombreCifra, fallo: fallo, miaCifra: miaCifra, versionesSinVer: versionesSinVer, novedadesCortas: novedadesCortas, escucharTodo: escucharTodo, valorOrden: valorOrden, tipoColumna: tipoColumna, siguienteSentido: siguienteSentido, ordenFilas: ordenFilas }; return; }
+  if (typeof window === 'undefined') { if (typeof module !== 'undefined') module.exports = { plano: plano, trozos: trozos, casaCodigo: casaCodigo, nombreCorto: nombreCorto, esqueleto: esqueleto, cumpleCifra: cumpleCifra, nombreCifra: nombreCifra, fallo: fallo, miaCifra: miaCifra, versionesSinVer: versionesSinVer, novedadesCortas: novedadesCortas, escucharTodo: escucharTodo, valorOrden: valorOrden, tipoColumna: tipoColumna, siguienteSentido: siguienteSentido, ordenFilas: ordenFilas }; return; }
   var C = window.KANBAN || {};
   var CLAVE = 'nucleo_' + (C.clave || 'negocio');
   // Raíz de utilo-web (…/utilo-web/): de aquí cuelgan nucleo/, kanban4/, estilos/ y la carpeta de cada negocio.
@@ -546,6 +580,10 @@
   window.UN = {
     /** T0736 · Sin tildes ni mayúsculas, con la misma longitud (ver plano, arriba): la forma de buscar de todas las secciones. */
     plano: plano,
+    /** T0784 · Un código escrito a su manera («bor41» es BOR-004-01): 2 entero, 1 su principio, 0 no (ver casaCodigo, arriba). */
+    casaCodigo: casaCodigo,
+    /** T0784 · Los trozos de un código: «BOR-004-01» → ['bor', '4', '1'] (ver trozos, arriba). */
+    trozos: trozos,
     /** T0229 · El esqueleto de una vista mientras carga (ver esqueleto, arriba): UN.esqueleto('lista' | 'tablero' | 'ficha' | 'bloques', n, aviso). */
     esqueleto: esqueleto,
     /** T1009 · La ventana para confirmar lo que no tiene vuelta atrás (ver confirmar, abajo): UN.confirmar({ titulo, texto, accion, hacer, hecho }). */
