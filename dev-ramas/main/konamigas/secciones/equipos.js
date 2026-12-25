@@ -540,7 +540,8 @@
     return (temp || 'sin-temporada') + '/' + (ahora || Date.now()) + '-' + limpio;
   }
   function limpio(e) {
-    var s = String((e && e.message) || e || '').replace(/^\w+:\s*/, '');
+    // T1006: lo técnico no se enseña (UN.fallo, en el núcleo); lo que es para ella, sin su prefijo.
+    var s = typeof window !== 'undefined' && window.UN && typeof window.UN.fallo === 'function' ? window.UN.fallo(e) : String((e && e.message) || e || '').replace(/^\w+:\s*/, '');
     var m = /^([A-Z_]+(?: o [A-Z_]+)?(?:, [A-Z_]+)*(?: y [A-Z_]+)?):\s*(.*)$/.exec(s);
     if (m) s = /^(es obligatoria|no es|«)/.test(m[2]) ? m[1].toLowerCase().replace(/^id_/, '').replace(/_/g, ' ') + ': ' + m[2] : m[2];
     return s.charAt(0).toUpperCase() + s.slice(1);
@@ -814,10 +815,11 @@
         }
       }
       /** Cobros se lee al abrirlo (o al apuntar un cobro desde un equipo): no hace falta para lo demás. */
-      var leyendoCobros = null, cobrosLeidos = false;
+      // T1006: si falla, cobrosFallo dice qué hacer y Cobros lo enseña en su sitio con «Volver a buscar los cobros» (sin la rueda girando).
+      var leyendoCobros = null, cobrosLeidos = false, cobrosFallo = '';
       function cargarCobros() {
         if (!SOCIO) return Promise.resolve();
-        if (!leyendoCobros) leyendoCobros = T.leer(DE_COBROS).then(function () { cobrosLeidos = true; pintar(); }, function (er) { leyendoCobros = null; ctx.aviso('No se han podido leer los cobros: ' + limpio(er)); });
+        if (!leyendoCobros) leyendoCobros = T.leer(DE_COBROS).then(function () { cobrosLeidos = true; cobrosFallo = ''; pintar(); }, function (er) { leyendoCobros = null; cobrosFallo = limpio(er); pintar(); });
         return leyendoCobros;
       }
       function llamar(fn, args) {
@@ -979,7 +981,7 @@
           }
           if (a.TIPO === 'sin_capitana' || a.TIPO === 'capitana_fuera') arreglo.push('<button type="button" class="u-btn" data-capitana="' + texto(a.ID_INSCRIPCION_EQUIPO) + '">' + (a.TIPO === 'sin_capitana' ? 'Poner de capitana' : 'Poner otra capitana') + '</button>');
           if (a.TIPO === 'pocas' && (num(d.buscan) > 0 || (d.buscan === undefined && M.buscan.length))) {
-            arreglo.push('<button type="button" class="u-btn" data-ir="buscan" data-dia="' + texto(d.dia || (M.ixEq[a.ID_INSCRIPCION_EQUIPO] || {}).DIA || '') + '">' + (num(d.buscan) > 0 ? 'Ver las ' + num(d.buscan) + ' que buscan equipo' : 'Ver quién busca equipo') + '</button>');
+            arreglo.push('<button type="button" class="u-btn" data-ir="buscan" data-dia="' + texto(d.dia || (M.ixEq[a.ID_INSCRIPCION_EQUIPO] || {}).DIA || '') + '">' + (num(d.buscan) > 0 ? (num(d.buscan) === 1 ? 'Ver la que busca equipo' : 'Ver las ' + num(d.buscan) + ' que buscan equipo') : 'Ver quién busca equipo') + '</button>');
           }
           if (a.TIPO === 'duplicada' && d.candidatos && d.candidatos.length) arreglo.push('<button type="button" class="u-btn" data-unir="' + texto(a.ID_JUGADORA) + '">Unir las dos fichas</button>');
           // T0900 · En dos equipos de la misma liga: se cambia de equipo o se da de baja en este.
@@ -1015,7 +1017,7 @@
         var fotos = SOCIO ? fotosDe(M.fotos, { equipo: e.ID }) : [];
         return '<div class="aj5-fcab"><div><span class="aj5-cod">' + texto(e.ID_EQUIPO || e.ID) + (SOCIO ? '' : ' ' + texto(e.LIGA || '')) + '</span><h2>' + texto(e.NOMBRE) + '</h2>' + estado + '</div>' +
             (SOCIO ? '<span class="n-botones eq5-fbot"><button type="button" class="u-btn" data-historial="inscripciones_equipos:' + texto(e.ID) + '" aria-label="Quién cambió qué">' + ICO.historial + '</button>' +
-              '<button type="button" class="u-btn" data-editar="' + texto(e.ID) + '">' + ICO.lapiz + 'Editar</button></span>' : '') + '</div>' +
+              '<button type="button" class="u-btn" data-editar="' + texto(e.ID) + '">' + ICO.lapiz + 'Editar el equipo</button></span>' : '') + '</div>' +
           avs.map(function (a, i) { return avisoHtml(a, i === 0); }).join('') +
           (num(e.DEBE) > 0 ? '<div class="aj5-toca"><span><b>Debe ' + euros(e.DEBE) + '</b>' + texto(e.DEBE_TEXTO || '') + '</span>' +
             (SOCIO ? '<div class="n-botones eq5-arreglo"><button type="button" class="u-btn' + (num(e.VENCIDO) > 0 ? ' u-btn-accion' : '') + '" data-apuntar="' + texto(e.ID) + '">Apuntar cobro</button>' +
@@ -1067,7 +1069,7 @@
           return '<div class="aj5-per eq5-np' + (x.tono === 'suave' ? ' aj5-suave' : '') + '"><span class="eq5-np-f">' + texto(CALC.diaCortoNp(d.fecha)) + '</span>' +
             '<span><b' + (x.tono === 'pr' ? ' class="eq5-pr"' : '') + '>' + texto(x.titulo) + '</b>' + (x.detalle ? '<small>' + texto(x.detalle) + '</small>' : '') + '</span>' +
             '<span class="aj5-fin">' + (x.mover ? '<button type="button" class="u-btn" data-np-mover="' + texto(e.ID + '|' + d.fecha) + '">Mover</button>' : '') +
-            (d.fecha >= h && !x.mover ? '<button type="button" class="u-btn u-btn-texto" data-np-quitar="' + texto(e.ID + '|' + d.fecha) + '" aria-label="Quitar el ' + texto(CALC.diaCortoNp(d.fecha)) + '">Quitar</button>' : '') + '</span></div>';
+            (d.fecha >= h && !x.mover ? '<button type="button" class="u-btn u-btn-texto" data-np-quitar="' + texto(e.ID + '|' + d.fecha) + '" aria-label="Quitar el ' + texto(CALC.diaCortoNp(d.fecha)) + '">Quitar el día</button>' : '') + '</span></div>';
         }).join('') : '<p class="aj5-nota">Sin días apuntados. Si la capitana avisa de que un día no pueden, apúntalo aquí y el calendario lo tendrá en cuenta.</p>') +
           '<div class="n-botones"><button type="button" class="u-btn" data-np-anadir="' + texto(e.ID) + '">' + ICO.mas + 'Añadir día</button></div>');
       }
@@ -1119,7 +1121,7 @@
                 ventana('<div><h2 id="eq-vt">Movido al ' + texto(CALC.diaCortoNp(o.fecha)) + '</h2><p class="u-nota">' + texto(p.local + ' – ' + p.visitante + ', a las ' + o.hora + (o.campo ? ' en ' + o.campo : '')) + '.</p>' +
                   (caps.length ? '<p class="eq5-msg">' + texto(msg) + '</p><div class="n-botones">' + caps.map(function (x) { return wa(x.CAPITANA_TELEFONO, msg, 'Avisar a ' + x.NOMBRE).replace('class="eq5-wa"', 'class="u-btn eq5-wa-b"'); }).join('') + '</div>'
                     : '<p class="aj5-nota">Avisa a las dos capitanas y al árbitro.</p>') +
-                  '<div class="n-botones"><button type="button" class="u-btn" data-cerrar>Hecho</button></div></div>');
+                  '<div class="n-botones"><button type="button" class="u-btn" data-cerrar>Cerrar</button></div></div>');
                 pintar();
               });
             }, function (er) { btn.disabled = false; btn.textContent = 'Mover al ' + CALC.diaCortoNp(o.fecha); verError(limpio(er)); });
@@ -1138,7 +1140,7 @@
           var eqTxt = si(j.BUSCA_EQUIPO) ? '<span class="aj5-suave">Busca equipo</span>' : '<span class="eq5-eq">' + sw(e) + texto((j.EQUIPO || (e && e.NOMBRE) || '') + (j.DORSAL ? ', ' + j.DORSAL : '')) + '</span>';
           var ed = j.EDAD != null && j.EDAD !== '' ? j.EDAD : edad(j.FECHA_NACIMIENTO, hJ);
           return '<tr tabindex="0" data-sel="' + texto(j.ID) + '"' + (S.sel === j.ID ? ' aria-current="true"' : '') + '>' +
-            '<td class="u-tabla-t"><b>' + texto(j.NOMBRE) + '</b><small class="aj5-movil">' + texto(si(j.BUSCA_EQUIPO) ? 'Busca equipo' : (j.EQUIPO || '') + (j.DORSAL ? ', ' + j.DORSAL : '')) + (av ? ' · ' + texto(av.TITULO) : '') + '</small></td>' +
+            '<td class="u-tabla-t"><b>' + texto(j.NOMBRE) + '</b><small class="aj5-movil">' + texto(si(j.BUSCA_EQUIPO) ? 'Busca equipo' : (j.EQUIPO || '') + (j.DORSAL ? ', ' + j.DORSAL : '')) + '</small>' + (av ? '<small class="aj5-movil">' + texto(av.TITULO) + '</small>' : '') + '</td>' +
             '<td class="eq5-pc">' + eqTxt + '</td><td class="num">' + texto(ed == null ? '' : ed) + '</td>' +
             '<td class="eq5-pc">' + (av ? '<span class="eq5-pr">' + texto(av.TITULO) + '</span>' : j.DESDE && diasEntre(j.DESDE, hJ) < 30 ? '<span class="aj5-suave">Entró el ' + texto(fecha(j.DESDE, true)) + '</span>' : '') + '</td></tr>';
         }, M.jug.length ? vacio('Ninguna jugadora con estos filtros', '', '<div class="n-botones"><button type="button" class="u-btn" data-quitar-todo>Quitar filtros</button></div>')
@@ -1163,7 +1165,7 @@
             // T0959 · «Ver su área»: lo que ve ella, para mirar (solo socias; la base tampoco deja a nadie más).
             '<span class="n-botones eq5-fbot">' + (j.ID_JUGADORA && SOCIO ? '<button type="button" class="u-btn" data-ver-area="' + texto(j.ID_JUGADORA) + '" data-nombre="' + texto(j.NOMBRE) + '">Ver su área</button>' : '') +
             (j.ID_JUGADORA ? '<button type="button" class="u-btn" data-historial="jugadoras:' + texto(j.ID_JUGADORA) + '" aria-label="Quién cambió qué">' + ICO.historial + '</button>' : '') +
-            (j.ID_JUGADORA ? '<button type="button" class="u-btn" data-editar-j="' + texto(j.ID_JUGADORA) + '">' + ICO.lapiz + 'Editar</button>' : '') + '</span></div>' +
+            (j.ID_JUGADORA ? '<button type="button" class="u-btn" data-editar-j="' + texto(j.ID_JUGADORA) + '">' + ICO.lapiz + 'Editar la jugadora</button>' : '') + '</span></div>' +
           avs.map(function (a, i) { return avisoHtml(a, i === 0); }).join('') +
           (suyas.length ? ap('Equipos', '', equiposDe(suyas)) : '') +
           (cami || viejas.length ? ap('Camiseta', '', (cami || '') + viejas.map(function (x) {
@@ -1248,6 +1250,7 @@
 
       function htmlCobros() {
         if (!M.temp) return vacio('No hay ninguna temporada', 'Los cobros son de una temporada: créala en Temporada.');
+        if (!M.cobListo && cobrosFallo) return vacio('No se han podido traer los cobros', cobrosFallo, '<button type="button" class="u-btn" data-cob-otra>Volver a buscar los cobros</button>');
         if (!M.cobListo) { cargarCobros(); return window.UN.esqueleto('bloques', [62, 't', 52, 52, 52], 'Buscando los cobros…'); }
         var h = hoy(), grupos = gruposCobros(M.pend, h, S.FC.que, S.busca);
         var cab = [{ t: 'Equipo' }, { t: 'Qué', m: 1 }, { t: 'Cuándo', m: 1 }, { t: 'Importe', r: 1 }];
@@ -1264,7 +1267,7 @@
                 var imp = p.TIPO === 'devolver' ? 'Devolver ' + euros(p.IMPORTE) : p.TIPO === 'de_mas' ? 'De más ' + euros(p.IMPORTE) : euros(p.IMPORTE);
                 return '<tr tabindex="0" data-sel="' + texto(p.ID_INSCRIPCION_EQUIPO) + '"' + (S.sel === p.ID_INSCRIPCION_EQUIPO ? ' aria-current="true"' : '') + '>' +
                   '<td class="u-tabla-t"><b>' + texto(p.EQUIPO) + '</b> <small class="eq5-peq">' + texto(p.DONDE || '') + '</small>' +
-                  '<small class="aj5-movil">' + texto(p.QUE) + ' · <span class="' + (rojo ? 'aj5-debe' : '') + '">' + texto(cuandoCobro(p, h)) + '</span></small></td>' +
+                  '<small class="aj5-movil">' + texto(p.QUE) + '</small><small class="aj5-movil"><span class="' + (rojo ? 'aj5-debe' : '') + '">' + texto(cuandoCobro(p, h)) + '</span></small></td>' +
                   '<td class="eq5-pc">' + texto(p.QUE) + '</td><td class="eq5-pc' + (rojo ? ' aj5-debe' : '') + '">' + texto(cuandoCobro(p, h)) + '</td>' +
                   '<td class="num' + (/^(devolver|de_mas)$/.test(p.TIPO) ? ' eq5-pr' : rojo ? ' aj5-debe' : '') + '">' + texto(imp) + '</td></tr>';
               }).join('') + (ver.length < g.filas.length ? '<tr><td colspan="4"><button type="button" class="u-btn u-btn-texto" data-mas-c="' + g.clave + '">y ' + (g.filas.length - ver.length) + ' más</button></td></tr>' : '');
@@ -1355,18 +1358,18 @@
         if (descs.length) html += ap('Descuentos', '', descs.map(function (d) {
           var quien = [d.QUIEN, d.CUANDO ? 'el ' + String(d.CUANDO).slice(0, 5) : ''].filter(Boolean).join(' ');
           return '<div class="aj5-per"><span>' + texto(d.MOTIVO || 'Descuento') + '<small>' + texto(euros(d.IMPORTE) + ' sin IVA' + (quien ? '. ' + quien : '')) + '</small></span>' +
-            '<span class="aj5-fin eq5-nw">' + texto(menos(num(d.IMPORTE_IVA) || d.IMPORTE)) + (baja ? '' : ' <button type="button" class="u-btn u-btn-texto" data-quitar-descuento="' + texto(d.ID) + '">Quitar</button>') + '</span></div>';
+            '<span class="aj5-fin eq5-nw">' + texto(menos(num(d.IMPORTE_IVA) || d.IMPORTE)) + (baja ? '' : ' <button type="button" class="u-btn u-btn-texto" data-quitar-descuento="' + texto(d.ID) + '">Quitar el descuento</button>') + '</span></div>';
         }).join(''));
         // T0904 · Sus facturas emitidas: el PDF y mandarlo (lo demás de cada una, en Economía › Facturas).
         var facs = String(e.FACTURAS || '').split(/,\s*/).filter(Boolean), correoFac = eq.FACTURA_EMAIL || '';
         if (facs.length) html += ap(facs.length > 1 ? 'Sus facturas' : 'Su factura', correoFac ? 'Correo de factura: ' + correoFac : 'Sin correo de factura', facs.map(function (n) {
           return '<div class="aj5-per"><span><b>' + texto(n) + '</b>' + (/^FR/.test(n) ? '<small>Rectificativa</small>' : '') + '</span><span class="aj5-fin eq5-nw">' +
-            '<button type="button" class="u-btn u-btn-texto" data-ver-fac="' + texto(n) + '">Ver el PDF</button><button type="button" class="u-btn u-btn-texto" data-mandar-fac="' + texto(n) + '">Mandar</button></span></div>';
+            '<button type="button" class="u-btn u-btn-texto" data-ver-fac="' + texto(n) + '">Ver el PDF</button><button type="button" class="u-btn u-btn-texto" data-mandar-fac="' + texto(n) + '">Mandar la factura</button></span></div>';
         }).join('') + (correoFac ? '' : '<p class="aj5-nota">No dio correo para la factura. Ponlo en Editar › Datos de la factura, o ábrela y mándala tú por WhatsApp.</p>'));
         html += ap('Cobros de ' + nombre, '', cobs.length ? cobs.map(function (c) {
           var x = cobroTxt(c);
           return '<div class="aj5-per' + (x.anulado ? ' aj5-baja' : '') + '"><span>' + texto(x.titulo) + '<small>' + texto(x.detalle) + (x.anulado ? '. Anulado: ' + texto(c.MOTIVO_ANULADO || '') : '') + (c.NOTAS && !x.anulado ? '. ' + texto(c.NOTAS) : '') + '</small></span>' +
-            '<span class="aj5-fin">' + (x.anulado ? pill('Anulado', 'x') : c.TIPO === 'Cobro' ? '<button type="button" class="u-btn u-btn-texto" data-anular-cobro="' + texto(c.ID) + '">Anular</button>' : '') + '</span></div>';
+            '<span class="aj5-fin">' + (x.anulado ? pill('Anulado', 'x') : c.TIPO === 'Cobro' ? '<button type="button" class="u-btn u-btn-texto" data-anular-cobro="' + texto(c.ID) + '">Anular el cobro</button>' : '') + '</span></div>';
         }).join('') : '<p class="aj5-nota">Aún no ha pagado nada.</p>');
         html += '<div class="n-botones aj5-pie eq5-pie"><button type="button" class="u-btn u-btn-accion" data-apuntar="' + texto(id) + '">' + ICO.mas + 'Apuntar cobro</button>' +
           (puedeDesc ? '<button type="button" class="u-btn" data-descuento="' + texto(id) + '">Apuntar descuento</button>' : '') +
@@ -1472,7 +1475,7 @@
           campo('Notas', '<textarea id="f-notas" rows="3">' + texto(e.NOTAS || '') + '</textarea>') +
           '<details class="eq5-det"><summary>Datos de la factura</summary><div class="aj5-form">' + campo('A nombre de', inp('f-fn', e.FACTURA_NOMBRE)) +
           '<div class="aj5-dos">' + campo('NIF', inp('f-fnif', e.FACTURA_NIF)) + campo('Correo', inp('f-fmail', e.FACTURA_EMAIL, 'email')) + '</div>' + campo('Dirección', inp('f-fdir', e.FACTURA_DIRECCION)) + '</div></details>',
-          'Guardar', function () {
+          'Guardar el equipo', function () {
             var d = { nombre: val('f-nombre'), id_liga: val('f-liga') || null, id_color: val('f-color') || null, id_capitana: val('f-capi') || null, id_responsable: val('f-resp') || null,
               busca_jugadoras: val('f-busca'), cuantas_busca: val('f-cuantas') === '' ? null : Number(val('f-cuantas')), notas: val('f-notas'),
               factura_nombre: val('f-fn'), factura_nif: val('f-fnif'), factura_email: val('f-fmail'), factura_direccion: val('f-fdir') };
@@ -1508,7 +1511,7 @@
           '<div class="aj5-dos">' + campo('Correo', inp('f-mail', j.EMAIL, 'email')) +
             ('INSTAGRAM' in j ? campo('Instagram', '<span class="eq5-arroba"><span aria-hidden="true">@</span>' + inp('f-ig', j.INSTAGRAM, 'text', ' autocomplete="off" autocapitalize="none" spellcheck="false"') + '</span>',
               'El usuario, o pega el enlace de su perfil. Vacío, si no tiene.') : '') + '</div>' +
-          campo('Notas internas', '<textarea id="f-notas" rows="3">' + texto(j.NOTAS || '') + '</textarea>', 'Solo las ven las socias.'), 'Guardar', function () {
+          campo('Notas internas', '<textarea id="f-notas" rows="3">' + texto(j.NOTAS || '') + '</textarea>', 'Solo las ven las socias.'), 'Guardar la corrección', function () {
             var d = { fecha_nacimiento: val('f-nac') || null, idioma: val('f-idioma'), tipo_documento: val('f-tdoc') || null,
               num_documento: val('f-ndoc'), email: val('f-mail'), notas: val('f-notas') };
             if (partes) {
@@ -1852,7 +1855,7 @@
           ventana('<h2 id="eq-vt">Escribirles</h2><p class="u-nota">' + texto(b.NOMBRE) + ' ya tiene su enlace para inscribirse. Al hacerlo, sale del banco sola.</p>' +
             (r.mensaje_jugadora ? '<section class="aj5-ap"><h3>A ' + texto(b.NOMBRE) + '</h3><p class="eq5-msg">' + texto(r.mensaje_jugadora) + '</p><div class="n-botones aj5-bots">' + wa(r.telefono_jugadora, r.mensaje_jugadora, 'Enviar a ' + b.NOMBRE).replace('class="eq5-wa"', 'class="u-btn u-btn-accion eq5-wa-b"') + '</div></section>' : '') +
             (r.mensaje_capitana ? '<section class="aj5-ap"><h3>A la capitana</h3><p class="eq5-msg">' + texto(r.mensaje_capitana) + '</p><div class="n-botones aj5-bots">' + wa(r.telefono_capitana, r.mensaje_capitana, 'Avisar a la capitana').replace('class="eq5-wa"', 'class="u-btn eq5-wa-b"') + '</div></section>' : '') +
-            '<div class="n-botones"><button type="button" class="u-btn" data-cerrar>Hecho</button></div>');
+            '<div class="n-botones"><button type="button" class="u-btn" data-cerrar>Cerrar</button></div>');
         }, 0);
       }
       function verHistorial(clave) {
@@ -1926,7 +1929,7 @@
       /** Apuntar cobro (casos 9, 31 y 37): desde la ficha del equipo o con el «+» de Cobros. Lo que cubre sale solo, como lo reparte la base. */
       function formApuntar(ie) {
         cargarCobros().then(function () {
-          if (!M.cobListo) return;
+          if (!M.cobListo) { if (cobrosFallo) ctx.aviso('No se han podido traer los cobros. ' + cobrosFallo); return; }
           var h = hoy();
           var eqs = M.equipos.filter(function (e) { return M.cobEq[e.ID]; }).sort(function (a, b) { return nombreOrden(a.NOMBRE, b.NOMBRE); });
           var pendDe = function (x) { return M.pend.filter(function (p) { return p.ID_INSCRIPCION_EQUIPO === x; }); };
@@ -1944,7 +1947,7 @@
             '<div class="u-campo"><span class="u-etiqueta">Qué cubre</span><div id="eq-cubre" class="eq5-cubre"></div>' +
               '<details class="eq5-det"><summary>Se reparte solo, de lo más antiguo a lo más nuevo. Cambiarlo</summary>' + radios('f-para', PARAS, 'Lo que toque') + '</details></div>' +
             '<div class="aj5-dos">' + campo('Fecha', inp('f-fecha', h, 'date', ' max="' + h + '"')) + campo('Notas', inp('f-notas', '', 'text', ' maxlength="140" autocomplete="off"')) + '</div>',
-            'Apuntar', function () {
+            'Apuntar el cobro', function () {
               var x = val('f-eq'), imp = num(val('f-imp'));
               if (!x) throw new Error('Elige el equipo.');
               if (!(imp > 0)) throw new Error('Di cuánto ha pagado.');
@@ -1962,7 +1965,7 @@
                   c.partes.map(function (p) { return '<div class="aj5-per"><span>' + texto(p.que) + '</span><span class="aj5-fin"><b>' + texto(euros(p.importe)) + '</b></span></div>'; }).join('') +
                   (c.sobra > 0 ? '<div class="aj5-per"><span>De más</span><span class="aj5-fin eq5-pr"><b>' + texto(euros(c.sobra)) + '</b></span></div>' : '') +
                   '<p class="aj5-nota">' + texto(c.sobra > 0 ? 'Paga más de lo que debe: lo de más se decide después (a cuenta o devolverlo).' : c.queda > 0 ? 'Con esto, ' + n + ' aún debe ' + euros(c.queda) + '.' : 'Con esto, ' + n + ' queda al día.') + '</p>';
-                var b = vent.querySelector('[type=submit]'); if (b) b.textContent = imp > 0 ? 'Apuntar ' + euros(imp) : 'Apuntar';
+                var b = vent.querySelector('[type=submit]'); if (b) b.textContent = imp > 0 ? 'Apuntar ' + euros(imp) : 'Apuntar el cobro';
               }
               ver();
               vent.oninput = function (ev) { if (ev.target.id === 'f-imp') ver(); };
@@ -2024,7 +2027,7 @@
         formulario('Descuento a ' + e.NOMBRE, 'Inscripción de ' + euros(e.INSCRIPCION) + ' con IVA' + (e.TIPO_IVA ? ' (' + e.TIPO_IVA + ')' : '') + (num(e.DESCUENTO) ? ', con ' + euros(e.DESCUENTO) + ' ya descontados' : '') + '.',
           campo('Importe', inp('f-imp', '', 'number', ' step="0.01" min="0.01" inputmode="decimal"'), 'Sin IVA, como la tarifa en Ajustes › Dinero.') +
           campo('Por qué', inp('f-motivo', '', 'text', ' maxlength="140" autocomplete="off" placeholder="Tercer año seguido con nosotras"')) +
-          '<div class="u-campo"><span class="u-etiqueta">Cómo queda</span><div id="eq-cubre" class="eq5-cubre"></div></div>', 'Apuntar', function () {
+          '<div class="u-campo"><span class="u-etiqueta">Cómo queda</span><div id="eq-cubre" class="eq5-cubre"></div></div>', 'Apuntar el descuento', function () {
             var imp = num(val('f-imp')), t = trasDescuento(e, ya, imp);
             if (!(imp > 0)) throw new Error('Di cuánto se le descuenta.');
             if (t.pasa) throw new Error(t.cabe > 0 ? 'Como mucho, ' + euros(t.cabe) + ' sin IVA: no puede pasar de la inscripción.' : 'Ya tiene descontada toda la inscripción.');
@@ -2041,7 +2044,7 @@
                 '<div class="aj5-per"><span>Descuento con IVA</span><span class="aj5-fin"><b>' + texto(menos(t.conIva)) + '</b></span></div>' +
                 '<div class="aj5-per"><span>Deberá</span><span class="aj5-fin"><b>' + texto(t.debe > 0 ? euros(t.debe) : 'Nada') + '</b></span></div>' +
                 (t.sobra > 0 ? '<p class="aj5-nota">' + texto('Ya lo había pagado: ' + euros(t.sobra) + ' saldrán de más en Cobros, para dejarlos a cuenta o devolverlos.') + '</p>' : '');
-              var b = vent.querySelector('[type=submit]'); if (b) b.textContent = imp > 0 && !t.pasa ? 'Apuntar ' + euros(imp) + ' sin IVA' : 'Apuntar';
+              var b = vent.querySelector('[type=submit]'); if (b) b.textContent = imp > 0 && !t.pasa ? 'Apuntar ' + euros(imp) + ' sin IVA' : 'Apuntar el descuento';
             }
             ver();
             vent.oninput = function (ev) { if (ev.target.id === 'f-imp') ver(); };
@@ -2051,7 +2054,7 @@
         var d = (M.desc || []).filter(function (x) { return x.ID === id; })[0]; if (!d) return;
         var e = M.cobEq[d.ID_INSCRIPCION_EQUIPO] || {};
         formulario('Quitar el descuento', (d.MOTIVO ? String(d.MOTIVO).replace(/[.\s]+$/, '') + ': ' : '') + euros(d.IMPORTE) + ' sin IVA.',
-          '<p class="aj5-nota">' + texto('La inscripción de ' + (e.NOMBRE || 'el equipo') + ' vuelve a subir ' + euros(num(d.IMPORTE_IVA) || d.IMPORTE) + '. Queda en su historial.') + '</p>', 'Quitar', function () {
+          '<p class="aj5-nota">' + texto('La inscripción de ' + (e.NOMBRE || 'el equipo') + ' vuelve a subir ' + euros(num(d.IMPORTE_IVA) || d.IMPORTE) + '. Queda en su historial.') + '</p>', 'Quitar el descuento', function () {
             return llamar('cobros_descuento_quitar', { id: id }).then(function (r) {
               return 'Descuento quitado. ' + (e.NOMBRE || 'El equipo') + (r && num(r.debe) > 0 ? ' debe ' + euros(r.debe) : ' queda al día');
             });
@@ -2107,7 +2110,7 @@
         ctx.llamar('economia_papel', [{ factura: numero }]).then(function (d) {
           d = d || {};
           if (d.estado === 'Anulada') { ctx.aviso(numero + ' está anulada: ya no se manda.'); return; }
-          formulario('Mandar la ' + numero, (d.cliente && d.cliente.nombre || '') + ' · ' + euros(d.total),
+          formulario('Mandar la ' + numero, euros(d.total) + (d.cliente && d.cliente.nombre ? ', a ' + d.cliente.nombre : ''), // T1006: dicho, sin «·»
             campo('Para', inp('f-para', d.correo || '', 'email', ' autocomplete="off" inputmode="email"'), d.correo ? 'El correo de factura del equipo. Puedes poner otro.' : 'No dieron correo para la factura: escribe uno.') +
             campo('Mensaje', '<textarea id="f-texto" rows="6">' + texto(d.texto || '') + '</textarea>') +
             '<p class="aj5-nota">Va adjunto: ' + texto(d.archivo || numero + '.pdf') + '.</p>',
@@ -2128,7 +2131,7 @@
             '<p class="eq5-msg eq5-msg-l">' + texto(m.texto || '') + '</p><p class="u-error" role="alert" hidden></p>' +
             '<div class="n-botones">' + (wa2 ? '<a class="u-btn u-btn-accion" href="' + texto(wa2) + '" target="_blank" rel="noopener" data-cerrar>' + ICO.msj + 'Por WhatsApp</a>' : '') +
             (m.correo ? '<button type="button" class="u-btn' + (wa2 ? '' : ' u-btn-accion') + '" id="f-correo">Por correo</button>' : '') +
-            '<button type="button" class="u-btn" id="f-copiar">Copiar</button><button type="button" class="u-btn u-btn-texto" data-cerrar>Cerrar</button></div>' +
+            '<button type="button" class="u-btn" id="f-copiar">Copiar el mensaje</button><button type="button" class="u-btn u-btn-texto" data-cerrar>Cerrar</button></div>' +
             (!wa2 && !m.correo ? '<p class="aj5-nota">La capitana no tiene teléfono ni correo: cópialo y mándaselo como puedas.</p>' : ''), function () {
               vent.onclick = function (ev) {
                 if (ev.target.closest('#f-copiar')) { try { navigator.clipboard.writeText(m.texto || ''); ctx.aviso('Copiado'); } catch (x) { ctx.aviso('No se ha podido copiar'); } }
@@ -2144,14 +2147,14 @@
 
       function formFiltros() {
         if (S.vista === 'cobros') {
-          formulario('Filtros', '', '<div class="u-campo"><span class="u-etiqueta">Qué enseñar</span>' + radios('f-que', QUE_C, S.FC.que) + '</div>', 'Ver', function () {
+          formulario('Filtros', '', '<div class="u-campo"><span class="u-etiqueta">Qué enseñar</span>' + radios('f-que', QUE_C, S.FC.que) + '</div>', 'Ver los cobros', function () {
             S.FC = { que: marcado('f-que') || 'todo' }; S.sel = ''; return null;
           });
           return;
         }
         if (S.vista === 'jugadoras') {
           formulario('Filtros', '', campo('Equipo', sel('f-equipo', M.equipos.filter(function (e) { return !esBaja(e); }).sort(function (a, b) { return nombreOrden(a.NOMBRE, b.NOMBRE); }).map(function (e) { return [e.ID, e.NOMBRE]; }), S.FJ.equipo, 'Todos')) +
-            '<div class="u-campo"><span class="u-etiqueta">Qué enseñar</span>' + radios('f-que', QUE_J, S.FJ.que) + '</div>', 'Ver', function () {
+            '<div class="u-campo"><span class="u-etiqueta">Qué enseñar</span>' + radios('f-que', QUE_J, S.FJ.que) + '</div>', 'Ver las jugadoras', function () {
               S.FJ = { equipo: val('f-equipo'), que: marcado('f-que') || 'todas' }; S.sel = ''; return null;
             });
           return;
@@ -2172,7 +2175,7 @@
         formulario('Filtros', '', '<div class="u-campo"><span class="u-etiqueta">Liga</span><input type="search" id="f-ligaq" placeholder="Buscar liga" autocomplete="off"><div id="f-ligas">' + ligasHtml() + '</div></div>' +
           '<div class="u-campo"><span class="u-etiqueta">Qué enseñar</span>' + radios('f-que', QUE, S.F.que) + '</div>' +
           (SOCIO ? '<div class="u-campo"><span class="u-etiqueta">Fuera de la app</span><label class="aj5-check"><input type="checkbox" id="f-grupo"' + (S.F.sinGrupo ? ' checked' : '') + '><span>Sin grupo de WhatsApp</span></label>' +
-            '<label class="aj5-check"><input type="checkbox" id="f-xporty"' + (S.F.sinXporty ? ' checked' : '') + '><span>Sin Xporty</span></label></div>' : ''), 'Ver', function () {
+            '<label class="aj5-check"><input type="checkbox" id="f-xporty"' + (S.F.sinXporty ? ' checked' : '') + '><span>Sin Xporty</span></label></div>' : ''), 'Ver los equipos', function () {
             S.F = { liga: liga, que: marcado('f-que') || 'todos', sinGrupo: val('f-grupo') === true, sinXporty: val('f-xporty') === true }; S.sel = ''; return null;
           }, function () {
             cuantos();
@@ -2217,6 +2220,7 @@
       el.addEventListener('click', function (ev) {
         var t = ev.target, b;
         if (AREA && $('eq-area').contains(t)) return; // T0959: lo de «Ver su área» lo lleva verarea.js
+        if (t.closest('[data-cob-otra]')) { cobrosFallo = ''; pintar(); return; }
         if ((b = t.closest('[data-ver-area]'))) { verArea(b.getAttribute('data-ver-area'), b.getAttribute('data-nombre')); return; }
         if (t.closest('[data-cerrar]') && velo.contains(t)) { cerrar(); return; }
         if (t === velo) { cerrar(); return; }
@@ -2345,7 +2349,7 @@
       });
 
       ctx.alCambiar(function (t) { if ((TABLAS.indexOf(t) >= 0 || DE_COBROS.indexOf(t) >= 0) && !velo.classList.contains('abierto')) pintar(); });
-      T.leer(TABLAS).then(pintar, function (er) { cuerpo.innerHTML = vacio('No se ha podido leer', limpio(er)); });
+      T.leer(TABLAS).then(pintar, function (er) { cuerpo.innerHTML = vacio('No se han podido traer los equipos', limpio(er)); });
     },
     cerrar: function () { if (this._cerrarArea) this._cerrarArea(); } // T0959: si se sale mirando un área, se cierra y vuelve el menú
   });
