@@ -4,10 +4,10 @@
    "tarea": "",
    "titulo": "Lo fusionado (aún no publicado)",
    "pr": null,
-   "commit": "2557bfb6",
-   "ultimo": "Merge pull request #707 from UTILO-DIGITAL/T1006-ordenar-textos",
+   "commit": "b444ded0",
+   "ultimo": "Merge pull request #721 from UTILO-DIGITAL/T0785-nombre-disenos",
    "quien": "",
-   "fecha": "2026-12-25T07:42:37.354Z",
+   "fecha": "2026-12-25T07:43:33.177Z",
    "toca": [],
    "comun": false,
    "paginas": [
@@ -464,7 +464,9 @@
      "20261222150100_historial.sql",
      "20261223200000_permisos_tablas.sql",
      "20261224170841_productos.sql",
-     "20261224170900_productos_reglas.sql"
+     "20261224170900_productos_reglas.sql",
+     "20261224190612_nombre_disenos.sql",
+     "20261224190700_nombre_disenos_ayuda.sql"
     ],
     "utilo": [
      "20261105150000_latido.sql",
