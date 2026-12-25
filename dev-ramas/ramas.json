@@ -5614,9 +5614,9 @@
    ]
   },
   "telas": {
-   "rama": "T0785-nombre-disenos",
-   "commit": "c5f38648",
-   "fecha": "2026-12-25T00:46:29.767Z",
+   "rama": "T0790-facturas-por-trimestre",
+   "commit": "8895f585",
+   "fecha": "2026-12-25T01:12:06.025Z",
    "migraciones": [
     "20261105150000_latido.sql",
     "20261105170000_acceso.sql",
@@ -5648,7 +5648,8 @@
     "20261224190000_arancel.sql",
     "20261224190612_nombre_disenos.sql",
     "20261224190700_nombre_disenos_ayuda.sql",
-    "20261224200000_catalogo_simular.sql"
+    "20261224200000_catalogo_simular.sql",
+    "20261225100000_facturas_por_trimestre.sql"
    ]
   }
  },
