@@ -3402,9 +3402,9 @@
    ]
   },
   "utilo": {
-   "rama": "T0448-comercial-plataforma",
-   "commit": "eb80d72b",
-   "fecha": "2026-12-22T15:14:35.629Z",
+   "rama": "T1076-publicar-tanda",
+   "commit": "219d0b8f",
+   "fecha": "2026-12-25T13:09:16.031Z",
    "migraciones": [
     "20261105150000_latido.sql",
     "20261105170000_acceso.sql",
@@ -3477,7 +3477,8 @@
     "20261222135652_lecciones_tablas.sql",
     "20261222135653_lecciones.sql",
     "20261222135654_lecciones_datos.sql",
-    "20261222150000_historial.sql"
+    "20261222150000_historial.sql",
+    "20261225141500_tanda.sql"
    ]
   },
   "telas": {
