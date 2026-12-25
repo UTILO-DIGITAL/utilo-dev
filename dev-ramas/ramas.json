@@ -3768,10 +3768,10 @@
    "tarea": "T0793",
    "titulo": "Marta ve en su Mac qué telas mira el cliente en el iPad durante una reunión",
    "pr": 723,
-   "commit": "939c8236",
-   "ultimo": "T0793: Pruebas de pantalla del iPad y aviso sin conexión en castellano",
+   "commit": "4143cbad",
+   "ultimo": "T0793: Caso de pantalla del Catálogo para marcas de siempre (sigue igual con los avisos de la reunión)",
    "quien": "Javi Canela",
-   "fecha": "2026-12-25T08:56:52.392Z",
+   "fecha": "2026-12-25T09:25:24.950Z",
    "toca": [
     "telas"
    ],
