@@ -4,10 +4,10 @@
    "tarea": "",
    "titulo": "Lo fusionado (aún no publicado)",
    "pr": null,
-   "commit": "e8b87e44",
-   "ultimo": "Merge pull request #722 from UTILO-DIGITAL/T0790-facturas-por-trimestre",
+   "commit": "e8a94649",
+   "ultimo": "Merge pull request #718 from UTILO-DIGITAL/T0805-simulaciones-solas",
    "quien": "",
-   "fecha": "2026-12-25T08:35:11.833Z",
+   "fecha": "2026-12-25T09:48:07.610Z",
    "toca": [],
    "comun": false,
    "paginas": [
@@ -467,6 +467,7 @@
      "20261224170900_productos_reglas.sql",
      "20261224190612_nombre_disenos.sql",
      "20261224190700_nombre_disenos_ayuda.sql",
+     "20261224200000_catalogo_simular.sql",
      "20261225100000_facturas_por_trimestre.sql"
     ],
     "utilo": [

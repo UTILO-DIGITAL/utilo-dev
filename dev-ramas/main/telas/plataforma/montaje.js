@@ -2841,7 +2841,7 @@ window.NUCLEO_MONTAJE = {
        }
       ],
       "falta": "Pon una foto de la tela para verla en ambientes.",
-      "version": "eb69a8af30"
+      "version": "b23b64f341"
      },
      {
       "titulo": "Calcular precio",
