@@ -3197,10 +3197,10 @@
    "tarea": "T1074",
    "titulo": "Las sesiones que esperan dicen qué hacer y las PR chocan menos",
    "pr": 719,
-   "commit": "60814226",
-   "ultimo": "T1074: La prueba de Equipos ya no depende de la fecha (el pospuesto, con ceros como en pantalla)",
+   "commit": "8a293048",
+   "ultimo": "T1074: Al día con main (T0883)",
    "quien": "Javi Canela",
-   "fecha": "2026-12-25T00:39:01.702Z",
+   "fecha": "2026-12-25T01:10:30.805Z",
    "toca": [
     "konamigas",
     "telas",
