@@ -2122,10 +2122,10 @@
    "tarea": "T0783",
    "titulo": "El arancel del 8 % en vez del envío fijo",
    "pr": 720,
-   "commit": "070652d5",
-   "ultimo": "T0783: Al día con main (T0784)",
+   "commit": "b87b739e",
+   "ultimo": "T0783: Al día con main (T1080)",
    "quien": "Javi Canela",
-   "fecha": "2026-12-25T10:15:32.126Z",
+   "fecha": "2026-12-25T10:48:39.695Z",
    "toca": [
     "telas"
    ],
