@@ -4,10 +4,10 @@
    "tarea": "",
    "titulo": "Lo fusionado (aún no publicado)",
    "pr": null,
-   "commit": "b444ded0",
-   "ultimo": "Merge pull request #721 from UTILO-DIGITAL/T0785-nombre-disenos",
+   "commit": "e8b87e44",
+   "ultimo": "Merge pull request #722 from UTILO-DIGITAL/T0790-facturas-por-trimestre",
    "quien": "",
-   "fecha": "2026-12-25T07:43:33.177Z",
+   "fecha": "2026-12-25T08:35:11.833Z",
    "toca": [],
    "comun": false,
    "paginas": [
@@ -466,7 +466,8 @@
      "20261224170841_productos.sql",
      "20261224170900_productos_reglas.sql",
      "20261224190612_nombre_disenos.sql",
-     "20261224190700_nombre_disenos_ayuda.sql"
+     "20261224190700_nombre_disenos_ayuda.sql",
+     "20261225100000_facturas_por_trimestre.sql"
     ],
     "utilo": [
      "20261105150000_latido.sql",
