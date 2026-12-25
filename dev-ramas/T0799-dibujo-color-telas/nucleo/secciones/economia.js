@@ -1197,6 +1197,270 @@
     });
     return [cab.join(sep)].concat(filas).join('\r\n') + '\r\n';
   }
+  /* ---------- T0790 · El trimestre para la gestoría: un ZIP con los PDF en tres carpetas y un Excel (como Konamigas, T1051) ----------
+   * Todo en el navegador, sin librerías: los archivos se bajan del almacén con enlaces firmados y el ZIP y el Excel se hacen
+   * aquí. El Excel va dentro del ZIP y sus enlaces abren cada PDF de su carpeta. */
+
+  var CRC_TABLA = null;
+  function crc32(b) {
+    if (!CRC_TABLA) {
+      CRC_TABLA = [];
+      for (var n = 0; n < 256; n++) { var c = n; for (var k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; CRC_TABLA[n] = c >>> 0; }
+    }
+    var x = 0xffffffff;
+    for (var i = 0; i < b.length; i++) x = CRC_TABLA[(x ^ b[i]) & 0xff] ^ (x >>> 8);
+    return (x ^ 0xffffffff) >>> 0;
+  }
+  function utf8(t) { return new TextEncoder().encode(String(t)); }
+  /** Un ZIP sin comprimir (fotos y PDF ya van comprimidos). archivos: [{ nombre, bytes }] → Uint8Array. */
+  function zipBytes(archivos) {
+    var partes = [], central = [], pos = 0;
+    archivos.forEach(function (a) {
+      var nombre = utf8(a.nombre), datos = a.bytes, crc = crc32(datos);
+      var cab = new Uint8Array(30 + nombre.length), v = new DataView(cab.buffer);
+      v.setUint32(0, 0x04034b50, true); v.setUint16(4, 20, true); v.setUint16(6, 0x0800, true); v.setUint16(12, 0x21, true);
+      v.setUint32(14, crc, true); v.setUint32(18, datos.length, true); v.setUint32(22, datos.length, true); v.setUint16(26, nombre.length, true);
+      cab.set(nombre, 30);
+      var cen = new Uint8Array(46 + nombre.length), w = new DataView(cen.buffer);
+      w.setUint32(0, 0x02014b50, true); w.setUint16(4, 20, true); w.setUint16(6, 20, true); w.setUint16(8, 0x0800, true); w.setUint16(14, 0x21, true);
+      w.setUint32(16, crc, true); w.setUint32(20, datos.length, true); w.setUint32(24, datos.length, true); w.setUint16(28, nombre.length, true);
+      w.setUint32(42, pos, true); cen.set(nombre, 46);
+      partes.push(cab, datos); central.push(cen); pos += cab.length + datos.length;
+    });
+    var tam = central.reduce(function (s, c) { return s + c.length; }, 0);
+    var fin = new Uint8Array(22), f = new DataView(fin.buffer);
+    f.setUint32(0, 0x06054b50, true); f.setUint16(8, archivos.length, true); f.setUint16(10, archivos.length, true); f.setUint32(12, tam, true); f.setUint32(16, pos, true);
+    var todo = partes.concat(central, [fin]), out = new Uint8Array(todo.reduce(function (s, x) { return s + x.length; }, 0)), i = 0;
+    todo.forEach(function (x) { out.set(x, i); i += x.length; });
+    return out;
+  }
+
+  var XL_ESTILO = { normal: 0, titulo: 1, nota: 2, cab: 3, aviso: 4, falta: 5, faltan: 6, euros: 7, total: 8, totaleuros: 9, resultado: 10, enlace: 11 };
+  function xlEsc(t) {
+    return String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
+      .replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, ''); // un Excel no admite los caracteres de control
+  }
+  /** 0 → A, 26 → AA. */
+  function xlColumna(n) { var s = ''; for (n += 1; n > 0; n = Math.floor((n - 1) / 26)) s = String.fromCharCode(65 + ((n - 1) % 26)) + s; return s; }
+  function xlCelda(c, ref) {
+    if (c == null || c === '') return '';
+    var o = typeof c === 'object' ? c : { v: c }, s = XL_ESTILO[o.estilo || (typeof o.v === 'number' ? 'euros' : 'normal')] || 0;
+    if (o.v == null || o.v === '') return s ? '<c r="' + ref + '" s="' + s + '"/>' : '';
+    if (typeof o.v === 'number' && isFinite(o.v)) return '<c r="' + ref + '" s="' + s + '"><v>' + Math.round(o.v * 100) / 100 + '</v></c>';
+    return '<c r="' + ref + '" s="' + s + '" t="inlineStr"><is><t xml:space="preserve">' + xlEsc(o.v) + '</t></is></c>';
+  }
+  function xlHoja(h, primera) {
+    var unir = [], enlaces = [];
+    var filas = h.filas.map(function (fila, i) {
+      var r = i + 1, alto = fila.some(function (c) { return c && typeof c === 'object' && c.estilo === 'titulo'; }) ? ' ht="22" customHeight="1"' : '';
+      return '<row r="' + r + '"' + alto + '>' + fila.map(function (c, j) {
+        var ref = xlColumna(j) + r;
+        if (c && typeof c === 'object') { if (c.une > 1) unir.push(ref + ':' + xlColumna(j + c.une - 1) + r); if (c.enlace) enlaces.push({ ref: ref, destino: c.enlace }); }
+        return xlCelda(c, ref);
+      }).join('') + '</row>';
+    }).join('');
+    var cols = (h.anchos || []).map(function (w, j) { return '<col min="' + (j + 1) + '" max="' + (j + 1) + '" width="' + w + '" customWidth="1"/>'; }).join('');
+    var fija = -1;
+    h.filas.some(function (f, i) { if (f.some(function (c) { return c && typeof c === 'object' && c.estilo === 'cab'; })) { fija = i; return true; } return false; });
+    var panel = fija >= 0 ? '<pane ySplit="' + (fija + 1) + '" topLeftCell="A' + (fija + 2) + '" activePane="bottomLeft" state="frozen"/>' : '';
+    var xml = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">' +
+      '<sheetViews><sheetView workbookViewId="0"' + (primera ? ' tabSelected="1"' : '') + '>' + panel + '</sheetView></sheetViews>' + (cols ? '<cols>' + cols + '</cols>' : '') +
+      '<sheetData>' + filas + '</sheetData>' +
+      (unir.length ? '<mergeCells count="' + unir.length + '">' + unir.map(function (u) { return '<mergeCell ref="' + u + '"/>'; }).join('') + '</mergeCells>' : '') +
+      (enlaces.length ? '<hyperlinks>' + enlaces.map(function (e, k) { return '<hyperlink ref="' + e.ref + '" r:id="rId' + (k + 1) + '"/>'; }).join('') + '</hyperlinks>' : '') +
+      '<pageMargins left="0.5" right="0.5" top="0.6" bottom="0.6" header="0.3" footer="0.3"/><pageSetup orientation="landscape" fitToWidth="1" fitToHeight="0"/></worksheet>';
+    var rels = enlaces.length ? '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' +
+      enlaces.map(function (e, k) {
+        return '<Relationship Id="rId' + (k + 1) + '" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/hyperlink" Target="' +
+          xlEsc(/^https?:\/\//i.test(e.destino) ? e.destino : e.destino.split('/').map(encodeURIComponent).join('/')) + '" TargetMode="External"/>';
+      }).join('') + '</Relationships>' : null;
+    return { xml: xml, rels: rels };
+  }
+  var XL_ESTILOS = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">' +
+    '<numFmts count="1"><numFmt numFmtId="164" formatCode="#,##0.00"/></numFmts><fonts count="6">' +
+    '<font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="14"/><name val="Calibri"/></font><font><sz val="10"/><color rgb="FF555555"/><name val="Calibri"/></font>' +
+    '<font><b/><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><color rgb="FF6B4B00"/><name val="Calibri"/></font><font><u/><sz val="11"/><color rgb="FF1F4FB5"/><name val="Calibri"/></font></fonts>' +
+    '<fills count="6"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FFF1F3F6"/></patternFill></fill>' +
+    '<fill><patternFill patternType="solid"><fgColor rgb="FFFFF4D6"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFFFF9E8"/></patternFill></fill>' +
+    '<fill><patternFill patternType="solid"><fgColor rgb="FFE3F4EA"/></patternFill></fill></fills>' +
+    '<borders count="2"><border/><border><bottom style="thin"><color rgb="FFC9CED9"/></bottom></border></borders>' +
+    '<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="12">' +
+    '<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/>' +
+    '<xf numFmtId="0" fontId="2" fillId="0" borderId="0" xfId="0" applyFont="1"/><xf numFmtId="0" fontId="3" fillId="2" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1"/>' +
+    '<xf numFmtId="0" fontId="4" fillId="3" borderId="0" xfId="0" applyFont="1" applyFill="1"/><xf numFmtId="0" fontId="0" fillId="4" borderId="0" xfId="0" applyFill="1"/>' +
+    '<xf numFmtId="164" fontId="0" fillId="4" borderId="0" xfId="0" applyNumberFormat="1" applyFill="1"/><xf numFmtId="164" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/>' +
+    '<xf numFmtId="0" fontId="3" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1"/><xf numFmtId="164" fontId="3" fillId="2" borderId="0" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1"/>' +
+    '<xf numFmtId="164" fontId="3" fillId="5" borderId="0" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1"/><xf numFmtId="0" fontId="5" fillId="0" borderId="0" xfId="0" applyFont="1"/>' +
+    '</cellXfs></styleSheet>';
+  /**
+   * Un Excel (.xlsx) sencillo: hojas [{ nombre, anchos, filas }]; celda: null, texto, número (euros) o { v, estilo, enlace, une }.
+   * Los textos van en su celda (sin tabla compartida) y los importes, como números con dos decimales, para que se puedan sumar.
+   */
+  function xlsxBytes(hojas) {
+    var hs = hojas.map(function (h, i) { return xlHoja(h, i === 0); }), X = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>';
+    var rel = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships/', ct = 'application/vnd.openxmlformats-officedocument.spreadsheetml.';
+    var a = [
+      { nombre: '[Content_Types].xml', texto: X + '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>' +
+        '<Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="' + ct + 'sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="' + ct + 'styles+xml"/>' +
+        hs.map(function (_, i) { return '<Override PartName="/xl/worksheets/sheet' + (i + 1) + '.xml" ContentType="' + ct + 'worksheet+xml"/>'; }).join('') + '</Types>' },
+      { nombre: '_rels/.rels', texto: X + '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="' + rel + 'officeDocument" Target="xl/workbook.xml"/></Relationships>' },
+      { nombre: 'xl/workbook.xml', texto: X + '<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="' + rel.slice(0, -1) + '"><bookViews><workbookView activeTab="0"/></bookViews><sheets>' +
+        hojas.map(function (h, i) { return '<sheet name="' + xlEsc(String(h.nombre).replace(/[\\/?*[\]:]/g, '-').slice(0, 31)) + '" sheetId="' + (i + 1) + '" r:id="rId' + (i + 1) + '"/>'; }).join('') + '</sheets></workbook>' },
+      { nombre: 'xl/_rels/workbook.xml.rels', texto: X + '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' +
+        hs.map(function (_, i) { return '<Relationship Id="rId' + (i + 1) + '" Type="' + rel + 'worksheet" Target="worksheets/sheet' + (i + 1) + '.xml"/>'; }).join('') +
+        '<Relationship Id="rId' + (hs.length + 1) + '" Type="' + rel + 'styles" Target="styles.xml"/></Relationships>' },
+      { nombre: 'xl/styles.xml', texto: XL_ESTILOS }
+    ];
+    hs.forEach(function (h, i) {
+      a.push({ nombre: 'xl/worksheets/sheet' + (i + 1) + '.xml', texto: h.xml });
+      if (h.rels) a.push({ nombre: 'xl/worksheets/_rels/sheet' + (i + 1) + '.xml.rels', texto: h.rels });
+    });
+    return zipBytes(a.map(function (x) { return { nombre: x.nombre, bytes: utf8(x.texto) }; }));
+  }
+
+  var CARPETA_GESTORIA = { Emitida: '1 Emitidas', Recibida: '2 Recibidas', Ticket: '3 Tickets' };
+  /** Un texto para el nombre de un archivo o carpeta, sin lo que no admiten Windows ni macOS. */
+  function limpioArchivo(t) { return String(t == null ? '' : t).replace(/[\\/:*?"<>|\u0000-\u001f]+/g, '-').replace(/\s+/g, ' ').trim(); }
+  /**
+   * Dónde va una factura en el ZIP: «2 Recibidas/2026-11-05_CanvaPro.pdf». Si ya está guardada con el nombre de T0790 (año/T/…),
+   * ese; si es de antes (facturas/emitidas/FE.1.pdf, tickets/2026/12/…), fecha_concepto como lo haría hoy: la emitida con su
+   * número y su cliente, la recibida y el ticket con su contraparte o, sin ella, sus notas.
+   */
+  function nombreEnZip(f, ctr) {
+    var a = enAlmacen(f.ARCHIVO_URL), carpeta = CARPETA_GESTORIA[f.TIPO] || CARPETA_GESTORIA.Recibida;
+    var nuevo = a && /^\d{4}\/T[1-4]\/([^/]+)$/.exec(a.ruta);
+    if (nuevo) return carpeta + '/' + nuevo[1];
+    var ext = ((a && /\.([a-z0-9]{2,4})$/i.exec(a.ruta)) || [0, 'pdf'])[1].toLowerCase();
+    var c = (ctr && ctr[f.ID_CONTRAPARTE]) || {}, fec = String(f.FECHA || '').slice(0, 10);
+    var que = f.TIPO === 'Emitida'
+      ? [String(f.NUMERO || '').replace(/[^A-Za-z0-9.]+/g, ''), nombreArchivo(c.NOMBRE)].filter(Boolean).join('_')
+      : nombreArchivo(c.NOMBRE) || nombreArchivo(f.NOTAS) || (f.TIPO === 'Ticket' ? 'Ticket' : 'Factura');
+    return carpeta + '/' + [fec, que].filter(Boolean).join('_') + '.' + ext;
+  }
+  /**
+   * Los archivos del trimestre que hay que bajar: [{ f, cubo, ruta, nombre }] (cada uno con su nombre en el ZIP, sin repetir:
+   * el segundo, _2) y los que no se pueden: [{ f, por: 'drive' | 'nada' }] (de Drive, de cuando era el Excel, o sin archivo).
+   * Las anuladas no van.
+   */
+  function archivosTrimestre(d, L) {
+    var ctr = indice(d.ctr), usados = {}, bajar = [], fuera = [];
+    (L.filas || []).forEach(function (x) {
+      var f = x.f; if (x.anulada) return;
+      var a = enAlmacen(f.ARCHIVO_URL);
+      if (!a) { fuera.push({ f: f, por: /^https?:/i.test(String(f.ARCHIVO_URL || '')) ? 'drive' : 'nada' }); return; }
+      var n = nombreEnZip(f, ctr), base = n.replace(/(\.[a-z0-9]+)$/i, ''), ext = n.slice(base.length);
+      for (var k = 2; usados[n.toLowerCase()]; k++) n = base + '_' + k + ext;
+      usados[n.toLowerCase()] = 1;
+      bajar.push({ f: f, cubo: a.cubo, ruta: a.ruta, nombre: n });
+    });
+    return { bajar: bajar, fuera: fuera };
+  }
+  /**
+   * Las tres hojas del Excel de la gestoría (como Konamigas, T1051): «Movimientos» (cada ingreso y gasto con el número y el
+   * archivo de su factura; arriba y en amarillo, los gastos con IVA sin factura y las facturas sin archivo), «Facturas» (el libro
+   * del trimestre, también sin movimiento) e «IVA del trimestre» (como el 303, y las retenciones del 111).
+   * dentro: { ID de factura: su nombre en el ZIP } (lo que se ha podido bajar); marca: el nombre de la empresa.
+   */
+  function hojasGestoria(d, L, dentro, marca) {
+    var ctr = indice(d.ctr), cat = indice(d.cat), fac = indice(d.fac), q = L.q, nq = q.t + 'T ' + q.ano;
+    function e(c) { return Math.round(c) / 100; }
+    function archivo(f, est) {
+      if (dentro[f.ID]) return { v: dentro[f.ID], estilo: 'enlace', enlace: dentro[f.ID] };
+      if (f.ESTADO === 'Anulada') return est ? { v: 'Anulada', estilo: est } : 'Anulada';
+      var t = /^https?:/i.test(String(f.ARCHIVO_URL || '')) ? 'En Drive (enlace)' : 'Sin archivo';
+      return /^https?:/i.test(String(f.ARCHIVO_URL || '')) ? { v: t, estilo: 'enlace', enlace: String(f.ARCHIVO_URL) } : { v: t, estilo: 'falta' };
+    }
+    function sinArchivo(f) { return f && f.ESTADO !== 'Anulada' && !dentro[f.ID] && !/^https?:/i.test(String(f.ARCHIVO_URL || '')); }
+    var movs = d.mov.filter(function (m) {
+      var s = String(m.FECHA || '').slice(0, 10);
+      return s >= L.desde && s <= L.hasta && (m.TIPO === 'Ingreso' || m.TIPO === 'Gasto') && !esReparto(d, cat[m.ID_CATEGORIA]);
+    }).map(function (m) {
+      var f = m.ID_FACTURA ? fac[m.ID_FACTURA] : null, i = importe(m);
+      return { m: m, f: f, i: i, falta: (!f && m.TIPO === 'Gasto' && i.iva > 0) || sinArchivo(f) };
+    });
+    function orden(a, b) { var x = String(a.m.FECHA), y = String(b.m.FECHA); return x < y ? -1 : x > y ? 1 : String(a.m.CONCEPTO || '') < String(b.m.CONCEPTO || '') ? -1 : 1; }
+    function fila(o) {
+      var m = o.m, f = o.f, i = o.i, est = o.falta ? 'falta' : null, num = o.falta ? 'faltan' : 'euros';
+      function c(v) { return est ? { v: v, estilo: est } : v; }
+      var quien = (ctr[m.ID_CONTRAPARTE] || {}).NOMBRE || (f && (ctr[f.ID_CONTRAPARTE] || {}).NOMBRE) || '';
+      return [c(fecha(String(m.FECHA || '').slice(0, 10))), c(m.TIPO), c(String(m.CONCEPTO || '')), c(quien), c((cat[m.ID_CATEGORIA] || {}).NOMBRE || ''),
+        { v: e(i.base), estilo: num }, c(tipoIva(m.TIPO_IVA) || '0%'), { v: e(i.iva), estilo: num }, { v: e(i.total), estilo: num },
+        f ? c(String(f.NUMERO || f.TIPO || '')) : c(o.falta ? 'Falta' : ''), f ? archivo(f, est) : c('')];
+    }
+    var faltan = movs.filter(function (o) { return o.falta; }), sinFac = faltan.filter(function (o) { return !o.f; });
+    var ivaFalta = sinFac.reduce(function (s, o) { return s + o.i.iva; }, 0);
+    var sinArch = (L.filas || []).filter(function (x) { return sinArchivo(x.f); }).length;
+    var aviso = [];
+    if (sinFac.length) aviso.push((sinFac.length === 1 ? 'Falta 1 factura' : 'Faltan ' + sinFac.length + ' facturas') + ' de gastos con IVA (' + eur(ivaFalta) + ' de IVA)');
+    if (sinArch) aviso.push(sinArch === 1 ? '1 factura no tiene su archivo' : sinArch + ' facturas no tienen su archivo');
+    var N = 11, filasMov = [
+      [{ v: (marca ? marca + ' · ' : '') + 'movimientos del ' + nq + ' (del ' + fecha(L.desde) + ' al ' + fecha(L.hasta) + ')', estilo: 'titulo', une: N }],
+      [{ v: 'Cada ingreso y gasto con el número de su factura o ticket; el enlace abre su archivo, que está en la carpeta de al lado. Importes en euros.', estilo: 'nota', une: N }],
+      aviso.length ? [{ v: aviso.join('; ') + ': ' + (faltan.length === 1 ? 'es la fila en amarillo, la primera.' : 'son las filas en amarillo, las primeras.'), estilo: 'aviso', une: N }]
+        : [{ v: 'No falta ninguna factura ni ningún archivo.', estilo: 'nota', une: N }],
+      [],
+      ['Fecha', 'Ingreso o gasto', 'Concepto', 'Quién', 'Categoría', 'Base', 'IVA %', 'IVA', 'Total', 'Factura', 'Archivo'].map(function (v) { return { v: v, estilo: 'cab' }; })
+    ];
+    faltan.slice().sort(orden).forEach(function (o) { filasMov.push(fila(o)); });
+    movs.filter(function (o) { return !o.falta; }).sort(orden).forEach(function (o) { filasMov.push(fila(o)); });
+    if (!movs.length) filasMov.push([{ v: 'No hay ingresos ni gastos en este trimestre.', estilo: 'nota', une: N }]);
+    filasMov.push([]);
+    ['Ingreso', 'Gasto'].forEach(function (t) {
+      var xs = movs.filter(function (o) { return o.m.TIPO === t; }), s = function (k) { return e(xs.reduce(function (a, o) { return a + o.i[k]; }, 0)); };
+      filasMov.push([{ v: t === 'Ingreso' ? 'Ingresos del trimestre' : 'Gastos del trimestre', estilo: 'total', une: 5 }, null, null, null, null,
+        { v: s('base'), estilo: 'totaleuros' }, { v: '', estilo: 'total' }, { v: s('iva'), estilo: 'totaleuros' }, { v: s('total'), estilo: 'totaleuros' }]);
+    });
+
+    var filasFac = [
+      [{ v: 'Facturas del ' + nq + ', por su fecha', estilo: 'titulo', une: 14 }],
+      [{ v: 'Las tuyas primero, por número; después las recibidas y los tickets. Las anuladas salen pero no suman.', estilo: 'nota', une: 14 }],
+      [],
+      ['Tipo', 'Fecha', 'Número', 'CIF o NIF', 'Nombre', 'Base', '% IVA', 'Cuota IVA', 'IVA aduana (DUA)', 'Retención', 'Total', 'Estado', 'Rectifica a', 'Archivo'].map(function (v) { return { v: v, estilo: 'cab' }; })
+    ];
+    (L.filas || []).forEach(function (x) {
+      var f = x.f, i = x.imp, mal = sinArchivo(f), est = mal ? 'falta' : null, num = mal ? 'faltan' : 'euros';
+      function c(v) { return est ? { v: v, estilo: est } : v; }
+      filasFac.push([c(f.TIPO), c(fecha(String(f.FECHA || '').slice(0, 10))), c(String(f.NUMERO || '')), c(x.nif), c(x.nombre),
+        { v: e(i.base), estilo: num }, c(tipoIva(f.TIPO_IVA) || '0%'), { v: e(i.cuota), estilo: num }, i.dua ? { v: e(i.dua), estilo: num } : c(''),
+        i.ret ? { v: e(i.ret), estilo: num } : c(''), { v: e(i.total), estilo: num }, c(String(f.ESTADO || '')), c(x.rectifica), archivo(f, est)]);
+    });
+    if (!(L.filas || []).length) filasFac.push([{ v: 'No hay facturas en este trimestre.', estilo: 'nota', une: 14 }]);
+
+    var filasIva = [
+      [{ v: 'IVA del ' + nq, estilo: 'titulo', une: 3 }],
+      [{ v: 'Sale de las facturas del trimestre (la hoja «Facturas»), no de los cobros.', estilo: 'nota', une: 3 }],
+      [],
+      [{ v: '', estilo: 'cab' }, { v: 'Base', estilo: 'cab' }, { v: 'IVA', estilo: 'cab' }],
+      ['De tus facturas (repercutido)', { v: e(L.baseE) }, { v: e(L.repercutido) }],
+      ['De lo que te facturan (soportado)', { v: e(L.baseR) }, { v: e(L.soportado) }]
+    ];
+    if (L.dua) filasIva.push(['IVA de aduana (DUA), también se descuenta', null, { v: e(L.dua) }]);
+    filasIva.push([{ v: L.resultado >= 0 ? 'Resultado: a pagar' : 'Resultado: a tu favor', estilo: 'total' }, { v: '', estilo: 'total' }, { v: e(L.resultado), estilo: 'resultado' }]);
+    if (ivaFalta) filasIva.push([{ v: 'Gastos con IVA sin factura todavía (no se descuentan)', estilo: 'falta' }, null, { v: e(ivaFalta), estilo: 'faltan' }]);
+    if (L.ret) filasIva.push([], ['Retenciones de IRPF que se pagan a Hacienda (modelo 111)', null, { v: e(L.ret) }]);
+    if (L.rect.length) filasIva.push([], [{ v: 'Lleva ' + L.rect.length + (L.rect.length === 1 ? ' rectificativa' : ' rectificativas') + ': restan de lo facturado; en «Facturas», con la que corrigen.', estilo: 'nota', une: 3 }]);
+    if (L.anticipos.length) filasIva.push([{ v: 'Lleva ' + L.anticipos.length + (L.anticipos.length === 1 ? ' factura de anticipo' : ' facturas de anticipo') + ': su IVA se declara al cobrarlo y la final lo descuenta.', estilo: 'nota', une: 3 }]);
+    return [
+      { nombre: 'Movimientos', anchos: [11, 14, 40, 26, 22, 12, 7, 11, 12, 13, 46], filas: filasMov },
+      { nombre: 'Facturas', anchos: [10, 11, 10, 13, 28, 12, 7, 11, 11, 11, 12, 11, 11, 46], filas: filasFac },
+      { nombre: 'IVA del trimestre', anchos: [52, 14, 14], filas: filasIva }
+    ];
+  }
+  /** El nombre del paquete: «Telas Ejemplo S.L. 2026 T4 para la gestoría» (sin la extensión). */
+  function nombrePaquete(q, marca) { return limpioArchivo((marca ? marca + ' ' : '') + q.ano + ' T' + q.t + ' para la gestoría'); }
+  /**
+   * El ZIP entero: los archivos bajados en su carpeta (bajados: { ID de factura: bytes }; los que falten no van) y el Excel
+   * dentro, en la raíz («Telas Ejemplo 2026 T4.xlsx»). → { bytes, nombre (.zip), excel (su nombre), dentro, faltan (cuántas facturas sin archivo) }
+   */
+  function paqueteGestoria(d, L, plan, bajados, marca) {
+    var dentro = {}, archivos = [];
+    plan.bajar.forEach(function (p) { var b = bajados[p.f.ID]; if (b && b.length) { dentro[p.f.ID] = p.nombre; archivos.push({ nombre: p.nombre, bytes: b }); } });
+    // El Excel de dentro, sin tildes (unzip y algún Windows viejo no las leen en un nombre de dentro del ZIP), como en Konamigas.
+    var excel = limpioArchivo((sinTildes(marca).replace(/[^\x20-\x7e]/g, '') + ' ' + L.q.ano + ' T' + L.q.t).trim()) + '.xlsx';
+    archivos.push({ nombre: excel, bytes: xlsxBytes(hojasGestoria(d, L, dentro, marca)) });
+    var faltan = (L.filas || []).filter(function (x) { return !x.anulada && !dentro[x.f.ID] && !/^https?:/i.test(String(x.f.ARCHIVO_URL || '')); }).length;
+    return { bytes: zipBytes(archivos), nombre: nombrePaquete(L.q, marca) + '.zip', excel: excel, dentro: dentro, faltan: faltan };
+  }
   /**
    * T0733 (R94) · Las fechas que la factura de un pedido lleva además de la suya (Reglamento de facturación, art. 6.1.f):
    * FECHA_OPERACION, la de la entrega del pedido si es otra; VENCIMIENTO, si la forma de pago dice «a 30 días», la fecha
@@ -1225,20 +1489,34 @@
   function sinExcel(t) { return String(t == null ? '' : t).replace(/ (en el|del) Excel| en Drive/g, ''); }
   function sobreSupabase() { return typeof window !== 'undefined' && !!(window.UG && window.UG.supabase); }
   var CUBO_TICKETS = 'tickets';
-  /** «tickets/2026/12/…jpg» o, T1027, «facturas/emitidas/FE.12.pdf» (un archivo del almacén) → { cubo, ruta }; un enlace de
+  /** «tickets/2026/T4/…jpg» o, T1027, «facturas/2026/T4/…_FE.12_….pdf» (T0790; antes, «tickets/2026/12/…» y «facturas/emitidas/FE.12.pdf») (un archivo del almacén) → { cubo, ruta }; un enlace de
    *  Drive o de otra web → null. */
   function enAlmacen(u) {
     var m = /^(tickets|facturas)\/(.+)$/.exec(String(u == null ? '' : u).trim());
     return m ? { cubo: m[1], ruta: m[2] } : null;
   }
-  /** El nombre del archivo de un ticket en el almacén: año/mes/fecha-lo-que-es-xxxxxx.ext (sin tildes ni espacios). */
-  function rutaTicket(a, ahora) {
-    var fec = (String(a.fecha || '').match(/^\d{4}-\d{2}-\d{2}/) || [''])[0] || ahora.toISOString().slice(0, 10);
-    var que = plano(String(a.nombre || 'ticket')).replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 50) || 'ticket';
-    var tipo = String(a.tipo || '').toLowerCase(), ext = tipo === 'application/pdf' ? 'pdf' : (tipo.split('/')[1] || 'jpg').replace('jpeg', 'jpg');
-    var azar = Math.random().toString(36).slice(2, 8);
-    return fec.slice(0, 4) + '/' + fec.slice(5, 7) + '/' + fec + '-' + que + '-' + azar + '.' + ext;
+  /** T0790 · Sin tildes, con sus mayúsculas («Ébano» → «Ebano»): el plano del núcleo (T0736), que mantiene la longitud. */
+  function sinTildes(t) {
+    var o = String(t == null ? '' : t), p = plano(o);
+    return p.split('').map(function (c, i) { return o.charAt(i) !== o.charAt(i).toLowerCase() ? c.toUpperCase() : c; }).join('');
   }
+  /** T0790 · Un texto como parte del nombre de un archivo: cada palabra con su primera letra en mayúscula, sin tildes,
+   *  espacios ni signos, y como mucho 40 letras («Canva Pro» → «CanvaPro»). Lo mismo que reglas.nombre_archivo de la base. */
+  function nombreArchivo(t) {
+    return sinTildes(t).split(/[^A-Za-z0-9]+/)
+      .filter(Boolean).map(function (p) { return p.charAt(0).toUpperCase() + p.slice(1); }).join('').slice(0, 40);
+  }
+  /** T0790 · Dónde va un ticket o una recibida en el almacén, por año y trimestre de su fecha, como lo busca la gestoría:
+   *  «2026/T4/2026-11-05_CanvaPro.pdf» (sin fecha, la de hoy; sin concepto, «Ticket»). n > 1: el siguiente del mismo
+   *  día y concepto («…_CanvaPro_2.pdf»). */
+  function rutaTicket(a, ahora, n) {
+    var fec = (String(a.fecha || '').match(/^\d{4}-\d{2}-\d{2}/) || [''])[0] || ahora.toISOString().slice(0, 10);
+    var que = nombreArchivo(a.nombre) || 'Ticket';
+    var tipo = String(a.tipo || '').toLowerCase(), ext = tipo === 'application/pdf' ? 'pdf' : (tipo.split('/')[1] || 'jpg').replace('jpeg', 'jpg');
+    return fec.slice(0, 4) + '/T' + Math.ceil(Number(fec.slice(5, 7)) / 3) + '/' + fec + '_' + que + (n > 1 ? '_' + n : '') + '.' + ext;
+  }
+  /** T0790 · El almacén dice que ya hay un archivo con ese nombre (no se sobrescribe: se prueba el siguiente). */
+  function yaExiste(e) { return /already exists|duplicate|409/i.test(String((e && e.message) || e || '')); }
   /** T0776 · Una emitida nueva: sin número (lo pone el motor o, sobre Supabase, la base) y, sobre Supabase, Pendiente si no dice otra cosa. */
   function altaEmitida(nv, SB) {
     var v = Object.assign({ TIPO: 'Emitida', NUMERO: '' }, nv);
@@ -1269,9 +1547,14 @@
         var tipo = String(a.tipo || '').toLowerCase();
         if (!/^image\/[a-z0-9.+-]+$/.test(tipo) && tipo !== 'application/pdf') return Promise.reject(new Error('VALIDAR: tiene que ser una foto o un PDF.'));
         if (!a.datos) return Promise.reject(new Error('VALIDAR: la foto ha llegado vacía. Prueba otra vez.'));
-        var ruta = rutaTicket(a, new Date());
-        return ctx.llamar('archivo_subir', [{ cubo: CUBO_TICKETS, ruta: ruta, archivo: new Blob([base64(a.datos)], { type: tipo }), tipo: tipo }])
-          .then(function () { return { url: CUBO_TICKETS + '/' + ruta }; });
+        // T0790 · Por año y trimestre, con su fecha y su concepto; si ya hay uno igual ese día, el _2, el _3…
+        var ahora = new Date(), blob = new Blob([base64(a.datos)], { type: tipo });
+        var subir = function (n) {
+          var ruta = rutaTicket(a, ahora, n);
+          return ctx.llamar('archivo_subir', [{ cubo: CUBO_TICKETS, ruta: ruta, archivo: blob, tipo: tipo }])
+            .then(function () { return { url: CUBO_TICKETS + '/' + ruta }; }, function (e) { if (n < 20 && yaExiste(e)) return subir(n + 1); throw e; });
+        };
+        return subir(1);
       }
     };
     // T1027 · El documento de la factura: el borrador (un PDF con su marca de agua, de lo que hay en pantalla) y el PDF de una
@@ -1301,7 +1584,8 @@
     aEuros: aEuros, notasConCambio: notasConCambio, faltanFactura: faltanFactura, faltanTexto: faltanTexto,
     trimestreDe: trimestreDe, trimestreNombre: trimestreNombre, trimestreFechas: trimestreFechas, trimestrePorDefecto: trimestrePorDefecto, trimestresDe: trimestresDe,
     libroTrimestre: libroTrimestre, csvLibro: csvLibro, fechasFactura: fechasFactura,
-    sinExcel: sinExcel, enAlmacen: enAlmacen, rutaTicket: rutaTicket, altaEmitida: altaEmitida, puente: puente };
+    zipBytes: zipBytes, xlsxBytes: xlsxBytes, nombreEnZip: nombreEnZip, archivosTrimestre: archivosTrimestre, hojasGestoria: hojasGestoria, nombrePaquete: nombrePaquete, paqueteGestoria: paqueteGestoria,
+    sinExcel: sinExcel, enAlmacen: enAlmacen, nombreArchivo: nombreArchivo, rutaTicket: rutaTicket, yaExiste: yaExiste, altaEmitida: altaEmitida, puente: puente };
   if (typeof window === 'undefined' || !window.UN) { if (typeof module !== 'undefined') module.exports = CALC; return; }
 
   /* ======================= pantalla ======================= */
@@ -1832,7 +2116,14 @@
           '<div class="eco-kpi"><b>De lo que te facturan</b><span class="eco-val">' + eur(L.soportado + L.dua) + '</span><span class="eco-sub">' +
           (L.dua ? 'Con ' + eur(L.dua) + ' de IVA de aduana (DUA)' : 'Recibidas y tickets') + '</span></div></div>';
         if (L.ret) h += '<p class="eco-gest-ret">Retenciones de IRPF que pagas tú a Hacienda (modelo 111): <b class="u-cifra">' + eur(L.ret) + '</b></p>';
-        h += '<div class="n-botones eco-gest-bot"><button type="button" class="u-btn u-btn-accion" data-accion="gestcsv"' + (L.filas.length ? '' : ' disabled') + '>Descargar (CSV)</button>' +
+        // T0790 · Sobre Supabase, lo que se le manda a la gestoría es el ZIP del trimestre: los archivos en tres carpetas y el Excel
+        // (como Konamigas, T1051). El CSV y «Copiar» siguen, en segundo lugar.
+        var hayAlgo = L.filas.length || L.sinFacGasto.length;
+        if (SB) h += '<div class="n-botones eco-gest-bot"><button type="button" class="u-btn u-btn-accion" data-accion="gestzip"' + (hayAlgo ? '' : ' disabled') + '>Bajar el ZIP y el Excel</button>' +
+          '<button type="button" class="u-btn" data-accion="gestcsv"' + (L.filas.length ? '' : ' disabled') + '>Solo el CSV</button>' +
+          '<button type="button" class="u-btn" data-accion="gestcopiar"' + (L.filas.length ? '' : ' disabled') + '>Copiar</button></div>' +
+          '<p class="u-nota">Para mandárselo a tu gestoría: un ZIP con tus facturas, las recibidas y los tickets del ' + texto(nq) + ' en tres carpetas, cada uno con su fecha y su concepto, y un Excel con cada ingreso y gasto unido a su archivo, lo que falta arriba en amarillo y el IVA como el 303.</p>';
+        else h += '<div class="n-botones eco-gest-bot"><button type="button" class="u-btn u-btn-accion" data-accion="gestcsv"' + (L.filas.length ? '' : ' disabled') + '>Descargar (CSV)</button>' +
           '<button type="button" class="u-btn" data-accion="gestcopiar"' + (L.filas.length ? '' : ' disabled') + '>Copiar</button></div>' +
           '<p class="u-nota">Para mandárselo a tu gestoría: fecha, número, NIF, nombre, base, % de IVA, cuota, retención, total, estado y PDF de cada factura del ' + texto(nq) + '. «Copiar» es para pegarlo en una hoja de cálculo.</p>';
         // Lo que hay que arreglar antes de mandarlo, en palabras.
@@ -1850,7 +2141,7 @@
         }
         // T0747 · Lo que la gestoría tiene que saber de este trimestre: las rectificativas (restan) y los anticipos.
         var sab = [];
-        if (L.rect.length) sab.push('Lleva ' + deMas(L.rect.length, 'rectificativa', 'rectificativas') + ' (' + texto(listaY(L.rect.map(numFac))) + '): restan de lo facturado y salen en el CSV con la factura que corrigen y por qué.');
+        if (L.rect.length) sab.push('Lleva ' + deMas(L.rect.length, 'rectificativa', 'rectificativas') + ' (' + texto(listaY(L.rect.map(numFac))) + '): restan de lo facturado y salen en ' + (SB ? 'el Excel y en el CSV' : 'el CSV') + ' con la factura que corrigen' + (SB ? '.' : ' y por qué.'));
         if (L.anticipos.length) sab.push('Lleva ' + deMas(L.anticipos.length, 'factura de anticipo', 'facturas de anticipo') + ' (' + texto(listaY(L.anticipos.map(numFac))) + '): su IVA se declara al cobrarlo, y la factura final lo descuenta.');
         if (sab.length) h += sab.map(function (x) { return '<p class="u-nota">' + x + '</p>'; }).join('');
         if (av.length) h += '<div class="eco-aviso eco-amb"><b>Antes de mandarlo</b>' + av.map(function (x) { return '<p>' + x + '</p>'; }).join('') + '</div>';
@@ -1883,6 +2174,30 @@
           a.href = url; a.download = archivoGestoria(); document.body.appendChild(a); a.click();
           setTimeout(function () { a.remove(); URL.revokeObjectURL(url); }, 1000);
         } catch (e) { ctx.aviso('No se ha podido descargar: prueba con «Copiar».'); }
+      }
+      /** T0790 · El ZIP del trimestre: firma los archivos del almacén, los baja y hace el ZIP con el Excel dentro. Lo que no se
+       *  puede bajar no para nada: va en el Excel como «Sin archivo», en amarillo. */
+      function bajarPaquete(btn) {
+        var L = libroAhora(), plan = archivosTrimestre(d, L), e = LINEAS ? empresaAhora() : null, marca = String((e && e.NOMBRE) || '').trim();
+        var antes = btn ? btn.textContent : '', bajados = {}, porCubo = {};
+        if (btn) { btn.disabled = true; btn.textContent = 'Preparando el ZIP…'; }
+        plan.bajar.forEach(function (p) { (porCubo[p.cubo] = porCubo[p.cubo] || []).push(p); });
+        return Promise.all(Object.keys(porCubo).map(function (cubo) {
+          return ctx.llamar('archivo_firmar', [{ cubo: cubo, rutas: porCubo[cubo].map(function (p) { return p.ruta; }), segundos: 300 }]).then(function (m) {
+            return Promise.all(porCubo[cubo].map(function (p) {
+              var u = m && m[p.ruta];
+              if (!u) return null;
+              return fetch(u).then(function (r) { return r.ok ? r.arrayBuffer() : null; }).then(function (b) { if (b) bajados[p.f.ID] = new Uint8Array(b); }, function () {});
+            }));
+          }, function () { return null; });
+        })).then(function () {
+          var P = paqueteGestoria(d, L, plan, bajados, marca);
+          var a = document.createElement('a'), url = URL.createObjectURL(new Blob([P.bytes], { type: 'application/zip' }));
+          a.href = url; a.download = P.nombre; document.body.appendChild(a); a.click();
+          setTimeout(function () { a.remove(); URL.revokeObjectURL(url); }, 1000);
+          if (ctx.abierta()) ctx.aviso(P.faltan ? 'Bajado. ' + (P.faltan === 1 ? '1 factura va sin su archivo' : P.faltan + ' facturas van sin su archivo') + ': salen en amarillo en el Excel.' : 'Bajado: ' + P.nombre + '.');
+        }).catch(function () { ctx.aviso('No se ha podido hacer el ZIP: vuelve a intentarlo.'); })
+          .then(function () { if (btn) { btn.disabled = false; btn.textContent = antes; } });
       }
       function copiarGestoria() {
         var tsv = csvLibro(libroAhora(), '\t'), n = libroAhora().filas.length;
@@ -3672,6 +3987,7 @@
           else if (ac === 'todasventas') { S.ven.id = ''; pintar(); arriba(); }
           else if (ac === 'volverficha') { S.ven.volver = null; ctx.volver(); }
           else if (ac === 'cerrardes') { S.ven.des = ''; pintar(); }
+          else if (ac === 'gestzip') bajarPaquete(a); // T0790
           else if (ac === 'gestcsv') descargarGestoria(); // T0733
           else if (ac === 'gestcopiar') copiarGestoria();
           return;

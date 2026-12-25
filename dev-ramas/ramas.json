@@ -1021,10 +1021,10 @@
    "tarea": "T0799",
    "titulo": "Dibujo y color de cada tela, propuestos por Claude y confirmados por Marta",
    "pr": 713,
-   "commit": "cf99f90b",
-   "ultimo": "T0799: La prueba de meter en una liga, en un campo suyo: chocaba con un partido de la semilla los viernes",
+   "commit": "0ceba74a",
+   "ultimo": "T0799: Al día con main (T0790)",
    "quien": "Javi Canela",
-   "fecha": "2026-12-25T08:01:31.533Z",
+   "fecha": "2026-12-25T08:45:07.030Z",
    "toca": [
     "konamigas",
     "telas"
@@ -1488,7 +1488,8 @@
      "20261224170841_productos.sql",
      "20261224170900_productos_reglas.sql",
      "20261224190612_nombre_disenos.sql",
-     "20261224190700_nombre_disenos_ayuda.sql"
+     "20261224190700_nombre_disenos_ayuda.sql",
+     "20261225100000_facturas_por_trimestre.sql"
     ],
     "utilo": [
      "20261105150000_latido.sql",
