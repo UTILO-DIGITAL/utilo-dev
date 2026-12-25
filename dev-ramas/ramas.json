@@ -3482,9 +3482,9 @@
    ]
   },
   "telas": {
-   "rama": "main y las ramas abiertas",
-   "commit": "b427c693",
-   "fecha": "2026-12-25T11:04:13.472Z",
+   "rama": "T0794-cerrar-ipad",
+   "commit": "219d0b8f",
+   "fecha": "2026-12-25T13:11:51.955Z",
    "migraciones": [
     "20261105150000_latido.sql",
     "20261105170000_acceso.sql",
@@ -3519,7 +3519,8 @@
     "20261224200000_catalogo_simular.sql",
     "20261225100000_facturas_por_trimestre.sql",
     "20261225150000_reunion_ipad.sql",
-    "20261225160000_reunion_catalogo_simular.sql"
+    "20261225160000_reunion_catalogo_simular.sql",
+    "20261226090000_ipad_cerrado.sql"
    ]
   }
  },
