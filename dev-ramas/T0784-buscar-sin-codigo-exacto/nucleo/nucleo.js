@@ -79,6 +79,26 @@
     }
     return sigue(0, 0);
   }
+  /**
+   * T1006 · Un fallo, dicho para quien usa la app (UN.fallo): lo que el motor o la base le escriben a ella (VALIDAR:, SECCION:,
+   * ACCESO:, CAMBIADO:, P0001:) va sin su prefijo; lo que escribe la propia sección («No se ha podido abrir: vuelve a
+   * intentarlo.»), tal cual. Lo técnico (sin conexión, el mensaje de la base, una migración que falta, un fallo del código) no
+   * se enseña: se dice qué hacer. aQuien: a quién avisar si sigue («a Utilo desde Pedir a Utilo»; sin él, «a Utilo»). El
+   * mensaje técnico ya lo apunta el uso de la app (nucleo/uso.js) y la consola.
+   */
+  var PARA_ELLA = /^(VALIDAR|SECCION|ACCESO|CAMBIADO|COMO|P0001|ERROR):\s*/;
+  var TECNICO = /^(No hay conexión con|Supabase |La tabla |No conozco la tabla|Función no permitida|US\.|Failed to fetch|NetworkError|Load failed|TypeError|ReferenceError|SyntaxError|JWT|permission denied|relation |column |function |invalid input|duplicate key|new row )|migraci[oó]n|PGRST\d|\bschema\b|^[A-Z]{2,}\d+:/i;
+  var SIN_RED = /^(No hay conexión con|Failed to fetch|NetworkError|Load failed)|conexión con Supabase/i;
+  function fallo(e, aQuien) {
+    var m = String(e && typeof e === 'object' ? e.message || '' : e || '').trim();
+    if (PARA_ELLA.test(m)) return m.replace(PARA_ELLA, '').replace(/^\w/, function (c) { return c.toUpperCase(); });
+    var tecnico = !m || TECNICO.test(m) || (e && typeof e === 'object' && e.name && e.name !== 'Error');
+    if (!tecnico) return m;
+    if (typeof console !== 'undefined' && console.warn) console.warn('Fallo técnico (no se enseña): ' + (m || String(e && e.name || e)));
+    var avisa = ' Si sigue, avisa ' + (aQuien || 'a Utilo') + '.';
+    return SIN_RED.test(m) ? 'No hay conexión. Comprueba que tienes internet y vuelve a probar.' + avisa
+      : 'No ha salido bien. Vuelve a probar en un momento.' + avisa;
+  }
   /** T0283 · T0751 · Las versiones con novedades sin ver aquí (vs, la más reciente primero; vista, la última vista o null). La
    *  primera vez (null) o si la vista ya no está, desde la última que trae novedades; si no, las de después de la vista. */
   function versionesSinVer(vs, vista) {
@@ -210,7 +230,7 @@
       return dir * cmp(a, b) || i - j;
     });
   }
-  if (typeof window === 'undefined') { if (typeof module !== 'undefined') module.exports = { plano: plano, trozos: trozos, casaCodigo: casaCodigo, nombreCorto: nombreCorto, esqueleto: esqueleto, cumpleCifra: cumpleCifra, nombreCifra: nombreCifra, miaCifra: miaCifra, versionesSinVer: versionesSinVer, novedadesCortas: novedadesCortas, escucharTodo: escucharTodo, valorOrden: valorOrden, tipoColumna: tipoColumna, siguienteSentido: siguienteSentido, ordenFilas: ordenFilas }; return; }
+  if (typeof window === 'undefined') { if (typeof module !== 'undefined') module.exports = { plano: plano, trozos: trozos, casaCodigo: casaCodigo, nombreCorto: nombreCorto, esqueleto: esqueleto, cumpleCifra: cumpleCifra, nombreCifra: nombreCifra, fallo: fallo, miaCifra: miaCifra, versionesSinVer: versionesSinVer, novedadesCortas: novedadesCortas, escucharTodo: escucharTodo, valorOrden: valorOrden, tipoColumna: tipoColumna, siguienteSentido: siguienteSentido, ordenFilas: ordenFilas }; return; }
   var C = window.KANBAN || {};
   var CLAVE = 'nucleo_' + (C.clave || 'negocio');
   // Raíz de utilo-web (…/utilo-web/): de aquí cuelgan nucleo/, kanban4/, estilos/ y la carpeta de cada negocio.
@@ -568,6 +588,8 @@
     esqueleto: esqueleto,
     /** T1009 · La ventana para confirmar lo que no tiene vuelta atrás (ver confirmar, abajo): UN.confirmar({ titulo, texto, accion, hacer, hecho }). */
     confirmar: function (o) { return confirmar(o); },
+    /** T1006 · Un fallo dicho para quien usa la app (ver fallo, arriba): lo técnico no se enseña, se dice qué hacer. */
+    fallo: function (e) { return fallo(e, aQuienAvisar()); },
     /** Cada sección se registra al cargar su JS: UN.registrar('EJEMPLO', { abrir: function (el, ctx) {}, cerrar: function () {} }). */
     registrar: function (id, def) { DEF[String(id).toUpperCase()] = def; },
     /**
@@ -642,6 +664,14 @@
     if (olvidar && correo && window.UT.olvidar) window.UT.olvidar(C.clave || 'negocio', correo);
   }
 
+  /** T1006 · A quién avisa quien ve un fallo que sigue (UN.fallo): con Pedir a Utilo, desde ahí; si administra, a Utilo; si
+   *  no, a quien le dio acceso (una jugadora, a su club). */
+  function aQuienAvisar() {
+    if (!cred) return '';
+    if (actual === 'PEDIR') return 'a Utilo';
+    if ((cred.secciones || []).some(function (s) { return s.id === 'PEDIR'; })) return 'a Utilo desde «Pedir a Utilo»';
+    return cred.admin ? 'a Utilo' : 'a quien te dio acceso';
+  }
   /** Las secciones que ves y, al final, Perfil (la sección PERFIL si el cliente la tiene; si no, la del marco). */
   function todas() {
     var ss = (cred.secciones || []).filter(function (s) { return s.id !== 'PERFIL'; });

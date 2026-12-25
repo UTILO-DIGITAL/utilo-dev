@@ -2111,11 +2111,12 @@
    "tarea": "T0784",
    "titulo": "Buscar telas y proveedores sin el código exacto",
    "pr": 717,
-   "commit": "7ef3147f",
-   "ultimo": "T0784: el caso de pantalla dice qué cubre de la lista y por qué la plataforma no lleva caso",
+   "commit": "f89f9b87",
+   "ultimo": "Merge main en T0784-buscar-sin-codigo-exacto",
    "quien": "Javi Canela",
-   "fecha": "2026-12-25T01:27:03.648Z",
+   "fecha": "2026-12-25T07:56:12.804Z",
    "toca": [
+    "konamigas",
     "telas"
    ],
    "comun": true,
@@ -2305,7 +2306,7 @@
       "nombre": "konamigas-dev"
      },
      "publica": true,
-     "cambia": false
+     "cambia": true
     },
     {
      "ruta": "dev/konamigas/inscribir/",
@@ -2330,7 +2331,7 @@
       "nombre": "konamigas-dev"
      },
      "publica": true,
-     "cambia": false
+     "cambia": true
     },
     {
      "ruta": "dev/listado/",
@@ -2573,7 +2574,9 @@
      "20261222150100_historial.sql",
      "20261223200000_permisos_tablas.sql",
      "20261224170841_productos.sql",
-     "20261224170900_productos_reglas.sql"
+     "20261224170900_productos_reglas.sql",
+     "20261224190612_nombre_disenos.sql",
+     "20261224190700_nombre_disenos_ayuda.sql"
     ],
     "utilo": [
      "20261105150000_latido.sql",
