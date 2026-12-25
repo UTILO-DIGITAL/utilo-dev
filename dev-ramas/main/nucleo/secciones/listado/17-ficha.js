@@ -333,6 +333,7 @@
         partir(nueva ? '' : id);
         fichaVent = nueva ? '+' : String(id);
         if (!llegada) apuntarFicha(fichaVent); // T0732 (R50)
+        opcionNueva = function (t, k, n) { conOpcion(a, t, k, n); Object.keys(relAps).forEach(function (r) { conOpcion(relAps[r], t, k, n); }); }; // T0791
         if (conHist) pintarHistorial(a, id, crudo, histCols); // T0621
         // T0679: la pastilla de la fase o el estado cambia de color al elegir otro valor.
         [].forEach.call(vent.querySelectorAll('select[data-pil]'), function (sel) {

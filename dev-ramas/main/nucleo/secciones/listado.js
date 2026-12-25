@@ -471,12 +471,39 @@
   function soloMirar(cfg, me) {
     if (!cfg || !me || me.admin || lista(cfg.SOLO_LEER).indexOf(me.perfil) < 0) return cfg;
     var c = JSON.parse(JSON.stringify(cfg));
-    c.EDITAR = []; c.CREAR = false; c.BORRAR = {}; c.RAPIDAS = {}; c.ALTA = {}; c.PERSONALIZAN = [];
+    c.EDITAR = []; c.CREAR = false; c.BORRAR = {}; c.RAPIDAS = {}; c.ALTA = {}; c.PERSONALIZAN = []; c.ANADIR = {}; // T0791
     c.ACCIONES = lista(c.ACCIONES).filter(function (x) { return x && (x.ir || x.vista); }).map(function (x) { delete x.poner; return x; });
     c.RELACIONADOS = lista(c.RELACIONADOS).map(function (r) { if (r && typeof r === 'object') { delete r.editar; delete r.crear; delete r.quitar; delete r.elegir; delete r.poner; } return r; });
     c.ARRIBA = lista(c.ARRIBA).map(function (x) { if (x && typeof x === 'object') x.botones = []; return x; });
     c._soloMirar = true;
     return c;
+  }
+  /**
+   * T0791 · Las listas (tablas) que quien ha entrado amplía desde el desplegable de la ficha («+ Añadir «Odisha»»): las de
+   * ANADIR.tablas si administra o su perfil (con Supabase, alguno de sus roles: me.roles, los códigos de ctx.roles; ctx.perfil
+   * es allí el nombre del rol, «Equipo») está en ANADIR.perfiles. Sin ANADIR, o sin poder, ninguna.
+   */
+  function listasAnadir(cfg, me) {
+    var a = cfg && cfg.ANADIR;
+    if (!a || !Array.isArray(a.tablas) || !a.tablas.length || !me) return [];
+    var ps = lista(a.perfiles), mios = [me.perfil].concat(lista(me.roles));
+    return me.admin || mios.some(function (p) { return p && ps.indexOf(p) >= 0; }) ? a.tablas.slice() : [];
+  }
+  /** T0791 · El ORDEN de una opción nueva de la lista: tras la última (con ORDEN en la tabla), o nada. */
+  function ordenNuevo(filas) {
+    var fs = lista(filas); if (!fs.length || !('ORDEN' in fs[0])) return null;
+    return fs.reduce(function (m, f) { var n = Number(f.ORDEN); return isFinite(n) && n > m ? n : m; }, 0) + 1;
+  }
+  /** T0791 · El apartado ya pintado se entera de una opción nueva de la tabla t: cada campo que apunta a ella la tiene en sus
+   *  códigos (nombre → código) y en sus opciones, al final. Cambia el apartado (es el de la ficha abierta). */
+  function conOpcion(a, t, id, nombre) {
+    Object.keys((a && a.campos) || {}).forEach(function (c) {
+      var d = a.campos[c];
+      if (!d || d.ref !== t || !d._ids || nombre in d._ids) return;
+      d._ids[nombre] = id;
+      if (Array.isArray(d.opciones) && d.opciones.indexOf(nombre) < 0) d.opciones.push(nombre);
+    });
+    return a;
   }
   function sinOcultas(cfg, oc) {
     var ts = (oc && oc.tablas) || [], fs = ((oc && oc.filas) || {})[cfg && cfg.TABLA] || {}, vacias = (oc && oc.columnas) || {};
@@ -2531,7 +2558,7 @@
   var CALC = { pctVer: pctVer, pctEscrito: pctEscrito, deEscrito: deEscrito, nuevoId: nuevoId, altaNuevoDe: altaNuevoDe, codigoAltaNuevo: codigoAltaNuevo, plantillaPrefijo: plantillaPrefijo, codigoNuevo: codigoNuevo, esRuta: esRuta, destinoDe: destinoDe, avisoRuta: avisoRuta, borrarDe: borrarDe, queBorra: queBorra, borrarCon: borrarCon, seccionDeFila: seccionDeFila, seccionesRel: seccionesRel, plantillaPara: plantillaPara, sinMarcas: sinMarcas, sinComunes: sinComunes, palabraTodos: palabraTodos, yaEsta: yaEsta, yaPuestos: yaPuestos, esSoporte: esSoporte, htmlErrores: htmlErrores, cuantas: cuantas, conCifra: conCifra, vacioBuscando: vacioBuscando, yJuntos: yJuntos, relEdicion: relEdicion, altaRelacionada: altaRelacionada, paraElegir: paraElegir, sufijoFijo: sufijoFijo, dosOpciones: dosOpciones,
     fechaDia: fechaDia, webCorta: webCorta, webSitio: webSitio, textoCorto: textoCorto, gruposConQuien: gruposConQuien, nombreCorto: nombreCorto, deshacerEnOrden: deshacerEnOrden, guardadoSolo: guardadoSolo, loDiceUnAviso: loDiceUnAviso, contextoCol: contextoCol, resumenDe: resumenDe, opcionesPasar: opcionesPasar, fechasSiguiente: fechasSiguiente, rapidaEn: rapidaEn, siguienteCon: siguienteCon, queHacerAtras: queHacerAtras, dirFicha: dirFicha, cambiosHecha: cambiosHecha, conHablado: conHablado, deducidos: deducidos, filaSiguiente: filaSiguiente, codigoDe: codigoDe, diaCorto: diaCorto, masDias: masDias,
     textoVuelta: textoVuelta, QUITAR_DE_VUELTA: QUITAR_DE_VUELTA, conFicha: conFicha, mostrar: mostrar, cuentaInstagram: cuentaInstagram, instagramUrl: instagramUrl, imagen: imagen, fotoDeTarjeta: fotoDeTarjeta, SIN_FOTO: SIN_FOTO, sinRepetir: sinRepetir, franja: franja, nivelDeCampo: nivelDeCampo, columnaDelGrupo: columnaDelGrupo, titulo: titulo, aFecha: aFecha, diasHasta: diasHasta, aNumero: aNumero, esTelefono: esTelefono, telDe: telDe, cumple: cumple, calcular: calcular, usa: usa,
-    valoresDe: valoresDe, resumenCifras: resumenCifras, arribaDe: arribaDe, filasArriba: filasArriba, rangoFechas: rangoFechas, lineaArriba: lineaArriba, cifrasResumen: cifrasResumen, seguirCrudo: seguirCrudo, tablasDeRuta: tablasDeRuta, conCamposPropios: conCamposPropios, prohibido: prohibido, tapar: tapar, num: num, textoProhibido: textoProhibido, apartado: apartado, sinOcultas: sinOcultas, soloMirar: soloMirar, campo: campo,
+    valoresDe: valoresDe, resumenCifras: resumenCifras, arribaDe: arribaDe, filasArriba: filasArriba, rangoFechas: rangoFechas, lineaArriba: lineaArriba, cifrasResumen: cifrasResumen, seguirCrudo: seguirCrudo, tablasDeRuta: tablasDeRuta, conCamposPropios: conCamposPropios, prohibido: prohibido, tapar: tapar, num: num, textoProhibido: textoProhibido, apartado: apartado, sinOcultas: sinOcultas, soloMirar: soloMirar, listasAnadir: listasAnadir, ordenNuevo: ordenNuevo, conOpcion: conOpcion, campo: campo,
     ocultas: ocultas, vistasDe: vistasDe, vistaDeFila: vistaDeFila, enriquecer: enriquecer, preparar: preparar, seguir: seguir, conNombres: conNombres, nombradas: nombradas, columnasDe: columnasDe, comprobar: comprobar, aplicar: aplicar, accionesDe: accionesDe, vistaApagada: vistaApagada, nombreVista: nombreVista, recomendacionDe: recomendacionDe, camposCond: camposCond, irA: irA, ocultasDe: ocultasDe, mover: mover, paraClaude: paraClaude, cuenta: cuenta, textoDe: textoDe, repartir: repartir, valorCon: valorCon, columnasCon: columnasCon, cambioCampo: cambioCampo, textoCambio: textoCambio, miasDe: miasDe, equipoLimpio: equipoLimpio, hayMias: hayMias, esMia: esMia, nombrePara: nombrePara, conEquipo: conEquipo,
     avisosDe: avisosDe, avisosActivos: avisosActivos, avisosBarra: avisosBarra, filtrar: filtrar, agrupar: agrupar, juntarSueltos: juntarSueltos, muestrasDe: muestrasDe, esPrincipal: esPrincipal, muestrasCfg: muestrasCfg, columnasTablero: columnasTablero,
     relacionadas: relacionadas, juntarDe: juntarDe, partes: partes, verTexto: verTexto, rellenar: rellenar, enPlantilla: enPlantilla, veRelacionado: veRelacionado, expandir: expandir, camposTarjeta: camposTarjeta, desglose: desglose, cuando: cuando, comparar: comparar,
@@ -2580,6 +2607,7 @@
       var T = ctx.tablas, cfg = soloMirar(sinVentas(sinOcultas(ctx.config || {}, ctx.ocultar), veo), { admin: !!ctx.admin, perfil: ctx.perfil }), PROHIB = cfg.PROHIBIDO === undefined ? PROHIB_DEFECTO : cfg.PROHIBIDO;
       var BASE = apartado(cfg, ctx.id, ctx.titulo), PREF = cfg.PREFERENCIAS || '';
       var puedePersonalizar = !!ctx.admin || (cfg.PERSONALIZAN || []).indexOf(ctx.perfil) >= 0;
+      var ANADIR = listasAnadir(cfg, { admin: !!ctx.admin, perfil: ctx.perfil, roles: (ctx.roles || []).map(function (r) { return r && r.rol; }) }); // T0791
       var K = 'li_' + ctx.id + '_';
       // T0689 · Mías / Todas: con MIAS y alguien más en el equipo (ctx.equipo, de ACCESOS y quien administra). Cada fila es de
       // quien dice su columna (su correo); la que no dice nada, de quien administra y de los perfiles de «sinNadie».
@@ -3346,6 +3374,7 @@
         partir(null);
         velo.classList.toggle('li-v-corta', !!corta); // T0679: una ventana corta, en el móvil, sale desde abajo (no a pantalla completa)
         alCerrar = null; escDato = null; S.menu = ''; fichaVent = '';
+        opcionNueva = null; // T0791
         vent.innerHTML = html;
         velo.classList.add('abierto');
         var h = vent.querySelector('h2'); if (h) { h.setAttribute('tabindex', '-1'); h.focus(); }
@@ -3353,6 +3382,7 @@
       var alCerrar = null; // T0643: lo que se hace si la ventana se cierra sin terminar (el siguiente paso: volver atrás)
       var relAps = {}, relAbiertas = {}, relDeFicha = ''; // T0651: lo de dentro de la ficha abierta (cada uno, como apartado) y las filas abiertas
       var escDato = null; // T0651: Esc en un campo abierto de la ficha (o en lo de dentro): lo cierra sin cerrar la ficha
+      var opcionNueva = null; // T0791: la ficha abierta se entera de la opción que se acaba de añadir a una lista (su nombre, no su código)
       /* T0732 (R50) · Atrás, o deslizar desde el borde, cierra la ficha: abrirla desde la lista añade una entrada al historial
        * (fichaLi, con ?ficha=…) y cerrarla vuelve atrás. Otra ficha con una ya abierta (la vista partida) cambia esa entrada, y
        * la ficha que trae la dirección al llegar no añade nada (atrás vuelve a donde se estaba). */
@@ -3452,6 +3482,8 @@
           var nv = ns.filter(function (n) { return String(cp.ids[n]) === String(v); })[0];
           var mp = {}; if (cp.colores) ns.forEach(function (n) { if (cp.colores[n]) mp[cp.ids[n]] = cp.colores[n]; });
           var pil = cp.colores ? ' class="li-sel-pil li-estado li-' + texto(cp.colores[nv] || 'gris') + '" data-pil="' + texto(JSON.stringify(mp)) + '"' : ' data-elegir="' + texto(c) + '"'; // T0684
+          // T0791: una lista que se amplía desde aquí («+ Añadir «Odisha»»), para quien puede.
+          if (!cp.colores && cp.ref && ANADIR.indexOf(cp.ref) >= 0) pil += ' data-anadir="' + texto(cp.titulo) + '" data-anadir-t="' + texto(cp.ref) + '"';
           return '<div class="u-campo">' + et + '<select id="' + id + '"' + pil + ' data-c="' + texto(c) + '"><option value=""></option>' +
             ns.map(function (n) { return '<option value="' + texto(cp.ids[n]) + '"' + (String(v) === String(cp.ids[n]) ? ' selected' : '') + '>' + texto(mostrar(cp, n)) + '</option>'; }).join('') +
             (!vacio(v) && !ns.some(function (n) { return String(cp.ids[n]) === String(v); }) ? '<option value="' + texto(v) + '" selected>' + texto(v) + '</option>' : '') + '</select></div>';
@@ -3812,6 +3844,7 @@
         partir(nueva ? '' : id);
         fichaVent = nueva ? '+' : String(id);
         if (!llegada) apuntarFicha(fichaVent); // T0732 (R50)
+        opcionNueva = function (t, k, n) { conOpcion(a, t, k, n); Object.keys(relAps).forEach(function (r) { conOpcion(relAps[r], t, k, n); }); }; // T0791
         if (conHist) pintarHistorial(a, id, crudo, histCols); // T0621
         // T0679: la pastilla de la fase o el estado cambia de color al elegir otro valor.
         [].forEach.call(vent.querySelectorAll('select[data-pil]'), function (sel) {
@@ -4566,6 +4599,21 @@
       /* ---------- eventos ---------- */
       // T0746: Sí | No en la ficha (y en lo de dentro): el botón pone su valor en el desplegable escondido, que guarda como
       // siempre; tocar el que ya está elegido lo deja vacío.
+      // T0791: «+ Añadir «Odisha»» en el desplegable de una lista (elegir.js): la fila nueva en su tabla y, con su código, elegida.
+      vent.addEventListener('u-elegir-anadir', function (ev) {
+        var sel = ev.target, t = sel.getAttribute && sel.getAttribute('data-anadir-t'), d = ev.detail || {};
+        if (!t || ANADIR.indexOf(t) < 0) return;
+        ev.preventDefault();
+        var v = { NOMBRE: d.nombre }, o = ordenNuevo(T.filas(t));
+        if (o !== null) v.ORDEN = o;
+        T.crear(t, v, { callado: true }).then(function (r) {
+          var op = document.createElement('option');
+          op.value = String(r.id); op.textContent = d.nombre;
+          sel.appendChild(op);
+          if (opcionNueva) opcionNueva(t, String(r.id), d.nombre);
+          d.listo(r.id);
+        }, function (e) { d.fallo('No se ha añadido: ' + String((e && e.message) || e).replace(/^[A-Z]+:\s*/, '')); });
+      });
       vent.addEventListener('click', function (ev) {
         var b = ev.target.closest('[data-dos-v]'), sel = b && b.parentNode.parentNode.querySelector('select[data-dos]');
         if (!sel) return;

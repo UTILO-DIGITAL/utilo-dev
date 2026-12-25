@@ -38,6 +38,7 @@
       var T = ctx.tablas, cfg = soloMirar(sinVentas(sinOcultas(ctx.config || {}, ctx.ocultar), veo), { admin: !!ctx.admin, perfil: ctx.perfil }), PROHIB = cfg.PROHIBIDO === undefined ? PROHIB_DEFECTO : cfg.PROHIBIDO;
       var BASE = apartado(cfg, ctx.id, ctx.titulo), PREF = cfg.PREFERENCIAS || '';
       var puedePersonalizar = !!ctx.admin || (cfg.PERSONALIZAN || []).indexOf(ctx.perfil) >= 0;
+      var ANADIR = listasAnadir(cfg, { admin: !!ctx.admin, perfil: ctx.perfil, roles: (ctx.roles || []).map(function (r) { return r && r.rol; }) }); // T0791
       var K = 'li_' + ctx.id + '_';
       // T0689 · Mías / Todas: con MIAS y alguien más en el equipo (ctx.equipo, de ACCESOS y quien administra). Cada fila es de
       // quien dice su columna (su correo); la que no dice nada, de quien administra y de los perfiles de «sinNadie».

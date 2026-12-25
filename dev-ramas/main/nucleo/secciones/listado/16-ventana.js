@@ -2,6 +2,7 @@
         partir(null);
         velo.classList.toggle('li-v-corta', !!corta); // T0679: una ventana corta, en el móvil, sale desde abajo (no a pantalla completa)
         alCerrar = null; escDato = null; S.menu = ''; fichaVent = '';
+        opcionNueva = null; // T0791
         vent.innerHTML = html;
         velo.classList.add('abierto');
         var h = vent.querySelector('h2'); if (h) { h.setAttribute('tabindex', '-1'); h.focus(); }
@@ -9,6 +10,7 @@
       var alCerrar = null; // T0643: lo que se hace si la ventana se cierra sin terminar (el siguiente paso: volver atrás)
       var relAps = {}, relAbiertas = {}, relDeFicha = ''; // T0651: lo de dentro de la ficha abierta (cada uno, como apartado) y las filas abiertas
       var escDato = null; // T0651: Esc en un campo abierto de la ficha (o en lo de dentro): lo cierra sin cerrar la ficha
+      var opcionNueva = null; // T0791: la ficha abierta se entera de la opción que se acaba de añadir a una lista (su nombre, no su código)
       /* T0732 (R50) · Atrás, o deslizar desde el borde, cierra la ficha: abrirla desde la lista añade una entrada al historial
        * (fichaLi, con ?ficha=…) y cerrarla vuelve atrás. Otra ficha con una ya abierta (la vista partida) cambia esa entrada, y
        * la ficha que trae la dirección al llegar no añade nada (atrás vuelve a donde se estaba). */
@@ -108,6 +110,8 @@
           var nv = ns.filter(function (n) { return String(cp.ids[n]) === String(v); })[0];
           var mp = {}; if (cp.colores) ns.forEach(function (n) { if (cp.colores[n]) mp[cp.ids[n]] = cp.colores[n]; });
           var pil = cp.colores ? ' class="li-sel-pil li-estado li-' + texto(cp.colores[nv] || 'gris') + '" data-pil="' + texto(JSON.stringify(mp)) + '"' : ' data-elegir="' + texto(c) + '"'; // T0684
+          // T0791: una lista que se amplía desde aquí («+ Añadir «Odisha»»), para quien puede.
+          if (!cp.colores && cp.ref && ANADIR.indexOf(cp.ref) >= 0) pil += ' data-anadir="' + texto(cp.titulo) + '" data-anadir-t="' + texto(cp.ref) + '"';
           return '<div class="u-campo">' + et + '<select id="' + id + '"' + pil + ' data-c="' + texto(c) + '"><option value=""></option>' +
             ns.map(function (n) { return '<option value="' + texto(cp.ids[n]) + '"' + (String(v) === String(cp.ids[n]) ? ' selected' : '') + '>' + texto(mostrar(cp, n)) + '</option>'; }).join('') +
             (!vacio(v) && !ns.some(function (n) { return String(cp.ids[n]) === String(v); }) ? '<option value="' + texto(v) + '" selected>' + texto(v) + '</option>' : '') + '</select></div>';

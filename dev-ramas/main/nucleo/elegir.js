@@ -18,13 +18,19 @@
  *   opción es la primera línea, en negrita. Así se ve la tela que eliges, no solo su código (Calcular precio de Telas).
  * - Sin este archivo (otra app), el <select> se queda como siempre: nada se rompe.
  * Se engancha solo: mira la página y mejora cada select[data-elegir] que aparece (window.UElegir.mejorar, a mano).
+ * - T0791 · data-anadir="<nombre de la lista>" (la «Región»): la lista que se amplía desde aquí. Siempre con buscador; si lo
+ *   escrito no es ya una opción, la última fila dice «+ Añadir «Odisha»» y, antes, las que se le parecen («¿Es esta?», para no
+ *   tener dos: «Rajastan» y «Rajasthan»). Al tocarla, una línea que confirma; con «Añadir y elegir», el select lanza
+ *   «u-elegir-anadir» (detail: { nombre, listo(valor), fallo(texto) }): la sección crea la fila, pone su <option> y llama a
+ *   listo con su valor, que queda elegido (con «input» y «change», como al elegir); fallo deja la línea con el porqué. Si
+ *   nadie llama a preventDefault() del evento, nadie sabe añadir: no se puede.
  * Lo carga el index.html de cada app que lo quiera, después de nucleo.js (hoy, Telas). Pruebas: herramientas/probar-elegir.js.
  */
 (function () {
   'use strict';
   var MAX_RECIENTES = 5, CON_BUSCADOR = 8, MOVIL = '(max-width: 639px)';
   // En Node (las pruebas, probar-elegir.js), solo lo de buscar.
-  if (typeof window === 'undefined') { if (typeof module !== 'undefined') module.exports = { plano: plano, filtrar: filtrar, resaltar: resaltar, CON_BUSCADOR: CON_BUSCADOR }; return; }
+  if (typeof window === 'undefined') { if (typeof module !== 'undefined') module.exports = { plano: plano, filtrar: filtrar, resaltar: resaltar, parecidas: parecidas, yaEsta: yaEsta, CON_BUSCADOR: CON_BUSCADOR }; return; }
   if (window.UElegir) return;
   var abierto = null; // { sel, boton, caja, buscar, lista, items, activo }
   var desc = Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value');
@@ -128,8 +134,26 @@
     }
     return h + (dentro ? '</mark>' : '');
   }
+  /** T0791 · Cuántas letras hay que cambiar para pasar de a a b (sin tildes ni mayúsculas). */
+  function distancia(a, b) {
+    var d = [], i, j;
+    for (i = 0; i <= a.length; i++) d[i] = [i];
+    for (j = 1; j <= b.length; j++) d[0][j] = j;
+    for (i = 1; i <= a.length; i++) for (j = 1; j <= b.length; j++) d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a.charAt(i - 1) === b.charAt(j - 1) ? 0 : 1));
+    return d[a.length][b.length];
+  }
+  /** T0791 · ¿Lo escrito ya es una opción (igual, sin tildes, mayúsculas ni espacios de más)? */
+  function yaEsta(ops, q) { var p = plano(q).trim().replace(/\s+/g, ' '); return !!p && ops.some(function (o) { return o.valor !== '' && o.p.replace(/\s+/g, ' ').trim() === p; }); }
+  /** T0791 · Las opciones que se parecen a lo escrito sin casar («rajastan» → Rajasthan): a 1 letra (2 con 6 o más letras),
+   *  sin contar las que ya casan. Para ofrecerlas antes que añadir otra casi igual. */
+  function parecidas(ops, q, ya) {
+    var p = plano(q).trim(); if (p.length < 3) return [];
+    var max = p.length >= 6 ? 2 : 1;
+    return ops.filter(function (o) { return o.valor !== '' && !o.siempre && !o.off && (ya || []).indexOf(o) < 0 && distancia(o.p, p) <= max; });
+  }
   function pintarLista() {
     var A = abierto, q = A.buscar ? A.buscar.value : '', ops = opciones(A.sel), sel = A.sel.value, h = '', items = [];
+    if (A.nueva) { pintarConfirma(); return; } // T0791: la línea que confirma la opción nueva
     var fila = function (o, extra) {
       items.push(o);
       return '<li role="option" id="u-elegir-o' + (items.length - 1) + '" data-n="' + (items.length - 1) + '" class="u-elegir-op' + (o.valor === '' ? ' u-elegir-nada' : '') + (extra || '') +
@@ -152,7 +176,14 @@
     } else {
       var g2 = null, varios = f.some(function (o) { return o.grupo !== (f[0] && f[0].grupo); });
       f.forEach(function (o) { if (varios && o.grupo !== g2) { g2 = o.grupo; h += grupo(g2); } h += fila(o); });
-      if (!f.length) h += '<li class="u-elegir-vacia" role="presentation">Nada lleva «' + texto(q.trim()) + '»</li>';
+      // T0791: antes de añadir otra, las que se le parecen.
+      var par = A.anadir && !yaEsta(ops, q) ? parecidas(ops, q, f) : [];
+      if (par.length) { h += grupo('¿Es esta?'); par.forEach(function (o) { h += fila(o, ' u-elegir-parecida'); }); }
+      else if (!f.length && !A.anadir) h += '<li class="u-elegir-vacia" role="presentation">Nada lleva «' + texto(q.trim()) + '»</li>';
+      if (A.anadir && !yaEsta(ops, q)) {
+        items.push({ valor: '\u0000nueva', nueva: q.trim().replace(/\s+/g, ' '), t: '' });
+        h += '<li role="option" id="u-elegir-o' + (items.length - 1) + '" data-n="' + (items.length - 1) + '" class="u-elegir-op u-elegir-anadir" aria-selected="false">+ Añadir «' + texto(items[items.length - 1].nueva) + '»</li>';
+      }
     }
     ops.filter(function (o) { return o.siempre; }).forEach(function (o) { h += fila(o, ' u-elegir-siempre'); });
     A.lista.innerHTML = h; A.items = items;
@@ -173,27 +204,65 @@
   }
   function elegir(n) {
     var A = abierto, o = A && A.items[n]; if (!o || o.off) return;
+    if (o.nueva) { A.nueva = { nombre: o.nueva, error: '', yendo: false }; pintarLista(); return; } // T0791: primero, confirmar
     var sel = A.sel, antes = sel.value;
     cerrar(true);
     sel.value = o.valor; apuntar(sel, o.valor);
     if (sel.value !== antes) { sel.dispatchEvent(new Event('input', { bubbles: true })); sel.dispatchEvent(new Event('change', { bubbles: true })); }
   }
 
+  /* ---------- T0791 · Añadir una opción nueva ---------- */
+  function pintarConfirma() {
+    var A = abierto, N = A.nueva, et = etiquetaDe(A.sel) || A.anadir || 'la lista';
+    A.items = [];
+    A.lista.innerHTML = '<li class="u-elegir-confirma" role="presentation"><p>«<b>' + texto(N.nombre) + '</b>» se añade a la lista de ' + texto(A.anadir || et) +
+      ' y queda para todas las fichas.</p>' + (N.error ? '<p class="u-elegir-error" role="alert">' + texto(N.error) + '</p>' : '') +
+      '<div class="u-elegir-botones"><button type="button" class="u-btn u-btn-accion" data-elegir-si' + (N.yendo ? ' disabled' : '') + '>' + (N.yendo ? 'Añadiendo…' : 'Añadir y elegir') + '</button>' +
+      '<button type="button" class="u-btn" data-elegir-no' + (N.yendo ? ' disabled' : '') + '>Cancelar</button></div></li>';
+    if (A.buscar) A.buscar.removeAttribute('aria-activedescendant');
+  }
+  function volverALista() {
+    var A = abierto; if (!A || !A.nueva || A.nueva.yendo) return;
+    A.nueva = null; pintarLista();
+    if (A.buscar) A.buscar.focus({ preventScroll: true });
+  }
+  function anadirYa() {
+    var A = abierto; if (!A || !A.nueva || A.nueva.yendo) return;
+    var N = A.nueva, sel = A.sel, antes = sel.value, hecho = false;
+    N.yendo = true; N.error = ''; pintarConfirma();
+    var ev = new CustomEvent('u-elegir-anadir', { bubbles: true, cancelable: true, detail: {
+      nombre: N.nombre,
+      listo: function (valor) {
+        if (hecho) return; hecho = true;
+        if (abierto && abierto.sel === sel) cerrar(true);
+        sel.value = String(valor); apuntar(sel, String(valor));
+        if (sel.value !== antes) { sel.dispatchEvent(new Event('input', { bubbles: true })); sel.dispatchEvent(new Event('change', { bubbles: true })); }
+      },
+      fallo: function (t) {
+        if (hecho) return; hecho = true;
+        if (!abierto || abierto.sel !== sel || abierto.nueva !== N) return;
+        N.yendo = false; N.error = t || 'No se ha podido añadir.'; pintarConfirma();
+      }
+    } });
+    sel.dispatchEvent(ev);
+    if (!ev.defaultPrevented) ev.detail.fallo('Aquí no se pueden añadir opciones.');
+  }
+
   /* ---------- Abrir y cerrar ---------- */
   function abrir(sel, letra) {
     if (abierto) cerrar(false);
-    var b = sel._elegir, movil = window.matchMedia && window.matchMedia(MOVIL).matches, n = sel.options.length, conBuscar = n > CON_BUSCADOR;
+    var b = sel._elegir, movil = window.matchMedia && window.matchMedia(MOVIL).matches, n = sel.options.length, anadir = sel.getAttribute('data-anadir'), conBuscar = n > CON_BUSCADOR || anadir !== null;
     var caja = document.createElement('div');
     caja.className = 'u-elegir-caja' + (movil ? ' u-elegir-hoja' : '');
     var et = etiquetaDe(sel);
     caja.innerHTML = (movil ? '<div class="u-elegir-cab"><h2>' + texto(et || 'Elige') + '</h2><button type="button" class="u-btn u-btn-texto" data-elegir-cerrar>Cerrar</button></div>' : '') +
       (conBuscar ? '<div class="u-elegir-buscar"><svg class="u-icono" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>' +
-        '<input type="search" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="done" placeholder="Escribe para buscar" aria-label="Buscar ' + texto(et ? 'en ' + et.toLowerCase() : '') + '" role="combobox" aria-expanded="true" aria-controls="u-elegir-lista"></div>' : '') +
+        '<input type="search" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="done" placeholder="' + (anadir !== null ? 'Escribe para buscar o añadir' : 'Escribe para buscar') + '" aria-label="Buscar ' + texto(et ? 'en ' + et.toLowerCase() : '') + '" role="combobox" aria-expanded="true" aria-controls="u-elegir-lista"></div>' : '') +
       '<ul class="u-elegir-lista" id="u-elegir-lista" role="listbox"' + (et ? ' aria-label="' + texto(et) + '"' : '') + '></ul>';
     var velo = null;
     if (movil) { velo = document.createElement('div'); velo.className = 'u-elegir-velo'; velo.addEventListener('click', function () { cerrar(true); }); document.body.appendChild(velo); }
     document.body.appendChild(caja);
-    abierto = { sel: sel, boton: b, caja: caja, velo: velo, movil: movil, buscar: caja.querySelector('input'), lista: caja.querySelector('ul'), items: [], activo: 0 };
+    abierto = { sel: sel, boton: b, caja: caja, velo: velo, movil: movil, buscar: caja.querySelector('input'), lista: caja.querySelector('ul'), items: [], activo: 0, anadir: anadir, nueva: null };
     b.setAttribute('aria-expanded', 'true'); b.classList.add('u-elegir-abierto');
     if (abierto.buscar) { abierto.buscar.value = letra || ''; abierto.buscar.addEventListener('input', pintarLista); }
     pintarLista();
@@ -203,6 +272,8 @@
     caja.addEventListener('keydown', teclas);
     caja.addEventListener('click', function (ev) {
       if (ev.target.closest('[data-elegir-cerrar]')) { cerrar(true); return; }
+      if (ev.target.closest('[data-elegir-si]')) { anadirYa(); return; }
+      if (ev.target.closest('[data-elegir-no]')) { volverALista(); return; }
       var li = ev.target.closest('.u-elegir-op'); if (li) elegir(+li.getAttribute('data-n'));
     });
     caja.addEventListener('mousemove', function (ev) { var li = ev.target.closest('.u-elegir-op'); if (li && +li.getAttribute('data-n') !== abierto.activo) activar(+li.getAttribute('data-n')); });
@@ -235,6 +306,12 @@
   }
   function teclas(ev) {
     var A = abierto; if (!A) return;
+    if (A.nueva) { // T0791: en la línea que confirma, Intro añade y Escape vuelve a la lista
+      if (ev.key === 'Escape') { ev.preventDefault(); ev.stopPropagation(); volverALista(); }
+      else if (ev.key === 'Enter' && ev.target === A.buscar) { ev.preventDefault(); anadirYa(); }
+      else if (ev.key === 'Tab') cerrar(false);
+      return;
+    }
     if (ev.key === 'ArrowDown') { ev.preventDefault(); activar(A.activo + 1); }
     else if (ev.key === 'ArrowUp') { ev.preventDefault(); activar(A.activo - 1); }
     else if (ev.key === 'PageDown') { ev.preventDefault(); activar(A.activo + 8); }

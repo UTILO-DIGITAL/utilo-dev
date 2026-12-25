@@ -186,12 +186,39 @@
   function soloMirar(cfg, me) {
     if (!cfg || !me || me.admin || lista(cfg.SOLO_LEER).indexOf(me.perfil) < 0) return cfg;
     var c = JSON.parse(JSON.stringify(cfg));
-    c.EDITAR = []; c.CREAR = false; c.BORRAR = {}; c.RAPIDAS = {}; c.ALTA = {}; c.PERSONALIZAN = [];
+    c.EDITAR = []; c.CREAR = false; c.BORRAR = {}; c.RAPIDAS = {}; c.ALTA = {}; c.PERSONALIZAN = []; c.ANADIR = {}; // T0791
     c.ACCIONES = lista(c.ACCIONES).filter(function (x) { return x && (x.ir || x.vista); }).map(function (x) { delete x.poner; return x; });
     c.RELACIONADOS = lista(c.RELACIONADOS).map(function (r) { if (r && typeof r === 'object') { delete r.editar; delete r.crear; delete r.quitar; delete r.elegir; delete r.poner; } return r; });
     c.ARRIBA = lista(c.ARRIBA).map(function (x) { if (x && typeof x === 'object') x.botones = []; return x; });
     c._soloMirar = true;
     return c;
+  }
+  /**
+   * T0791 · Las listas (tablas) que quien ha entrado amplía desde el desplegable de la ficha («+ Añadir «Odisha»»): las de
+   * ANADIR.tablas si administra o su perfil (con Supabase, alguno de sus roles: me.roles, los códigos de ctx.roles; ctx.perfil
+   * es allí el nombre del rol, «Equipo») está en ANADIR.perfiles. Sin ANADIR, o sin poder, ninguna.
+   */
+  function listasAnadir(cfg, me) {
+    var a = cfg && cfg.ANADIR;
+    if (!a || !Array.isArray(a.tablas) || !a.tablas.length || !me) return [];
+    var ps = lista(a.perfiles), mios = [me.perfil].concat(lista(me.roles));
+    return me.admin || mios.some(function (p) { return p && ps.indexOf(p) >= 0; }) ? a.tablas.slice() : [];
+  }
+  /** T0791 · El ORDEN de una opción nueva de la lista: tras la última (con ORDEN en la tabla), o nada. */
+  function ordenNuevo(filas) {
+    var fs = lista(filas); if (!fs.length || !('ORDEN' in fs[0])) return null;
+    return fs.reduce(function (m, f) { var n = Number(f.ORDEN); return isFinite(n) && n > m ? n : m; }, 0) + 1;
+  }
+  /** T0791 · El apartado ya pintado se entera de una opción nueva de la tabla t: cada campo que apunta a ella la tiene en sus
+   *  códigos (nombre → código) y en sus opciones, al final. Cambia el apartado (es el de la ficha abierta). */
+  function conOpcion(a, t, id, nombre) {
+    Object.keys((a && a.campos) || {}).forEach(function (c) {
+      var d = a.campos[c];
+      if (!d || d.ref !== t || !d._ids || nombre in d._ids) return;
+      d._ids[nombre] = id;
+      if (Array.isArray(d.opciones) && d.opciones.indexOf(nombre) < 0) d.opciones.push(nombre);
+    });
+    return a;
   }
   function sinOcultas(cfg, oc) {
     var ts = (oc && oc.tablas) || [], fs = ((oc && oc.filas) || {})[cfg && cfg.TABLA] || {}, vacias = (oc && oc.columnas) || {};

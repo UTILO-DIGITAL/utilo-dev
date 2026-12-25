@@ -1202,6 +1202,13 @@ body.u-con-barra .u-cab h1 { color: var(--color-texto); }
 .u .u-elegir-grupo { padding: var(--e2) var(--e2) 2px; font: 500 var(--letra-p) / 1.3 var(--fuente-texto); color: var(--color-suave); text-transform: uppercase; letter-spacing: .04em; }
 .u .u-elegir-grupo:first-child { padding-top: 4px; }
 .u .u-elegir-vacia { padding: var(--e3) var(--e2); color: var(--color-suave); }
+/* T0791 · Añadir una opción nueva: la fila «+ Añadir «…»» al final (como «Otra…») y la línea que confirma. */
+.u .u-elegir-anadir { border-top: 1px solid var(--linea-fila); margin-top: var(--e1); padding-top: 9px; font-weight: 600; color: var(--color-accion); }
+.u .u-elegir-parecida { color: var(--color-texto); }
+.u .u-elegir-confirma { padding: var(--e3) var(--e2); }
+.u .u-elegir-confirma p { margin: 0 0 var(--e2); }
+.u .u-elegir-error { color: var(--color-error); }
+.u .u-elegir-botones { display: flex; flex-wrap: wrap; gap: var(--e2); }
 /* T0775 · Una opción con su muestra y dos líneas (la tela en Calcular precio): en la lista y en el botón. */
 .u .u-elegir-op:has(.u-elegir-dos) { display: flex; align-items: center; gap: var(--e2); min-height: 48px; padding-block: 5px; }
 .u .u-elegir-op:has(.u-elegir-dos)[aria-selected=true]::after { order: 9; }

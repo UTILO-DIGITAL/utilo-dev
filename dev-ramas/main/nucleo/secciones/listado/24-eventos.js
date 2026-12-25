@@ -1,6 +1,21 @@
       /* ---------- eventos ---------- */
       // T0746: Sí | No en la ficha (y en lo de dentro): el botón pone su valor en el desplegable escondido, que guarda como
       // siempre; tocar el que ya está elegido lo deja vacío.
+      // T0791: «+ Añadir «Odisha»» en el desplegable de una lista (elegir.js): la fila nueva en su tabla y, con su código, elegida.
+      vent.addEventListener('u-elegir-anadir', function (ev) {
+        var sel = ev.target, t = sel.getAttribute && sel.getAttribute('data-anadir-t'), d = ev.detail || {};
+        if (!t || ANADIR.indexOf(t) < 0) return;
+        ev.preventDefault();
+        var v = { NOMBRE: d.nombre }, o = ordenNuevo(T.filas(t));
+        if (o !== null) v.ORDEN = o;
+        T.crear(t, v, { callado: true }).then(function (r) {
+          var op = document.createElement('option');
+          op.value = String(r.id); op.textContent = d.nombre;
+          sel.appendChild(op);
+          if (opcionNueva) opcionNueva(t, String(r.id), d.nombre);
+          d.listo(r.id);
+        }, function (e) { d.fallo('No se ha añadido: ' + String((e && e.message) || e).replace(/^[A-Z]+:\s*/, '')); });
+      });
       vent.addEventListener('click', function (ev) {
         var b = ev.target.closest('[data-dos-v]'), sel = b && b.parentNode.parentNode.querySelector('select[data-dos]');
         if (!sel) return;
