@@ -3744,10 +3744,10 @@
    "tarea": "T0783",
    "titulo": "El arancel del 8 % en vez del envío fijo",
    "pr": 720,
-   "commit": "9d649b9f",
-   "ultimo": "Merge remote-tracking branch 'origin/main' into T0783-arancel-8",
+   "commit": "e24f33a4",
+   "ultimo": "T0783: A-03 recibe de verdad el arancel vacío (los ajustes, en un objeto aparte de los productos)",
    "quien": "Javi Canela",
-   "fecha": "2026-12-25T01:08:27.708Z",
+   "fecha": "2026-12-25T01:38:51.779Z",
    "toca": [
     "telas"
    ],
