@@ -229,16 +229,43 @@
       return al * String(x).localeCompare(String(y), 'es', { numeric: true, sensitivity: 'base' });
     };
   }
+  /**
+   * T0784 · Si una fila sale con lo buscado (q, ya con norm) en sus campos cs: lo escrito tal cual en uno de ellos; o cada
+   * palabra en alguno (el color y el código: «rombos crudo», «bor4 crudo»); y un código escrito a su manera, sin guiones,
+   * mayúsculas ni ceros («bor41» es BOR-004-01; «bor4», BOR-004 y sus colores: UN.casaCodigo). enteros: los códigos de
+   * la lista que son enteros lo escrito (en trozos); si hay, lo que solo empieza así tiene que empezar por uno de ellos:
+   * «bor41» trae BOR-004-01 y no BOR-041-01; «bor4», BOR-004 y BOR-004-01.
+   */
+  function unUN() { return UNT || (UNT = typeof module !== 'undefined' && module.exports ? require('../nucleo.js') : window.UN); }
+  function enterosDe(filas, cs, q) {
+    var U = unUN(), r = [];
+    if (!U.casaCodigo || !/\d/.test(q)) return r;
+    filas.forEach(function (f) { cs.forEach(function (c) { if (U.casaCodigo(q, f[c]) === 2) { var t = U.trozos(f[c]).join('|'); if (r.indexOf(t) < 0) r.push(t); } }); });
+    return r;
+  }
+  function casaBusqueda(f, cs, q, enteros) {
+    var U = unUN();
+    var codigo = function (p, c) {
+      var n = U.casaCodigo ? U.casaCodigo(p, f[c]) : 0;
+      if (n !== 1 || p !== q || !enteros || !enteros.length) return n > 0;
+      var t = U.trozos(f[c]).join('|') + '|';
+      return enteros.some(function (e) { return t.indexOf(e + '|') === 0; });
+    };
+    if (cs.some(function (c) { return norm(f[c]).indexOf(q) >= 0 || codigo(q, c); })) return true;
+    var ps = q.split(/\s+/).filter(Boolean);
+    return ps.length > 1 && ps.every(function (p) { return cs.some(function (c) { return norm(f[c]).indexOf(p) >= 0 || codigo(p, c); }); });
+  }
   /** Las filas de una vista: su filtro, la búsqueda (en lo que se ve) y un aviso elegido, ordenadas. */
   function filtrar(ap, vista, filas, o) {
     o = o || {};
     var q = norm(o.q), fuera = ocultas(ap, vista);
     var dondeBuscar = (ap.buscar || [ap.nombre, ap.codigo].concat(columnasDe(ap, vista), ap.detalle || [])).filter(function (c) { return c && fuera.indexOf(c) < 0; });
+    var enteros = q ? enterosDe(filas, dondeBuscar, q) : []; // T0784
     var r = filas.filter(function (f) {
       if (ap.filtro && ap.filtro.length && !cumple(f, ap.filtro, { hoy: o.hoy })) return false; // FILTRO: las filas de esta sección
       if (vista && vista.filtro && !cumple(f, vista.filtro, { hoy: o.hoy })) return false;
       if (o.aviso) { var a = (ap.avisos || []).filter(function (x) { return x.id === o.aviso; })[0]; if (a && !cumple(f, a.si, { hoy: o.hoy, dias: a.dias === undefined ? 7 : a.dias })) return false; }
-      if (q && !dondeBuscar.some(function (c) { return norm(f[c]).indexOf(q) >= 0; })) return false;
+      if (q && !casaBusqueda(f, dondeBuscar, q, enteros)) return false;
       if (o.filtros && !cumpleFiltros(ap, f, o.filtros, o.valores)) return false; // T0625: lo de «Filtrar»
       return true;
     });
