@@ -66,3 +66,14 @@ a.ca-boton { display: inline-block; text-decoration: none; }
 .ca-tecnico dt { color: #5A564E; font-size: 14px; }
 .ca-tecnico dd { margin: 0; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 @media (prefers-reduced-motion: no-preference) { .ca-ficha:not([hidden]) { animation: ca-entra .18s ease-out; } @keyframes ca-entra { from { transform: translateY(12px); opacity: .6; } } }
+
+/* T0805 · «En ambientes»: la tela pintada en 4 productos, bajo el nombre, y «Verla en los 15 productos». */
+.ca-ambientes { margin-top: 18px; }
+.ca-ambientes > p { font-size: 13px; color: #5A564E; margin: 0 0 8px; }
+.ca-amb-tira { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.ca-amb { all: unset; cursor: pointer; display: flex; flex-direction: column; gap: 4px; min-width: 0; font-size: 13px; color: #5A564E; border-radius: var(--radio); }
+.ca-amb canvas { display: block; width: 100%; aspect-ratio: 4 / 5; object-fit: cover; border-radius: var(--radio); background: var(--color-bloque); }
+.ca-amb:focus-visible { outline: 2px solid var(--color-principal-oscuro); outline-offset: 2px; }
+.ca-amb-todos { margin-top: 10px; width: 100%; min-height: 44px; border-radius: var(--radio); }
+/* «Guardar imagen» de la vista grande: aquí no está el núcleo, que da .u-btn. */
+.amb-velo .u-btn { font: inherit; font-size: 15px; min-height: 44px; padding: 10px 18px; border: 1px solid var(--color-accion); border-radius: var(--radio); background: var(--color-accion); color: var(--color-sobre-accion); cursor: pointer; }

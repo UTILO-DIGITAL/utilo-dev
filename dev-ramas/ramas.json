@@ -3222,10 +3222,10 @@
    "tarea": "T0793",
    "titulo": "Marta ve en su Mac qué telas mira el cliente en el iPad durante una reunión",
    "pr": 723,
-   "commit": "4143cbad",
-   "ultimo": "T0793: Caso de pantalla del Catálogo para marcas de siempre (sigue igual con los avisos de la reunión)",
+   "commit": "fa53d7ed",
+   "ultimo": "T0793: Une main (T0805): el iPad y el Mac reciben también «simular» del catálogo",
    "quien": "Javi Canela",
-   "fecha": "2026-12-25T09:25:24.950Z",
+   "fecha": "2026-12-25T09:55:51.848Z",
    "toca": [
     "telas"
    ],
@@ -3687,8 +3687,10 @@
      "20261224170900_productos_reglas.sql",
      "20261224190612_nombre_disenos.sql",
      "20261224190700_nombre_disenos_ayuda.sql",
+     "20261224200000_catalogo_simular.sql",
      "20261225100000_facturas_por_trimestre.sql",
-     "20261225150000_reunion_ipad.sql"
+     "20261225150000_reunion_ipad.sql",
+     "20261225160000_reunion_catalogo_simular.sql"
     ],
     "utilo": [
      "20261105150000_latido.sql",

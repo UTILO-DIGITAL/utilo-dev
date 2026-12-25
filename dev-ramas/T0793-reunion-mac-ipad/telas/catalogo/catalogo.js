@@ -15,7 +15,10 @@
  *   carga sola, se la da reunion.js con CATALOGO.poner) y en el Mac de Marta con su panel (reunion-marta.js). Avisa de lo que
  *   se hace a quien escuche (CATALOGO.oir: filtro, busca, abre, cierra) y deja poner algo bajo el título de la ficha
  *   (CATALOGO.extraFicha). Abrir otro color con la ficha abierta cierra la anterior (cuenta su rato).
- * Las funciones de cálculo (filtrar, grupos, filasFicha) se exportan para las pruebas en node (probar-catalogo.js).
+ * - T0805 · «En ambientes»: en la ficha, bajo el nombre, la tela pintada al momento en 4 productos (el de su «Simular con»
+ *   primero) y «Verla en los 15 productos», con la vista de Mis telas (../ambientes/ambientes.js) sin «− / +». Solo con
+ *   una foto que se deja pintar (la del almacén o «data:»; la miniatura de Drive, no: no sale el bloque).
+ * Las funciones de cálculo (filtrar, grupos, filasFicha, enAmbientes) se exportan para las pruebas en node (probar-catalogo.js).
  */
 (function () {
   'use strict';
@@ -73,7 +76,17 @@
     return /\/storage\/v1\/object\/public\/[\w-]+\/[\w\/-]+-g\.(?:jpe?g|png|webp)$/i.test(u) ? u.replace(/-g\.(\w+)$/, '-m.$1') : u;
   }
 
-  var CAT = { filtrar: filtrar, grupos: grupos, filasFicha: filasFicha, lineaTarjeta: lineaTarjeta, mini: mini };
+  /** T0805 · Si la tela se puede pintar en sus ambientes: { cm: el ancho de su rapport («32,5 × 32,5 cm» → 32,5; sin
+   *  ancho, 0 y la vista la cuenta como 30 cm), simular: su producto } o null (sin foto o con la miniatura de Drive, que
+   *  no deja leer sus píxeles). */
+  function enAmbientes(t) {
+    var f = String((t && t.foto) || '');
+    if (!/^data:image\//i.test(f) && !/\/storage\/v1\/object\/public\/fotos\/telas\/[\w-]+\.(?:jpe?g|png|webp)$/i.test(f)) return null;
+    var r = String(t.rapport || ''), m = /de largo/.test(r) ? null : /^\s*(\d+(?:[.,]\d+)?)/.exec(r), n = m ? parseFloat(m[1].replace(',', '.')) : 0;
+    return { cm: isFinite(n) && n > 0 ? n : 0, simular: String(t.simular || '') };
+  }
+
+  var CAT = { filtrar: filtrar, grupos: grupos, filasFicha: filasFicha, lineaTarjeta: lineaTarjeta, mini: mini, enAmbientes: enAmbientes };
   if (typeof window === 'undefined' || typeof document === 'undefined') { if (typeof module !== 'undefined') module.exports = CAT; return; }
 
   /* ======================= la página ======================= */
@@ -125,14 +138,14 @@
     var t = datos.telas.filter(function (x) { return x.id === id; })[0]; if (!t) return;
     var desde = abierta;
     if (abierta && abierta !== id) avisar('cierra', { id: abierta });
-    abierta = id;
+    abierta = t.id;
     avisar('abre', { id: id, via: via || '', desde: via === 'color' ? desde : '' });
     var hermanas = datos.telas.filter(function (x) { return x.diseno && x.diseno === t.diseno; });
     var f = $('ca-ficha');
     f.innerHTML = '<div class="ca-arriba"><span class="ca-tecnica">' + texto(t.tecnica) + '</span><button class="ca-boton" type="button" data-cerrar>Cerrar</button></div>' +
       '<div class="ca-foto">' + foto(t, t.color) + '</div>' +
       '<h3 id="ca-ficha-titulo">' + texto(t.color || t.id) + '</h3><div class="ca-codigo">' + texto(t.id) + '</div>' +
-      (extra ? extra(t, via || '') || '' : '') +
+      (extra ? extra(t, via || '') || '' : '') + bloqueAmbientes(t) +
       (hermanas.length > 1 ? '<div class="ca-colores"><p>' + hermanas.length + ' colores de este diseño</p><div class="ca-muestras">' + hermanas.map(function (h) {
         return '<button class="ca-muestra" type="button" data-id="' + texto(h.id) + '" aria-label="' + texto(h.color || h.id) + '" aria-current="' + (h.id === t.id) + '">' +
           (h.foto ? '<img src="' + texto(mini(h.foto)) + '" alt="" referrerpolicy="no-referrer">' : texto(h.id.slice(-2))) + '</button>';
@@ -140,6 +153,40 @@
       '<dl class="ca-tecnico">' + filasFicha(t).map(function (x) { return '<dt>' + texto(x[0]) + '</dt><dd>' + texto(x[1]) + '</dd>'; }).join('') + '</dl>';
     f.hidden = false; $('ca-velo').hidden = false;
     f.querySelector('[data-cerrar]').focus();
+    pintarMiniaturas(t);
+  }
+
+  /* T0805 · «En ambientes»: 4 miniaturas y la vista con los 15 productos (../ambientes/ambientes.js, la de Mis telas). */
+  var VISTA = function () { return window.NUCLEO_VISTAS && window.NUCLEO_VISTAS.ambientes; };
+  // La vista quita tildes con la del núcleo (UN.plano, T0736), que esta página no carga: le presta la suya.
+  window.UN = window.UN || { plano: sinAcentos };
+  function bloqueAmbientes(t) {
+    var a = enAmbientes(t), V = VISTA();
+    if (!a || !V) return '';
+    var K = V.calculos;
+    return '<div class="ca-ambientes"><p>En ambientes</p><div class="ca-amb-tira">' + K.cuatro(K.productoDe(a.simular)).map(function (x) {
+      return '<button class="ca-amb" type="button" data-amb="' + texto(x.id) + '" aria-label="' + texto(x.mueble + ', ' + x.nombre) + '"><canvas></canvas><span>' + texto(x.mueble) + '</span></button>';
+    }).join('') + '</div><button class="ca-boton ca-amb-todos" type="button" data-amb-todos>Verla en los ' + K.PRODUCTOS + ' productos</button></div>';
+  }
+  function pintarMiniaturas(t) {
+    var a = enAmbientes(t), V = VISTA(), bs = [].slice.call($('ca-ficha').querySelectorAll('.ca-amb'));
+    if (!a || !V) return;
+    (function sig(i) {
+      if (i >= bs.length || $('ca-ficha').hidden || abierta !== t.id) return;
+      V.miniatura(bs[i].querySelector('canvas'), bs[i].getAttribute('data-amb'), t.foto, a.cm).then(function () { sig(i + 1); }, function () {
+        // Si no se deja pintar (la foto ya no está, sin conexión), fuera el bloque: a la marca no se le enseña un error.
+        var b = $('ca-ficha').querySelector('.ca-ambientes'); if (b) b.remove();
+      });
+    })(0);
+  }
+  function verAmbientes(t, id) {
+    var a = enAmbientes(t), V = VISTA();
+    if (!a || !V) return;
+    V({ marca: true, ambiente: id || '', codigo: t.id,
+      valor: function (c) { return c === 'COLOR' ? t.color : c === 'ID_SIMULACION' ? a.simular : ''; },
+      dato: function (c) { return c === 'ENLACE_FOTO' ? t.foto : c === 'ID_DISENO.RAPPORT_ANCHO' ? a.cm : ''; },
+      imagen: function (u) { return u; },
+      aviso: function () {} });
   }
   function cerrar() {
     if (abierta) avisar('cierra', { id: abierta });
@@ -191,6 +238,8 @@
   $('ca-principal').addEventListener('click', function (e) { var b = e.target.closest('.ca-tarjeta'); if (b) abrir(b.getAttribute('data-id')); });
   $('ca-ficha').addEventListener('click', function (e) {
     if (e.target.closest('[data-cerrar]')) return cerrar();
+    var t = datos.telas.filter(function (x) { return x.id === abierta; })[0], b = e.target.closest('[data-amb], [data-amb-todos]');
+    if (b && t) return verAmbientes(t, b.getAttribute('data-amb'));
     var m = e.target.closest('.ca-muestra');
     if (m && m.getAttribute('data-id') !== abierta) abrir(m.getAttribute('data-id'), 'color');
   });
