@@ -2139,10 +2139,10 @@
    "tarea": "T1077",
    "titulo": "La sesión que espera a Javi queda quieta y la despierta el vigía",
    "pr": 733,
-   "commit": "64ace247",
-   "ultimo": "T1077: La sesión que espera a Javi queda quieta y la despierta el vigía",
+   "commit": "124847c2",
+   "ultimo": "T1077: El vigía no se apaga solo",
    "quien": "Javi Canela",
-   "fecha": "2026-12-25T13:03:37.010Z",
+   "fecha": "2026-12-25T13:04:17.603Z",
    "toca": [],
    "comun": false,
    "paginas": [
