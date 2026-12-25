@@ -4790,7 +4790,7 @@ window.NUCLEO_MONTAJE = {
    "titulo": "Pedidos",
    "icono": "<path d=\"M9 4h6v3H9z\"/><path d=\"M7 5.5H5v15h14v-15h-2M8.5 11.5h7M8.5 15.5h5\"/>",
    "web": "nucleo/secciones/economia.js",
-   "version": "48f32a3cbd",
+   "version": "cb70baf34c",
    "perfiles": [
     "equipo"
    ],
@@ -4902,7 +4902,7 @@ window.NUCLEO_MONTAJE = {
    "titulo": "Economía",
    "icono": "<circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M15.5 8.6a4 4 0 1 0 0 6.8M7.5 10.5h6M7.5 13.5h6\"/>",
    "web": "nucleo/secciones/economia.js",
-   "version": "48f32a3cbd",
+   "version": "cb70baf34c",
    "perfiles": [
     "equipo"
    ],

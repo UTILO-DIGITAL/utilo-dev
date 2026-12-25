@@ -3217,10 +3217,10 @@
    "tarea": "T0783",
    "titulo": "El arancel del 8 % en vez del envío fijo",
    "pr": 720,
-   "commit": "f56d8aa8",
-   "ultimo": "T0783: Al día con main (T0785, T1006)",
+   "commit": "da39b879",
+   "ultimo": "T0783: Al día con main (T0790)",
    "quien": "Javi Canela",
-   "fecha": "2026-12-25T07:49:34.455Z",
+   "fecha": "2026-12-25T08:38:27.575Z",
    "toca": [
     "telas"
    ],
@@ -3682,7 +3682,8 @@
      "20261224170900_productos_reglas.sql",
      "20261224190000_arancel.sql",
      "20261224190612_nombre_disenos.sql",
-     "20261224190700_nombre_disenos_ayuda.sql"
+     "20261224190700_nombre_disenos_ayuda.sql",
+     "20261225100000_facturas_por_trimestre.sql"
     ],
     "utilo": [
      "20261105150000_latido.sql",
