@@ -571,14 +571,19 @@ window.NUCLEO_MONTAJE = {
      "TELAS": {
       "ID_DISENO": "DISENOS",
       "ID_ESTADO": "ESTADOS_TELA",
-      "ID_SIMULACION": "SIMULACIONES"
+      "ID_SIMULACION": "SIMULACIONES",
+      "ID_DIBUJO": "DIBUJOS",
+      "ID_COLOR": "COLORES",
+      "ID_COLOR_2": "COLORES"
      },
      "DISENOS": {
       "ID_TECNICA": "TECNICAS",
       "ID_PROVEEDOR": "PROVEEDORES"
      },
      "ESTADOS_TELA": {},
-     "SIMULACIONES": {}
+     "SIMULACIONES": {},
+     "DIBUJOS": {},
+     "COLORES": {}
     },
     "_hay": {
      "historial_fila": true
@@ -2112,14 +2117,19 @@ window.NUCLEO_MONTAJE = {
      "TELAS": {
       "ID_DISENO": "DISENOS",
       "ID_ESTADO": "ESTADOS_TELA",
-      "ID_SIMULACION": "SIMULACIONES"
+      "ID_SIMULACION": "SIMULACIONES",
+      "ID_DIBUJO": "DIBUJOS",
+      "ID_COLOR": "COLORES",
+      "ID_COLOR_2": "COLORES"
      },
      "ESTADOS_PROVEEDOR": {},
      "TIPOS_PROVEEDOR": {},
      "REGIONES": {},
      "TECNICAS": {},
      "ESTADOS_TELA": {},
-     "SIMULACIONES": {}
+     "SIMULACIONES": {},
+     "DIBUJOS": {},
+     "COLORES": {}
     },
     "_hay": {
      "historial_fila": true
@@ -2174,7 +2184,10 @@ window.NUCLEO_MONTAJE = {
      "REF_PROVEEDOR",
      "FIBRAS",
      "PORTFOLIO",
-     "ID_ESTADO"
+     "ID_ESTADO",
+     "ID_DIBUJO",
+     "ID_COLOR",
+     "ID_COLOR_2"
     ],
     "CAMPOS": {
      "ENLACE_FOTO": {
@@ -2393,6 +2406,31 @@ window.NUCLEO_MONTAJE = {
      "ID_SIMULACION": {
       "titulo": "Simular con"
      },
+     "ID_DIBUJO": {
+      "titulo": "Dibujo",
+      "ayuda": "Liso, rayas, flores… Lo propone Claude desde la foto y lo confirmas tú."
+     },
+     "ID_COLOR": {
+      "titulo": "Color principal",
+      "ayuda": "El del dibujo; en una lisa, el suyo. El tono exacto sigue en el nombre del color."
+     },
+     "ID_COLOR_2": {
+      "titulo": "Segundo color",
+      "ayuda": "El fondo, si tiene: «rombos taupe sobre crudo» → Blanco y crudo."
+     },
+     "CLASIFICACION": {
+      "titulo": "Dibujo y color",
+      "colores": {
+       "Propuesta": "medio",
+       "Dudosa": "medio",
+       "Confirmada": "bien"
+      }
+     },
+     "COLORES": {
+      "titulo": "Color",
+      "varios": true,
+      "plantilla": "{ID_COLOR}[, {ID_COLOR_2}]"
+     },
      "PORTFOLIO": {
       "titulo": "Portfolio",
       "varios": true,
@@ -2491,6 +2529,10 @@ window.NUCLEO_MONTAJE = {
        "ID_DISENO",
        "ID_DISENO.NOMBRE_DISENO",
        "ID_DISENO.ID_TECNICA",
+       "ID_DIBUJO",
+       "ID_COLOR",
+       "ID_COLOR_2",
+       "CLASIFICACION",
        "ID_DISENO.BORDADO_HILO",
        "ID_DISENO.ANCHO",
        "ID_DISENO.GSM",
@@ -2825,7 +2867,11 @@ window.NUCLEO_MONTAJE = {
      "ID_DISENO.LAVABLE",
      "ID_DISENO.LIMPIEZA_SECO",
      "ID_DISENO.OEKO_TEX",
-     "ID_DISENO.COSTE_INR"
+     "ID_DISENO.COSTE_INR",
+     "ID_DIBUJO",
+     "ID_COLOR",
+     "ID_COLOR_2",
+     "CLASIFICACION"
     ],
     "CREAR": true,
     "NUEVO_ID": "{ID_DISENO}-{n:2}",
@@ -2903,6 +2949,25 @@ window.NUCLEO_MONTAJE = {
       "version": "b23b64f341"
      },
      {
+      "titulo": "Confirmar dibujo y color",
+      "vista": "telas/clasificar/clasificar.js",
+      "junto": "ID_DIBUJO",
+      "cargar": true,
+      "si": [
+       {
+        "campo": "ENLACE_FOTO",
+        "vacio": false
+       },
+       {
+        "campo": "CLASIFICACION",
+        "no": [
+         "Confirmada"
+        ]
+       }
+      ],
+      "version": "ff7ad000be"
+     },
+     {
       "titulo": "Calcular precio",
       "ir": "precio",
       "con": {
@@ -2962,6 +3027,8 @@ window.NUCLEO_MONTAJE = {
      "SIRVE_PARA",
      "ID_DISENO.ID_TECNICA",
      "ID_DISENO.ID_PROVEEDOR",
+     "ID_DIBUJO",
+     "COLORES",
      "FIBRAS",
      "ID_DISENO.ANCHO",
      "ID_DISENO.GSM",
@@ -3002,7 +3069,10 @@ window.NUCLEO_MONTAJE = {
      "TELAS": {
       "ID_DISENO": "DISENOS",
       "ID_ESTADO": "ESTADOS_TELA",
-      "ID_SIMULACION": "SIMULACIONES"
+      "ID_SIMULACION": "SIMULACIONES",
+      "ID_DIBUJO": "DIBUJOS",
+      "ID_COLOR": "COLORES",
+      "ID_COLOR_2": "COLORES"
      },
      "COMPOSICION": {
       "ID_DISENO": "DISENOS",
@@ -3034,6 +3104,8 @@ window.NUCLEO_MONTAJE = {
      },
      "ESTADOS_TELA": {},
      "SIMULACIONES": {},
+     "DIBUJOS": {},
+     "COLORES": {},
      "FIBRAS": {},
      "MARCAS": {
       "ID_FASE": "FASES",
@@ -4204,7 +4276,10 @@ window.NUCLEO_MONTAJE = {
      "TELAS": {
       "ID_DISENO": "DISENOS",
       "ID_ESTADO": "ESTADOS_TELA",
-      "ID_SIMULACION": "SIMULACIONES"
+      "ID_SIMULACION": "SIMULACIONES",
+      "ID_DIBUJO": "DIBUJOS",
+      "ID_COLOR": "COLORES",
+      "ID_COLOR_2": "COLORES"
      },
      "SEGUIMIENTO": {
       "ID_TIPO": "TIPOS_SEGUIMIENTO",
@@ -4227,6 +4302,8 @@ window.NUCLEO_MONTAJE = {
      "TECNICAS": {},
      "ESTADOS_TELA": {},
      "SIMULACIONES": {},
+     "DIBUJOS": {},
+     "COLORES": {},
      "TIPOS_SEGUIMIENTO": {},
      "TEMAS": {},
      "ESTADOS_TAREA": {},
@@ -4868,7 +4945,10 @@ window.NUCLEO_MONTAJE = {
       "TELAS": {
        "ID_DISENO": "DISENOS",
        "ID_ESTADO": "ESTADOS_TELA",
-       "ID_SIMULACION": "SIMULACIONES"
+       "ID_SIMULACION": "SIMULACIONES",
+       "ID_DIBUJO": "DIBUJOS",
+       "ID_COLOR": "COLORES",
+       "ID_COLOR_2": "COLORES"
       },
       "DISENOS": {
        "ID_TECNICA": "TECNICAS",
@@ -4876,6 +4956,8 @@ window.NUCLEO_MONTAJE = {
       },
       "ESTADOS_TELA": {},
       "SIMULACIONES": {},
+      "DIBUJOS": {},
+      "COLORES": {},
       "TECNICAS": {},
       "PROVEEDORES": {
        "ID_ESTADO": "ESTADOS_PROVEEDOR",
@@ -5005,7 +5087,10 @@ window.NUCLEO_MONTAJE = {
       "TELAS": {
        "ID_DISENO": "DISENOS",
        "ID_ESTADO": "ESTADOS_TELA",
-       "ID_SIMULACION": "SIMULACIONES"
+       "ID_SIMULACION": "SIMULACIONES",
+       "ID_DIBUJO": "DIBUJOS",
+       "ID_COLOR": "COLORES",
+       "ID_COLOR_2": "COLORES"
       },
       "COMPOSICION": {
        "ID_DISENO": "DISENOS",
@@ -5017,6 +5102,8 @@ window.NUCLEO_MONTAJE = {
       },
       "ESTADOS_TELA": {},
       "SIMULACIONES": {},
+      "DIBUJOS": {},
+      "COLORES": {},
       "FIBRAS": {},
       "TECNICAS": {},
       "PROVEEDORES": {
@@ -5243,6 +5330,45 @@ window.NUCLEO_MONTAJE = {
         "orden": "ORDEN"
        },
        {
+        "tabla": "DIBUJOS",
+        "titulo": "Dibujos",
+        "nombre": "NOMBRE",
+        "editar": [
+         "NOMBRE",
+         "ORDEN"
+        ],
+        "ver": [
+         "NOMBRE"
+        ],
+        "crear": true,
+        "baja": {
+         "borrar": true
+        },
+        "orden": "ORDEN"
+       },
+       {
+        "tabla": "COLORES",
+        "titulo": "Colores",
+        "nombre": "NOMBRE",
+        "editar": [
+         "NOMBRE",
+         "HEX",
+         "ORDEN"
+        ],
+        "ver": [
+         "NOMBRE",
+         "HEX"
+        ],
+        "crear": true,
+        "baja": {
+         "borrar": true
+        },
+        "titulos": {
+         "HEX": "Muestra (#RRGGBB)"
+        },
+        "orden": "ORDEN"
+       },
+       {
         "tabla": "VIAS",
         "titulo": "Primer contacto por",
         "nombre": "NOMBRE",
@@ -5315,6 +5441,14 @@ window.NUCLEO_MONTAJE = {
       "técnica",
       "técnicas"
      ],
+     "DIBUJOS": [
+      "dibujo",
+      "dibujos"
+     ],
+     "COLORES": [
+      "color",
+      "colores"
+     ],
      "VIAS": [
       "vía de contacto",
       "vías de contacto"
@@ -5339,6 +5473,11 @@ window.NUCLEO_MONTAJE = {
      "DISENOS": [
       "diseño",
       "diseños",
+      "en Mis telas"
+     ],
+     "TELAS": [
+      "tela",
+      "telas",
       "en Mis telas"
      ],
      "MARCAS": [
@@ -5463,6 +5602,60 @@ window.NUCLEO_MONTAJE = {
        },
        {
         "n": "NOMBRE",
+        "tipo": "texto"
+       },
+       {
+        "n": "ORDEN",
+        "tipo": "numero"
+       }
+      ]
+     },
+     "DIBUJOS": {
+      "clave": "ID",
+      "prefijo": "DIB",
+      "nombre": "NOMBRE",
+      "unicas": [
+       [
+        "NOMBRE"
+       ]
+      ],
+      "columnas": [
+       {
+        "n": "ID",
+        "tipo": "texto",
+        "ob": true
+       },
+       {
+        "n": "NOMBRE",
+        "tipo": "texto"
+       },
+       {
+        "n": "ORDEN",
+        "tipo": "numero"
+       }
+      ]
+     },
+     "COLORES": {
+      "clave": "ID",
+      "prefijo": "COL",
+      "nombre": "NOMBRE",
+      "unicas": [
+       [
+        "NOMBRE"
+       ]
+      ],
+      "columnas": [
+       {
+        "n": "ID",
+        "tipo": "texto",
+        "ob": true
+       },
+       {
+        "n": "NOMBRE",
+        "tipo": "texto"
+       },
+       {
+        "n": "HEX",
         "tipo": "texto"
        },
        {
@@ -5599,6 +5792,8 @@ window.NUCLEO_MONTAJE = {
   "tipos_precio": "TIPOS_PRECIO",
   "estados_comparativa": "ESTADOS_COMPARATIVA",
   "simulaciones": "SIMULACIONES",
+  "dibujos": "DIBUJOS",
+  "colores": "COLORES",
   "marcas": "MARCAS",
   "necesidades": "NECESIDADES",
   "proveedores": "PROVEEDORES",
@@ -5800,7 +5995,10 @@ window.NUCLEO_MONTAJE = {
      "TELAS": {
       "ID_DISENO": "DISENOS",
       "ID_ESTADO": "ESTADOS_TELA",
-      "ID_SIMULACION": "SIMULACIONES"
+      "ID_SIMULACION": "SIMULACIONES",
+      "ID_DIBUJO": "DIBUJOS",
+      "ID_COLOR": "COLORES",
+      "ID_COLOR_2": "COLORES"
      },
      "COMPOSICION": {
       "ID_DISENO": "DISENOS",
@@ -5812,6 +6010,8 @@ window.NUCLEO_MONTAJE = {
      },
      "ESTADOS_TELA": {},
      "SIMULACIONES": {},
+     "DIBUJOS": {},
+     "COLORES": {},
      "FIBRAS": {},
      "TECNICAS": {},
      "PROVEEDORES": {
@@ -7223,6 +7423,72 @@ window.NUCLEO_MONTAJE = {
      ]
     }
    },
+   "DIBUJOS": {
+    "db": "dibujos",
+    "clave": "ID",
+    "prefijo": "DIB",
+    "columnas": [
+     {
+      "nombre": "ID",
+      "tipo": "id",
+      "obligatoria": true
+     },
+     {
+      "nombre": "NOMBRE",
+      "tipo": "texto"
+     },
+     {
+      "nombre": "ORDEN",
+      "tipo": "numero"
+     }
+    ],
+    "restricciones": {
+     "dibujos_pkey": [
+      "ID"
+     ],
+     "dibujos_id_formato": [
+      "ID"
+     ],
+     "dibujos_nombre_key": [
+      "NOMBRE"
+     ]
+    }
+   },
+   "COLORES": {
+    "db": "colores",
+    "clave": "ID",
+    "prefijo": "COL",
+    "columnas": [
+     {
+      "nombre": "ID",
+      "tipo": "id",
+      "obligatoria": true
+     },
+     {
+      "nombre": "NOMBRE",
+      "tipo": "texto"
+     },
+     {
+      "nombre": "HEX",
+      "tipo": "texto"
+     },
+     {
+      "nombre": "ORDEN",
+      "tipo": "numero"
+     }
+    ],
+    "restricciones": {
+     "colores_pkey": [
+      "ID"
+     ],
+     "colores_id_formato": [
+      "ID"
+     ],
+     "colores_nombre_key": [
+      "NOMBRE"
+     ]
+    }
+   },
    "MARCAS": {
     "db": "marcas",
     "clave": "ID",
@@ -7859,6 +8125,30 @@ window.NUCLEO_MONTAJE = {
       "tipo": "texto"
      },
      {
+      "nombre": "ID_DIBUJO",
+      "tipo": "ref",
+      "ref": "DIBUJOS"
+     },
+     {
+      "nombre": "ID_COLOR",
+      "tipo": "ref",
+      "ref": "COLORES"
+     },
+     {
+      "nombre": "ID_COLOR_2",
+      "tipo": "ref",
+      "ref": "COLORES"
+     },
+     {
+      "nombre": "CLASIFICACION",
+      "tipo": "lista",
+      "valores": [
+       "Propuesta",
+       "Dudosa",
+       "Confirmada"
+      ]
+     },
+     {
       "nombre": "LOG",
       "tipo": "log"
      }
@@ -7875,6 +8165,18 @@ window.NUCLEO_MONTAJE = {
      ],
      "telas_id_simulacion_fkey": [
       "ID_SIMULACION"
+     ],
+     "telas_id_dibujo_fkey": [
+      "ID_DIBUJO"
+     ],
+     "telas_id_color_fkey": [
+      "ID_COLOR"
+     ],
+     "telas_id_color_2_fkey": [
+      "ID_COLOR_2"
+     ],
+     "telas_clasificacion_valores": [
+      "CLASIFICACION"
      ]
     }
    },
