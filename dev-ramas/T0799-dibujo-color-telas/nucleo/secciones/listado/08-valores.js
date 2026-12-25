@@ -12,7 +12,7 @@
     if (cp.calculo) {
       // T0645: un envío a 0 no es un envío (en su Excel, una celda sin rellenar): el precio sin él no sale.
       // T0678: también lo que cuesta («envio»: lo que te cuesta puesta en España) y lo que lo usa (lo que te queda hasta su precio).
-      if (cp.envio && !lista(cp.envio).some(function (e) { return calcular(e, f, valores) > 0; })) return 'Falta el envío';
+      if (cp.envio && !lista(cp.envio).some(function (e) { return calcular(e, f, valores) > 0; })) return cp.falta || 'Falta el envío'; // T0783: o lo que diga («Falta el arancel»)
       if (isNaN(v)) return cp.precio ? 'Falta el coste o el envío' : '';
       // T0641: «signo» dice el número en palabras según sea positivo o negativo («Te quedan 17,04 €/m», «Tu coste ya pasa su precio en 2,27 €/m»).
       if (cp.signo) {

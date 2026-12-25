@@ -58,6 +58,8 @@
       }
       // T0678: lo que cuesta con su envío («envio»), igual: tiene que sumarlo.
       if (d.envio && !lista(d.envio).some(function (e) { return usa(d.calculo).indexOf(e) >= 0; })) errores.push(donde + '«' + c + '» no suma su envío (' + lista(d.envio).join(' o ') + '): se vería un coste sin envío.');
+      // T0783: «falta» es lo que dice sin su envío; empieza por «Falta» (así lo reconocen la lista, la ficha y el catálogo).
+      if (d.falta !== undefined && (!d.envio || !/^Falta /.test(String(d.falta)))) errores.push(donde + '«' + c + '»: «falta» va con «envio» y empieza por «Falta» («Falta el arancel»).');
     });
     // T0656: los calculados de lo relacionado (la Comparativa en la ficha de una marca) también sacan sus $ de VALORES.
     lista(ap.relacionados).forEach(function (r) {

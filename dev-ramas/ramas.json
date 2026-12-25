@@ -1026,15 +1026,14 @@
    "tarea": "T0799",
    "titulo": "Dibujo y color de cada tela, propuestos por Claude y confirmados por Marta",
    "pr": 713,
-   "commit": "0ceba74a",
-   "ultimo": "T0799: Al día con main (T0790)",
+   "commit": "b35379b9",
+   "ultimo": "T0799: Al día con main (T0883)",
    "quien": "Javi Canela",
-   "fecha": "2026-12-25T08:45:07.030Z",
+   "fecha": "2026-12-25T12:05:42.869Z",
    "toca": [
-    "konamigas",
     "telas"
    ],
-   "comun": true,
+   "comun": false,
    "paginas": [
     {
      "ruta": "dev/konamigas/",
@@ -1080,7 +1079,7 @@
       "google",
       "codigo"
      ],
-     "cambia": true
+     "cambia": false
     },
     {
      "ruta": "dev/plataforma/",
@@ -1195,7 +1194,7 @@
       "codigo",
       "google"
      ],
-     "cambia": true
+     "cambia": false
     },
     {
      "ruta": "dev/konamigas/competiciones/",
@@ -1221,7 +1220,7 @@
       "nombre": "konamigas-dev"
      },
      "publica": true,
-     "cambia": true
+     "cambia": false
     },
     {
      "ruta": "dev/konamigas/inscribir/",
@@ -1246,7 +1245,7 @@
       "nombre": "konamigas-dev"
      },
      "publica": true,
-     "cambia": true
+     "cambia": false
     },
     {
      "ruta": "dev/listado/",
@@ -1492,9 +1491,13 @@
      "20261224165600_dibujo_color_reglas.sql",
      "20261224170841_productos.sql",
      "20261224170900_productos_reglas.sql",
+     "20261224190000_arancel.sql",
      "20261224190612_nombre_disenos.sql",
      "20261224190700_nombre_disenos_ayuda.sql",
-     "20261225100000_facturas_por_trimestre.sql"
+     "20261224200000_catalogo_simular.sql",
+     "20261225100000_facturas_por_trimestre.sql",
+     "20261225150000_reunion_ipad.sql",
+     "20261225160000_reunion_catalogo_simular.sql"
     ],
     "utilo": [
      "20261105150000_latido.sql",
