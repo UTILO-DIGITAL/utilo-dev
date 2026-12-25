@@ -13,6 +13,8 @@
   'use strict';
 
   function texto(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  /** T1006 · Un fallo dicho para ella: lo técnico no se enseña, se dice qué hacer (UN.fallo, en el núcleo). */
+  function fallo(e) { return typeof window !== 'undefined' && window.UN && typeof window.UN.fallo === 'function' ? window.UN.fallo(e) : String((e && e.message) || e || ''); }
   function plural(n, uno, varios) { return n + ' ' + (n === 1 ? uno : varios); }
   /** Lo de Partidos (miarea.js): el recordatorio de «¿Vas?» de la capitana. */
   function MA() { return (typeof window !== 'undefined' && window.MIAREA) || (typeof require === 'function' ? require('./miarea.js') : null); }
@@ -99,8 +101,8 @@
       })();
       pedir.catch(function (e) {
         if (!ctx.abierta()) return;
-        if (D) { ctx.aviso('No se ha podido poner al día: ' + e.message); return; }
-        el.innerHTML = '<div class="ma-vacio"><h2>No se ha podido cargar tu equipo</h2><p>' + texto(e.message) + ' Comprueba la conexión y vuelve a abrir Equipo.</p></div>';
+        if (D) { ctx.aviso('No se ha podido poner al día. ' + fallo(e)); return; }
+        el.innerHTML = '<div class="ma-vacio"><h2>No se ha podido cargar tu equipo</h2><p>' + texto(fallo(e)) + '</p></div>';
       });
       // Lo que dicen sus jugadoras, en directo (la capitana ve al momento quién falta por decir si va).
       var directo = null, cerrada = false;

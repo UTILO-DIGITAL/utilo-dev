@@ -2138,6 +2138,7 @@ window.NUCLEO_MONTAJE = {
     "COLUMNAS": [
      "ENLACE_FOTO",
      "ID_DISENO.ID_TECNICA",
+     "ID_DISENO.NOMBRE_DISENO",
      "COLOR",
      "ID_DISENO.ANCHO",
      "ID_DISENO.GSM",
@@ -2157,6 +2158,7 @@ window.NUCLEO_MONTAJE = {
      "ID",
      "COLOR",
      "ID_DISENO",
+     "ID_DISENO.NOMBRE_DISENO",
      "ID_DISENO.ID_TECNICA",
      "ID_DISENO.ID_PROVEEDOR",
      "REF_PROVEEDOR",
@@ -2179,6 +2181,15 @@ window.NUCLEO_MONTAJE = {
      "ID_DISENO": {
       "titulo": "Diseño",
       "soloAlta": true
+     },
+     "ID_DISENO.NOMBRE_DISENO": {
+      "titulo": "Nombre del diseño",
+      "comun": [],
+      "ayuda": "Cómo lo llamas (Jaipur, Lotus…). Es el mismo para todos sus colores."
+     },
+     "NOMBRE_Y_COLOR": {
+      "titulo": "Color",
+      "plantilla": "[{ID_DISENO.NOMBRE_DISENO} · ]{COLOR}"
      },
      "ID_DISENO.ID_TECNICA": {
       "titulo": "Técnica"
@@ -2468,6 +2479,7 @@ window.NUCLEO_MONTAJE = {
       "titulo": "La tela",
       "campos": [
        "ID_DISENO",
+       "ID_DISENO.NOMBRE_DISENO",
        "ID_DISENO.ID_TECNICA",
        "ID_DISENO.BORDADO_HILO",
        "ID_DISENO.ANCHO",
@@ -2675,7 +2687,7 @@ window.NUCLEO_MONTAJE = {
        "foto": "ENLACE_FOTO",
        "titulo": "ID_DISENO.ID_TECNICA",
        "debajo": [
-        "COLOR",
+        "NOMBRE_Y_COLOR",
         "INTERESA"
        ],
        "cifra": "COSTE_ESPANA",
@@ -2783,6 +2795,7 @@ window.NUCLEO_MONTAJE = {
      "PORTFOLIO",
      "ENLACE_FOTO",
      "ID_DISENO",
+     "ID_DISENO.NOMBRE_DISENO",
      "ENLACE_ETIQUETA",
      "REF_PROVEEDOR",
      "COSTE_INR",
@@ -2909,6 +2922,7 @@ window.NUCLEO_MONTAJE = {
       "titulo": "Diseño nuevo",
       "ya": "Uno que ya tengo",
       "campos": [
+       "ID_DISENO.NOMBRE_DISENO",
        "ID_DISENO.ID_PROVEEDOR",
        "ID_DISENO.ID_TECNICA",
        "ID_DISENO.ANCHO",
@@ -5713,6 +5727,10 @@ window.NUCLEO_MONTAJE = {
     "codigo": "ID",
     "buscar": [
      {
+      "campo": "ID_DISENO.NOMBRE_DISENO",
+      "titulo": ""
+     },
+     {
       "tabla": "COMPOSICION",
       "campo": "ID_DISENO",
       "columna": "ID_FIBRA",
@@ -5721,6 +5739,9 @@ window.NUCLEO_MONTAJE = {
      }
     ],
     "detalle": [
+     {
+      "campo": "ID_DISENO.NOMBRE_DISENO"
+     },
      {
       "campo": "ID"
      },
@@ -7651,6 +7672,10 @@ window.NUCLEO_MONTAJE = {
       "nombre": "ID",
       "tipo": "id",
       "obligatoria": true
+     },
+     {
+      "nombre": "NOMBRE_DISENO",
+      "tipo": "texto"
      },
      {
       "nombre": "ID_TECNICA",

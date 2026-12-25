@@ -3201,10 +3201,10 @@
    "tarea": "T0783",
    "titulo": "El arancel del 8 % en vez del envío fijo",
    "pr": 720,
-   "commit": "5eaebf4b",
-   "ultimo": "T0783: Casos de pantalla de Mis telas con el arancel (C-01, C-02)",
+   "commit": "f56d8aa8",
+   "ultimo": "T0783: Al día con main (T0785, T1006)",
    "quien": "Javi Canela",
-   "fecha": "2026-12-25T01:46:42.285Z",
+   "fecha": "2026-12-25T07:49:34.455Z",
    "toca": [
     "telas"
    ],
@@ -3664,7 +3664,9 @@
      "20261223200000_permisos_tablas.sql",
      "20261224170841_productos.sql",
      "20261224170900_productos_reglas.sql",
-     "20261224190000_arancel.sql"
+     "20261224190000_arancel.sql",
+     "20261224190612_nombre_disenos.sql",
+     "20261224190700_nombre_disenos_ayuda.sql"
     ],
     "utilo": [
      "20261105150000_latido.sql",

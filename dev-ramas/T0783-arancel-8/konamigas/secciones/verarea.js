@@ -16,6 +16,8 @@
   'use strict';
 
   function texto(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  /** T1006 · Un fallo dicho para ella: lo técnico no se enseña, se dice qué hacer (UN.fallo, en el núcleo). */
+  function fallo(e) { return typeof window !== 'undefined' && window.UN && typeof window.UN.fallo === 'function' ? window.UN.fallo(e) : String((e && e.message) || e || ''); }
 
   /** Las tres de su menú: [vista, título, icono] (los iconos, los de sus secciones y el del Perfil del marco). */
   var VISTAS = [
@@ -98,7 +100,7 @@
         if (d.viendo && d.viendo.nombre) S.nombre = d.viendo.nombre;
         pintar();
       }, function (e) {
-        S.fallo = '<div class="ma-vacio"><h2>No se ha podido abrir su área</h2><p>' + texto(e.message) + '</p></div>';
+        S.fallo = '<div class="ma-vacio"><h2>No se ha podido abrir su área</h2><p>' + texto(fallo(e)) + '</p></div>';
         pintar();
       });
       function clic(ev) {

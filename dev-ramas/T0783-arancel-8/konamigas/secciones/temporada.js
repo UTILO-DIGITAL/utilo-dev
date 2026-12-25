@@ -171,7 +171,8 @@
   }
 
   function limpio(e) {
-    var s = String((e && e.message) || e || '').replace(/^\w+:\s*/, '');
+    // T1006: lo técnico no se enseña (UN.fallo, en el núcleo); lo que es para ella, sin su prefijo.
+    var s = typeof window !== 'undefined' && window.UN && typeof window.UN.fallo === 'function' ? window.UN.fallo(e) : String((e && e.message) || e || '').replace(/^\w+:\s*/, '');
     // «HORA: a esa hora el Campo 2…» → «A esa hora…»; pero «HORA: es obligatoria.» dice qué falta: la columna, en palabras.
     var m = /^([A-Z_]+(?: o [A-Z_]+)?(?:, [A-Z_]+)*(?: y [A-Z_]+)?):\s*(.*)$/.exec(s);
     if (m) s = /^(es obligatoria|no es|«)/.test(m[2]) ? m[1].toLowerCase().replace(/^id_/, '').replace(/_/g, ' ') + ': ' + m[2] : m[2];
@@ -1253,7 +1254,7 @@
               : '<button type="button" class="aj5-paso' + (x.ok ? ' ok' : '') + '" data-paso="' + (k === 'enjuego' ? 'semana' : k) + '" data-comp="' + texto(c.ID) + '">' + dentro + '</button>';
           };
           return '<section class="aj5-comp" data-tp-comp="' + texto(c.ID) + '"><div class="aj5-comp-cab"><div><h2>' + texto(c.NOMBRE_COMERCIAL || c.NOMBRE) + '</h2><span class="aj5-suave">' + texto(c.TIPO + ', ' + cuando(c).toLowerCase()) +
-            '</span></div><button type="button" class="u-btn" data-comp-editar="' + texto(c.ID) + '">Editar</button></div>' +
+            '</span></div><button type="button" class="u-btn" data-comp-editar="' + texto(c.ID) + '">Editar la competición</button></div>' +
             '<div class="aj5-pasos">' + paso('fechas', 'Fechas') + paso('ligas', p.ligas.grupos ? 'Grupos' : 'Ligas') + paso('campos', 'Campos', '?s=ajustes&pestana=instalaciones' + q) +
             paso('tarifas', 'Tarifas', '?s=ajustes&pestana=dinero' + q) + '</div>' +
             '<div class="aj5-pasos tp-despues">' + p2('inscribir', 'Inscribir') + p2('repartir', porGrupos(c) ? 'Sortear' : 'Repartir') + p2('avisar', 'Avisar') + p2('colores', 'Colores') +
@@ -1274,11 +1275,11 @@
       function htmlFechas() {
         var dias1 = diasSinPartidos(M.cal, M.temp);
         return atras() + '<div class="aj5-fcab"><div><h2>Fechas de ' + texto(M.temp.NOMBRE) + '</h2><span class="aj5-suave">Del ' + fecha(M.temp.FECHA_INICIO) + ' al ' + fecha(M.temp.FECHA_FIN) + '</span></div>' +
-          '<button type="button" class="u-btn" data-temp-editar>Editar</button></div>' + htmlMes() +
+          '<button type="button" class="u-btn" data-temp-editar>Editar la temporada</button></div>' + htmlMes() +
           ap('Sin partidos', dias1.length ? String(dias1.length) : '', dias1.length ? dias1.map(function (d) {
             return '<div class="aj5-per' + (d.revisar ? ' aj5-revisar' : '') + '"><span><b>' + texto(d.motivo) + '</b><small>' + texto(rango(d)) + (d.festivo ? ', festivo' : ', descanso') + '</small></span><span class="aj5-fin">' +
               (d.revisar ? pill('Revisar', 'pr') + ' <button type="button" class="u-btn u-btn-texto" data-dia-ok="' + texto(d.desde) + '">Está bien</button>' : '') +
-              '<button type="button" class="u-btn u-btn-texto" data-dia-editar="' + texto(d.desde) + '">Cambiar</button></span></div>';
+              '<button type="button" class="u-btn u-btn-texto" data-dia-editar="' + texto(d.desde) + '">Cambiar los días</button></span></div>';
           }).join('') : '<p class="aj5-nota">Aún no hay festivos ni descansos.</p>') +
           '<div class="n-botones aj5-pie"><button type="button" class="u-btn u-btn-accion" data-dia-nuevo>' + ICO_MAS + 'Añadir días sin partidos</button></div>' +
           '<p class="aj5-nota">Un festivo solo quita los partidos de las ligas que juegan ese día. La semana para recuperar aplazados sale sola de cada competición (cada cuántas jornadas).</p>';
@@ -1312,14 +1313,14 @@
       function fichaLiga(l, c) {
         var g = M.ixStaff[l.ID_GESTOR], hs = horarios(M.huecos, l.ID);
         return '<div class="aj5-fcab"><div><h2>' + texto(l.NOMBRE) + '</h2><span class="aj5-suave">' + texto((c.NOMBRE_COMERCIAL || c.NOMBRE) + (g ? ', gestor ' + g.APODO : ', sin gestor')) + '</span></div>' +
-            '<button type="button" class="u-btn" data-liga-editar>Editar</button></div>' +
+            '<button type="button" class="u-btn" data-liga-editar>Editar la liga</button></div>' +
           (l.FECHA_CIERRE ? '<div class="aj5-toca"><span><b>Cerrada el ' + fecha(l.FECHA_CIERRE, true) + '</b>Sus equipos ya son fijos.</span></div>' : '') +
           ap('Horarios', (l.MINUTOS_PARTIDO ? l.MINUTOS_PARTIDO + ' minutos por partido' : ''), hs.length ? hs.map(function (h) {
             var cam = M.ixCampos[h.ID_CAMPO], a = M.ixStaff[h.ID_ARBITRO], fuera = fueraDeFranja(h, l.MINUTOS_PARTIDO, c.ID_TEMPORADA, M.ct, M.disp);
             return '<div class="aj5-per' + (fuera ? ' aj5-revisar' : '') + '"><span>' + texto(h.DIA_SEMANA + ' ' + hora(h.HORA) + ', ' + (cam ? cam.NOMBRE + (M.ixIns[cam.ID_INSTALACION] ? ' (' + (M.ixIns[cam.ID_INSTALACION].NOMBRE_CORTO || M.ixIns[cam.ID_INSTALACION].NOMBRE) + ')' : '') : '')) +
               (fuera ? '<small class="aj5-debe">' + texto(fuera) + '</small>' : '') + '</span>' +
               '<span class="aj5-fin"><small>' + texto(a ? a.APODO : 'Sin árbitro') + '</small> <button type="button" class="u-btn u-btn-texto" data-hueco-arb="' + texto(h.ID) + '">Árbitro</button>' +
-              '<button type="button" class="u-btn u-btn-texto" data-hueco-quitar="' + texto(h.ID) + '">Quitar</button></span></div>';
+              '<button type="button" class="u-btn u-btn-texto" data-hueco-quitar="' + texto(h.ID) + '">Quitar el horario</button></span></div>';
           }).join('') : '<p class="aj5-nota">Sin horarios: el calendario no se puede generar.</p>') +
           '<p class="aj5-nota"><button type="button" class="u-btn-texto tp-link" data-ir-cu="' + texto(l.DIA_SEMANA) + '" data-cu-liga="' + texto(l.ID) + '">Elegirlos en el cuadrante del ' + texto(String(l.DIA_SEMANA).toLowerCase()) + '</button>, con lo que da cada campo y las otras ligas.</p>' +
           '<form class="aj5-nuevo" id="tp-hueco" novalidate><span class="u-etiqueta">Horario nuevo</span><div class="aj5-dos">' +
@@ -1424,7 +1425,7 @@
             : prop ? '' : g.faltan.length ? '<p class="aj5-nota">Para cerrarla falta la señal de ' + texto(g.faltan.slice(0, 3).map(function (e) { return e.nombre; }).join(', ') + (g.faltan.length > 3 ? ' y ' + (g.faltan.length - 3) + ' más' : '')) + '.</p>'
             : n < 2 ? '<p class="aj5-nota">Se cierra con al menos dos equipos.</p>' : '<div class="n-botones"><button type="button" class="u-btn u-btn-accion" data-rp-cerrar="' + texto(g.l.ID) + '">Cerrar ' + texto(corto(g.l)) + '</button></div>';
           return '<section class="tp-liga' + (g.cerrada ? ' tp-liga-cerrada' : '') + '"><div class="tp-liga-cab"><b>' + texto(g.l.NOMBRE) + '</b><span>' + n + (g.plazas !== null ? ' de ' + g.plazas : '') + (g.cerrada ? ', cerrada' : '') + '</span></div>' +
-            '<p class="tp-plazas">' + texto(plz) + (g.cerrada ? '' : ' · <button type="button" class="u-btn-texto tp-link" data-ir-cu="' + texto(S.dia) + '" data-cu-liga="' + texto(g.l.ID) + '">Horarios</button>') + '</p>' +
+            '<p class="tp-plazas">' + texto(plz) + (g.cerrada ? '' : ' <button type="button" class="u-btn-texto tp-link" data-ir-cu="' + texto(S.dia) + '" data-cu-liga="' + texto(g.l.ID) + '">Ver los horarios</button>') + '</p>' +
             (cu && !cu.ok ? aviso({ t: cu.texto }) : cu && cu.texto ? '<p class="aj5-nota">' + texto(cu.texto) + '</p>' : '') +
             (g.cerrada || prop ? '' : enDos(g)) +
             (eqs.length ? (todos ? eqs : eqs.slice(0, VER)).map(function (e) { return linea(e, g, rd); }).join('') : '<p class="aj5-nota">Sin equipos.</p>') +
@@ -1459,7 +1460,7 @@
           : '';
         formulario(i.NOMBRE_EQUIPO + (fz.valor ? ', nivel ' + fz.valor : ''), fz.txt, filas + (h && entero(h.NIVEL) ? '' : campo('Nivel con el que se reparte', sel('f-nivel', ['1', '2', '3', '4', '5'], i.NIVEL, '—'), 'Es nuevo: cuenta el que dice. Puedes cambiarlo.')) +
           '<p class="u-nota">Días: ' + texto(diasDe(i.DISPONIBILIDAD).map(function (d) { return d.dia + (d.espera ? ' (lista de espera)' : ''); }).join(', ') || 'cualquiera') + (i.PREFERENCIA_HORARIA ? '. Prefiere: ' + texto(i.PREFERENCIA_HORARIA) : '') + '</p>',
-          h && entero(h.NIVEL) ? 'Cerrar' : 'Guardar', function () {
+          h && entero(h.NIVEL) ? 'Cerrar' : 'Guardar el nivel', function () {
             if (h && entero(h.NIVEL)) return '';
             return T.actualizar('INSCRIPCIONES_EQUIPOS', id, { NIVEL: val('f-nivel') }).then(function () { return 'Guardado'; });
           });
@@ -1588,9 +1589,9 @@
       function jornadaHtml(n, ps, descansa, abierta, movidos) {
         var fase = ps.length && ps.every(function (p) { return !!p.FASE; }) ? (ps.every(function (p) { return p.RONDA === 'Semifinal'; }) ? 'Semifinales' : 'Finales') : '';
         return '<details class="tp-jor"' + (abierta ? ' open' : '') + '><summary><b>' + (fase || 'Jornada ' + texto(n)) + '</b><span>' + texto(ps.length ? diaSemana(ps[0].FECHA).toLowerCase() + ' ' + fecha(ps[0].FECHA, true) : '') +
-          (descansa.length ? ' · descansa ' + texto(descansa.map(nomEq).join(', ')) : '') + '</span></summary>' +
+          (descansa.length ? ', descansa ' + texto(descansa.map(nomEq).join(', ')) : '') + '</span></summary>' +
           ps.slice().sort(function (a, b) { return orden(a.HORA + a.ID_CAMPO, b.HORA + b.ID_CAMPO); }).map(function (p) {
-            return '<div class="tp-p"><span>' + texto(p.HORA) + '</span><span>' + texto(nomCampo(p.ID_CAMPO)) + '</span><span>' + texto(p.FASE && !(p.LOCAL && p.VISITANTE) ? p.FASE + ' · ' + (p.RONDA === 'Semifinal' ? '' : p.RONDA.toLowerCase() + ': ') + ladoFase(p, 'l') + ' – ' + ladoFase(p, 'v') : nomEq(p.LOCAL) + ' – ' + nomEq(p.VISITANTE)) + '</span>' +
+            return '<div class="tp-p"><span>' + texto(p.HORA) + '</span><span>' + texto(nomCampo(p.ID_CAMPO)) + '</span><span>' + texto(p.FASE && !(p.LOCAL && p.VISITANTE) ? (p.RONDA === 'Semifinal' ? p.FASE : p.RONDA + ' de ' + p.FASE) + ': ' + ladoFase(p, 'l') + ' – ' + ladoFase(p, 'v') : nomEq(p.LOCAL) + ' – ' + nomEq(p.VISITANTE)) + '</span>' +
               '</div>';
           }).join('') + (movidos || []).map(function (p) {
             // T0832 · el partido de quien no puede ese día, en la semana para recuperar
@@ -1648,12 +1649,12 @@
           var cuando1 = ff ? 'Fase final, ' + diaLargo(d.FECHA).toLowerCase() : diaSemana(d.FECHA) + (s.length > 1 ? ', ' + pl(s.length, 'semana', 'semanas') + ' (del ' + fecha(d.FECHA, true) + ' al ' + fecha(s[s.length - 1].FECHA, true) + ')' : ' ' + fecha(d.FECHA, true));
           return '<div class="aj5-per"><span><b>' + texto(cuando1) + '</b><small>' + texto((cam ? cam.NOMBRE : d.ID_CAMPO) + (ins ? ' (' + (ins.NOMBRE_CORTO || ins.NOMBRE) + ')' : '') + ', ' +
               hora(d.HORA_DESDE) + ' a ' + hora(d.HORA_HASTA) + (ff ? '' : ', ' + (d.FASE === 'Grupos' ? 'grupos' : d.FASE === 'Eliminatoria' ? 'eliminatoria' : 'grupos y eliminatoria')) + ', ' + (a ? a.APODO : 'sin árbitro')) + '</small></span>' +
-            '<span class="aj5-fin"><button type="button" class="u-btn u-btn-texto" data-k-dia-quitar="' + texto(s.map(function (x) { return x.ID; }).join(',')) + '">Quitar</button></span></div>';
+            '<span class="aj5-fin"><button type="button" class="u-btn u-btn-texto" data-k-dia-quitar="' + texto(s.map(function (x) { return x.ID; }).join(',')) + '">Quitar el día</button></span></div>';
         }).join('') : '<p class="aj5-nota">Sin días todavía: el día de la semana con sus campos y horas, semana tras semana, y el día de la fase final.</p>') +
           '<div class="n-botones aj5-pie"><button type="button" class="u-btn u-btn-accion" data-k-dia-nuevo>' + ICO_MAS + 'Añadir un campo</button></div>');
         var grupos = gs.length ? ap('Grupos', pl(gs.length, 'grupo', 'grupos'), gs.map(function (l) {
           var eqs = M.insc.filter(function (i) { return i.ID_LIGA === l.ID && i.ESTADO !== 'Baja'; });
-          return '<div class="aj5-per"><span><b>' + texto(l.NOMBRE + ' · ' + l.DIA_SEMANA + (l.CATEGORIA ? ' · ' + l.CATEGORIA : '')) + '</b><small>' + texto(eqs.map(function (i) { return nomEq(i.ID); }).join(', ') || 'Sin equipos') + '</small></span>' +
+          return '<div class="aj5-per"><span><b>' + texto(l.NOMBRE + ' (' + [String(l.DIA_SEMANA || '').toLowerCase(), l.CATEGORIA].filter(String).join(', ') + ')') + '</b><small>' + texto(eqs.map(function (i) { return nomEq(i.ID); }).join(', ') || 'Sin equipos') + '</small></span>' +
             '<span class="aj5-fin">' + (l.FECHA_CIERRE ? pill('Cerrado', 'co') : pill('Abierto', 'pr')) + '</span></div>';
         }).join('') + '<p class="aj5-nota">Salen del sorteo (paso Sortear).</p>') : '';
         return '<div class="aj5-lista">' + atras() + '<div class="aj5-fcab"><div><h2>' + texto(nomComp(c)) + '</h2><span class="aj5-suave">' + texto(c.TIPO + ', ' + cuando(c).toLowerCase()) + '</span></div></div>' +
@@ -1672,7 +1673,7 @@
             'Como las ligas, dentro de cada día: los de más nivel juntos; cada nivel, con su eliminatoria y su campeona.') +
           '<label class="aj5-check"><input type="checkbox" id="f-cons"' + (f.consolacion ? ' checked' : '') + '><span>Las que no pasan juegan la consolación</span></label>' +
           '<label class="aj5-check"><input type="checkbox" id="f-tercer"' + (f.tercer ? ' checked' : '') + '><span>Partido por el tercer puesto</span></label>',
-          'Guardar', function () {
+          'Guardar el formato', function () {
             var v = { GRUPO_EQUIPOS: num(val('f-eq')), GRUPO_PASAN: num(val('f-pasan')), MEJORES_SIGUIENTES: num(val('f-mej')) || 0, EMPATE_ELIMINATORIA: val('f-empate'),
               MINUTOS_PARTIDO: num(val('f-min')), DESCANSO_MINUTOS: num(val('f-desc')) || 0, CONSOLACION: !!val('f-cons'), TERCER_PUESTO: !!val('f-tercer'),
               CATEGORIAS: val('f-niv') === '' ? '' : num(val('f-niv')) };
@@ -1690,7 +1691,7 @@
           '<div class="aj5-dos">' + campo('Para', sel('f-fase', [['', 'Grupos y eliminatoria de su día'], ['Grupos', 'Solo los grupos'], ['Eliminatoria', 'Solo la eliminatoria de su día'], ['Fase final', 'La fase final (todos juntos)']], d ? d.FASE || '' : '')) +
             campo('Árbitro', sel('f-arb', staffOps('arbitro'), d && d.ID_ARBITRO, 'Sin árbitro')) + '</div>' +
           (d ? '' : '<label class="aj5-check"><input type="checkbox" id="f-rep" checked><span>Cada semana, ese día, hasta el final de la competición</span></label>'),
-          d ? 'Guardar' : 'Añadir', function () {
+          d ? 'Guardar el campo' : 'Añadir el campo', function () {
             var v = { ID_COMPETICION: c.ID, FECHA: val('f-fecha'), ID_CAMPO: val('f-campo'), HORA_DESDE: val('f-desde'), HORA_HASTA: val('f-hasta'), FASE: val('f-fase'), ID_ARBITRO: val('f-arb') };
             if (!v.FECHA || !v.ID_CAMPO || !v.HORA_DESDE || !v.HORA_HASTA) throw new Error('Di el día, el campo y las horas.');
             if (d) return T.actualizar('DIAS_COMPETICION', d.ID, v).then(function () { S.cal = null; return 'Guardado'; });
@@ -1734,7 +1735,7 @@
         if (noPuede.length) h += aviso({ t: pl(noPuede.length, 'equipo en un día que no puede', 'equipos en un día que no pueden'), d: noPuede.join(', ') + '. Muévelos a un grupo de su día.' }, 'bl');
         if (fuera.length) h += aviso({ t: pl(fuera.length, 'equipo sin grupo', 'equipos sin grupo'), d: fuera.map(function (e) { return e.nombre; }).join(', ') + (sem.length ? ': no puede ninguno de los días (' + sem.join(', ').toLowerCase() + ').' : ': sortea de nuevo.') }, 'bl');
         if (!conf.length) return h + vacio('Sin equipos que sortear', 'Los equipos con la señal pagada salen aquí.');
-        var ops = G.map(function (g, i) { return [String(i), g.nombre + (g.dia ? ' · ' + g.dia : '') + (g.categoria ? ' · ' + g.categoria : '')]; });
+        var ops = G.map(function (g, i) { return [String(i), g.nombre + (g.dia || g.categoria ? ' (' + [String(g.dia || '').toLowerCase(), g.categoria].filter(String).join(', ') + ')' : '')]; });
         return h + bloques.map(function (bq) {
           return ((bq.dia || bq.cat) ? '<h3 class="tp-k-nivel">' + texto([bq.dia, bq.cat ? 'nivel ' + bq.cat : ''].filter(String).join(', ').replace(/^./, function (x) { return x.toUpperCase(); })) + '</h3>' : '') + '<div class="tp-k-grupos">' + G.map(function (g, gi) {
             if ((g.dia || '') !== bq.dia || (g.categoria || '') !== bq.cat) return '';
@@ -1786,7 +1787,7 @@
         var cruces = ps.filter(function (p) { return p.CRUCE; }).length;
         return '<details class="tp-jor"' + (abierta ? ' open' : '') + '><summary><b>' + texto(diaLargo(f)) + '</b><span>' + texto(pl(ps.length, 'partido', 'partidos') + (cruces === ps.length ? ', eliminatoria' : cruces ? ', grupos y eliminatoria' : ', grupos')) + '</span></summary>' +
           ps.slice().sort(function (a, b) { return orden(a.HORA, b.HORA) || String(nomCampo(a.ID_CAMPO)).localeCompare(String(nomCampo(b.ID_CAMPO)), 'es', { numeric: true }); }).map(function (p) {
-            var que = p.CRUCE ? (p.CATEGORIA ? p.CATEGORIA + ' · ' : '') + nombreCruce(p.CRUCE) : ((M.ixLiga[p.GRUPO] || {}).NOMBRE || '') + ((M.ixLiga[p.GRUPO] || {}).CATEGORIA ? ' · ' + M.ixLiga[p.GRUPO].CATEGORIA : '');
+            var que = p.CRUCE ? nombreCruce(p.CRUCE) + (p.CATEGORIA ? ' (' + p.CATEGORIA + ')' : '') : ((M.ixLiga[p.GRUPO] || {}).NOMBRE || '') + ((M.ixLiga[p.GRUPO] || {}).CATEGORIA ? ' (' + M.ixLiga[p.GRUPO].CATEGORIA + ')' : ''); // T1006: sin «·»
             var ngc = function (o) { var dd = diaDe(o); return M.ligas.filter(function (l) { return l.ID_COMPETICION === S.comp && !esElim(l) && (l.CATEGORIA || '') === (p.CATEGORIA || '') && (!dd || l.DIA_SEMANA === dd); }).length || ng; };
             var quien = (p.LOCAL ? nomEq(p.LOCAL) : origenKopa(p.OL, fk, ngc(p.OL))) + ' – ' + (p.VISITANTE ? nomEq(p.VISITANTE) : origenKopa(p.OV, fk, ngc(p.OV)));
             return '<div class="tp-p tp-p-k"><span>' + texto(p.HORA) + '</span><span>' + texto(nomCampo(p.ID_CAMPO)) + '</span><span><small>' + texto(que) + '</small>' + texto(quien) + '</span></div>';
@@ -1828,7 +1829,7 @@
         formulario('Selección de ' + (i.NOMBRE_EQUIPO || id), 'Con ella juega la Kopa; no puede repetirse.',
           campo('Selección', inp('f-sel', i.SELECCION || '', 'text', ' placeholder="Brasil" autocomplete="off" list="f-sel-lista"') +
             '<datalist id="f-sel-lista">' + SELECCIONES.map(function (x) { return '<option value="' + texto(x.nombre) + '">'; }).join('') + '</datalist>', 'Vacía: juega con su nombre. Con una de la lista, sale con su bandera.'),
-          'Guardar', function () {
+          'Guardar la selección', function () {
             var nueva = seleccionLimpia(val('f-sel')), otro = nueva && M.insc.filter(function (x) { return x.ID !== id && x.ID_COMPETICION === i.ID_COMPETICION && x.ESTADO !== 'Baja' && claveSel(x.SELECCION) === claveSel(nueva); })[0];
             if (otro) throw new Error(nueva + ' ya es la de ' + (otro.NOMBRE_EQUIPO || otro.ID) + '. Elige otra.');
             return T.actualizar('INSCRIPCIONES_EQUIPOS', id, { SELECCION: nueva }).then(function () { return 'Guardado'; },
@@ -2216,7 +2217,7 @@
           campo('Nombre', inp('f-nombre', t ? t.NOMBRE : ult ? moverAnos(ult.NOMBRE, 1) : '', 'text', ' placeholder="2027-2028"')) +
           '<div class="aj5-dos">' + campo('Empieza', inp('f-inicio', t ? t.FECHA_INICIO : ult ? sumarDias(ult.FECHA_FIN, 1) : '', 'date')) +
           campo('Acaba', inp('f-fin', t ? t.FECHA_FIN : ult ? fechaMasAno(ult.FECHA_FIN) : '', 'date')) + '</div>',
-          t ? 'Guardar' : 'Crear', function () {
+          t ? 'Guardar las fechas' : 'Crear la temporada', function () {
             if (!val('f-nombre') || !val('f-inicio') || !val('f-fin')) throw new Error('Di su nombre y sus fechas.');
             if (t) return T.actualizar('TEMPORADAS', t.ID, { NOMBRE: val('f-nombre'), FECHA_INICIO: val('f-inicio'), FECHA_FIN: val('f-fin') }).then(function () { return 'Guardado'; });
             return llamar('ajustes_temporada_nueva', { nombre: val('f-nombre'), inicio: val('f-inicio'), fin: val('f-fin') }).then(function (id) { S.temp = id; S.vista = ''; return 'Temporada creada'; });
@@ -2244,7 +2245,7 @@
           // T0972 · Si tiene carta de aplazamiento (SIN_CARTA, al revés). Nueva: marcada si es una Liga, y sigue al tipo hasta que se toca.
           '<div class="u-campo"><label class="aj5-check"><input type="checkbox" id="f-carta"' + ((c ? !si(c.SIN_CARTA) : true) ? ' checked' : '') + '><span>Con carta de aplazamiento</span></label>' +
             '<small class="aj5-ayuda">Cada equipo puede aplazar un partido por temporada avisando a tiempo. Sin marcar, un partido que no se juega se sanciona como no presentado (60 €).</small></div>',
-          c ? 'Guardar' : 'Añadir', function () {
+          c ? 'Guardar la competición' : 'Añadir la competición', function () {
             var inc = vent.querySelector('[name=f-paga]:checked').value === 'incluida';
             var v = { ID_TEMPORADA: M.temp.ID, NOMBRE: val('f-nombre'), NOMBRE_COMERCIAL: val('f-com'), TIPO: val('f-tipo'), ID_FORMATO: val('f-formato'), INCLUIDA: inc,
               SENAL: inc || val('f-senal') === '' ? '' : num(val('f-senal')), DIAS_PAGO_FINAL: inc || val('f-pago') === '' ? '' : num(val('f-pago')), PARTIDOS_EQUIPO: val('f-partidos') === '' ? '' : num(val('f-partidos')),
@@ -2281,7 +2282,7 @@
             campo('Minutos por partido', inp('f-min', l ? l.MINUTOS_PARTIDO : 45, 'number', ' min="1"')) + '</div>' +
           '<div class="aj5-dos">' + campo('Jornadas', inp('f-jor', l && l.NUM_JORNADAS, 'number', ' min="1"')) +
             campo('Empieza más tarde', inp('f-ini', l && l.FECHA_INICIO, 'date'), 'Vacío: con su competición.') + '</div>',
-          l ? 'Guardar' : 'Añadir', function () {
+          (l ? 'Guardar ' : 'Añadir ') + (grupos ? 'el grupo' : 'la liga'), function () {
             var v = { NOMBRE: val('f-nombre'), DIA_SEMANA: val('f-dia'), NIVEL: val('f-nivel'), ID_GESTOR: val('f-gestor'), MINUTOS_PARTIDO: num(val('f-min')),
               NUM_JORNADAS: val('f-jor') === '' ? '' : num(val('f-jor')), FECHA_INICIO: val('f-ini') };
             if (!v.NOMBRE) throw new Error('Escribe su nombre.');
@@ -2297,7 +2298,7 @@
           '<div class="aj5-dos">' + campo('Del', inp('f-desde', d ? d.desde : '', 'date', ' min="' + M.temp.FECHA_INICIO + '" max="' + M.temp.FECHA_FIN + '"')) +
             campo('Al', inp('f-hasta', d ? d.hasta : '', 'date', ' min="' + M.temp.FECHA_INICIO + '" max="' + M.temp.FECHA_FIN + '"'), 'Vacío: solo ese día.') + '</div>' +
           '<label class="aj5-check"><input type="checkbox" id="f-festivo"' + (!d || d.festivo ? ' checked' : '') + '><span>Es festivo</span></label>',
-          d ? 'Guardar' : 'Añadir', function () {
+          d ? 'Guardar los días' : 'Añadir los días', function () {
             var desde = val('f-desde'), hasta = val('f-hasta') || desde, motivo = val('f-motivo'), festivo = val('f-festivo');
             if (!motivo || !desde) throw new Error('Di el motivo y el día.');
             if (hasta < desde) throw new Error('El último día no puede ser antes del primero.');
@@ -2310,7 +2311,7 @@
             return Promise.all(ps).then(function () { return d ? 'Guardado' : 'Añadidos'; });
           });
         if (d) {
-          vent.querySelector('.n-botones').insertAdjacentHTML('beforeend', '<button type="button" class="u-btn u-btn-texto" id="f-quitar">Quitar</button>');
+          vent.querySelector('.n-botones').insertAdjacentHTML('beforeend', '<button type="button" class="u-btn u-btn-texto" id="f-quitar">Quitar los días</button>');
           // T1009 · Antes borraba sin preguntar.
           vent.querySelector('#f-quitar').onclick = function () {
             confirmar('¿Quitar ' + d.motivo + '?', rango(d) + ': vuelven a ser días de juego.', 'Quitar los días', function () {
@@ -2323,7 +2324,7 @@
         var cam = M.ixCampos[h.ID_CAMPO];
         formulario('Árbitro del horario', h.DIA_SEMANA + ' a las ' + hora(h.HORA) + ', ' + (cam ? cam.NOMBRE : ''),
           campo('Árbitro', sel('f-arb', staffOps('arbitro'), h.ID_ARBITRO, 'Sin árbitro')) + campo('Desde', inp('f-desde', hoy(), 'date'), 'Pasan al nuevo los partidos por jugar desde ese día.'),
-          'Guardar', function () {
+          'Guardar el árbitro', function () {
             return llamar('ajustes_arbitro_horario', { hueco: h.ID, arbitro: val('f-arb') || null, desde: val('f-desde') }).then(function (n) {
               T.refrescar(['PARTIDOS'], true).catch(nada);
               return n ? 'Cambiado, con ' + (n === 1 ? '1 partido' : n + ' partidos') : 'Cambiado';
@@ -2418,7 +2419,7 @@
       el.addEventListener('keydown', function (e) { if (e.key === 'Enter' && e.target.matches && e.target.matches('tr[data-liga], tr[data-tp-liga]')) e.target.click(); if (e.key === 'Escape' && velo.classList.contains('abierto')) cerrar(); });
 
       ctx.alCambiar(function (t) { if (TABLAS.indexOf(t) >= 0 && !velo.classList.contains('abierto')) pintar(); });
-      T.leer(TABLAS).then(function () { pintar(); irAComp(); }, function (e) { cuerpo.innerHTML = vacio('No se ha podido leer', limpio(e)); });
+      T.leer(TABLAS).then(function () { pintar(); irAComp(); }, function (e) { cuerpo.innerHTML = vacio('No se ha podido traer la temporada', limpio(e)); });
       /** T0864 · La tarjeta de la competición del enlace, a la vista y marcada un momento. */
       function irAComp() {
         var t = irComp && cuerpo.querySelector('[data-tp-comp="' + irComp.replace(/["\\]/g, '') + '"]');
