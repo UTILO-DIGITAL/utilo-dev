@@ -3743,10 +3743,10 @@
    "tarea": "T0883",
    "titulo": "Los equipos que lo han pagado todo ya no salen debiendo 0,01 € tras la carga de la temporada",
    "pr": 715,
-   "commit": "1ba57f22",
-   "ultimo": "T0883: La carga de la temporada apunta aparte el céntimo que el IVA no deja cuadrar en lo que paga un equipo",
+   "commit": "8e41a898",
+   "ultimo": "T0883: La prueba del aviso pospuesto espera la fecha con ceros, como la escribe la ficha (fallaba si caía en un día o mes de una cifra)",
    "quien": "Javi Canela",
-   "fecha": "2026-12-24T20:51:05.929Z",
+   "fecha": "2026-12-25T00:25:08.015Z",
    "toca": [
     "konamigas"
    ],
