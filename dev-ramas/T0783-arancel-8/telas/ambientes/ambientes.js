@@ -1,14 +1,17 @@
 /*
  * web/telas/ambientes/ambientes.js · T1003 · «Ver en ambientes»: la tela de una ficha de Mis telas, pintada al momento en
- * los 7 ambientes del portfolio, sin IA ni coste (maqueta con el visto bueno de Javi, 21/12/2026).
+ * sus ambientes, sin IA ni coste (maqueta con el visto bueno de Javi, 21/12/2026).
+ * T0805 · Los 15 productos de la lista «simular» de Marta (SIMULACIONES), 18 fotos: las 7 de T1002 y las 11 de T0804 y
+ * T1045, con el motor afinado de T0804. Y el catálogo de las marcas (web/telas/catalogo/catalogo.js) también la usa: en
+ * su ficha, 4 miniaturas y «Verla en los 15 productos», sin «− / +» (maqueta con el visto bueno de Javi, 24/12/2026).
  *
  * La abre el botón de ACCIONES con «vista» de la sección Listado (clientes/telas/plataforma/secciones/telas.json), que
  * carga este JS una vez y llama a NUCLEO_VISTAS.ambientes con la fila (docs/SECCION_LISTADO.md, ACCIONES).
  *
- *   Plantillas  una foto por ambiente con el mueble tapizado en verde croma mate (T1002: v-<ambiente>.jpg, aquí al lado).
+ *   Plantillas  una foto por ambiente con el mueble tapizado en verde croma mate (v-<ambiente>.jpg, aquí al lado).
  *               Del verde sale el recorte (por su tono) y la luz y las arrugas (por su brillo); la tela va encima.
- *   Orden       primero los ambientes de su «Simular con» (cabecero, cojín, puff) y debajo «Otros ambientes»; sin «Simular
- *               con», los 7.
+ *   Orden       primero los ambientes de su «Simular con» (el producto, por su nombre) y debajo los demás productos, en
+ *               el orden de la lista de Marta; sin «Simular con» o con uno que no tiene foto, todos.
  *   Tamaño      el dibujo mide su rapport de ancho (ID_DISENO.RAPPORT_ANCHO); sin rapport, la foto cuenta como una muestra
  *               de 30 cm, como las del portfolio. «− / +» lo cambia al momento y no se guarda.
  *   Guardar     la imagen con «Simulación orientativa · <código>» abajo: compartir (WhatsApp) en el móvil o bajarla.
@@ -69,8 +72,29 @@
         tam.push(cuenta);
       }
       var max = Math.max.apply(null, tam), vale = tam.map(function (c) { return c >= max * 0.08; });
+      // T0804: un trozo pequeño que cae dentro del contorno del mueble (la pared entre las patas de una mesita) también es tela.
+      var bx = tam.map(function () { return [W, H, 0, 0]; }), l, cj;
+      for (i = 0; i < N; i++) if (lab[i]) { cj = bx[lab[i]]; var bxx = i % W, byy = (i / W) | 0; if (bxx < cj[0]) cj[0] = bxx; if (byy < cj[1]) cj[1] = byy; if (bxx > cj[2]) cj[2] = bxx; if (byy > cj[3]) cj[3] = byy; }
+      var gr = [W, H, 0, 0];
+      for (l = 1; l < tam.length; l++) if (vale[l]) { cj = bx[l]; gr[0] = Math.min(gr[0], cj[0]); gr[1] = Math.min(gr[1], cj[1]); gr[2] = Math.max(gr[2], cj[2]); gr[3] = Math.max(gr[3], cj[3]); }
+      for (l = 1; l < tam.length; l++) if (!vale[l] && tam[l] >= 20) { cj = bx[l]; if (cj[0] > gr[0] && cj[1] > gr[1] && cj[2] < gr[2] && cj[3] < gr[3]) vale[l] = true; }
       var cerca = caja(Float32Array.from(lab, function (l) { return l && vale[l] ? 1 : 0; }), W, H, 3);
       for (i = 0; i < N; i++) if (cerca[i] < 0.02) A[i] = 0;
+      // T0804: en el borde del mueble, también el verde muy claro (donde da la luz) o muy oscuro (en sombra): crece desde el
+      // mueble por lo que aún es verdoso.
+      var debil = new Float32Array(N), ya = new Uint8Array(N);
+      for (i = 0; i < N; i++) {
+        var dr = d[i * 4], dg = d[i * 4 + 1], db = d[i * 4 + 2], dmx = Math.max(dr, dg, db), dc = dmx - Math.min(dr, dg, db);
+        if (dmx !== dg || !dc) continue;
+        var dh = 60 * ((db - dr) / dc + 2);
+        debil[i] = s3((dc / dmx - 0.08) / 0.08) * s3((dh - 70) / 12) * s3((175 - dh) / 15) * s3((dg - 4) / 8);
+      }
+      t = 0;
+      for (i = 0; i < N; i++) if (A[i] > 0.5) { ya[i] = 1; pila[t++] = i; }
+      while (t) {
+        var jj = pila[--t], jx = jj % W, vv = [jx > 0 ? jj - 1 : -1, jx < W - 1 ? jj + 1 : -1, jj - W, jj + W];
+        for (var qq = 0; qq < 4; qq++) { var u = vv[qq]; if (u >= 0 && u < N && !ya[u] && debil[u] > 0.5) { ya[u] = 1; A[u] = Math.max(A[u], debil[u]); pila[t++] = u; } }
+      }
       var x0 = W, y0 = H, x1 = 0, y1 = 0;
       for (i = 0; i < N; i++) if (A[i] > 0.5) { var px = i % W, py = (i / W) | 0; if (px < x0) x0 = px; if (px > x1) x1 = px; if (py < y0) y0 = py; if (py > y1) y1 = py; }
       var As = caja(A, W, H, 1); for (i = 0; i < N; i++) A[i] = s3((As[i] - 0.15) / 0.7); // el recorte, suavizado 1 px
@@ -128,29 +152,59 @@
 
   /* ======================= los ambientes ======================= */
 
-  // «del»: cómo se nombra en el pie («cojín en butaca de la biblioteca»). px por cm de cada foto (aproximados: el cabecero mide 160 cm, el puff 45, el cojín 50) y el tono de su luz.
+  // Los 15 productos de la lista «simular» de Marta (SIMULACIONES), en su orden, con sus fotos. mueble: su nombre en la
+  // lista (así se encuentra el de su «Simular con»). «del»: cómo se nombra en el pie («butaca del rincón de lectura»).
+  // pxcm: px de la foto por cm de mueble (las de T1002, a ojo; las de T0804, del ancho de lo verde y lo que mide el mueble
+  // de verdad: puff 55 cm, cabecero infantil 90, rulo 90, banco 120, butaca 80, cojín 50, estor 110, cabecero individual
+  // 100, los tres cojines del sofá 165, las cortinas con la ventana 220, la pared 320). luz: el tono de su luz.
   var AMBIENTES = [
-    { id: 'dormitorio', nombre: 'Dormitorio', del: 'del dormitorio', mueble: 'Cabecero de matrimonio', tipo: 'cabecero', pxcm: 5.1, luz: [1, 1, 1] },
-    { id: 'dormitorio-calido', nombre: 'Dormitorio cálido', del: 'del dormitorio cálido', mueble: 'Cabecero de matrimonio', tipo: 'cabecero', pxcm: 5.5, luz: [1.05, 0.99, 0.9] },
-    { id: 'salon', nombre: 'Salón', del: 'del salón', mueble: 'Puff cuadrado', tipo: 'puff', pxcm: 10.5, luz: [1.02, 1, 0.97] },
-    { id: 'loft', nombre: 'Loft', del: 'del loft', mueble: 'Puff hexagonal', tipo: 'puff', pxcm: 10.5, luz: [1, 0.99, 0.96] },
-    { id: 'biblioteca', nombre: 'Biblioteca', del: 'de la biblioteca', mueble: 'Cojín en butaca', tipo: 'cojin', pxcm: 12.5, luz: [1.05, 0.98, 0.88] },
-    { id: 'sofa', nombre: 'Sofá', del: 'del sofá', mueble: 'Cojín', tipo: 'cojin', pxcm: 17, luz: [1.01, 1, 0.98] },
-    { id: 'atico', nombre: 'Ático', del: 'del ático', mueble: 'Cojín', tipo: 'cojin', pxcm: 10.6, luz: [1, 0.99, 0.97] }
+    { id: 'sofa', nombre: 'Sofá', del: 'del sofá', mueble: 'Cojín', pxcm: 17, luz: [1.01, 1, 0.98] },
+    { id: 'atico', nombre: 'Ático', del: 'del ático', mueble: 'Cojín', pxcm: 10.6, luz: [1, 0.99, 0.97] },
+    { id: 'biblioteca', nombre: 'Biblioteca', del: 'de la biblioteca', mueble: 'Cojín', pxcm: 12.5, luz: [1.05, 0.98, 0.88] },
+    { id: 'salon', nombre: 'Salón', del: 'del salón', mueble: 'Puff cuadrado', pxcm: 10.5, luz: [1.02, 1, 0.97] },
+    { id: 'dormitorio', nombre: 'Dormitorio', del: 'del dormitorio', mueble: 'Cabecero de matrimonio', pxcm: 5.1, luz: [1, 1, 1] },
+    { id: 'dormitorio-calido', nombre: 'Dormitorio cálido', del: 'del dormitorio cálido', mueble: 'Cabecero de matrimonio', pxcm: 5.5, luz: [1.05, 0.99, 0.9] },
+    { id: 'loft', nombre: 'Loft', del: 'del loft', mueble: 'Puff hexagonal', pxcm: 10.5, luz: [1, 0.99, 0.96] },
+    { id: 'puff-redondo', nombre: 'Salón con vistas', del: 'del salón con vistas', mueble: 'Puff redondo', pxcm: 7.25, luz: [1.02, 1, 0.97] },
+    { id: 'cabecero-infantil', nombre: 'Dormitorio infantil', del: 'del dormitorio infantil', mueble: 'Cabecero infantil', pxcm: 3.9, luz: [1, 1, 1] },
+    { id: 'cojin-rulo', nombre: 'Dormitorio', del: 'del dormitorio', mueble: 'Cojín rulo', pxcm: 4.51, luz: [1.02, 1, 0.97] },
+    { id: 'banco', nombre: 'Dormitorio con banco', del: 'del dormitorio con banco', mueble: 'Banco tapizado', pxcm: 5.73, luz: [1.02, 1, 0.97] },
+    { id: 'butaca', nombre: 'Rincón de lectura', del: 'del rincón de lectura', mueble: 'Butaca', pxcm: 6.6, luz: [1.03, 1, 0.95] },
+    { id: 'cojin-rectangular', nombre: 'Sofá de lino', del: 'del sofá de lino', mueble: 'Cojín rectangular', pxcm: 6.2, luz: [1.03, 1, 0.95] },
+    { id: 'estor', nombre: 'Comedor', del: 'del comedor', mueble: 'Estor', pxcm: 2.8, luz: [1.02, 1, 0.97] },
+    { id: 'cabecero-individual', nombre: 'Dormitorio individual', del: 'del dormitorio individual', mueble: 'Cabecero individual', pxcm: 3.93, luz: [1.02, 1, 0.97] },
+    { id: 'cojines-sofa', nombre: 'Salón', del: 'del salón', mueble: 'Cojines de sofá', pxcm: 3.76, luz: [1.02, 1, 0.97] },
+    { id: 'cortinas', nombre: 'Salón con ventanal', del: 'del salón con ventanal', mueble: 'Cortinas', pxcm: 2.22, luz: [1, 1, 1] },
+    { id: 'papel-pintado', nombre: 'Dormitorio', del: 'del dormitorio', mueble: 'Papel pintado', pxcm: 2.34, luz: [1.02, 1, 0.97] }
   ];
+  // Las 4 miniaturas del catálogo: la de su «Simular con» y después estas, una por producto (variadas: puff, cabecero, butaca,
+  // cortinas, cojín).
+  var PRODUCTOS = AMBIENTES.map(function (a) { return a.mueble; }).filter(function (m, i, t) { return t.indexOf(m) === i; }).length;
+  var ESCAPARATE = ['salon', 'dormitorio', 'butaca', 'cortinas', 'sofa', 'puff-redondo'];
   var CM_SIN_RAPPORT = 30;
   var DRIVE = 'Esta foto está en Drive y desde ahí no se puede pintar. Avisa a Utilo para pasarla a la app y vuelve a probar.';
-  /** Sin tildes ni mayúsculas: la del núcleo (T0736, window.UN.plano). */
+  /** Sin tildes ni mayúsculas: la del núcleo (T0736, window.UN.plano); en el catálogo, que no carga el núcleo, la suya (catalogo.js). */
   function plano(s) { return window.UN.plano(s).trim(); }
-  /** El tipo de mueble de su «Simular con» («Cabecero de matrimonio» → cabecero), o '' si no es uno de los nuestros. */
-  function tipoDe(sim) {
-    var s = plano(sim);
-    return /cabecero/.test(s) ? 'cabecero' : /cojin/.test(s) ? 'cojin' : /puf/.test(s) ? 'puff' : '';
+  /** El producto de su «Simular con» como lo nombra AMBIENTES («cojin rulo» → «Cojín rulo»), o '' si no tiene foto. */
+  function productoDe(sim) {
+    var s = plano(sim).replace(/\s+/g, ' ');
+    if (!s) return '';
+    var a = AMBIENTES.filter(function (x) { return plano(x.mueble) === s; })[0];
+    return a ? a.mueble : '';
   }
-  /** [los de su «Simular con», los otros]; sin tipo, [[], los 7]. */
-  function ordenar(tipo) {
-    var suyos = AMBIENTES.filter(function (a) { return tipo && a.tipo === tipo; });
+  /** [los de su «Simular con», los demás]; sin producto (o uno sin foto), [[], todos]. */
+  function ordenar(producto) {
+    var suyos = AMBIENTES.filter(function (a) { return producto && a.mueble === producto; });
     return [suyos, AMBIENTES.filter(function (a) { return suyos.indexOf(a) < 0; })];
+  }
+  /** Los 4 ambientes de la ficha del catálogo: el primero de su «Simular con» y los del escaparate, sin repetir producto. */
+  function cuatro(producto) {
+    var res = ordenar(producto)[0].slice(0, 1), vistos = res.map(function (a) { return a.mueble; });
+    ESCAPARATE.forEach(function (id) {
+      var a = AMBIENTES.filter(function (x) { return x.id === id; })[0];
+      if (res.length < 4 && vistos.indexOf(a.mueble) < 0) { res.push(a); vistos.push(a.mueble); }
+    });
+    return res;
   }
   /** Lo que mide el dibujo de su foto: el rapport de ancho («32,5»), o 30 cm. */
   function cmDe(rapport) {
@@ -186,6 +240,7 @@
     '.amb-nota{font-size:13px;color:var(--color-gris,#5F594F);margin:6px 0 0}' +
     '.amb-pie{display:flex;gap:10px;flex-wrap:wrap;align-items:center;padding:10px 16px;border-top:1px solid var(--color-linea,#E1DDD3)}' +
     '.amb-pie .amb-nota{flex:1 1 220px;margin:0}' +
+    '.amb-velo [hidden]{display:none!important}' +
     '.amb-velo button:focus-visible{outline:2px solid var(--color-accion,#5E6B3D);outline-offset:2px}' +
     '@media(max-width:760px){' +
     '.amb-escena{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto}' +
@@ -205,24 +260,25 @@
   function laPlantilla(a, maxW) { var k = a.id + '|' + (maxW || 0); return cacheP[k] || (cacheP[k] = plantilla(BASE + 'v-' + a.id + '.jpg', maxW)); }
   function laTela(src) { return cacheT[src] || (cacheT[src] = tela(src).catch(function (e) { delete cacheT[src]; throw e; })); }
 
-  /** La vista: o = lo que da la sección Listado (fila, codigo, valor, dato, imagen, aviso). Devuelve una promesa que se cumple al abrirse. */
+  /** La vista: o = lo que da la sección Listado (fila, codigo, valor, dato, imagen, aviso). Devuelve una promesa que se cumple al abrirse.
+   *  T0805 · Desde el catálogo de las marcas, además o.marca (sin «− / +» ni lo de Marta) y o.ambiente (el que se abre). */
   function abrir(o) {
     estilos();
     var foto = o.imagen(o.dato('ENLACE_FOTO')), nombre = o.valor('COLOR') || o.codigo, codigo = o.codigo || '';
-    var rapport = cmDe(o.dato('ID_DISENO.RAPPORT_ANCHO')), partes = ordenar(tipoDe(o.valor('ID_SIMULACION')));
+    var rapport = cmDe(o.dato('ID_DISENO.RAPPORT_ANCHO')), partes = ordenar(productoDe(o.valor('ID_SIMULACION'))), marca = !!o.marca;
     var factor = 1, actual = null, turno = 0, antes = document.activeElement;
     var cm = function () { return (rapport || CM_SIN_RAPPORT) * factor; };
     var velo = document.createElement('div');
     velo.className = 'amb-velo'; velo.setAttribute('role', 'dialog'); velo.setAttribute('aria-modal', 'true'); velo.setAttribute('aria-labelledby', 'amb-tit');
-    var lista = function (as) { return as.map(function (a) { return '<button type="button" data-amb="' + a.id + '" aria-pressed="false"><canvas></canvas><span><b>' + esc(a.nombre) + '</b><small>' + esc(a.mueble) + '</small></span></button>'; }).join(''); };
+    var lista = function (as) { return as.map(function (a) { return '<button type="button" data-amb="' + a.id + '" aria-pressed="false"><canvas></canvas><span><b>' + esc(a.mueble) + '</b><small>' + esc(a.nombre) + '</small></span></button>'; }).join(''); };
     velo.innerHTML = '<div class="amb-cab">' + (foto ? '<img src="' + esc(foto) + '" alt="" referrerpolicy="no-referrer">' : '') +
       '<div><b id="amb-tit">' + esc(nombre) + ' en sus ambientes</b><small>' + esc(codigo) + '</small></div><button type="button" class="amb-x" data-cerrar aria-label="Cerrar">×</button></div>' +
       '<div class="amb-escena"><div class="amb-lienzo"><canvas data-grande aria-label="La tela en el ambiente"></canvas><span class="amb-pinta" data-pinta hidden>Pintando…</span><p class="amb-msg" data-msg hidden></p></div>' +
-      '<aside class="amb-lado">' + (partes[0].length ? '<div><h4>Con su «Simular con»</h4><div class="amb-lista">' + lista(partes[0]) + '</div></div>' : '') +
-      '<div><h4>' + (partes[0].length ? 'Otros ambientes' : 'Ambientes') + '</h4><div class="amb-lista">' + lista(partes[1]) + '</div></div>' +
-      '<div><h4>Tamaño del dibujo</h4><div class="amb-tam"><button type="button" data-menos aria-label="Dibujo más pequeño">−</button><output data-tam></output><button type="button" data-mas aria-label="Dibujo más grande">+</button></div><p class="amb-nota amb-tam-nota" data-tam-nota></p></div>' +
+      '<aside class="amb-lado">' + (partes[0].length ? '<div><h4>' + (marca ? 'Para lo que se ha pensado' : 'Con su «Simular con»') + '</h4><div class="amb-lista">' + lista(partes[0]) + '</div></div>' : '') +
+      '<div><h4>' + (partes[0].length ? 'Otros productos' : 'Los ' + PRODUCTOS + ' productos') + '</h4><div class="amb-lista">' + lista(partes[1]) + '</div></div>' +
+      (marca ? '' : '<div><h4>Tamaño del dibujo</h4><div class="amb-tam"><button type="button" data-menos aria-label="Dibujo más pequeño">−</button><output data-tam></output><button type="button" data-mas aria-label="Dibujo más grande">+</button></div><p class="amb-nota amb-tam-nota" data-tam-nota></p></div>') +
       '</aside></div>' +
-      '<div class="amb-pie"><p class="amb-nota" data-pie>Simulación orientativa, pintada en tu dispositivo sin IA ni coste.</p><button type="button" class="u-btn" data-guardar>Guardar imagen</button></div>';
+      '<div class="amb-pie"><p class="amb-nota" data-pie>Simulación orientativa' + (marca ? '.' : ', pintada en tu dispositivo sin IA ni coste.') + '</p><button type="button" class="u-btn" data-guardar>Guardar imagen</button></div>';
     document.body.appendChild(velo);
     document.body.style.overflow = 'hidden';
     var $ = function (s) { return velo.querySelector(s); }, grande = $('[data-grande]');
@@ -248,6 +304,7 @@
       });
     }
     function tamano() {
+      if (marca) return;
       $('[data-tam]').textContent = 'El dibujo mide ' + numero(cm()) + ' cm';
       $('[data-tam-nota]').textContent = factor !== 1 ? 'Cambiado a mano: no se guarda.' : rapport ? 'Como su rapport (' + numero(rapport) + ' cm).' : 'Sin rapport: la foto cuenta como ' + CM_SIN_RAPPORT + ' cm.';
     }
@@ -260,7 +317,7 @@
       return pintarEn(grande, actual).then(function () {
         if (yo !== turno) return;
         pinta.hidden = true; mensaje('');
-        $('[data-pie]').textContent = 'Simulación orientativa: ' + actual.mueble.toLowerCase() + ' ' + actual.del + ', pintada en tu dispositivo sin IA ni coste.';
+        $('[data-pie]').textContent = 'Simulación orientativa: ' + actual.mueble.toLowerCase() + ' ' + actual.del + (marca ? '.' : ', pintada en tu dispositivo sin IA ni coste.');
         miniaturas(yo);
       }, function (e) { if (yo === turno) { pinta.hidden = true; fallo(e); } });
     }
@@ -309,12 +366,21 @@
     window.addEventListener('keydown', tecla, true);
     $('[data-cerrar]').focus();
     if (!foto) { tamano(); mensaje('Pon una foto de la tela para verla en ambientes.'); return Promise.resolve(); }
-    elegir((partes[0][0] || partes[1][0]).id);
+    elegir(o.ambiente && AMBIENTES.some(function (a) { return a.id === o.ambiente; }) ? o.ambiente : (partes[0][0] || partes[1][0]).id);
     return Promise.resolve();
   }
 
   window.NUCLEO_VISTAS = window.NUCLEO_VISTAS || {};
   window.NUCLEO_VISTAS.ambientes = abrir;
   // Para las pruebas en node (herramientas/probar-listado-telas.js): lo que no pinta.
-  window.NUCLEO_VISTAS.ambientes.calculos = { DRIVE: DRIVE, tipoDe: tipoDe, ordenar: ordenar, cmDe: cmDe, AMBIENTES: AMBIENTES, CM_SIN_RAPPORT: CM_SIN_RAPPORT };
+  /** T0805 · Para el catálogo: pinta un ambiente en un canvas pequeño (las miniaturas de su ficha). */
+  window.NUCLEO_VISTAS.ambientes.miniatura = function (canvas, id, foto, cm) {
+    var a = AMBIENTES.filter(function (x) { return x.id === id; })[0];
+    return Promise.all([laPlantilla(a, 360), laTela(foto)]).then(function (r) {
+      var img = pintar(r[0], r[1], { pxcm: a.pxcm, cm: cm || CM_SIN_RAPPORT, luz: a.luz });
+      canvas.width = r[0].W; canvas.height = r[0].H; canvas.getContext('2d').putImageData(img, 0, 0);
+    });
+  };
+  window.NUCLEO_VISTAS.ambientes.calculos = { DRIVE: DRIVE, productoDe: productoDe, ordenar: ordenar, cuatro: cuatro, cmDe: cmDe,
+    AMBIENTES: AMBIENTES, PRODUCTOS: PRODUCTOS, CM_SIN_RAPPORT: CM_SIN_RAPPORT };
 })();
