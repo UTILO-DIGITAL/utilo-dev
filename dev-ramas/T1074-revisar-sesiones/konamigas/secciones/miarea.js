@@ -27,6 +27,8 @@
   var MESES_L = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
 
   function texto(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  /** T1006 · Un fallo dicho para ella: lo técnico no se enseña, se dice qué hacer (UN.fallo, en el núcleo). */
+  function fallo(e) { return typeof window !== 'undefined' && window.UN && typeof window.UN.fallo === 'function' ? window.UN.fallo(e) : String((e && e.message) || e || ''); }
   function fecha(s) { var m = /^(\d{4})-(\d\d)-(\d\d)/.exec(String(s || '')); return m ? new Date(+m[1], +m[2] - 1, +m[3]) : null; }
   function dias(a, b) { var x = fecha(a), y = fecha(b); return x && y ? Math.round((y - x) / 864e5) : null; }
   /** «lu 8 mar». */
@@ -380,7 +382,7 @@
       var p = (S.d && S.d.partidos || []).filter(function (x) { return x.id === id; })[0];
       if (p) p.asistencia = antes;
       pintar(S.d);
-      ctx.aviso('No se ha podido guardar si vas: ' + e.message);
+      ctx.aviso('No se ha podido guardar si vas. ' + fallo(e));
       return null;
     });
   }
@@ -421,8 +423,8 @@
       }
       pedir(ctx, pintar).catch(function (e) {
         if (!ctx.abierta()) return;
-        if (S.d) { ctx.aviso('No se ha podido poner al día: ' + e.message); return; }
-        el.innerHTML = '<div class="ma-vacio"><h2>No se han podido cargar tus partidos</h2><p>' + texto(e.message) + ' Comprueba la conexión y vuelve a abrir Partidos.</p></div>';
+        if (S.d) { ctx.aviso('No se ha podido poner al día. ' + fallo(e)); return; }
+        el.innerHTML = '<div class="ma-vacio"><h2>No se han podido cargar tus partidos</h2><p>' + texto(fallo(e)) + '</p></div>';
       });
       var directo = enDirecto(ctx, function (d) { if (!S.enviando) pintar(d); });
       this._cerrar = function () { if (directo) { directo.cerrar(); directo = null; } };
@@ -448,7 +450,7 @@
         el.innerHTML = h;
       }).catch(function (e) {
         if (!document.body.contains(el) || D) return;
-        el.innerHTML = '<p class="u-nota">No se han podido leer tus números: ' + texto(e.message) + '</p>';
+        el.innerHTML = '<p class="u-nota">No se han podido leer tus números. ' + texto(fallo(e)) + '</p>';
       });
     }
   });

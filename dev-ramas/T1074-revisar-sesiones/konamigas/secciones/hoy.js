@@ -57,6 +57,8 @@
   var LISTA = { EQUIPOS: { seccion: 'EQUIPOS', vista: 'cobros' } };
 
   function texto(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  /** T1006 · Un fallo dicho para ella: lo técnico no se enseña, se dice qué hacer (UN.fallo, en el núcleo). */
+  function fallo(e) { return typeof window !== 'undefined' && window.UN && typeof window.UN.fallo === 'function' ? window.UN.fallo(e) : String((e && e.message) || e || ''); }
   function deIso(s) { var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(s || '')); return m ? new Date(Date.UTC(+m[1], +m[2] - 1, +m[3])) : null; }
   function dias(a, b) { var x = deIso(a), y = deIso(b); return x && y ? Math.round((y - x) / 864e5) : null; } // de a hasta b
   function hoyIso() { var d = new Date(); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
@@ -332,7 +334,7 @@
       '<p class="hy-comp-intro">' + (como ? 'Sale en su Hoy hasta que lo acepte.' : 'Como parte del staff de Konamigas ves datos de jugadoras, algunas menores. Léelo y acéptalo una vez.') + '</p>' +
       '<div class="hy-comp-texto">' + cuerpo + '</div>' +
       (como ? '' : '<label class="hy-comp-si"><input type="checkbox" data-hy-comp-si> <span>Lo he leído y lo acepto</span></label>' +
-        '<p class="hy-error" role="alert"></p><button type="button" class="u-btn u-btn-accion" data-hy-aceptar="' + texto(c.version) + '" disabled>Aceptar</button>') + '</section>';
+        '<p class="hy-error" role="alert"></p><button type="button" class="u-btn u-btn-accion" data-hy-aceptar="' + texto(c.version) + '" disabled>Aceptar el compromiso</button>') + '</section>';
   }
 
   /* ---------- T0301 · «Cuándo puedes» (DISPONIBILIDAD_STAFF) ---------- */
@@ -547,7 +549,7 @@
         '</details>';
     }
     // Sus datos (los cambia él; mirando como otra, solo se ven).
-    html += '<section class="hy-ap hy-datos"><h3><span>' + (o.como ? 'Sus datos' : 'Tus datos') + '</span>' + (o.como ? '' : '<button type="button" class="u-btn-texto" data-hy-editar>Cambiar</button>') + '</h3>' +
+    html += '<section class="hy-ap hy-datos"><h3><span>' + (o.como ? 'Sus datos' : 'Tus datos') + '</span>' + (o.como ? '' : '<button type="button" class="u-btn-texto" data-hy-editar>Cambiar tus datos</button>') + '</h3>' +
       '<p class="hy-per"><span>Teléfono</span><span>' + texto(st.telefono || 'Sin teléfono') + '</span></p>' +
       '<p class="hy-per"><span>Talla</span><span>' + texto(st.talla || 'Sin talla') + '</span></p>' +
       (o.como ? '' : '<p class="hy-per hy-gris"><span>Los correos con los que entras, en «Tus correos», más abajo.</span></p>') + '</section>';
@@ -584,8 +586,8 @@
       '<div class="hy-dos"><label class="u-campo"><span class="u-etiqueta">Desde el</span><input type="date" name="fd" value="' + texto(f ? f.fecha_desde : d.hoy) + '"></label>' +
       '<label class="u-campo"><span class="u-etiqueta">Hasta el (si acaba)</span><input type="date" name="fh" value="' + texto(f && f.fecha_hasta || '') + '"></label></div>' +
       '<p class="hy-aviso" role="status" hidden></p><p class="hy-error" role="alert"></p>' +
-      '<div class="n-botones">' + (f ? '<button type="button" class="u-btn u-btn-texto" data-hy-quitar>Quitar</button>' : '') +
-      '<button type="button" class="u-btn" data-hy-cancelar>Cancelar</button><button type="submit" class="u-btn u-btn-accion">Guardar</button></div></form>';
+      '<div class="n-botones">' + (f ? '<button type="button" class="u-btn u-btn-texto" data-hy-quitar>Quitar este día</button>' : '') +
+      '<button type="button" class="u-btn" data-hy-cancelar>Cancelar</button><button type="submit" class="u-btn u-btn-accion">Guardar los días</button></div></form>';
     var fo = caja.querySelector('form'), err = caja.querySelector('.hy-error'), av = caja.querySelector('.hy-aviso'), b = fo.querySelector('[type=submit]'), visto = null;
     function datos(extra) {
       var x = { staff: st.id, dias: sel.slice(), desde: fo.desde.value, hasta: fo.hasta.value, fecha_desde: fo.fd.value, fecha_hasta: fo.fh.value };
@@ -593,10 +595,10 @@
       Object.keys(extra || {}).forEach(function (k) { x[k] = extra[k]; });
       return x;
     }
-    function nuevo() { visto = null; av.hidden = true; b.textContent = 'Guardar'; }
-    function fallo(x, boton, txt) {
+    function nuevo() { visto = null; av.hidden = true; b.textContent = 'Guardar los días'; }
+    function noSale(x, boton, txt) { // T1006: el error dice qué hacer (UN.fallo), no el texto de la base
       boton.disabled = false; boton.textContent = txt;
-      err.textContent = String(x && x.message || 'No se ha podido guardar.').replace(/^[A-Z_]+:\s*/, '');
+      err.textContent = x ? fallo(x) : 'No se ha podido guardar.';
     }
     function hecho(r, que) {
       p.disponibilidad = r.franjas || [];
@@ -616,7 +618,7 @@
     var q = caja.querySelector('[data-hy-quitar]');
     if (q) q.onclick = function () {
       q.disabled = true; q.textContent = 'Quitando…'; err.textContent = '';
-      ctx.llamar('hoy_disponibilidad', [{ datos: datos({ quitar: true }) }]).then(function (r) { hecho(r, 'Quitado'); }, function (x) { fallo(x, q, 'Quitar'); });
+      ctx.llamar('hoy_disponibilidad', [{ datos: datos({ quitar: true }) }]).then(function (r) { hecho(r, 'Quitado'); }, function (x) { noSale(x, q, 'Quitar este día'); });
     };
     fo.onsubmit = function (e) {
       e.preventDefault();
@@ -631,7 +633,7 @@
         }
         visto = r.fuera; av.textContent = avisoFuera(r.fuera); av.hidden = false;
         b.disabled = false; b.textContent = 'Guardar igual';
-      }).catch(function (x) { fallo(x, b, visto !== null ? 'Guardar igual' : 'Guardar'); });
+      }).catch(function (x) { noSale(x, b, visto !== null ? 'Guardar igual' : 'Guardar los días'); });
     };
     var primero = caja.querySelector('[data-dia]'); if (primero) primero.focus();
   }
@@ -645,7 +647,7 @@
       '<label class="u-campo"><span class="u-etiqueta">Talla</span><select name="talla"><option value="">Sin talla</option>' +
       ['XS', 'S', 'M', 'L', 'XL', 'XXL'].map(function (t) { return '<option' + (t === st.talla ? ' selected' : '') + '>' + t + '</option>'; }).join('') + '</select></label>' +
       '<p class="hy-error" role="alert"></p>' +
-      '<div class="n-botones"><button type="button" class="u-btn" data-hy-cancelar>Cancelar</button><button type="submit" class="u-btn u-btn-accion">Guardar</button></div></form>';
+      '<div class="n-botones"><button type="button" class="u-btn" data-hy-cancelar>Cancelar</button><button type="submit" class="u-btn u-btn-accion">Guardar tus datos</button></div></form>';
     var f = caja.querySelector('form'), err = caja.querySelector('.hy-error'), b = f.querySelector('[type=submit]');
     caja.querySelector('[data-hy-cancelar]').onclick = function () { alGuardar(null); };
     f.onsubmit = function (e) {
@@ -656,8 +658,8 @@
         ctx.aviso('Tus datos, guardados.');
         alGuardar(r);
       }, function (x) {
-        b.disabled = false; b.textContent = 'Guardar';
-        err.textContent = String(x && x.message || 'No se ha podido guardar.').replace(/^[A-Z_]+:\s*/, '');
+        b.disabled = false; b.textContent = 'Guardar tus datos';
+        err.textContent = x ? fallo(x) : 'No se ha podido guardar.';
       });
     };
     f.tel.focus();
@@ -695,9 +697,9 @@
           $('hy-cuerpo').removeAttribute('aria-busy');
           if (!ctx.abierta()) return;
           var otra = e.message === 'OTRA_CUENTA';
-          if (S.d && !otra) { ctx.aviso('No se ha podido poner al día: ' + e.message); return; }
+          if (S.d && !otra) { ctx.aviso('No se ha podido poner al día. ' + fallo(e)); return; }
           $('hy-cuerpo').innerHTML = otra ? '<div class="hy-nada"><b>Otra cuenta en este navegador</b><span>' + texto(AVISO_OTRA) + '</span></div>' :
-            '<div class="hy-nada"><b>No se ha podido cargar Hoy</b><span>' + texto(e.message) + ' Comprueba la conexión y vuelve a abrir Hoy; si sigue, avisa a Utilo.</span></div>';
+            '<div class="hy-nada"><b>No se ha podido cargar Hoy</b><span>' + texto(fallo(e)) + '</span></div>';
         });
       }
 
@@ -715,8 +717,8 @@
             Object.keys(ULTIMO).forEach(function (k) { delete ULTIMO[k]; });
             cargar();
           }, function (x) {
-            t.disabled = false; t.textContent = 'Aceptar';
-            err.textContent = String(x && x.message || 'No se ha podido guardar.').replace(/^[A-Z_]+:\s*/, '');
+            t.disabled = false; t.textContent = 'Aceptar el compromiso';
+            err.textContent = x ? fallo(x) : 'No se ha podido guardar.';
           });
         }
       });
@@ -751,7 +753,7 @@
       pedir(ctx, '', function (d) { pintar(d); }).catch(function (e) {
         if (!document.body.contains(el) || (D && e.message !== 'OTRA_CUENTA')) return;
         el.hidden = false;
-        el.innerHTML = '<p class="u-nota">' + (e.message === 'OTRA_CUENTA' ? texto(AVISO_OTRA) : 'No se ha podido leer lo que cobras ni tu caja: ' + texto(e.message) + ' Vuelve a abrir tu perfil para probar otra vez.') + '</p>';
+        el.innerHTML = '<p class="u-nota">' + (e.message === 'OTRA_CUENTA' ? texto(AVISO_OTRA) : 'No se ha podido leer lo que cobras ni tu caja. ' + texto(fallo(e))) + '</p>';
       });
       el.addEventListener('click', function (e) {
         var fr = e.target.closest && e.target.closest('[data-hy-franja]');
