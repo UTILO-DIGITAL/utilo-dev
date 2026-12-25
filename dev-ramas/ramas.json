@@ -1571,10 +1571,10 @@
    "tarea": "T0805",
    "titulo": "Cada tela con foto, pintada sola en los 15 productos (también en el catálogo de las marcas)",
    "pr": 718,
-   "commit": "8f438613",
-   "ultimo": "T0805: Al día con main (T0785, T1006, T0883, T1072)",
+   "commit": "80dd9c30",
+   "ultimo": "T0805: Al día con main (T0790)",
    "quien": "Javi Canela",
-   "fecha": "2026-12-25T07:50:30.131Z",
+   "fecha": "2026-12-25T08:40:09.641Z",
    "toca": [
     "telas"
    ],
@@ -2036,7 +2036,8 @@
      "20261224170900_productos_reglas.sql",
      "20261224190612_nombre_disenos.sql",
      "20261224190700_nombre_disenos_ayuda.sql",
-     "20261224200000_catalogo_simular.sql"
+     "20261224200000_catalogo_simular.sql",
+     "20261225100000_facturas_por_trimestre.sql"
     ],
     "utilo": [
      "20261105150000_latido.sql",
