@@ -4,10 +4,10 @@
    "tarea": "",
    "titulo": "Lo fusionado (aún no publicado)",
    "pr": null,
-   "commit": "7eebc136",
-   "ultimo": "Merge pull request #743 from UTILO-DIGITAL/T1094-ambientes-ipad",
+   "commit": "0007aa1e",
+   "ultimo": "Merge pull request #741 from UTILO-DIGITAL/T0795-apuntes-reunion",
    "quien": "",
-   "fecha": "2026-12-26T15:43:31.978Z",
+   "fecha": "2026-12-26T15:54:51.791Z",
    "toca": [],
    "comun": false,
    "paginas": [
@@ -479,7 +479,9 @@
      "20261225150000_reunion_ipad.sql",
      "20261225160000_reunion_catalogo_simular.sql",
      "20261225160001_tecnica_comparativa.sql",
-     "20261226090000_ipad_cerrado.sql"
+     "20261226090000_ipad_cerrado.sql",
+     "20261226132738_intereses_metros.sql",
+     "20261226133000_reunion_apuntes.sql"
     ],
     "utilo": [
      "20261105150000_latido.sql",

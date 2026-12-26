@@ -7,8 +7,15 @@
  *   - Ahora mira: la tela abierta y cuánto rato lleva, o la técnica y la búsqueda que tiene puestas.
  *   - Lo que más le interesa: sus telas por puntos (interes), con el motivo y «Enseñar».
  *   - Lo que filtra y busca, y lo que ha hecho (lo último arriba).
- * «Enseñar en el iPad» (en la ficha y en la lista) se la abre en el iPad. «Acabar reunión» enseña el resumen (copiarlo) y acaba:
- * el código deja de valer. Guardarlo en la marca (Historial y «Le interesa») es de T0795.
+ * «Enseñar en el iPad» (en la ficha y en la lista) se la abre en el iPad.
+ *
+ * T0795 · Los apuntes (apuntes.js: las cuentas y lo que se pinta): «Le gusta» o «No le va» en la tela que mira, en las que más le
+ * interesan y en la ficha de su catálogo (sin iPad también), y después los metros, otro color, si quiere muestra y una nota.
+ *   - Cada toque se guarda solo (reunion_apuntar), con su hora. Lo que no ha podido subir espera en este navegador y se
+ *     reintenta cada 5 s: un corte no lo pierde (sin conexión del todo, T0802).
+ *   - «Acabar» enseña el repaso; «Guardar y acabar» lo deja en la marca (reunion_guardar): sus telas con los metros, la reunión en
+ *     su seguimiento y las tareas marcadas, en Hoy. Sin marca, se pide ahí.
+ *   - Una reunión con apuntes que caduca (12 h) o se queda a medias se ofrece para repasar al abrir el catálogo.
  *
  * El interés de una tela (maqueta con el visto bueno de Javi):
  *   el tiempo con su ficha abierta, contando solo las veces de 5 s o más (menos es pasar de largo),
@@ -109,16 +116,30 @@
   /* ======================= la página (Mac de Marta) ======================= */
 
   var C = window.KANBAN || {}, UG = window.UG || {}, CAT = window.CATALOGO, QR = window.QR;
-  if (!CAT || !UG.supabase) return;
-  var CLAVE = 'nucleo_' + (C.clave || 'telas'), GUARDA = 'telas_reunion_sala';
+  var AP = window.APUNTES;
+  if (!CAT || !AP || !UG.supabase) return;
+  var CLAVE = 'nucleo_' + (C.clave || 'telas'), GUARDA = 'telas_reunion_sala', COLA = 'telas_reunion_apuntes';
   var $ = function (id) { return document.getElementById(id); };
   var sala = null, res = null, directo = null, tVer = null, tReloj = null, pidiendo = false;
+  // T0795 · ap: lo apuntado, como se ve; cola: lo que falta por subir, por tela; abierto: el apunte que se está cambiando;
+  // repaso: lo que se ha escrito en el repaso; tarde: se repasa una reunión de antes (sin panel).
+  var ap = [], cola = {}, abierto = '', subiendo = false, revision = 0, ultimaHora = 0, corte = false, tSubir = null;
+  var repaso = null, tarde = false, pulsando = false, puesto = {};
 
   function llamar(fn, args) { return UG.seccion(C.api, { fn: fn, args: [args || {}] }, CLAVE); }
   function nombre(id) {
     var d = CAT.datos(), t = d && d.telas.filter(function (x) { return x.id === id; })[0];
     return t ? (t.color || t.id) : id;
   }
+  function tela(id) { var d = CAT.datos(); return (d && d.telas.filter(function (x) { return x.id === id; })[0]) || null; }
+  function info(id) { var t = tela(id); return { id: id, color: nombre(id), foto: t && t.foto ? mini(t.foto) : '' }; }
+  /** La miniatura de una foto del almacén (la de catalogo.js). */
+  function mini(u) { return /\/storage\/v1\/object\/public\//.test(u) ? u.replace(/-g\.(\w+)$/, '-m.$1') : u; }
+  function hermanas(id) {
+    var t = tela(id), d = CAT.datos();
+    return t && t.diseno ? d.telas.filter(function (x) { return x.diseno === t.diseno && x.id !== id; }).map(function (x) { return info(x.id); }) : [];
+  }
+  function apunte(id) { return ap.filter(function (a) { return a.tela === id; })[0] || null; }
   function hora(iso) { var d = new Date(iso); return isNaN(d) ? '' : d.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' }); }
   function urlIpad(c) { return new URL('../reunion/' + (c ? '?c=' + c : ''), location.href.replace(/[?#].*$/, '')).href; }
   function aviso(m) {
@@ -139,7 +160,7 @@
   }
 
   function preguntarMarca() {
-    var caja = $('ru-caja');
+    var caja = $('ru-caja'); caja.classList.remove('ap-repaso');
     caja.innerHTML = '<h2 id="ru-modal-titulo">Empezar reunión</h2><p class="ca-nota">El cliente verá tu catálogo en su iPad y tú, aquí, qué telas mira.</p>' +
       '<label class="ru-campo"><span>¿Con qué marca? <span class="ca-nota">(si no está, déjalo en blanco)</span></span>' +
       '<input id="ru-marca" list="ru-marcas" autocomplete="off" placeholder="Escribe para buscar"><datalist id="ru-marcas"></datalist></label>' +
@@ -147,16 +168,21 @@
       '<div class="ru-botones"><button class="ca-boton" type="button" data-cancelar>Cancelar</button><button class="ca-boton ca-principal-b" type="button" data-empezar>Empezar</button></div>';
     $('ru-modal').hidden = false;
     $('ru-marca').focus();
-    llamar('reunion_marcas').then(function (ms) {
-      preguntarMarca.marcas = ms || [];
-      $('ru-marcas').innerHTML = preguntarMarca.marcas.map(function (m) { return '<option value="' + texto(m.nombre) + '">'; }).join('');
-    }, function () {});
+    listaMarcas('ru-marcas');
   }
+  var marcas = [];
+  /** Las marcas, en su <datalist>. */
+  function listaMarcas(id) {
+    function poner() { if ($(id)) $(id).innerHTML = marcas.map(function (m) { return '<option value="' + texto(m.nombre) + '">'; }).join(''); }
+    poner();
+    llamar('reunion_marcas').then(function (ms) { marcas = ms || []; poner(); }, function () {});
+  }
+  function marcaDe(escrito) { return marcas.filter(function (x) { return x.nombre.toLowerCase() === String(escrito || '').trim().toLowerCase(); })[0] || null; }
   function empezar() {
     if (pidiendo) return;
     var escrito = String($('ru-marca').value || '').trim(), id = null;
     if (escrito) {
-      var m = (preguntarMarca.marcas || []).filter(function (x) { return x.nombre.toLowerCase() === escrito.toLowerCase(); })[0];
+      var m = marcaDe(escrito);
       if (!m) { var e = $('ru-marca-error'); e.textContent = 'No hay ninguna marca «' + escrito + '». Elige una de la lista o déjalo en blanco.'; e.hidden = false; return; }
       id = m.id;
     }
@@ -169,121 +195,332 @@
 
   /** La sala que llega de la base, con la diferencia entre su reloj y el de este Mac (los ratos se cuentan con el de la base). */
   function recibir(s) { if (s) s.desfase = (Date.parse(s.ahora) || Date.now()) - Date.now(); return s; }
-  function abrirSala(s) {
+  /** Lo que llega de la base. «rev»: cómo iban los apuntes al pedirlo; si han cambiado mientras, los de aquí valen más. */
+  function poner(s, rev) {
     sala = recibir(s);
+    if (rev === revision && !subiendo) ap = AP.juntar(s.apuntes, cola);
+    if (abierto && !apunte(abierto)) abierto = '';
+  }
+  function abrirSala(s) {
+    empezarApuntes(s);
     try { localStorage.setItem(GUARDA, s.id); } catch (e) {}
     document.body.classList.add('ru-en-reunion');
     $('ru-empezar').hidden = true;
     $('ru-panel').hidden = false;
-    pintar();
+    if ($('ap-pendiente')) $('ap-pendiente').remove();
+    pintar(); decorar();
     CAT.repintarFicha();
     if (UG.enDirecto) { try { directo = UG.enDirecto(['reunion.eventos'], function () { ver(); }); } catch (e) { directo = null; } }
     tVer = setInterval(ver, 5000);   // por si Realtime no llega (o se corta)
     tReloj = setInterval(pintar, 1000); // el rato de la tela abierta
   }
   function cerrarSala() {
-    sala = null; res = null;
+    sala = null; res = null; ap = []; abierto = ''; repaso = null; tarde = false; puesto = {};
+    clearTimeout(tSubir); $('ru-panel').innerHTML = '';
     try { localStorage.removeItem(GUARDA); } catch (e) {}
     if (directo) { try { directo.cerrar(); } catch (e) {} directo = null; }
     clearInterval(tVer); clearInterval(tReloj);
     document.body.classList.remove('ru-en-reunion');
     $('ru-panel').hidden = true; $('ru-empezar').hidden = false;
-    CAT.repintarFicha();
+    CAT.repintarFicha(); decorar();
   }
   function ver() {
-    if (!sala) return;
+    if (!sala || tarde) return;
+    subir();
+    var rev = revision;
     llamar('reunion_ver', { la_sala: sala.id }).then(function (s) {
-      if (!sala || !s || s.id !== sala.id) return;
-      sala = recibir(s);
-      if (s.acabada) return cerrarSala();
-      pintar();
+      if (!sala || tarde || !s || s.id !== sala.id) return;
+      poner(s, rev);
+      // Acabada en otro sitio, o caducada: si queda algo por guardar, se ofrece repasarla (no con el repaso delante).
+      if (s.acabada || Date.parse(s.caduca) <= Date.parse(s.ahora)) { if ($('ru-modal').hidden || s.repasada) { $('ru-modal').hidden = true; cerrarSala(); buscarPendiente(); } return; }
+      pintar(); decorar();
     }, function () {});
+  }
+
+  /* ---------- T0795 · apuntar ---------- */
+
+  function empezarApuntes(s) {
+    sala = recibir(s); abierto = ''; repaso = null; corte = false; puesto = {};
+    var g = null; try { g = JSON.parse(localStorage.getItem(COLA) || 'null'); } catch (e) {}
+    cola = g && g.sala === s.id && g.cola ? g.cola : {};
+    ap = AP.juntar(s.apuntes, cola);
+    if (Object.keys(cola).length) subir();
+  }
+  function guardarCola() {
+    try { if (sala && Object.keys(cola).length) localStorage.setItem(COLA, JSON.stringify({ sala: sala.id, cola: cola })); else localStorage.removeItem(COLA); } catch (e) {}
+  }
+  /** La hora del apunte con el reloj de la base; cada uno, después del anterior. */
+  function horaApunte() { ultimaHora = Math.max(ultimaHora + 1, Date.now() + ((sala && sala.desfase) || 0)); return new Date(ultimaHora).toISOString(); }
+  /** Cambia el apunte de una tela y lo manda. cambios null: lo quita. «escribiendo»: espera a que acabe de escribir. */
+  function apuntar(id, cambios, escribiendo) {
+    if (!sala) return;
+    var a = apunte(id), x = {};
+    ['tela', 'gusta', 'metros', 'color', 'muestra', 'nota'].forEach(function (k) { x[k] = cambios && k in cambios ? cambios[k] : a ? a[k] : { tela: id, gusta: true, metros: null, color: '', muestra: false, nota: '' }[k]; });
+    if (!x.gusta) { x.metros = null; x.color = ''; x.muestra = false; }
+    if (!cambios) x.quitado = true;
+    x.en = horaApunte();
+    cola[id] = x; revision++;
+    var uno = {}; uno[id] = x; ap = AP.juntar(ap, uno);
+    guardarCola(); decorar();
+    clearTimeout(tSubir); tSubir = setTimeout(subir, escribiendo ? 600 : 0);
+  }
+  /** Sube lo que falta. → una promesa: true si ya está todo. */
+  function subir() {
+    var ids = Object.keys(cola), id = sala && sala.id;
+    if (subiendo) return subiendo;
+    if (!id || !ids.length) return Promise.resolve(true);
+    clearTimeout(tSubir);
+    var van = ids.map(function (k) { return cola[k]; });
+    subiendo = llamar('reunion_apuntar', { la_sala: id, los_apuntes: van }).then(function () {
+      van.forEach(function (x) { if (cola[x.tela] === x) delete cola[x.tela]; });
+      subiendo = false; revision++;
+      if (!sala || sala.id !== id) return true;
+      guardarCola(); corte = false; pintar();
+      return Object.keys(cola).length ? subir() : true;
+    }, function (e) {
+      subiendo = false; revision++;
+      if (!sala || sala.id !== id) return false;
+      // Guardada desde otro sitio, o borrada: ya no se puede apuntar en ella.
+      if (/ya está guardada|ya no existe/.test(e.message)) { cola = {}; guardarCola(); aviso(e.message); }
+      else corte = true;
+      pintar();
+      return false;
+    });
+    return subiendo;
+  }
+  function leGusta(id) {
+    var a = apunte(id), enRepaso = !$('ru-modal').hidden;
+    if (!a || !a.gusta) apuntar(id, { tela: id, gusta: true });
+    if (enRepaso) return pintarRepaso();
+    abierto = id;
+    if (window.innerWidth <= 900 && !$('ca-ficha').hidden) CAT.cerrar(); // en estrecho, la ficha tapa el panel
+    pintar(); CAT.repintarFicha(); aLaVista();
+  }
+  function noLeVa(id) {
+    apuntar(id, { tela: id, gusta: false });
+    if (abierto === id) abierto = '';
+    pintar(); CAT.repintarFicha(); aviso('Apuntado: «' + nombre(id) + '» no le va.');
+  }
+  function aLaVista() { var e = $('ru-panel').querySelector('.ap-ed'); if (e) e.scrollIntoView({ block: 'nearest' }); }
+  /** «En otro color» que está en el catálogo: el apunte pasa a esa tela, con sus metros. */
+  function otroColor(id) {
+    var a = apunte(abierto), antes = abierto; if (!a) return;
+    apuntar(id, { tela: id, gusta: true, metros: a.metros, color: '', muestra: a.muestra, nota: a.nota });
+    apuntar(antes, null);
+    abierto = id;
+    pintar(); CAT.repintarFicha(); aviso('Apuntada «' + nombre(id) + '» en lugar de «' + nombre(antes) + '».');
+  }
+  /** Lo apuntado, en las tarjetas del catálogo de Marta. */
+  function decorar() {
+    [].forEach.call(document.querySelectorAll('.ca-tarjeta'), function (b) {
+      var a = sala && !tarde ? apunte(b.getAttribute('data-id')) : null, t = a ? AP.corta(a) : '';
+      if ((b.getAttribute('data-apunte') || '') === t) return;
+      var base = b.getAttribute('data-nombre') || b.getAttribute('aria-label') || '';
+      b.setAttribute('data-nombre', base); b.setAttribute('aria-label', base + (t ? '. ' + t : ''));
+      if (t) b.setAttribute('data-apunte', t); else b.removeAttribute('data-apunte');
+    });
   }
   function ensenar(id) {
     if (!sala) return;
-    llamar('reunion_ensenar', { la_sala: sala.id, la_tela: id }).then(function (s) { sala = recibir(s); pintar(); aviso('«' + nombre(id) + '» sale ahora en el iPad.'); },
+    var rev = revision;
+    llamar('reunion_ensenar', { la_sala: sala.id, la_tela: id }).then(function (s) { if (!sala) return; poner(s, rev); pintar(); aviso('«' + nombre(id) + '» sale ahora en el iPad.'); },
       function (e) { aviso(e.message); });
   }
 
+  /** Pone un trozo del panel solo si cambia: así no se pierde un toque, el foco ni lo que se está escribiendo. */
+  function trozo(id, html) {
+    var n = $(id); if (!n || puesto[id] === html) return;
+    var f = document.activeElement, dentro = f && n.contains(f) ? f : null, sel = '';
+    if (dentro) {
+      if (dentro.id) sel = '#' + dentro.id;
+      else ['data-gusta', 'data-nogusta', 'data-metros', 'data-otra', 'data-ap-abrir', 'data-ap-muestra', 'data-ensenar', 'data-abrir'].some(function (a) {
+        if (!dentro.hasAttribute(a)) return false;
+        sel = '[' + a + '="' + dentro.getAttribute(a) + '"]'; return true;
+      });
+    }
+    var donde = dentro && dentro.id && dentro.selectionStart != null ? dentro.selectionStart : null;
+    n.innerHTML = html; puesto[id] = html;
+    var v = sel && n.querySelector(sel);
+    if (v) { v.focus({ preventScroll: true }); if (donde != null) v.setSelectionRange(donde, donde); }
+  }
+
   function pintar() {
-    if (!sala) return;
+    if (!sala || tarde || pulsando) return;
     res = resumir(sala.eventos, Date.now() + (sala.desfase || 0));
+    if (!$('ap-cab')) { puesto = {}; $('ru-panel').innerHTML = ['ap-cab', 'ap-ahora', 'ap-botones', 'ap-sube', 'ap-lista', 'ap-interes', 'ap-resto'].map(function (id) { return '<div id="' + id + '"></div>'; }).join(''); }
     var url = urlIpad(sala.codigo), qr = QR ? QR.svg(url, { margen: 2 }) : '';
     var corta = urlIpad('').replace(/^https?:\/\//, '').replace(/\/$/, '');
     var unido = !!sala.unido;
-    var a = res.ahora, ahora = !unido ? '<p class="ca-nota">Todavía no se ha unido nadie.</p>'
-      : a.tela ? '<p class="ru-ahora"><b>' + texto(nombre(a.tela)) + '</b> <span class="ca-codigo">' + texto(a.tela) + '</span><br><span class="ca-nota">desde hace ' + duracion(a.segundos) + '</span></p>'
-      : '<p class="ru-ahora">En el catálogo' + (a.tecnica && a.tecnica !== 'Todas' ? ' · ' + texto(a.tecnica) : '') + (a.busca ? ' · «' + texto(a.busca) + '»' : '') + '</p>';
+    trozo('ap-cab', '<div class="ru-panel-cab"><div><p class="ru-titulo">Reunión' + (sala.marca ? ' con ' + texto(sala.marca) : '') + '</p>' +
+      '<p class="ca-nota">' + (unido ? '<span class="ru-punto"></span>iPad unido, ' : '') + 'desde las ' + hora(sala.empezada) + (unido ? ' · código ' + texto(sala.codigo) : '') + '</p></div>' +
+      '<button class="ap-b" type="button" data-acabar>Acabar</button></div>' +
+      (unido ? '' : '<div class="ru-union">' + (qr ? '<div class="ru-qr">' + qr + '</div>' : '') +
+        '<div><p class="ru-codigo-mac" aria-label="Código ' + texto(sala.codigo.split('').join(' ')) + '">' + texto(sala.codigo) + '</p>' +
+        '<p class="ca-nota">En el iPad: escanea el QR o abre ' + texto(corta) + ' y escribe el código.</p></div></div>'));
+    var a = res.ahora;
+    trozo('ap-ahora', '<h3>Ahora mira</h3>' + (!unido ? '<p class="ca-nota">Todavía no se ha unido nadie. Sin iPad también puedes apuntar: toca una tela de tu catálogo.</p>'
+      : a.tela ? '<div class="ap-lin">' + AP.img(info(a.tela)) + '<div><b>' + texto(nombre(a.tela)) + '</b><span class="ap-n">' + texto(a.tela) + ', desde hace ' + duracion(a.segundos) + '</span></div><span></span></div>'
+      : '<p class="ru-ahora">En el catálogo' + (a.tecnica && a.tecnica !== 'Todas' ? ' · ' + texto(a.tecnica) : '') + (a.busca ? ' · «' + texto(a.busca) + '»' : '') + '</p>'));
+    trozo('ap-botones', unido && a.tela && tela(a.tela) ? AP.botones(a.tela, apunte(a.tela)) : '');
+    trozo('ap-sube', corte && Object.keys(cola).length ? '<p class="ap-sube" role="status">Aún sin guardar. Lo apuntado está en este ordenador y se guarda solo en cuanto haya conexión.</p>' : '');
+    trozo('ap-lista', '<h3>Apuntado' + (ap.length ? ' (' + ap.length + ')' : '') + '</h3>' + AP.lista(ap, abierto, info, hermanas));
     var max = res.interes.length ? res.interes[0].puntos : 1;
-    var interes = res.interes.length ? '<ol class="ru-interes">' + res.interes.slice(0, 8).map(function (x) {
+    trozo('ap-interes', '<h3>Lo que más le interesa</h3>' + (res.interes.length ? '<ol class="ru-interes">' + res.interes.slice(0, 8).map(function (x) {
       return '<li><div class="ru-fila"><button type="button" class="ru-enl" data-abrir="' + texto(x.tela) + '">' + texto(nombre(x.tela)) + '</button>' +
-        '<button type="button" class="ca-boton ru-mini" data-ensenar="' + texto(x.tela) + '">Enseñar</button></div>' +
+        '<span class="ap-int">' + (unido ? '<button type="button" class="ap-b ap-te" data-ensenar="' + texto(x.tela) + '">Enseñar</button>' : '') +
+        (apunte(x.tela) ? '<span class="ap-ya">Apuntada</span>' : tela(x.tela) ? '<button type="button" class="ap-b" data-gusta="' + texto(x.tela) + '">Le gusta</button>' : '') + '</span></div>' +
         '<div class="ru-barra"><i style="width:' + Math.max(6, Math.round(100 * x.puntos / max)) + '%"></i></div>' +
         '<p class="ca-nota">' + texto(motivo(x)) + '</p></li>';
-    }).join('') + '</ol>' : '<p class="ca-nota">Cuando abra telas, aquí verás las que más mira.</p>';
+    }).join('') + '</ol>' : '<p class="ca-nota">Cuando abra telas, aquí verás las que más mira.</p>'));
     var chips = res.filtros.map(function (f) { return '<span class="ru-chip">' + texto(f.texto) + (f.veces > 1 ? ' ×' + f.veces : '') + '</span>'; })
       .concat(res.busquedas.map(function (b) { return '<span class="ru-chip ru-chip-b">«' + texto(b.texto) + '»</span>'; })).join('');
     var lineas = hecho(sala.eventos, nombre).slice(0, 8).map(function (h) { return '<li><span class="ru-hora">' + hora(h.en) + '</span>' + texto(h.frase) + '</li>'; }).join('');
-    $('ru-panel').innerHTML =
-      '<div class="ru-panel-cab"><div><p class="ru-titulo">Reunión' + (sala.marca ? ' con ' + texto(sala.marca) : '') + '</p>' +
-      '<p class="ca-nota">desde las ' + hora(sala.empezada) + '</p></div>' +
-      '<button class="ca-boton" type="button" data-acabar>Acabar reunión</button></div>' +
-      '<div class="ru-union' + (unido ? ' ru-unido' : '') + '">' + (qr ? '<div class="ru-qr">' + qr + '</div>' : '') +
-      '<div><p class="ru-codigo-mac" aria-label="Código ' + texto(sala.codigo.split('').join(' ')) + '">' + texto(sala.codigo) + '</p>' +
-      '<p class="ca-nota">' + (unido ? '<span class="ru-punto"></span>iPad unido' : 'En el iPad: escanea el QR o abre ' + texto(corta) + ' y escribe el código.') + '</p></div></div>' +
-      '<h3>Ahora mira</h3>' + ahora +
-      '<h3>Lo que más le interesa</h3>' + interes +
-      (chips ? '<h3>Lo que filtra y busca</h3><div class="ru-chips">' + chips + '</div>' : '') +
-      (lineas ? '<h3>Lo que ha hecho</h3><ul class="ru-hecho">' + lineas + '</ul>' : '');
+    trozo('ap-resto', (chips ? '<h3>Lo que filtra y busca</h3><div class="ru-chips">' + chips + '</div>' : '') +
+      (lineas ? '<h3>Lo que ha hecho</h3><ul class="ru-hecho">' + lineas + '</ul>' : ''));
   }
 
+  /* ---------- T0795 · el repaso y guardarla en la marca ---------- */
+
+  /** Cuándo acabó una reunión de antes: al acabarla o caducar, pero no más de 5 min después de lo último que se hizo. */
+  function fin() {
+    if (!tarde) return Date.now() + (sala.desfase || 0);
+    var e = sala.eventos[sala.eventos.length - 1], tope = Date.parse(sala.acabada || sala.caduca);
+    return Math.min(tope, (Date.parse(e ? e.en : sala.empezada) || tope) + 5 * 60 * 1000);
+  }
+  function pintarRepaso() {
+    var r = resumir(sala.eventos, fin()), marca = sala.marca || ((marcaDe(repaso.marca) || {}).nombre || '');
+    repaso.r = r; repaso.tareas = AP.tareas(ap, marca, nombre);
+    $('ru-caja').classList.add('ap-repaso');
+    $('ru-caja').innerHTML = AP.repaso({ ap: ap, info: info, interes: r.interes.filter(function (x) { return tela(x.tela); }), duracion: duracion, marca: sala.marca, pedirMarca: !sala.idMarca, marcaEscrita: repaso.marca,
+      cuando: new Date(sala.empezada).toLocaleDateString('es-ES') + ', ' + duracion((fin() - Date.parse(sala.empezada)) / 1000), nota: repaso.nota, tareas: repaso.tareas, fuera: repaso.fuera, perder: repaso.perder, tarde: tarde });
+    if (!sala.idMarca) listaMarcas('ap-marcas');
+  }
   function preguntarAcabar() {
-    var r = resumir(sala.eventos, Date.now() + (sala.desfase || 0)), t = textoResumen(sala, r, nombre);
-    $('ru-caja').innerHTML = '<h2 id="ru-modal-titulo">¿Acabar la reunión?</h2><p class="ca-nota">El código deja de valer y el iPad vuelve a pedirlo.</p>' +
-      '<pre class="ru-resumen">' + texto(t) + '</pre>' +
-      '<div class="ru-botones"><button class="ca-boton" type="button" data-copiar>Copiar resumen</button><span class="ru-hueco"></span>' +
-      '<button class="ca-boton" type="button" data-cancelar>Seguir</button><button class="ca-boton ca-principal-b" type="button" data-acabar-ya>Acabar</button></div>';
-    $('ru-caja').setAttribute('data-texto', t);
+    repaso = repaso || { nota: '', fuera: {}, marca: '' };
+    repaso.perder = false;
+    pintarRepaso();
     $('ru-modal').hidden = false;
+    var b = $('ap-marca') || $('ru-caja').querySelector('[data-guardar]'); if (b) b.focus({ preventScroll: true });
+  }
+  function errorRepaso(m) { var e = $('ap-error'); if (!e) return aviso(m); e.textContent = m; e.hidden = false; e.scrollIntoView({ block: 'nearest' }); }
+  function acabada(m) { $('ru-modal').hidden = true; cola = {}; guardarCola(); cerrarSala(); aviso(m); buscarPendiente(); }
+  function guardar() {
+    if (!sala || pidiendo) return;
+    var id = sala.idMarca;
+    if (!id) {
+      if (!repaso.marca.trim()) { errorRepaso('Di con qué marca era: ahí se guarda.'); return $('ap-marca').focus(); }
+      var m = marcaDe(repaso.marca);
+      if (!m) { errorRepaso('No hay ninguna marca «' + repaso.marca.trim() + '». Elige una de la lista o créala antes en Marcas: la reunión te espera aquí.'); return $('ap-marca').focus(); }
+      id = m.id;
+    }
+    var b = $('ru-caja').querySelector('[data-guardar]');
+    pidiendo = true; b.disabled = true;
+    subir().then(function (bien) {
+      if (!bien) throw new Error('No hay conexión. Lo apuntado sigue aquí: vuelve a probar en un momento.');
+      return llamar('reunion_guardar', { la_sala: sala.id, la_marca: id, el_texto: AP.textoHistorial(ap, repaso.r, repaso.nota, nombre),
+        las_tareas: repaso.tareas.filter(function (t) { return !repaso.fuera[t.id]; }).map(function (t) { return t.frase; }) });
+    }).then(function (s) { pidiendo = false; acabada('Reunión guardada en ' + (s.marca || 'la marca') + '.'); },
+      function (e) { pidiendo = false; b.disabled = false; errorRepaso(e.message); });
   }
   function acabar() {
     if (!sala || pidiendo) return;
+    if (ap.length && !repaso.perder) { repaso.perder = true; $('ru-caja').querySelector('[data-acabar-ya]').textContent = '¿Seguro? Se pierde lo apuntado'; return; }
     pidiendo = true;
-    llamar('reunion_acabar', { la_sala: sala.id }).then(function () { pidiendo = false; $('ru-modal').hidden = true; cerrarSala(); aviso('Reunión acabada.'); },
-      function (e) { pidiendo = false; aviso(e.message); });
+    llamar('reunion_acabar', { la_sala: sala.id }).then(function () { pidiendo = false; acabada('Reunión acabada, sin guardar nada.'); },
+      function (e) { pidiendo = false; errorRepaso(e.message); });
+  }
+
+  /** Una reunión con apuntes que caducó o se quedó a medias: se ofrece repasarla. */
+  function buscarPendiente() {
+    llamar('reunion_pendiente').then(function (s) {
+      if ($('ap-pendiente')) $('ap-pendiente').remove();
+      if (!s || sala) return;
+      buscarPendiente.sala = s;
+      var n = s.apuntes.length;
+      document.querySelector('.ca-cab').insertAdjacentHTML('beforeend', '<div class="ap-pendiente" id="ap-pendiente"><p>La reunión' + (s.marca ? ' con ' + texto(s.marca) : '') + ' del ' +
+        new Date(s.empezada).toLocaleDateString('es-ES') + ' tiene ' + n + (n === 1 ? ' apunte' : ' apuntes') + ' sin guardar.</p><button class="ap-b" type="button" data-repasar>Repasar y guardar</button></div>');
+    }, function () {});
+  }
+  function repasarPendiente() {
+    if (sala || !buscarPendiente.sala) return;
+    tarde = true; empezarApuntes(buscarPendiente.sala);
+    preguntarAcabar();
+  }
+  function cerrarModal() {
+    $('ru-modal').hidden = true;
+    if (tarde) { sala = null; ap = []; tarde = false; repaso = null; } // «Más tarde»: el aviso sigue
+    else if (sala) { pintar(); decorar(); }
   }
 
   /* ---------- enganches ---------- */
 
   CAT.extraFicha(function (t) {
-    return sala ? '<p class="ru-en-ficha"><button class="ca-boton ca-principal-b" type="button" data-ensenar="' + texto(t.id) + '">Enseñar en el iPad</button></p>' : '';
+    if (!sala || tarde) return '';
+    return '<div class="ru-en-ficha">' + (sala.unido ? '<button class="ca-boton ca-principal-b" type="button" data-ensenar="' + texto(t.id) + '">Enseñar en el iPad</button>' : '') + AP.botones(t.id, apunte(t.id)) + '</div>';
   });
   document.addEventListener('click', function (e) {
     var b = e.target.closest('button'); if (!b) return;
     if (b.id === 'ru-empezar') return preguntarMarca();
     if (b.hasAttribute('data-empezar')) return empezar();
-    if (b.hasAttribute('data-cancelar')) { $('ru-modal').hidden = true; return; }
+    if (b.hasAttribute('data-cancelar')) return cerrarModal();
     if (b.hasAttribute('data-ensenar')) return ensenar(b.getAttribute('data-ensenar'));
     if (b.hasAttribute('data-abrir')) return CAT.abrir(b.getAttribute('data-abrir'));
     if (b.hasAttribute('data-acabar')) return preguntarAcabar();
+    if (b.hasAttribute('data-guardar')) return guardar();
+    if (b.hasAttribute('data-repasar')) return repasarPendiente();
+    if (b.hasAttribute('data-gusta')) return leGusta(b.getAttribute('data-gusta'));
+    if (b.hasAttribute('data-nogusta')) return noLeVa(b.getAttribute('data-nogusta'));
+    if (b.hasAttribute('data-ap-abrir')) return leGusta(b.getAttribute('data-ap-abrir'));
+    if (b.hasAttribute('data-ap-listo')) { abierto = ''; return pintar(); }
+    if (b.hasAttribute('data-ap-quitar')) { apuntar(abierto, null); abierto = ''; pintar(); return CAT.repintarFicha(); }
+    if (b.hasAttribute('data-ap-muestra')) { apuntar(abierto, { muestra: !(apunte(abierto) || {}).muestra }); return pintar(); }
+    if (b.hasAttribute('data-otra')) return otroColor(b.getAttribute('data-otra'));
+    if (b.hasAttribute('data-metros')) {
+      var m = Number(b.getAttribute('data-metros'));
+      apuntar(abierto, { metros: (apunte(abierto) || {}).metros === m ? null : m }); return pintar();
+    }
     if (b.hasAttribute('data-acabar-ya')) return acabar();
     if (b.hasAttribute('data-copiar')) {
-      var t = $('ru-caja').getAttribute('data-texto') || '';
+      var t = textoResumen(sala, repaso.r, nombre) + (ap.length ? '\n\n' + AP.textoHistorial(ap, null, repaso.nota, nombre) : repaso.nota.trim() ? '\n\n' + repaso.nota.trim() : '');
       if (navigator.clipboard) navigator.clipboard.writeText(t).then(function () { aviso('Resumen copiado.'); }, function () { aviso('No se ha podido copiar.'); });
     }
   });
   document.addEventListener('keydown', function (e) {
-    if (e.key === 'Escape' && $('ru-modal') && !$('ru-modal').hidden) $('ru-modal').hidden = true;
+    if (e.key === 'Escape' && $('ru-modal') && !$('ru-modal').hidden) cerrarModal();
+    if (e.key === 'Enter' && e.target.closest('.ap-ed') && e.target.tagName === 'INPUT') { abierto = ''; pintar(); } // «Listo»
     if (e.key === 'Enter' && $('ru-marca') && document.activeElement === $('ru-marca')) empezar();
   });
 
+  document.addEventListener('input', function (e) {
+    var i = e.target;
+    if (i.id === 'ap-otros') {
+      var m = AP.leerMetros(i.value); apuntar(abierto, { metros: m }, true);
+      [].forEach.call($('ap-lista').querySelectorAll('[data-metros]'), function (b) { b.setAttribute('aria-pressed', Number(b.getAttribute('data-metros')) === m); });
+    } else if (i.id === 'ap-color') apuntar(abierto, { color: i.value.trim() }, true);
+    else if (i.id === 'ap-nota') apuntar(abierto, { nota: i.value.trim() }, true);
+    else if (!repaso) return;
+    else if (i.id === 'ap-nota-reunion') repaso.nota = i.value;
+    else if (i.id === 'ap-marca') repaso.marca = i.value;
+    else if (i.hasAttribute('data-tarea')) repaso.fuera[i.getAttribute('data-tarea')] = !i.checked;
+  });
+  // Al elegir la marca, las tareas ya la dicen.
+  document.addEventListener('change', function (e) { if (e.target.id === 'ap-marca' && repaso && marcaDe(repaso.marca)) pintarRepaso(); });
+  // Mientras se pulsa no se repinta: un botón cambiado a medias pierde el toque.
+  document.addEventListener('pointerdown', function (e) { if (e.target.closest('.ru-panel')) pulsando = true; });
+  ['pointerup', 'pointercancel'].forEach(function (x) { document.addEventListener(x, function () { pulsando = false; }); }); // antes que el clic: lo que hace el botón se ve al momento
+
   // Cuando el catálogo ya está (con sesión): el botón y, si había una reunión abierta en este navegador, seguir con ella.
-  CAT.oir(function (ev) {
-    if (ev !== 'cargado') return;
+  CAT.oir(alPasar);
+  if (window.TELAS_IDIOMA) window.TELAS_IDIOMA.oir(function () { decorar(); }); // T0801: al cambiar de idioma se repintan las tarjetas, con sus apuntes
+  if (CAT.datos()) alPasar('cargado'); // T0795: el catálogo ha llegado antes que este archivo (con mala conexión)
+  function alPasar(ev) {
+    if (ev === 'filtro' || ev === 'busca') return decorar();
+    if (ev !== 'cargado' || $('ru-empezar')) return;
     botonEmpezar();
     var guardada = ''; try { guardada = localStorage.getItem(GUARDA) || ''; } catch (e) {}
     if (guardada && !sala) llamar('reunion_ver', { la_sala: guardada }).then(function (s) {
-      if (s && !s.acabada && Date.parse(s.caduca) > Date.now()) abrirSala(s); else { try { localStorage.removeItem(GUARDA); } catch (e) {} }
-    }, function () { try { localStorage.removeItem(GUARDA); } catch (e) {} });
-  });
+      if (s && !s.acabada && Date.parse(s.caduca) > Date.now()) abrirSala(s); else { try { localStorage.removeItem(GUARDA); } catch (e) {} buscarPendiente(); }
+    }, function (e) { if (!/conexión/.test(e.message)) { try { localStorage.removeItem(GUARDA); } catch (x) {} } buscarPendiente(); });
+    else if (!sala) buscarPendiente();
+  }
 })();

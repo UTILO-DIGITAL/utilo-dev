@@ -1264,7 +1264,8 @@ window.NUCLEO_MONTAJE = {
       "columnas": [
        "ID_TELA",
        "ID_TELA.COLOR",
-       "ESTADO"
+       "ESTADO",
+       "METROS"
       ],
       "campos": {
        "ID_TELA": {
@@ -1290,11 +1291,17 @@ window.NUCLEO_MONTAJE = {
          "Descartada": "apagado"
         },
         "siVacio": "Le interesa"
+       },
+       "METROS": {
+        "titulo": "Metros",
+        "tipo": "numero",
+        "unidad": "m"
        }
       },
       "vacio": "Ninguna todavía.",
       "editar": [
-       "ESTADO"
+       "ESTADO",
+       "METROS"
       ],
       "poner": {
        "ESTADO": "Le interesa"
@@ -5249,7 +5256,10 @@ window.NUCLEO_MONTAJE = {
     "reunion_empezar",
     "reunion_ver",
     "reunion_ensenar",
-    "reunion_acabar"
+    "reunion_acabar",
+    "reunion_apuntar",
+    "reunion_guardar",
+    "reunion_pendiente"
    ],
    "enPerfil": true
   },
@@ -8274,6 +8284,10 @@ window.NUCLEO_MONTAJE = {
        "Le gusta",
        "Descartada"
       ]
+     },
+     {
+      "nombre": "METROS",
+      "tipo": "numero"
      },
      {
       "nombre": "LOG",
