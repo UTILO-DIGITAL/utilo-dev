@@ -1171,6 +1171,7 @@
       // S.vista: '' (los pasos), 'fechas', 'ligas' (con S.comp y S.liga) o 'nueva' (traer o empezar de cero). T0818: 'semana', 'repartir'
       // (S.comp y S.dia), 'cuadrante' (S.comp, S.dia y S.liga), 'calendario' (S.liga), 'avisar' y 'colores' (S.comp y S.liga).
       var S = { temp: '', vista: '', comp: '', liga: '', deshacer: '', dia: '', prop: null, desRep: null, cal: null, mes: '', diaMes: '', cuFecha: '', semLiga: '' };
+      if (ctx.recordar) ctx.recordar(S, ['temp', 'vista', 'comp', 'liga', 'dia', 'mes', 'diaMes', 'cuFecha', 'semLiga']); // T1085
       // T0864 · Desde Hoy («Kopa di Mondo: faltan 2 pasos»): ?temporada=…&comp=…, esa temporada y su tarjeta a la vista.
       var urlT = new URL(location.href), irComp = urlT.searchParams.get('comp') || '';
       if (urlT.searchParams.get('temporada')) S.temp = urlT.searchParams.get('temporada');

@@ -760,6 +760,7 @@
         F: { que: 'todos', liga: url.searchParams.get('liga') || '', sinGrupo: false, sinXporty: false }, FJ: { que: 'todas', equipo: '' }, FC: { que: 'todo' }, masC: {} };
       var guardada = leerLocal('vista');
       if (SOCIO && (guardada === 'jugadoras' || guardada === 'cobros')) S.vista = guardada;
+      if (ctx.recordar) ctx.recordar(S, ['vista', 'temp', 'sel', 'busca', 'todas', 'verDoc', 'buscanDia', 'fotoQ', 'F', 'FJ', 'FC', 'masC']); // T1085
       if (SOCIO && url.searchParams.get('vista') === 'cobros') { S.vista = 'cobros'; url.searchParams.delete('vista'); history.replaceState(history.state, '', url.pathname + url.search); }
       if (url.searchParams.get('ficha')) { S.sel = url.searchParams.get('ficha'); if (/^(J|JUG|IJ|SE)[0-9]/.test(S.sel) && SOCIO) S.vista = 'jugadoras'; }
       if (url.searchParams.get('liga') || url.searchParams.get('ficha')) {

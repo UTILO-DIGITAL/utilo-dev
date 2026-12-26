@@ -380,10 +380,12 @@
       var yo = ctx.personaId || '';
       var F = leerLocal(CLAVE + '_f', {});
       F.busca = '';
+      if (ctx.recordar) ctx.recordar(F, ['busca']); // T1085
       if (!ORDENES[F.orden]) F.orden = 'recomendado';
       if (DIAS_COMPLETADAS.indexOf(Number(F.completadas)) < 0) F.completadas = 30;
       var S = { vista: leerLocal(CLAVE + '_vista', 'tablero') === 'calendario' ? 'calendario' : 'tablero', sel: '', semanas: 0, leido: false,
         plegadas: leerLocal(CLAVE + '_pl', { 'Bloqueada': 1, 'Completada': 1 }), verHistorial: false };
+      if (ctx.recordar) ctx.recordar(S, ['sel', 'semanas']); // T1085
       var url = new URL(location.href), pedida = url.searchParams.get('t') || '';
       if (pedida) { url.searchParams.delete('t'); history.replaceState(history.state, '', url.pathname + url.search); }
 
@@ -742,6 +744,7 @@
         abrirHoja();
         var b = altaForm.querySelector('.en-chip[aria-pressed=true]'); if (b) b.focus();
       };
+      $('tk-busca').value = F.busca; // T1085
       var tBusca = 0, busca = $('tk-busca');
       busca.addEventListener('input', function () { var v = this.value; clearTimeout(tBusca); tBusca = setTimeout(function () { F.busca = v.trim(); pintar(); }, 150); });
       busca.addEventListener('keydown', function (e) {

@@ -1831,6 +1831,8 @@
       function movVacio() { return { tipo: '', cat: '', cue: '', q: '', sinFac: false, cruz: false, ver: VER, desde: '' }; }
       var S = { tab: pest.indexOf(guardado(CLAVE + 'tab')) >= 0 ? guardado(CLAVE + 'tab') : pest[0], per: guardado(CLAVE + 'per'), des: '',
         mov: movVacio(), fac: { tipo: '', estado: '' }, gest: { q: null, env: {}, mal: {} }, caja: { cue: '', ceros: false }, ven: { id: '', des: '', volver: null }, ab: {}, ceros: false, medidas: null, leido: false };
+      if (ctx.recordar) ctx.recordar(S, ['tab', 'per', 'des', 'mov', 'fac', 'caja', 'ven', 'ab', 'ceros']); // T1085
+      S.ven.volver = null; // el «‹ Volver a …» era de aquella visita
       // T0692 · ?venta=VEN0001 (desde la ficha de una marca en Clientes): abre esa venta, con «‹ Volver a …» a la ficha de la que
       // se viene. Se quita de la dirección: el atrás del navegador ya vuelve a la ficha.
       (function () {

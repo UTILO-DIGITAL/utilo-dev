@@ -487,6 +487,7 @@
       var S = { tab: 'entregas', temp: '', comp: '', sel: '', busca: '', F: { que: 'hacer', juegan: '' }, modelo: '', color: '', partido: '', pedido: '' };
       var guardada = leerLocal('tab');
       if (PESTANAS.some(function (p) { return p[0] === guardada; })) S.tab = guardada;
+      if (ctx.recordar) ctx.recordar(S, ['tab', 'temp', 'comp', 'sel', 'busca', 'F', 'modelo', 'color', 'partido', 'pedido']); // T1085
       var ABRIR = '';
       if (url.searchParams.get('ficha')) {
         var fi = url.searchParams.get('ficha'); S.tab = 'entregas'; S.F.que = 'todos';

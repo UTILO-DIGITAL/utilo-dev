@@ -505,6 +505,7 @@
     abrir: function (el, ctx) {
       var T = ctx.tablas;
       var S = { tab: leerLocal('tab') || 'resumen', vista: {}, temp: '', comp: '', sel: '', busca: '', pend: '', abiertas: {}, f: {}, gest: {}, hsel: '', hmodo: 'eur' };
+      if (ctx.recordar) ctx.recordar(S, ['tab', 'vista', 'temp', 'comp', 'sel', 'busca', 'pend', 'abiertas', 'f', 'hsel', 'hmodo']); // T1085
       if (!PESTANAS[S.tab]) S.tab = 'resumen';
       function leerLocal(k) { try { return localStorage.getItem(CLAVE + '_' + k) || ''; } catch (e) { return ''; } }
       function guardarLocal(k, v) { try { localStorage.setItem(CLAVE + '_' + k, v); } catch (e) {} }

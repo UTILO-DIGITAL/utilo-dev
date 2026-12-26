@@ -126,10 +126,11 @@
         // Si no ha cambiado nada (un refresco por detrás con lo mismo), no se rehace: un toque a medias en una fila no se pierde.
         if (html === pintado) return;
         pintado = html;
-        var foco = document.activeElement && document.activeElement.id === 'li-q' ? document.activeElement.selectionStart : null;
+        // T1085: solo si el buscador se ve: si ya se ha bajado por la lista, el iPhone subiría la pantalla para enseñarlo.
+        var iq = document.activeElement, foco = iq && iq.id === 'li-q' && iq.getBoundingClientRect().bottom > 0 ? iq.selectionStart : null;
         cont.innerHTML = html;
         if (abierta && velo.classList.contains('li-v-ficha')) marcarAbierta(abierta.id); // T0679: la fila de la ficha abierta, marcada
-        if (foco !== null) { var q = cont.querySelector('#li-q'); q.focus(); try { q.setSelectionRange(foco, foco); } catch (e) {} }
+        if (foco !== null) { var q = cont.querySelector('#li-q'); q.focus({ preventScroll: true }); try { q.setSelectionRange(foco, foco); } catch (e) {} }
         colocarMenu();
       }
 

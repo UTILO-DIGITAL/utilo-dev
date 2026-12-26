@@ -808,7 +808,9 @@
       // Filtros (la hoja): temporada, liga ('*': todas, solo en Partidos) y solo mis partidos. S: lo demás de la pantalla.
       var F = leerLocal(CLAVE + '_f', {});
       F.busca = '';
+      if (ctx.recordar) ctx.recordar(F, ['busca']); // T1085
       var S = { tab: PESTANAS[leerLocal(CLAVE + '_tab', '')] ? leerLocal(CLAVE + '_tab', '') : 'PARTIDOS', fecha: '', golAmbito: leerLocal(CLAVE + '_gol', 'liga'), leido: false, ligaArb: '' };
+      if (ctx.recordar) ctx.recordar(S, ['fecha', 'ligaArb', 'premiosTodos', 'premiosComp']); // T1085
       // Lo interno (admin, socio) cambia el importe de una multa; lo demás que puede cada uno lo dice la base (PARTIDOS_DETALLE…).
       // T0395 · La consulta pública (nucleo/publica-supabase.js): sin entrar no se enseña el staff (árbitro, gestor).
       var publica = !!ctx.publica;
@@ -2631,6 +2633,7 @@
       function rehacerHoja() {
         if (altaVelo.classList.contains('abierto') && altaVelo.classList.contains('en-hoja')) repintarHoja(altaForm, pintarHoja, altaForm.contains(document.activeElement) ? '.en-chip[aria-pressed=true]' : '');
       }
+      $('lg-busca').value = F.busca; // T1085
       var tBusca = 0;
       $('lg-busca').addEventListener('input', function () {
         var v = this.value; clearTimeout(tBusca);

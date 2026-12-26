@@ -45,8 +45,10 @@
       var EQ = equipoLimpio(ctx.equipo), YO = { correo: String(ctx.correo || '').toLowerCase(), perfil: ctx.perfil || '', admin: !!ctx.admin };
       var MIAS = hayMias(BASE.mias, EQ, YO.correo) ? BASE.mias : null;
       var KM = K + 'mias_' + YO.correo;
-      // T0625: los filtros (S.filtros) no se recuerdan: al volver a la sección, se ve todo.
+      // T1085: la búsqueda, los filtros y lo desplegado siguen al volver a la sección mientras la app está abierta; al abrirla
+      // de nuevo se ve todo (T0625).
       var S = { vista: guardado(K + 'vista'), q: '', aviso: '', filtros: {}, leido: false, menu: '', ctx: '', mas: {}, abre: {}, antes: {}, mias: guardado(KM) === 'todas' ? 'todas' : 'mias' };
+      if (ctx.recordar) ctx.recordar(S, ['vista', 'q', 'aviso', 'filtros', 'mas', 'abre', 'antes']); // T1085
       var url = new URLSearchParams(location.search), pedida = url.get('ficha');
       // T0642: si se llega desde otra ficha, su nombre se queda en esta entrada del historial: vale también al ir y volver.
       if (vueltaPendiente !== null) { try { history.replaceState(Object.assign({}, history.state, { deFicha: vueltaPendiente }), ''); } catch (e) {} vueltaPendiente = null; }

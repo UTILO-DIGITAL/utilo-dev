@@ -318,6 +318,7 @@
       var puede = ctx.admin || (cfg.SOLO_LEER || []).indexOf(ctx.perfil) < 0;
       var CLAVE = 'aj_' + ctx.id + '_';
       var S = { vista: guardado(CLAVE + 'vista'), per: guardado(CLAVE + 'per'), q: '', bajas: false, leido: false };
+      if (ctx.recordar) ctx.recordar(S, ['vista', 'per', 'q', 'bajas']); // T1085
       var nombres = Object.keys(E);
       // T0293: ?s=ajustes&tabla=MODELOS abre esa tabla (la primera vez que sale en un bloque), y con &q=… ya buscado: así
       // otra sección lleva a lo suyo («Proveedores ›» de Camisetas abre las contrapartes con «Proveedor» buscado).

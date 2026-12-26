@@ -2616,8 +2616,10 @@
       var EQ = equipoLimpio(ctx.equipo), YO = { correo: String(ctx.correo || '').toLowerCase(), perfil: ctx.perfil || '', admin: !!ctx.admin };
       var MIAS = hayMias(BASE.mias, EQ, YO.correo) ? BASE.mias : null;
       var KM = K + 'mias_' + YO.correo;
-      // T0625: los filtros (S.filtros) no se recuerdan: al volver a la sección, se ve todo.
+      // T1085: la búsqueda, los filtros y lo desplegado siguen al volver a la sección mientras la app está abierta; al abrirla
+      // de nuevo se ve todo (T0625).
       var S = { vista: guardado(K + 'vista'), q: '', aviso: '', filtros: {}, leido: false, menu: '', ctx: '', mas: {}, abre: {}, antes: {}, mias: guardado(KM) === 'todas' ? 'todas' : 'mias' };
+      if (ctx.recordar) ctx.recordar(S, ['vista', 'q', 'aviso', 'filtros', 'mas', 'abre', 'antes']); // T1085
       var url = new URLSearchParams(location.search), pedida = url.get('ficha');
       // T0642: si se llega desde otra ficha, su nombre se queda en esta entrada del historial: vale también al ir y volver.
       if (vueltaPendiente !== null) { try { history.replaceState(Object.assign({}, history.state, { deFicha: vueltaPendiente }), ''); } catch (e) {} vueltaPendiente = null; }
@@ -2923,10 +2925,11 @@
         // Si no ha cambiado nada (un refresco por detrás con lo mismo), no se rehace: un toque a medias en una fila no se pierde.
         if (html === pintado) return;
         pintado = html;
-        var foco = document.activeElement && document.activeElement.id === 'li-q' ? document.activeElement.selectionStart : null;
+        // T1085: solo si el buscador se ve: si ya se ha bajado por la lista, el iPhone subiría la pantalla para enseñarlo.
+        var iq = document.activeElement, foco = iq && iq.id === 'li-q' && iq.getBoundingClientRect().bottom > 0 ? iq.selectionStart : null;
         cont.innerHTML = html;
         if (abierta && velo.classList.contains('li-v-ficha')) marcarAbierta(abierta.id); // T0679: la fila de la ficha abierta, marcada
-        if (foco !== null) { var q = cont.querySelector('#li-q'); q.focus(); try { q.setSelectionRange(foco, foco); } catch (e) {} }
+        if (foco !== null) { var q = cont.querySelector('#li-q'); q.focus({ preventScroll: true }); try { q.setSelectionRange(foco, foco); } catch (e) {} }
         colocarMenu();
       }
 

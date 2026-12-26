@@ -60,6 +60,7 @@
       var F = leerLocal(CLAVE + '_f', {});      // filtros de este dispositivo
       if (typeof F.dias !== 'number') F.dias = Number(C.DIAS_CERRADAS) || 30;
       F.busca = '';
+      if (ctx.recordar) ctx.recordar(F, ['busca']); // T1085
       // T0269: desde Perfil («Ver todas en Tareas ›», ?s=kanban&asignado=…), el tablero se abre con las tareas de esa persona.
       try {
         var u = new URL(location.href), asig = u.searchParams.get('asignado');
@@ -154,6 +155,7 @@
         if (e.target.id === 'kb-dias') { var n = parseInt(e.target.value, 10); F.dias = isNaN(n) || n < 0 ? (Number(C.DIAS_CERRADAS) || 30) : n; e.target.value = F.dias; }
         guardarLocal(CLAVE + '_f', F); cuenta(); pintarTablero();
       });
+      $('kb-busca').value = F.busca; // T1085
       var tBusca = 0;
       $('kb-busca').addEventListener('input', function () { var v = this.value; clearTimeout(tBusca); tBusca = setTimeout(function () { F.busca = v.trim().toLowerCase(); pintarTablero(); }, 120); });
       $('kb-rec').onclick = function () {

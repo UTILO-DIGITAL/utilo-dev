@@ -413,6 +413,7 @@
   window.UN.registrar('MIAREA', {
     abrir: function (el, ctx) {
       var S = { vista: 'prox', ficha: '', d: null, enviando: false };
+      if (ctx.recordar) ctx.recordar(S, ['vista', 'ficha']); // T1085
       el.classList.add('ma');
       el.innerHTML = window.UN.esqueleto('bloques', ESQ_MIAREA);
       function pintar(d) {

@@ -204,6 +204,7 @@
       var r = null, vs = [], fallo = '', pidiendo = 0, self = this;
       var vista = leerLocal('lecciones_vista') === 'vuelven' ? 'vuelven' : 'todas';
       var F = { ini: '', tema: '', cumplir: '', estado: '' }, sel = '';
+      if (ctx.recordar) ctx.recordar(F, ['ini', 'tema', 'cumplir', 'estado']); // T1085
       el.innerHTML = '<section class="lc" id="lc"></section>';
       var $lc = el.querySelector('#lc');
 

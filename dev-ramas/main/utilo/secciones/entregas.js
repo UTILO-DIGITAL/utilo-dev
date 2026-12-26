@@ -565,6 +565,7 @@
       F.ver = F.ver === undefined ? VER_DEF.slice() : verDe(F.ver);
       F.ini = lista(F.ini);
       F.busca = '';
+      if (ctx.recordar) ctx.recordar(F, ['busca']); // T1085
       delete F.verMapa;
       var leido = false, sel = '', P = null, primera = true, anchoVisto = 0;
       // T0420: la entrega abierta en el mapa va en la dirección (?caja=; ?e= es su ficha, T0417), para que al volver de la
@@ -1271,6 +1272,7 @@
         },
         quitar: function () { F.ver = VER_DEF.slice(); F.ini = []; guardarLocal(CLAVE + '_f', F); pintar(); }
       });
+      $('en-busca').value = F.busca; // T1085
       var tBusca = 0;
       $('en-busca').addEventListener('input', function () { var v = this.value; clearTimeout(tBusca); tBusca = setTimeout(function () { F.busca = v.trim(); pintar(); }, 120); });
       $('en-filtros').onclick = abrirFiltros;

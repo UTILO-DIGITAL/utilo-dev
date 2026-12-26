@@ -646,6 +646,7 @@
       if (!VISTAS[F.vista]) F.vista = VISTAS[C.VISTA] ? C.VISTA : 'ocho';
       if (typeof F.dias !== 'number') F.dias = DIAS;
       F.busca = '';
+      if (ctx.recordar) ctx.recordar(F, ['busca']); // T1085
       var GENTE = leerLocal(CLAVE + '_gente', {});   // id de persona → nombre (personas_gestion)
       var PL = leerLocal(CLAVE + '_pl', null);       // columnas plegadas; la primera vez, en el móvil, todas menos En curso
       if (!PL) { PL = {}; if (window.matchMedia && matchMedia('(max-width:640px)').matches) ESTADOS.concat(['Atascadas', 'En revisión']).forEach(function (e) { if (e !== 'En curso') PL[e] = 1; }); }
@@ -763,6 +764,7 @@
         },
         quitar: function () { FILTROS.forEach(function (f) { F[f.k] = []; }); F.dias = DIAS; guardarLocal(CLAVE + '_f', F); pintarTablero(); cuenta(); }
       });
+      $('kb-busca').value = F.busca; // T1085
       var tBusca = 0;
       $('kb-busca').addEventListener('input', function () { var v = this.value; clearTimeout(tBusca); tBusca = setTimeout(function () { F.busca = v.trim().toLowerCase(); pintarTablero(); }, 120); });
 

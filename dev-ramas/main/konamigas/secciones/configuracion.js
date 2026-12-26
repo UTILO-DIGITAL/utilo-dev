@@ -368,6 +368,7 @@
       var url = new URL(location.href);
       // T0863: ?persona=<ID> abre su ficha (al volver de «Ver lo que ve», se queda donde estaba).
       var S = { din: leerLocal('din') === 'categorias' ? 'categorias' : 'tarifas', tab: url.searchParams.get('pestana') || leerLocal('tab') || 'personas', temp: url.searchParams.get('temporada') || '', sel: url.searchParams.get('persona') || '', busca: '' };
+      if (ctx.recordar) ctx.recordar(S, ['din', 'tab', 'temp', 'sel', 'busca']); // T1085
       if (!PESTANAS[S.tab]) S.tab = 'personas';
       // T0328 · Los partidos por jugar que han quedado en un campo cerrado (ajustes_partidos_cerrados), de la temporada que se ve.
       var CERR = { temp: null, lista: [] };

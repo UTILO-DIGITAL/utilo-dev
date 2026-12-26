@@ -231,6 +231,7 @@
       F.ver = Array.isArray(F.ver) ? F.ver.filter(function (v) { return VER.indexOf(v) >= 0; }) : VER_DEF.slice();
       F.ini = lista(F.ini);
       F.busca = '';
+      if (ctx.recordar) ctx.recordar(F, ['busca']); // T1085
       var GENTE = leerLocal(CLAVE + '_gente', {});
       var pedida = String(new URLSearchParams(location.search).get('sol') || '').toUpperCase();
       var leido = false;
@@ -487,6 +488,7 @@
         },
         quitar: function () { F.ver = VER_DEF.slice(); F.ini = []; guardarLocal(CLAVE + '_f', F); pintar(); }
       });
+      $('bjp-busca').value = F.busca; // T1085
       var tBusca = 0;
       $('bjp-busca').addEventListener('input', function () { var v = this.value; clearTimeout(tBusca); tBusca = setTimeout(function () { F.busca = v.trim(); pintar(); }, 120); });
       $('bjp-fil').onclick = abrirFiltros;

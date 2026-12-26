@@ -269,6 +269,7 @@
       F.quien = lista(F.quien);
       F.vista = VISTAS.indexOf(F.vista) >= 0 ? F.vista : 'Embudo';
       F.busca = '';
+      if (ctx.recordar) ctx.recordar(F, ['busca']); // T1085
       var q0 = new URLSearchParams(location.search);
       if (VISTAS.indexOf(q0.get('v') ? q0.get('v').charAt(0).toUpperCase() + q0.get('v').slice(1) : '') >= 0) F.vista = q0.get('v').charAt(0).toUpperCase() + q0.get('v').slice(1);
       var pedido = String(q0.get('n') || '').toUpperCase();
@@ -734,6 +735,7 @@
         },
         quitar: function () { F.ver = VER_DEF.slice(); F.quien = []; guardarLocal(CLAVE + '_f', F); pintar(); }
       });
+      $('ucm-busca').value = F.busca; // T1085
       var tBusca = 0;
       $('ucm-busca').addEventListener('input', function () { var v = this.value; clearTimeout(tBusca); tBusca = setTimeout(function () { F.busca = v.trim(); pintar(); }, 120); });
       $('ucm-fil').onclick = abrirFiltros;

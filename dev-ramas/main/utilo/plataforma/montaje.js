@@ -42,7 +42,7 @@ window.NUCLEO_MONTAJE = {
    "titulo": "Tareas",
    "icono": "<rect x=\"3\" y=\"4\" width=\"5\" height=\"16\" rx=\"1\"/><rect x=\"10\" y=\"4\" width=\"5\" height=\"11\" rx=\"1\"/><rect x=\"17\" y=\"4\" width=\"4\" height=\"7\" rx=\"1\"/>",
    "web": "utilo/secciones/tablero.js",
-   "version": "2a27f69709",
+   "version": "e80b7b9963",
    "perfiles": "todos",
    "config": {
     "VISTA": "ocho",
@@ -70,7 +70,7 @@ window.NUCLEO_MONTAJE = {
    "titulo": "Entregas",
    "icono": "<path d=\"M3 7l9-4 9 4-9 4-9-4z\"/><path d=\"M3 7v10l9 4 9-4V7\"/><path d=\"M12 11v10\"/>",
    "web": "utilo/secciones/entregas.js",
-   "version": "4c825a8258",
+   "version": "9c05baa2f2",
    "perfiles": "todos",
    "config": {
     "VISTA": "Mapa",
@@ -89,7 +89,7 @@ window.NUCLEO_MONTAJE = {
    "titulo": "Bandeja",
    "icono": "<rect x=\"3\" y=\"5\" width=\"18\" height=\"14\" rx=\"2\"/><path d=\"M3 7l9 6 9-6\"/>",
    "web": "utilo/secciones/bandeja.js",
-   "version": "7b46d7329f",
+   "version": "c890bb2f35",
    "perfiles": [
     "admin",
     "responsable",
@@ -137,7 +137,7 @@ window.NUCLEO_MONTAJE = {
    "titulo": "Comercial",
    "icono": "<path d=\"M3 5h18l-7 8v6l-4 2v-8z\"/>",
    "web": "utilo/secciones/comercial.js",
-   "version": "3e10d5ccf4",
+   "version": "5aca3bb93d",
    "perfiles": [
     "admin",
     "responsable",
@@ -192,7 +192,7 @@ window.NUCLEO_MONTAJE = {
    "titulo": "Lecciones",
    "icono": "<path d=\"M4 19.5V5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2.5z\"/><path d=\"M9 7h6\"/><path d=\"M9 11h4\"/>",
    "web": "utilo/secciones/lecciones.js",
-   "version": "299d878e72",
+   "version": "aecea6a600",
    "perfiles": [
     "admin"
    ],
