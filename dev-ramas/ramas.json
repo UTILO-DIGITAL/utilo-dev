@@ -3814,10 +3814,10 @@
    "tarea": "T0795",
    "titulo": "Apuntar lo que le gusta al cliente",
    "pr": 741,
-   "commit": "a85c4bda",
-   "ultimo": "T0795: Al día con main (T0801); lo apuntado sigue en su tarjeta al cambiar de idioma",
+   "commit": "163b0e5f",
+   "ultimo": "T0795: Al día con main (T0787, T1093)",
    "quien": "Javi Canela",
-   "fecha": "2026-12-26T15:24:54.566Z",
+   "fecha": "2026-12-26T15:41:33.512Z",
    "toca": [
     "telas"
    ],
@@ -4289,6 +4289,7 @@
      "20261225100000_facturas_por_trimestre.sql",
      "20261225150000_reunion_ipad.sql",
      "20261225160000_reunion_catalogo_simular.sql",
+     "20261225160001_tecnica_comparativa.sql",
      "20261226090000_ipad_cerrado.sql",
      "20261226132738_intereses_metros.sql",
      "20261226133000_reunion_apuntes.sql"

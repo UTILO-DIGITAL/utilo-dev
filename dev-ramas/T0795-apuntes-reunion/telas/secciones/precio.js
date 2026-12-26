@@ -13,7 +13,9 @@
  */
 (function () {
   'use strict';
-  var TABLAS = ['TELAS', 'DISENOS', 'TECNICAS', 'ESTADOS_TELA', 'AJUSTES', 'MARCAS', 'COMPARATIVA', 'COMPETIDORES', 'TIPOS_PRECIO', 'PROPUESTAS', 'NECESIDADES'];
+  // T0787: COMPOSICION, FIBRAS y PRODUCTOS, para saber qué telas son equivalentes (material y el peso que pide cada uso).
+  var TABLAS = ['TELAS', 'DISENOS', 'TECNICAS', 'ESTADOS_TELA', 'AJUSTES', 'MARCAS', 'COMPARATIVA', 'COMPETIDORES', 'TIPOS_PRECIO', 'PROPUESTAS', 'NECESIDADES', 'COMPOSICION', 'FIBRAS', 'PRODUCTOS'];
+  var PUEDEN_FALTAR = ['COMPARATIVA', 'PROPUESTAS', 'NECESIDADES', 'COMPOSICION', 'FIBRAS', 'PRODUCTOS'];
 
   /* ======================= cálculo (también para las pruebas en node) ======================= */
 
@@ -124,14 +126,187 @@
     var t = plano(tipo).trim();
     return t === 'objetivo' ? 'Su objetivo: ' : t === 'catalogo' ? 'En catálogo: ' : 'Hoy paga ';
   }
-  function comparativa(D, marca, diseno, anchoTela) {
-    var r = { misma: [], otras: [] };
+  /* ---------- T0787 · Telas equivalentes: la regla decidida en T0935 (Javi, 17/12/2026) ---------- */
+  /*
+   * Una tela de Marta solo se compara con lo que una marca compra hoy si de verdad podría comprársela en su lugar. Tienen que
+   * cumplirse las cuatro: 1) material de la misma clase (o una mejor), 2) construcción de la misma familia, 3) el peso que pide
+   * su uso (la tabla de gramajes de Ajustes, PRODUCTOS, ±5 %; sin uso que esté en la tabla, su peso ±15 %) y 4) lo que exige
+   * la marca en «Qué buscan»: ancho mínimo y, si es para sentarse, Martindale (15.000 si no lo dice). Lo que falta apuntar no
+   * la deja fuera: sale «a confirmar», con lo que falta. Los precios de catálogo no se comparan (son de venta al público).
+   */
+  /** Las cinco clases de material, de más cara a más barata: una de rango mayor también vale. */
+  var CLASES = { lino: { nombre: 'lino', rango: 5 }, mezcla: { nombre: 'mezcla de lino', rango: 4 }, algodon: { nombre: 'algodón', rango: 3 },
+    mixto: { nombre: 'algodón con poliéster', rango: 2 }, sintetica: { nombre: 'sintética', rango: 1 } };
+  /** La fibra de un nombre (FIBRAS.NOMBRE o lo escrito): lino, algodon, viscosa, poliester, acrilico o el nombre sin tildes. */
+  function fibraDe(s) {
+    var p = plano(s).trim();
+    if (/^(lino|linen)/.test(p)) return 'lino';
+    if (/^(algodon|cotton|loneta|lona)/.test(p)) return 'algodon';
+    if (/^(viscosa|viscose|rayon)/.test(p)) return 'viscosa';
+    if (/^(poliester|polyester|poly)/.test(p)) return 'poliester';
+    if (/^(acrilico|acrylic)/.test(p)) return 'acrilico';
+    return p;
+  }
+  var FIBRAS_TEXTO = /(lino|linen|algodon|cotton|viscosa|viscose|poliester|polyester|acrilico|acrylic|yute|seda|lana)/g;
+  /**
+   * Las fibras de una composición escrita («100 % lino, bordado», «90 % algodón · 10 % poliéster», «Lino y viscosa»,
+   * «Poliéster»): { fibra: parte (0 a 1) } o null si no nombra ninguna. Sin porcentajes, a partes iguales; «viscolino», la
+   * mitad de lino; «aspecto lino», nada.
+   */
+  function partesDeTexto(txt) {
+    // «Poliéster aspecto lino» no es lino: lo que imita una fibra no cuenta como ella.
+    var p = plano(txt).replace(/(aspecto|efecto|look|tipo|imitacion|simil)\s+(de\s+|a\s+)?[a-z]+/g, ' ').replace(/viscolino/g, 'lino viscosa'), r = {}, hay = false, m;
+    var con = /(\d+(?:[.,]\d+)?)\s*%\s*(?:de\s+)?([a-z]+)/g;
+    while ((m = con.exec(p))) { var f = fibraDe(m[2]); if (FIBRAS_TEXTO.test(m[2])) { r[f] = (r[f] || 0) + aNum(m[1]) / 100; hay = true; } FIBRAS_TEXTO.lastIndex = 0; }
+    if (hay) return r;
+    var fs = (p.match(FIBRAS_TEXTO) || []).map(fibraDe).filter(function (f, i, a) { return a.indexOf(f) === i; });
+    fs.forEach(function (f) { r[f] = 1 / fs.length; });
+    return fs.length ? r : null;
+  }
+  /** Las fibras de un diseño de Mis telas (COMPOSICION; PARTE en tanto por uno o en %): { fibra: parte } o null. */
+  function partesDeDiseno(D, diseno) {
+    var r = {}, tot = 0;
+    (D.filas('COMPOSICION') || []).forEach(function (c) {
+      var n = aNum(c.PARTE);
+      if (String(c.ID_DISENO) !== String(diseno) || !(n > 0)) return;
+      var f = fibraDe(nombre(D, 'FIBRAS', c.ID_FIBRA) || c.ID_FIBRA);
+      r[f] = (r[f] || 0) + n; tot += n;
+    });
+    if (!tot) return null;
+    if (tot > 1.5) Object.keys(r).forEach(function (f) { r[f] = r[f] / 100; }); // «100», en %
+    return r;
+  }
+  /** La clase de material de unas fibras: { id, nombre, rango }; una que no es de las cinco (yute), por su fibra principal. */
+  function claseDe(pt) {
+    if (!pt) return null;
+    var de = function (f) { return pt[f] || 0; }, id = '';
+    if (de('lino') >= 0.85) id = 'lino';
+    else if (de('lino') >= 0.3) id = 'mezcla';
+    else if (de('algodon') >= 0.85) id = 'algodon';
+    else if (de('algodon') >= 0.5) id = 'mixto';
+    else if (de('poliester') + de('acrilico') >= 0.5) id = 'sintetica';
+    if (id) return { id: id, nombre: CLASES[id].nombre, rango: CLASES[id].rango };
+    var mayor = Object.keys(pt).sort(function (a, b) { return pt[b] - pt[a]; })[0];
+    return { id: 'otra:' + mayor, nombre: mayor, rango: 0 };
+  }
+  /**
+   * La familia de construcción de una técnica o de lo que dice su nombre: { fam, exacta } o null. Las familias: bordado,
+   * estampado (el block print es un estampado hecho a mano: exacta «block print»), tejido con dibujo (jacquard, ikat, rayas y
+   * cuadros de hilo teñido), liso y terciopelo. Una raya estampada es estampado.
+   */
+  function familiaDe(txt) {
+    var p = plano(txt);
+    if (!p.trim()) return null;
+    if (/bordad|embroider/.test(p)) return { fam: 'bordado', exacta: 'bordado' };
+    if (/block/.test(p)) return { fam: 'estampado', exacta: 'block print' };
+    if (/terciopelo|velvet/.test(p)) return { fam: 'terciopelo', exacta: 'terciopelo' };
+    if (/estampad|print|digital|serigraf/.test(p)) return { fam: 'estampado', exacta: 'estampado' };
+    if (/jacquard|ikat|tejid|raya|cuadro|espiga|dobby|tartan|chenill/.test(p)) return { fam: 'tejido', exacta: (p.match(/jacquard|ikat|raya|cuadro|espiga|dobby|tartan|chenill/) || ['tejido'])[0] };
+    if (/\blis[oa]s?\b|loneta|\blona\b|plain|panama/.test(p)) return { fam: 'liso', exacta: 'liso' };
+    return null;
+  }
+  var FAMILIAS = { bordado: 'bordado', estampado: 'estampado', tejido: 'tejido con dibujo', liso: 'liso', terciopelo: 'terciopelo' };
+  /** Los números de un texto como «200–360», «400-500», «+350», «Ideal 280, aceptan 140»: [mín, máx] o null. «+350»: sin tope. */
+  function rangoDe(txt) {
+    if (typeof txt === 'number') return isNaN(txt) ? null : [txt, txt];
+    var s = String(txt == null ? '' : txt), ns = (s.match(/\d+(?:[.,]\d{3})*(?:,\d+)?/g) || []).map(aNum).filter(function (n) { return n > 0; });
+    if (!ns.length) return null;
+    if (/^\s*(\+|≥|>|mas de|más de|desde)/i.test(s) && ns.length === 1) return [ns[0], Infinity];
+    return [Math.min.apply(null, ns), Math.max.apply(null, ns)];
+  }
+  /** Los productos de la tabla de gramajes que nombra un uso («Cabeceros, sillas, pufs» → Cabecero y Puff). */
+  function productosDe(D, uso) {
+    // Lo que se dice de otra manera: una silla, un sillón o un sofá pesan como una butaca; una lámpara es su pantalla.
+    var u = plano(uso).replace(/silla|sillon|sofa/g, '$& butaca').replace(/lampara/g, '$& pantalla').replace(/pouf/g, 'puf');
+    if (!u.trim()) return [];
+    return (D.filas('PRODUCTOS') || []).filter(function (p) {
+      return aNum(p.GSM_DESDE) > 0 && aNum(p.GSM_HASTA) > 0 && plano(p.NOMBRE).split(/[^a-z]+/).some(function (w) {
+        if (w.length < 4 || w === 'para') return false;
+        return u.indexOf(w.length > 4 ? w.slice(0, 5) : w.slice(0, 3)) >= 0; // «cojín» → «cojines»; «puff» → «pufs»
+      });
+    });
+  }
+  /** Si el uso es para sentarse (lo que pide Martindale): sillas, butacas, sofás, pufs, bancos y la tapicería de asientos. */
+  function paraSentarse(uso) { return /silla|sillon|butaca|sofa|puf|banco|banqueta|asiento|tapiceria/.test(plano(uso)); }
+  /** Lo que exige la marca en «Qué buscan»: { ancho (mínimo, cm; «aceptan 140» manda), martindale (mínimo) }; NaN si no lo dice. */
+  function exige(D, marca) {
+    var n = (D.filas('NECESIDADES') || []).filter(function (x) { return String(x.ID_MARCA) === String(marca); })[0] || {};
+    var at = plano(n.ANCHO), ac = /acept\w*\s+(\d+)/.exec(at), ra = rangoDe(n.ANCHO), rm = rangoDe(n.MARTINDALE_MIN);
+    var mm = String(n.MARTINDALE_MIN || '').match(/\d+(?:\.\d{3})*/);
+    return { ancho: ac ? aNum(ac[1]) : ra ? ra[0] : NaN, martindale: mm ? aNum(mm[0]) : rm ? rm[0] : NaN };
+  }
+  var MARTINDALE_CASA = 15000;
+  function gsmTxt(a, b) { return b === Infinity ? 'más de ' + cifra(a, 0) : a === b ? cifra(a, 0) : 'de ' + cifra(a, 0) + ' a ' + cifra(b, 0); }
+  function lista(xs) { return xs.length < 2 ? xs.join('') : xs.slice(0, -1).join(', ') + ' y ' + xs[xs.length - 1]; }
+  /**
+   * T0787 · Si la tela t de Mis telas (la de telas()) es equivalente a la fila c de la Comparativa de una marca:
+   * { si (false si falla alguna de las cuatro), motivos (por qué no), confirmar (lo que falta apuntar), exacta (la misma
+   * técnica), dist (lo lejos que queda su peso: 0 dentro) }.
+   */
+  function equivalencia(D, c, t) {
+    var r = { si: true, motivos: [], confirmar: [], exacta: false, dist: 0 }, d = D.fila('DISENOS', t.diseno) || {};
+    var no = function (m) { r.si = false; r.motivos.push(m); };
+    // 1 · Material
+    var su = claseDe(partesDeTexto(c.COMPOSICION) || partesDeTexto(c.SU_TELA)), mia = claseDe(partesDeDiseno(D, t.diseno));
+    if (!su) r.confirmar.push('su composición');
+    else if (!mia) r.confirmar.push('la composición de la tuya');
+    else if (su.rango ? mia.rango < su.rango : mia.id !== su.id) no('Busca ' + su.nombre + ' y la tuya es ' + (mia.rango ? mia.nombre : 'de ' + mia.nombre) + '.');
+    // 2 · Construcción
+    var ft = familiaDe(nombre(D, 'TECNICAS', c.ID_TECNICA)) || familiaDe(c.SU_TELA) || familiaDe(c.COMPOSICION), fm = familiaDe(t.tec);
+    if (!ft) r.confirmar.push('su técnica');
+    else if (!fm) r.confirmar.push('la técnica de la tuya');
+    else if (ft.fam !== fm.fam || (ft.exacta === 'block print' && fm.exacta !== 'block print')) no('Busca ' + (ft.exacta === 'block print' ? 'block print' : FAMILIAS[ft.fam]) + ' y la tuya es ' + FAMILIAS[fm.fam] + '.');
+    else r.exacta = ft.exacta === fm.exacta;
+    // 3 · El peso que pide su uso (o el suyo)
+    var ps = productosDe(D, c.USO), ven = null, por = '';
+    if (ps.length) {
+      var lo = Math.max.apply(null, ps.map(function (p) { return aNum(p.GSM_DESDE); })), hi = Math.min.apply(null, ps.map(function (p) { return aNum(p.GSM_HASTA); }));
+      if (lo > hi) { lo = Math.min.apply(null, ps.map(function (p) { return aNum(p.GSM_DESDE); })); hi = Math.max.apply(null, ps.map(function (p) { return aNum(p.GSM_HASTA); })); }
+      ven = [lo * 0.95, hi * 1.05]; por = 'Para ' + lista(ps.map(function (p) { return String(p.NOMBRE).toLowerCase(); })) + ' pide ' + gsmTxt(lo, hi) + ' g/m²';
+    } else {
+      var g = rangoDe(c.GSM);
+      if (g) { ven = [g[0] * 0.85, g[1] * 1.15]; por = 'La suya pesa ' + gsmTxt(g[0], g[1]) + ' g/m²'; }
+    }
+    var mg = rangoDe(d.GSM);
+    if (ven && !mg) r.confirmar.push('el peso de la tuya');
+    else if (ven) {
+      r.dist = mg[1] < ven[0] ? ven[0] - mg[1] : mg[0] > ven[1] ? mg[0] - ven[1] : 0;
+      if (r.dist > 0) no(por + ' y la tuya pesa ' + gsmTxt(mg[0], mg[1]) + '.');
+    }
+    // 4 · Lo que exige la marca: ancho mínimo (±5 %, el nominal de 140 cm suele medir 137) y Martindale para sentarse
+    var ex = exige(D, c.ID_MARCA), an = aNum(d.ANCHO);
+    if (ex.ancho > 0) {
+      if (!(an > 0)) r.confirmar.push('el ancho de la tuya');
+      else if (an < ex.ancho * 0.95) no('Pide al menos ' + cifra(ex.ancho, 0) + ' cm de ancho y la tuya tiene ' + cifra(an, 0) + '.');
+    }
+    if (paraSentarse(c.USO)) {
+      var pide = ex.martindale > 0 ? ex.martindale : MARTINDALE_CASA, tiene = aNum(d.MARTINDALE);
+      if (!(tiene > 0)) r.confirmar.push('el Martindale (pídelo al proveedor)');
+      else if (tiene < pide) no('Para sentarse pide ' + cifra(pide, 0) + ' ciclos de Martindale y la tuya tiene ' + cifra(tiene, 0) + '.');
+    }
+    return r;
+  }
+  /**
+   * Lo que paga hoy la marca, de su Comparativa: { misma, otras, no }, cada una { id, tela, precio, ancho, de, tipo, su (su
+   * precio por tu metro), porM2 }. Por m² cuando están los dos anchos (su precio pasado a tu ancho); si falta uno, por metro.
+   * T0787: con la tela de Mis telas (t), solo las equivalentes (con su `eq`): misma, la que compara con este diseño; otras, las
+   * demás, de la más parecida (la misma técnica, el peso más cercano) a la que menos. En `no`, las que no lo son (con sus
+   * motivos) y las de catálogo, que no se comparan. Sin t (otra tela escrita a mano), todas como antes.
+   */
+  function comparativa(D, marca, diseno, anchoTela, t) {
+    var r = { misma: [], otras: [], no: [] };
     if (!marca) return r;
     (D.filas('COMPARATIVA') || []).filter(function (c) { return String(c.ID_MARCA) === String(marca) && !isNaN(aNum(c.PRECIO_A_BATIR)); }).forEach(function (c) {
       var p = aNum(c.PRECIO_A_BATIR), a = aNum(c.ANCHO), porM2 = a > 0 && anchoTela > 0;
       var x = { id: String(c.ID), tela: String(c.SU_TELA || 'Su tela'), precio: p, ancho: a, de: nombre(D, 'COMPETIDORES', c.ID_COMPETIDOR), tipo: nombre(D, 'TIPOS_PRECIO', c.ID_TIPO_PRECIO), porM2: porM2, su: r2(porM2 ? p / a * anchoTela : p) };
+      if (plano(x.tipo).trim() === 'catalogo') { x.motivos = ['Es su precio de catálogo, de venta al público: no se compara.']; r.no.push(x); return; }
+      if (t && t.diseno) {
+        x.eq = equivalencia(D, c, t);
+        if (!x.eq.si) { x.motivos = x.eq.motivos; r.no.push(x); return; }
+      }
       (diseno && String(c.ID_DISENO) === String(diseno) ? r.misma : r.otras).push(x);
     });
+    r.otras.sort(function (x, y) { return x.eq && y.eq ? (y.eq.exacta - x.eq.exacta) || (x.eq.dist - y.eq.dist) || (x.eq.confirmar.length - y.eq.confirmar.length) : 0; });
     return r;
   }
 
@@ -268,7 +443,7 @@
   }
 
   var CALC = { arancelDe: arancelDe, sinEnvio: sinEnvio, fotoMini: fotoMini, detalleTela: detalleTela, cuentas: cuentas, vendido: vendido, sueles: sueles, SUELES: SUELES, whatsapp: whatsapp, copiable: copiable, paganHoy: paganHoy, frenteA: frenteA, propuesta: propuesta, aNum: aNum, cifra: cifra, ajustes: ajustes, telas: telas, costeEur: costeEur, envioMetro: envioMetro,
-    precioDe: precioDe, ganaDe: ganaDe, comparativa: comparativa, quePrecio: quePrecio, calcular: calcular, ofrecer: ofrecer };
+    precioDe: precioDe, ganaDe: ganaDe, comparativa: comparativa, equivalencia: equivalencia, claseDe: claseDe, partesDeTexto: partesDeTexto, familiaDe: familiaDe, productosDe: productosDe, exige: exige, quePrecio: quePrecio, calcular: calcular, ofrecer: ofrecer };
   if (typeof window === 'undefined' || !window.UN) { if (typeof module !== 'undefined') module.exports = CALC; return; }
 
   /* ======================= pantalla ======================= */
@@ -477,10 +652,15 @@
         if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(function () { ctx.aviso(hecho); }, aMano); else aMano();
       }
 
+      function cuanto(c, t) {
+        return '<span class="u-nota u-cifra">' + quePrecio(c.tipo) + eur(c.precio) + (c.ancho > 0 ? ' (' + cifra(c.ancho, 0) + ' cm)' : '') + (c.de ? ' · ' + texto(c.de) : '') +
+          (c.porM2 && Math.abs(c.ancho - t.ancho) > 0.001 ? ' → a tu ancho, ' + eur(c.su) : '') + (!c.porM2 ? ' (sin el ancho, comparado por metro)' : '') + '</span>';
+      }
       function linea(c, t, r, pista) {
         var h = '<div class="pr-cmp"><span class="pr-cmp-t">' + texto(c.tela) + (pista ? ' <span class="u-chip">' + pista + '</span>' : '') + '</span>';
-        h += '<span class="u-nota u-cifra">' + quePrecio(c.tipo) + eur(c.precio) + (c.ancho > 0 ? ' (' + cifra(c.ancho, 0) + ' cm)' : '') + (c.de ? ' · ' + texto(c.de) : '') +
-          (c.porM2 && Math.abs(c.ancho - t.ancho) > 0.001 ? ' → a tu ancho, ' + eur(c.su) : '') + (!c.porM2 ? ' (sin el ancho, comparado por metro)' : '') + '</span>';
+        h += cuanto(c, t);
+        // T0787: equivalente, pero con algo sin apuntar (su composición, el Martindale de la tuya…).
+        if (c.eq && c.eq.confirmar.length) h += '<span class="u-nota">A confirmar: ' + texto(lista(c.eq.confirmar)) + '.</span>';
         if (!isNaN(r.precio)) {
           var dif = r2(c.su - r.precio);
           h += dif > 0 ? '<span class="pr-bien u-cifra">Tu precio queda ' + eur(dif, false) + ' por debajo</span>'
@@ -496,8 +676,18 @@
       function pintarComp(t, r, para) {
         var caja = $('pr-comp');
         if (!S.marca) { caja.innerHTML = '<h3 class="pr-h">Lo que paga hoy</h3><p class="u-vacio">Elige para quién y verás lo que paga hoy por sus telas.</p>'; return; }
-        var tt = t || { ancho: NaN, diseno: '' }, c = comparativa(D, S.marca, tt.diseno, tt.ancho), n = c.misma.length + c.otras.length;
+        var tt = t || { ancho: NaN, diseno: '' }, c = comparativa(D, S.marca, tt.diseno, tt.ancho, t && t.id ? t : null), n = c.misma.length + c.otras.length;
         var h = '<h3 class="pr-h">Lo que paga hoy ' + texto(para) + '</h3>';
+        // T0787: las que no son equivalentes (o son de catálogo), plegadas y con el porqué: se ven si se quiere, nunca se comparan.
+        var noEq = !c.no.length ? '' : '<details class="pr-otras"><summary>' + (c.no.length === 1 ? 'Ver la que no es equivalente' : 'Ver las ' + c.no.length + ' que no son equivalentes') + '</summary>' +
+          c.no.map(function (x) {
+            return '<div class="pr-cmp"><span class="pr-cmp-t">' + texto(x.tela) + '</span>' + cuanto(x, tt) + x.motivos.map(function (m) { return '<span class="u-nota">' + texto(m) + '</span>'; }).join('') + '</div>';
+          }).join('') + '</details>';
+        if (!n && c.no.length && t && t.id) {
+          caja.innerHTML = h + '<div class="pr-cmp"><span class="pr-cmp-t">No dispone de tela para comparar</span>' +
+            '<span class="u-nota">Ninguna de las telas que compra ' + texto(para) + ' es equivalente a esta. El precio sale de lo que te cuesta y de lo que quieras ganar.</span></div>' + noEq;
+          return;
+        }
         if (!n) {
           // T0728: sin Comparativa, lo que apuntó en «Qué buscan» (Pagan hoy); si tampoco, adónde ir a apuntarlo.
           var ph = paganHoy(D, S.marca), fr = frenteA(ph, r.precio);
@@ -505,16 +695,13 @@
           caja.innerHTML = h + (!ph ? '<p class="u-vacio">Todavía no sabes lo que paga ' + texto(para) + ': apúntalo en ' + ir + '.</p>'
             : '<div class="pr-cmp"><span class="pr-cmp-t">Según ' + ir + '</span><span class="u-nota u-cifra">Hoy paga ' + texto(ph.texto) + (/€/.test(ph.texto) ? '' : ' €/m') + '</span>' +
               (fr === 'debajo' ? '<span class="pr-bien">Tu precio queda por debajo</span>' : fr === 'dentro' ? '<span class="u-cifra">Tu precio está dentro de lo que paga</span>'
-                : fr === 'encima' ? '<span class="u-mal">Tu precio pasa lo que paga</span>' : '') + '</div>');
+                : fr === 'encima' ? '<span class="u-mal">Tu precio pasa lo que paga</span>' : '') + '</div>') + noEq;
           return;
         }
         c.misma.forEach(function (x) { h += linea(x, tt, r, 'La comparas con esta'); });
         if (c.misma.length && c.otras.length) h += '<details class="pr-otras"><summary>' + (c.otras.length === 1 ? 'Su otra tela' : 'Sus otras ' + c.otras.length + ' telas') + '</summary>' + c.otras.map(function (x) { return linea(x, tt, r); }).join('') + '</details>';
-        else {
-          if (t && !c.misma.length) h += '<p class="u-nota">Esta marca no te compra ninguna tela igual. La más parecida:</p>';
-          h += c.otras.map(function (x) { return linea(x, tt, r); }).join('');
-        }
-        caja.innerHTML = h;
+        else h += c.otras.map(function (x, i) { return linea(x, tt, r, !i && x.eq ? 'La más parecida' : ''); }).join('');
+        caja.innerHTML = h + noEq;
       }
 
       el.addEventListener('change', function (e) {
@@ -574,7 +761,7 @@
       });
 
       ctx.alCambiar(function (t) { if (TABLAS.indexOf(t) >= 0) { listas(); pintar(); } else if (FACTURAS.indexOf(t) >= 0) pintar(); });
-      var hay = TABLAS.every(function (t) { return (T.filas(t) || []).length || t === 'COMPARATIVA' || t === 'PROPUESTAS' || t === 'NECESIDADES'; });
+      var hay = TABLAS.every(function (t) { return (T.filas(t) || []).length || PUEDEN_FALTAR.indexOf(t) >= 0; });
       if (hay) { listas(); pintar(); } else $('pr-res').innerHTML = '<div class="kz-centro" role="status"><div class="u-carga"></div></div>';
       T.leer(TABLAS).then(function () {
         listas(); pintar();
