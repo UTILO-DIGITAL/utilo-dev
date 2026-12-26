@@ -5712,9 +5712,9 @@
    ]
   },
   "telas": {
-   "rama": "main y las ramas abiertas",
+   "rama": "T0795-apuntes-reunion",
    "commit": "a876abc9",
-   "fecha": "2026-12-26T10:35:48.070Z",
+   "fecha": "2026-12-26T14:14:22.138Z",
    "migraciones": [
     "20261105150000_latido.sql",
     "20261105170000_acceso.sql",
@@ -5751,7 +5751,9 @@
     "20261225150000_reunion_ipad.sql",
     "20261225160000_reunion_catalogo_simular.sql",
     "20261225160001_tecnica_comparativa.sql",
-    "20261226090000_ipad_cerrado.sql"
+    "20261226090000_ipad_cerrado.sql",
+    "20261226132738_intereses_metros.sql",
+    "20261226133000_reunion_apuntes.sql"
    ]
   }
  },
