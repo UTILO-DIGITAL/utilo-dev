@@ -4616,9 +4616,9 @@
    ]
   },
   "telas": {
-   "rama": "T0795-apuntes-reunion",
-   "commit": "a876abc9",
-   "fecha": "2026-12-26T14:14:22.138Z",
+   "rama": "T1078-trimestre-gestoria",
+   "commit": "0007aa1e",
+   "fecha": "2026-12-26T16:05:08.626Z",
    "migraciones": [
     "20261105150000_latido.sql",
     "20261105170000_acceso.sql",
@@ -4657,7 +4657,8 @@
     "20261225160001_tecnica_comparativa.sql",
     "20261226090000_ipad_cerrado.sql",
     "20261226132738_intereses_metros.sql",
-    "20261226133000_reunion_apuntes.sql"
+    "20261226133000_reunion_apuntes.sql",
+    "20261226170000_gestoria.sql"
    ]
   }
  },
