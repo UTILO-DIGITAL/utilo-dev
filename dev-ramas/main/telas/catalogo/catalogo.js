@@ -166,6 +166,7 @@
    *  Marta en el iPad). */
   function abrir(id, via) {
     var t = datos.telas.filter(function (x) { return x.id === id; })[0]; if (!t) return;
+    if (via === 'marta') cerrarAmbientes(); // T1094: la tapaba; al repintar la ficha en el Mac, no
     var desde = abierta;
     if (abierta && abierta !== id) avisar('cierra', { id: abierta });
     abierta = t.id; abiertaVia = via || '';
@@ -212,13 +213,17 @@
   function verAmbientes(t, id) {
     var a = enAmbientes(t), V = VISTA();
     if (!a || !V) return;
-    V({ marca: true, t: t_, ambiente: id || '', codigo: t.id,
+    // T1094 · En el iPad de la reunión, sin «Guardar imagen»: abre el menú de compartir, una salida del catálogo (T0794).
+    V({ marca: true, t: t_, ambiente: id || '', codigo: t.id, guardar: !C.reunion,
       valor: function (c) { return c === 'COLOR' ? I.color(t.color) : c === 'ID_SIMULACION' ? a.simular : ''; },
       dato: function (c) { return c === 'ENLACE_FOTO' ? t.foto : c === 'ID_DISENO.RAPPORT_ANCHO' ? a.cm : ''; },
       imagen: function (u) { return u; },
       aviso: function () {} });
   }
+  /** T1094 · La vista grande tapa toda la página: fuera si Marta enseña una tela en el iPad o se cierra la ficha (acaba la reunión). */
+  function cerrarAmbientes() { var V = VISTA(); if (V && V.cerrar) V.cerrar(); }
   function cerrar() {
+    cerrarAmbientes();
     if (abierta) avisar('cierra', { id: abierta });
     abierta = '';
     $('ca-ficha').hidden = true; $('ca-velo').hidden = true;

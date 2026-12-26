@@ -256,12 +256,13 @@
     var st = document.createElement('style'); st.id = 'amb-css'; st.textContent = CSS; document.head.appendChild(st);
   }
 
-  var cacheP = {}, cacheT = {};
+  var cacheP = {}, cacheT = {}, abierta = null; // abierta: cómo cerrar la vista que está puesta
   function laPlantilla(a, maxW) { var k = a.id + '|' + (maxW || 0); return cacheP[k] || (cacheP[k] = plantilla(BASE + 'v-' + a.id + '.jpg', maxW)); }
   function laTela(src) { return cacheT[src] || (cacheT[src] = tela(src).catch(function (e) { delete cacheT[src]; throw e; })); }
 
   /** La vista: o = lo que da la sección Listado (fila, codigo, valor, dato, imagen, aviso). Devuelve una promesa que se cumple al abrirse.
-   *  T0805 · Desde el catálogo de las marcas, además o.marca (sin «− / +» ni lo de Marta) y o.ambiente (el que se abre). */
+   *  T0805 · Desde el catálogo de las marcas, además o.marca (sin «− / +» ni lo de Marta) y o.ambiente (el que se abre).
+   *  T1094 · Con o.guardar === false (el iPad de la reunión), sin «Guardar imagen». */
   function abrir(o) {
     estilos();
     // T0801 · Los textos que ve una marca, en su idioma (o.t, de telas/catalogo/idioma.js); en Mis telas, en castellano.
@@ -280,7 +281,7 @@
       '<div><h4>' + esc(partes[0].length ? t('Otros productos') : t('Los {n} productos', { n: PRODUCTOS })) + '</h4><div class="amb-lista">' + lista(partes[1]) + '</div></div>' +
       (marca ? '' : '<div><h4>Tamaño del dibujo</h4><div class="amb-tam"><button type="button" data-menos aria-label="Dibujo más pequeño">−</button><output data-tam></output><button type="button" data-mas aria-label="Dibujo más grande">+</button></div><p class="amb-nota amb-tam-nota" data-tam-nota></p></div>') +
       '</aside></div>' +
-      '<div class="amb-pie"><p class="amb-nota" data-pie>' + esc(t('Simulación orientativa')) + (marca ? '.' : ', pintada en tu dispositivo sin IA ni coste.') + '</p><button type="button" class="u-btn" data-guardar>' + esc(t('Guardar imagen')) + '</button></div>';
+      '<div class="amb-pie"><p class="amb-nota" data-pie>' + esc(t('Simulación orientativa')) + (marca ? '.' : ', pintada en tu dispositivo sin IA ni coste.') + '</p><button type="button" class="u-btn" data-guardar' + (o.guardar === false ? ' hidden' : '') + '>' + esc(t('Guardar imagen')) + '</button></div>';
     document.body.appendChild(velo);
     document.body.style.overflow = 'hidden';
     var $ = function (s) { return velo.querySelector(s); }, grande = $('[data-grande]');
@@ -289,6 +290,7 @@
       turno++;
       window.removeEventListener('keydown', tecla, true);
       velo.remove();
+      abierta = null;
       document.body.style.overflow = '';
       if (antes && antes.focus) antes.focus();
     }
@@ -368,6 +370,7 @@
       else if (b.hasAttribute('data-guardar')) guardar();
     });
     window.addEventListener('keydown', tecla, true);
+    abierta = cerrar;
     $('[data-cerrar]').focus();
     if (!foto) { tamano(); mensaje('Pon una foto de la tela para verla en ambientes.'); return Promise.resolve(); }
     elegir(o.ambiente && AMBIENTES.some(function (a) { return a.id === o.ambiente; }) ? o.ambiente : (partes[0][0] || partes[1][0]).id);
@@ -376,6 +379,8 @@
 
   window.NUCLEO_VISTAS = window.NUCLEO_VISTAS || {};
   window.NUCLEO_VISTAS.ambientes = abrir;
+  /** T1094 · Cierra la vista si está abierta (en la reunión, Marta enseña otra tela o acaba). */
+  window.NUCLEO_VISTAS.ambientes.cerrar = function () { if (abierta) abierta(); };
   // Para las pruebas en node (herramientas/probar-listado-telas.js): lo que no pinta.
   /** T0805 · Para el catálogo: pinta un ambiente en un canvas pequeño (las miniaturas de su ficha). */
   window.NUCLEO_VISTAS.ambientes.miniatura = function (canvas, id, foto, cm) {
