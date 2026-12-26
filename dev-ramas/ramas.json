@@ -5476,9 +5476,9 @@
  },
  "bases": {
   "konamigas": {
-   "rama": "main y las ramas abiertas",
+   "rama": "T1056-compensar-devolucion-y-deuda",
    "commit": "a876abc9",
-   "fecha": "2026-12-26T10:40:11.034Z",
+   "fecha": "2026-12-26T14:17:12.114Z",
    "migraciones": [
     "20261105150000_latido.sql",
     "20261105170000_acceso.sql",
@@ -5628,7 +5628,8 @@
     "20261224104229_avisos_origen_una_vez.sql",
     "20261224180000_cobros_config_una_vez.sql",
     "20261225120000_equipos_rapido.sql",
-    "20261225160000_equipos_plan_guardado.sql"
+    "20261225160000_equipos_plan_guardado.sql",
+    "20261226143056_compensar_baja.sql"
    ]
   },
   "utilo": {
