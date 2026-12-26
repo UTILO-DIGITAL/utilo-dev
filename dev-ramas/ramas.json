@@ -4,10 +4,10 @@
    "tarea": "",
    "titulo": "Lo fusionado (aún no publicado)",
    "pr": null,
-   "commit": "9167198c",
-   "ultimo": "Merge pull request #740 from UTILO-DIGITAL/T0801-ingles-cliente",
+   "commit": "068fe80a",
+   "ultimo": "Merge pull request #733 from UTILO-DIGITAL/T1077-esperar-sin-trabajar",
    "quien": "",
-   "fecha": "2026-12-26T15:20:22.257Z",
+   "fecha": "2026-12-26T15:41:34.475Z",
    "toca": [],
    "comun": false,
    "paginas": [
@@ -440,7 +440,8 @@
      "20261224104229_avisos_origen_una_vez.sql",
      "20261224180000_cobros_config_una_vez.sql",
      "20261225120000_equipos_rapido.sql",
-     "20261225160000_equipos_plan_guardado.sql"
+     "20261225160000_equipos_plan_guardado.sql",
+     "20261226143056_compensar_baja.sql"
     ],
     "telas": [
      "20261105150000_latido.sql",
@@ -477,6 +478,7 @@
      "20261225100000_facturas_por_trimestre.sql",
      "20261225150000_reunion_ipad.sql",
      "20261225160000_reunion_catalogo_simular.sql",
+     "20261225160001_tecnica_comparativa.sql",
      "20261226090000_ipad_cerrado.sql"
     ],
     "utilo": [

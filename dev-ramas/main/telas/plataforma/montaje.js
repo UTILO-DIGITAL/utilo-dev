@@ -925,6 +925,10 @@ window.NUCLEO_MONTAJE = {
       "crear": true,
       "alta": [
        "SU_TELA",
+       "USO",
+       "COMPOSICION",
+       "ID_TECNICA",
+       "ANCHO",
        "PRECIO_A_BATIR",
        "ID_TIPO_PRECIO",
        "ID_DISENO"
@@ -963,6 +967,13 @@ window.NUCLEO_MONTAJE = {
           "campos": [
            "COMPOSICION",
            "ALT_COMPOSICION"
+          ]
+         },
+         {
+          "titulo": "Técnica",
+          "campos": [
+           "ID_TECNICA",
+           "ID_DISENO.ID_TECNICA"
           ]
          },
          {
@@ -1012,7 +1023,8 @@ window.NUCLEO_MONTAJE = {
         "titulo": "Tu alternativa (de Mis telas)"
        },
        "USO": {
-        "titulo": "Para"
+        "titulo": "Para",
+        "ayuda": "Para qué la usa (cabeceros, cojines, sillas…): el peso que pide sale de tu tabla de gramajes."
        },
        "ANCHO": {
         "titulo": "Ancho (cm)"
@@ -1184,6 +1196,17 @@ window.NUCLEO_MONTAJE = {
           }
          }
         }
+       },
+       "COMPOSICION": {
+        "titulo": "Composición",
+        "ayuda": "En %: «60 % algodón · 40 % poliéster». Con ella, Calcular precio compara solo con tus telas equivalentes."
+       },
+       "ID_TECNICA": {
+        "titulo": "Técnica",
+        "ayuda": "Cómo está hecha: bordado, estampado, liso… Vacía, la app la saca del nombre de su tela."
+       },
+       "ID_DISENO.ID_TECNICA": {
+        "titulo": "Técnica"
        }
       },
       "max": 5
@@ -2070,6 +2093,7 @@ window.NUCLEO_MONTAJE = {
      },
      "COMPARATIVA": {
       "ID_MARCA": "MARCAS",
+      "ID_TECNICA": "TECNICAS",
       "ID_COMPETIDOR": "COMPETIDORES",
       "ID_TIPO_PRECIO": "TIPOS_PRECIO",
       "ID_DISENO": "DISENOS",
@@ -2106,6 +2130,7 @@ window.NUCLEO_MONTAJE = {
      },
      "OTROS_CONTACTOS": {},
      "SI_NO": {},
+     "TECNICAS": {},
      "COMPETIDORES": {},
      "TIPOS_PRECIO": {},
      "DISENOS": {
@@ -2125,7 +2150,6 @@ window.NUCLEO_MONTAJE = {
      "ESTADOS_PROVEEDOR": {},
      "TIPOS_PROVEEDOR": {},
      "REGIONES": {},
-     "TECNICAS": {},
      "ESTADOS_TELA": {},
      "SIMULACIONES": {},
      "DIBUJOS": {},
@@ -3084,6 +3108,7 @@ window.NUCLEO_MONTAJE = {
      },
      "COMPARATIVA": {
       "ID_MARCA": "MARCAS",
+      "ID_TECNICA": "TECNICAS",
       "ID_COMPETIDOR": "COMPETIDORES",
       "ID_TIPO_PRECIO": "TIPOS_PRECIO",
       "ID_DISENO": "DISENOS",
@@ -3113,13 +3138,13 @@ window.NUCLEO_MONTAJE = {
       "ID_PRIORIDAD": "PRIORIDADES",
       "ID_VIA": "VIAS"
      },
+     "TECNICAS": {},
      "COMPETIDORES": {},
      "TIPOS_PRECIO": {},
      "ESTADOS_COMPARATIVA": {},
      "FACTURAS": {
       "ID_CONTRAPARTE": "CONTRAPARTES"
      },
-     "TECNICAS": {},
      "PROVEEDORES": {
       "ID_ESTADO": "ESTADOS_PROVEEDOR",
       "ID_PRIORIDAD": "PRIORIDADES",
@@ -3155,7 +3180,7 @@ window.NUCLEO_MONTAJE = {
    "titulo": "Calcular precio",
    "icono": "<rect x=\"5\" y=\"3\" width=\"14\" height=\"18\" rx=\"2\"/><path d=\"M8 7h8\"/><path d=\"M8 11h.01M12 11h.01M16 11h.01M8 15h.01M12 15h.01M16 15h.01M8 18h.01M12 18h4\"/>",
    "web": "telas/secciones/precio.js",
-   "version": "a8e7f8b993",
+   "version": "a1fa9e0b26",
    "perfiles": [
     "equipo"
    ],
@@ -8337,6 +8362,11 @@ window.NUCLEO_MONTAJE = {
       "tipo": "texto"
      },
      {
+      "nombre": "ID_TECNICA",
+      "tipo": "ref",
+      "ref": "TECNICAS"
+     },
+     {
       "nombre": "ID_COMPETIDOR",
       "tipo": "ref",
       "ref": "COMPETIDORES"
@@ -8382,6 +8412,9 @@ window.NUCLEO_MONTAJE = {
      ],
      "comparativa_id_marca_fkey": [
       "ID_MARCA"
+     ],
+     "comparativa_id_tecnica_fkey": [
+      "ID_TECNICA"
      ],
      "comparativa_id_competidor_fkey": [
       "ID_COMPETIDOR"
