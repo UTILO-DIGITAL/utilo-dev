@@ -1308,7 +1308,7 @@
         var deMasJ = lj ? Math.round((num(e.SENAL_PAGADA) + num(e.INSCRIPCION_PAGADA) - num(e.JUGADO)) * 100) / 100 : 0;
         if (cb) {
           html += '<div class="aj5-toca"><span><b>De baja: cobráis ' + (lj ? 'lo jugado' : 'todo') + '</b>' +
-            texto(lj ? (num(e.PERDONADO) > 0 ? 'Se perdonan ' + euros(e.PERDONADO) + ' de inscripción.' : 'Ya habían pagado ' + euros(num(e.SENAL_PAGADA) + num(e.INSCRIPCION_PAGADA)) + ' y lo jugado son ' + euros(e.JUGADO) + (e.SENAL_BAJA !== 'Devolver' ? ': lo pagado se queda.' : comp > 0 ? ': la diferencia se descuenta de lo que debe.' : ': se devuelve la diferencia.'))
+            texto(lj ? (num(e.PERDONADO) > 0 ? 'Se perdonan ' + euros(e.PERDONADO) + ' de inscripción.' + (deMasJ > 0 ? ' ' : '') : '') + (!(num(e.PERDONADO) > 0) || deMasJ > 0 ? 'Ya habían pagado ' + euros(num(e.SENAL_PAGADA) + num(e.INSCRIPCION_PAGADA)) + ' y lo jugado son ' + euros(e.JUGADO) + (e.SENAL_BAJA !== 'Devolver' ? ': lo pagado se queda.' : comp > 0 ? ': la diferencia se descuenta de lo que debe.' : ': se devuelve la diferencia.') : '')
               : 'La inscripción entera, aunque no juegue más.') + '</span>' +
             '<div class="n-botones eq5-arreglo"><button type="button" class="u-btn u-btn-texto" data-cobro-baja="' + texto(id) + '" data-valor="' + (lj ? 'Todo' : 'Lo jugado') + '">' + (lj ? 'Cobrar todo' : 'Cobrar lo jugado') + '</button>' +
             (deMasJ > 0 && e.SENAL_BAJA !== 'Devolver' ? '<button type="button" class="u-btn u-btn-texto" data-senal-baja="' + texto(id) + '" data-valor="Devolver">' + texto(devolverTxt(compensa(e, deMasJ))) + '</button>' : '') +

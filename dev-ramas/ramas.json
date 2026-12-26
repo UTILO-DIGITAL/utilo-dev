@@ -7154,10 +7154,10 @@
    "tarea": "T1056",
    "titulo": "De baja, lo que hay por devolver se descuenta de lo que debe el equipo",
    "pr": 742,
-   "commit": "5545183a",
-   "ultimo": "T1056: De baja, lo que hay por devolver se descuenta de lo que debe",
+   "commit": "e91d7483",
+   "ultimo": "T1056: La ficha dice de dónde sale lo que se descuenta, también si se perdona inscripción",
    "quien": "Javi Canela",
-   "fecha": "2026-12-26T14:56:25.092Z",
+   "fecha": "2026-12-26T15:02:01.684Z",
    "toca": [
     "konamigas"
    ],
