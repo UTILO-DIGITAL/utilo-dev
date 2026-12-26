@@ -3827,14 +3827,14 @@
    "tarea": "T0806",
    "titulo": "La ficha pública de cada tela, en dos idiomas, para el QR del catálogo",
    "pr": 756,
-   "commit": "c18ec69c",
-   "ultimo": "T0806: la ficha pública de cada tela, la que abre el QR del catálogo",
+   "commit": "cec1117d",
+   "ultimo": "T0806: la ficha pública en la app DEV, con un enlace por caso",
    "quien": "Javi Canela",
-   "fecha": "2026-12-26T22:07:27.396Z",
+   "fecha": "2026-12-26T22:12:14.605Z",
    "toca": [
     "telas"
    ],
-   "comun": false,
+   "comun": true,
    "paginas": [
     {
      "ruta": "dev/konamigas/",
@@ -3960,6 +3960,34 @@
      "entrar": [
       "codigo"
      ],
+     "cambia": true
+    },
+    {
+     "ruta": "dev/telas/tela/",
+     "nombre": "Ficha pública de una tela (QR)",
+     "iniciativa": "telas",
+     "proyecto": "telas/plataforma",
+     "carga": [
+      "web/nucleo/secciones/ajustes.js",
+      "web/nucleo/secciones/economia.js",
+      "web/nucleo/secciones/listado.js",
+      "web/telas/ajustes/inicio.js",
+      "web/telas/ambientes/ambientes.js",
+      "web/telas/catalogo/catalogo.js",
+      "web/telas/catalogo/idioma.js",
+      "web/telas/plataforma/montaje.js",
+      "web/telas/plataforma/tela/tela.css",
+      "web/telas/plataforma/tela/tela.js",
+      "web/telas/secciones/catalogo.js",
+      "web/telas/secciones/precio.js"
+     ],
+     "clave": "dev-telas-ficha",
+     "supabase": {
+      "url": "https://kwrbgqozivazacbnipnp.supabase.co",
+      "clave": "sb_publishable_J4f3mRq_JWYif1GitUVs2A_61LZ0Fcx",
+      "nombre": "telas-dev"
+     },
+     "publica": true,
      "cambia": true
     },
     {
