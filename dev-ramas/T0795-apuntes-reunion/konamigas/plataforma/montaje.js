@@ -102,7 +102,7 @@ window.NUCLEO_MONTAJE = {
    "titulo": "Equipos",
    "icono": "<circle cx=\"9\" cy=\"8\" r=\"3.2\"/><path d=\"M3 19.5c.6-3.3 3-5.2 6-5.2s5.4 1.9 6 5.2\"/><circle cx=\"17\" cy=\"9\" r=\"2.5\"/><path d=\"M16.5 14.3c2.4.1 4 1.7 4.5 4.6\"/>",
    "web": "konamigas/secciones/equipos.js",
-   "version": "ab174bdc86",
+   "version": "6f98a5f926",
    "perfiles": [
     "socio",
     "gestor"
@@ -6055,6 +6055,10 @@ window.NUCLEO_MONTAJE = {
      },
      {
       "nombre": "POR_RECTIFICAR",
+      "tipo": "numero"
+     },
+     {
+      "nombre": "COMPENSADO",
       "tipo": "numero"
      }
     ],

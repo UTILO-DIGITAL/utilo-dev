@@ -191,6 +191,18 @@
       faltaTodo: r2(Math.max(0, todo - pagado) + cam), faltaJugado: r2(Math.max(0, lo - pagado) + cam) };
   }
 
+  /**
+   * T1056 · Lo que pasaría al decir «Devolver» con un equipo de baja, como cobros.estado: lo que hay por devolver (dif) se
+   * descuenta primero de lo que debe y solo se devuelve lo que sobre. { descuenta, devuelve, queda: lo que seguirá debiendo }.
+   */
+  function compensa(e, dif) {
+    var n = function (v) { return num(v) || 0; }, r2 = function (x) { return Math.round(x * 100) / 100; };
+    var debe = Math.max(0, n(e.SENAL) - n(e.SENAL_PAGADA)) + Math.max(0, n(e.RESTO) - n(e.INSCRIPCION_PAGADA)) +
+      Math.max(0, n(e.CAMISETAS) - n(e.CAMISETAS_PAGADAS)) - n(e.COMPENSADO);
+    var d = r2(Math.min(dif, Math.max(0, debe)));
+    return { descuenta: d, devuelve: r2(dif - d), queda: r2(Math.max(0, debe - d)) };
+  }
+
   /* ---------- cobros (T0821) ---------- */
 
   /** Lo que pide algo ya (lo vencido, lo de más, lo que hay que devolver, las sanciones), lo que vence pronto (en dos semanas) o más adelante. */
@@ -715,7 +727,7 @@
     equiposParaColocar: equiposParaColocar, fotosDe: fotosDe, candidatasFoto: candidatasFoto, subidasTxt: subidasTxt, rutaFoto: rutaFoto, limpio: limpio,
     euros: euros, fecha: fecha, diaCorto: diaCorto, faltan: faltan, OTRO: OTRO, CAMBIA: CAMBIA, COMUNES: COMUNES, DE_SOCIO: DE_SOCIO, DE_GESTOR: DE_GESTOR,
     grupoCobro: grupoCobro, cuandoCobro: cuandoCobro, gruposCobros: gruposCobros, resumenCobros: resumenCobros, cubre: cubre, cuentaDe: cuentaDe, cobroTxt: cobroTxt, DE_COBROS: DE_COBROS, trasDescuento: trasDescuento,
-    jugadosBaja: jugadosBaja, cuentaBaja: cuentaBaja };
+    jugadosBaja: jugadosBaja, cuentaBaja: cuentaBaja, compensa: compensa };
   if (typeof module !== 'undefined' && module.exports) { module.exports = CALC; return; }
 
   /* ======================= pantalla ======================= */
@@ -1292,14 +1304,16 @@
         var senalP = pend.filter(function (p) { return p.TIPO === 'senal'; })[0];
         var baja = /^Baja/.test(String(e.ESTADO || ''));
         // T0905 · De baja a mitad: qué se le cobra y cambiarlo (sin confirmar: el importe nuevo se ve al momento y se puede volver).
-        var cb = baja ? e.COBRO_BAJA : '', lj = cb === 'Lo jugado';
+        var cb = baja ? e.COBRO_BAJA : '', lj = cb === 'Lo jugado', comp = num(e.COMPENSADO) || 0;
         var deMasJ = lj ? Math.round((num(e.SENAL_PAGADA) + num(e.INSCRIPCION_PAGADA) - num(e.JUGADO)) * 100) / 100 : 0;
         if (cb) {
           html += '<div class="aj5-toca"><span><b>De baja: cobráis ' + (lj ? 'lo jugado' : 'todo') + '</b>' +
-            texto(lj ? (num(e.PERDONADO) > 0 ? 'Se perdonan ' + euros(e.PERDONADO) + ' de inscripción.' : 'Ya habían pagado ' + euros(num(e.SENAL_PAGADA) + num(e.INSCRIPCION_PAGADA)) + ' y lo jugado son ' + euros(e.JUGADO) + (e.SENAL_BAJA === 'Devolver' ? ': se devuelve la diferencia.' : ': lo pagado se queda.'))
+            texto(lj ? (num(e.PERDONADO) > 0 ? 'Se perdonan ' + euros(e.PERDONADO) + ' de inscripción.' + (deMasJ > 0 ? ' ' : '') : '') + (!(num(e.PERDONADO) > 0) || deMasJ > 0 ? 'Ya habían pagado ' + euros(num(e.SENAL_PAGADA) + num(e.INSCRIPCION_PAGADA)) + ' y lo jugado son ' + euros(e.JUGADO) + (e.SENAL_BAJA !== 'Devolver' ? ': lo pagado se queda.' : comp > 0 ? ': la diferencia se descuenta de lo que debe.' : ': se devuelve la diferencia.') : '')
               : 'La inscripción entera, aunque no juegue más.') + '</span>' +
             '<div class="n-botones eq5-arreglo"><button type="button" class="u-btn u-btn-texto" data-cobro-baja="' + texto(id) + '" data-valor="' + (lj ? 'Todo' : 'Lo jugado') + '">' + (lj ? 'Cobrar todo' : 'Cobrar lo jugado') + '</button>' +
-            (deMasJ > 0 && e.SENAL_BAJA !== 'Devolver' ? '<button type="button" class="u-btn u-btn-texto" data-senal-baja="' + texto(id) + '" data-valor="Devolver">Devolver ' + texto(euros(deMasJ)) + '</button>' : '') + '</div></div>';
+            (deMasJ > 0 && e.SENAL_BAJA !== 'Devolver' ? '<button type="button" class="u-btn u-btn-texto" data-senal-baja="' + texto(id) + '" data-valor="Devolver">' + texto(devolverTxt(compensa(e, deMasJ))) + '</button>' : '') +
+            // T1056 · Todo descontado: sin nada por devolver, «Que se quede» va aquí.
+            (comp > 0 && e.SENAL_BAJA === 'Devolver' && !(num(e.POR_DEVOLVER) > 0) && !num(e.DEVUELTO) ? '<button type="button" class="u-btn u-btn-texto" data-senal-baja="' + texto(id) + '" data-valor="Se queda">No descontarlo</button>' : '') + '</div></div>';
         }
         // Lo que pide algo, arriba.
         if (deMas.length) {
@@ -1310,12 +1324,12 @@
               : 'Han pagado más de lo que debían.') + '</span>' +
             '<div class="eq5-radios eq5-dm" role="radiogroup">' +
               '<label class="eq5-radio"><input type="radio" name="dm" value="A cuenta" checked><span>Dejarlos a cuenta' + (num(e.DEBE) > 0 ? ' del resto' : '') + (num(e.DEBE) > 0 ? '<small>Debe ' + texto(euros(e.DEBE)) + '</small>' : '<small>Cubren lo siguiente que deba (una camiseta)</small>') + '</span></label>' +
-              '<label class="eq5-radio"><input type="radio" name="dm" value="Devolver"><span>Devolverlos<small>Salen por devolver hasta que apuntes la devolución</small></span></label></div>' +
+              '<label class="eq5-radio"><input type="radio" name="dm" value="Devolver"><span>Devolverlos<small>' + (cb && num(e.DEBE) > 0 ? 'Se descuentan primero de lo que debe' : 'Salen por devolver hasta que apuntes la devolución') + '</small></span></label></div>' +
             '<div class="n-botones eq5-arreglo"><button type="button" class="u-btn u-btn-accion" data-de-mas="' + texto(id) + '" data-importe="' + t + '">Dejar ' + texto(euros(t)) + ' a cuenta</button></div></div>';
         }
         if (num(e.POR_DEVOLVER) > 0) {
           html += '<div class="aj5-toca eq5-aviso"><span><b>Por devolver ' + euros(e.POR_DEVOLVER) + '</b>' +
-            texto(baja && e.SENAL_BAJA === 'Devolver' ? (lj ? 'Se dio de baja y pagaron más que lo jugado: se devuelve la diferencia.' : 'Se dio de baja y su señal se devuelve.') : 'Lo que pagaron de más.') + texto(devuelveCon(e)) + '</span>' +
+            texto(baja && e.SENAL_BAJA === 'Devolver' ? (lj ? 'Se dio de baja y pagaron más que lo jugado: se devuelve la diferencia.' : 'Se dio de baja y su señal se devuelve.') : 'Lo que pagaron de más.') + (comp > 0 ? texto(' Ya descontados ' + euros(comp) + ' que debía.') : '') + texto(devuelveCon(e)) + '</span>' +
             '<div class="n-botones eq5-arreglo"><button type="button" class="u-btn u-btn-accion" data-devolver="' + texto(id) + '">Apuntar la devolución</button>' +
             (baja && e.SENAL_BAJA === 'Devolver' && !num(e.DEVUELTO) ? '<button type="button" class="u-btn u-btn-texto" data-senal-baja="' + texto(id) + '" data-valor="Se queda">Que se quede</button>' : '') + '</div></div>';
         } else if (baja && !cb && num(e.SENAL_PAGADA) > 0) {
@@ -1351,6 +1365,7 @@
         if (num(e.N_CAMISETAS) > 0) lineas += partePer(texto(plural(num(e.N_CAMISETAS), 'camiseta personalizada', 'camisetas personalizadas')), cb ? 'Fuera del pack. Se cobran siempre' : 'Fuera del pack',
           num(e.CAMISETAS_PAGADAS) >= num(e.CAMISETAS) ? 'Pagadas, ' + texto(euros(e.CAMISETAS)) : esp ? 'Se piden al darle liga' : 'Faltan ' + texto(euros(num(e.CAMISETAS) - num(e.CAMISETAS_PAGADAS))), num(e.CAMISETAS_PAGADAS) >= num(e.CAMISETAS) ? 'aj5-suave' : '');
         if (num(e.A_CUENTA) > 0) lineas += partePer('A cuenta', 'Pagado de más: cubre lo siguiente que deba', texto(euros(e.A_CUENTA)), 'aj5-suave');
+        if (comp > 0) lineas += partePer('Pagado de más', 'Se descuenta de lo que debe', texto(menos(comp)), 'aj5-suave');
         pend.filter(function (p) { return p.TIPO === 'sancion'; }).forEach(function (p) { lineas += partePer(texto(p.QUE), 'Se cobra en Ligas', texto(euros(p.IMPORTE)), 'aj5-debe'); });
         html += ap('Lo que debe', baja && !cb ? 'De baja: nada más' : esp && !(num(e.DEBE) > 0) ? 'En lista de espera: nada por ahora' : num(e.DEBE) > 0 ? 'Debe ' + euros(e.DEBE) : 'Al día', lineas || '<p class="aj5-nota">Nada.</p>');
         // T0299 · Sus descuentos, cada uno con su motivo; se quitan aquí.
@@ -2007,16 +2022,19 @@
             return llamar('cobros_confirmar_sin_senal', { ie: ie, motivo: val('f-motivo') }).then(function () { return e.NOMBRE + ', confirmado'; });
           });
       }
+      function devolverTxt(k) { return k.devuelve > 0 ? 'Devolver ' + euros(k.devuelve) : 'Descontar ' + euros(k.descuenta) + ' de lo que debe'; }
       function formSenalBaja(ie, valor) {
         var e = M.cobEq[ie]; if (!e) return;
         var dev = valor === 'Devolver', lj = e.COBRO_BAJA === 'Lo jugado';
-        var dif = Math.round((num(e.SENAL_PAGADA) + num(e.INSCRIPCION_PAGADA) - num(e.JUGADO)) * 100) / 100;
-        // T0905 · Con «Lo jugado», lo que se devuelve es lo pagado de más que lo jugado, no la señal.
-        formulario(lj ? (dev ? 'Devolver ' + euros(dif) : 'Que se quede lo pagado') : dev ? 'Devolver su señal' : 'Que su señal se quede', e.NOMBRE + ', de baja.',
-          '<p class="aj5-nota">' + texto(lj ? (dev ? 'Lo pagado de más que lo jugado (' + euros(dif) + ') sale en Cobros como dinero por devolver hasta que apuntes la devolución.' : 'Lo pagado se queda como inscripción.')
+        var dif = Math.round((num(e.SENAL_PAGADA) + num(e.INSCRIPCION_PAGADA) - num(e.JUGADO)) * 100) / 100, k = compensa(e, lj ? dif : 0);
+        // T0905 · Con «Lo jugado», lo que se devuelve es lo pagado de más que lo jugado, no la señal. T1056: antes, lo que debe.
+        formulario(lj ? (dev ? devolverTxt(k) : 'Que se quede lo pagado') : dev ? 'Devolver su señal' : 'Que su señal se quede', e.NOMBRE + ', de baja.',
+          '<p class="aj5-nota">' + texto(lj ? (dev && k.descuenta > 0 ? 'Han pagado ' + euros(dif) + ' más que lo jugado: ' + (k.devuelve > 0 ? euros(k.descuenta) + ' se descuentan de lo que debe y ' + euros(k.devuelve) + ' salen en Cobros como dinero por devolver hasta que apuntes la devolución.'
+              : 'se descuentan de lo que debe' + (k.queda > 0 ? ' y le quedan ' + euros(k.queda) + ' por pagar.' : ' y queda al día.'))
+            : dev ? 'Lo pagado de más que lo jugado (' + euros(dif) + ') sale en Cobros como dinero por devolver hasta que apuntes la devolución.' : 'Lo pagado se queda como inscripción.')
             : dev ? 'Su señal (' + euros(e.SENAL_PAGADA) + ') sale en Cobros como dinero por devolver hasta que apuntes la devolución.' : 'La señal se queda como ingreso, aparte en Economía.') + '</p>',
-          dev ? (lj ? 'Devolver ' + euros(dif) : 'Devolverla') : 'Que se quede', function () {
-            return llamar('cobros_senal_baja', { ie: ie, decision: valor }).then(function () { return dev ? 'Sale por devolver' : 'La señal se queda'; });
+          dev ? (lj ? devolverTxt(k) : 'Devolverla') : 'Que se quede', function () {
+            return llamar('cobros_senal_baja', { ie: ie, decision: valor }).then(function () { return !dev ? (lj ? 'Lo pagado se queda' : 'La señal se queda') : lj && !(k.devuelve > 0) ? 'Descontado de lo que debe' : 'Sale por devolver'; });
           });
       }
       function descuentosDe(ie) { return (M.desc || []).filter(function (d) { return d.ID_INSCRIPCION_EQUIPO === ie; }).sort(function (a, b) { return String(a.ID).localeCompare(String(b.ID)); }); }

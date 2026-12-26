@@ -104,7 +104,7 @@
   }
 
   if (!CAT) return;
-  CAT.extraFicha(function (t, via) { return via === 'marta' ? '<p class="ru-ensena">' + t('Te la enseña Marta') + '</p>' : ''; });
+  CAT.extraFicha(function (tela, via) { return via === 'marta' ? '<p class="ru-ensena">' + t('Te la enseña Marta') + '</p>' : ''; });
   I.oir(function () { $('ru-error').textContent = I.error(error.dicho || ''); });
   CAT.oir(function (ev, x) {
     if (ev === 'filtro') apuntar({ tipo: 'filtro', texto: x });
