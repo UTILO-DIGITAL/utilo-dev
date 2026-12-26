@@ -1212,7 +1212,7 @@ window.NUCLEO_MONTAJE = {
       "max": 5
      },
      {
-      "titulo": "Precios propuestos",
+      "titulo": "Ofertas",
       "tabla": "PROPUESTAS",
       "campo": "ID_MARCA",
       "con": "ID",
@@ -1222,9 +1222,11 @@ window.NUCLEO_MONTAJE = {
       ],
       "orden": "-FECHA",
       "max": 5,
-      "quitar": "admin",
+      "seccion": "precio",
+      "clave": "ID_OFERTA",
       "nombre": "ID_TELA",
       "columnas": [
+       "ID_OFERTA",
        "ID_TELA",
        "ID_TELA.COLOR",
        "PRECIO",
@@ -1235,6 +1237,9 @@ window.NUCLEO_MONTAJE = {
        "NOTAS"
       ],
       "campos": {
+       "ID_OFERTA": {
+        "titulo": "Oferta"
+       },
        "ID_TELA": {
         "titulo": "Tela"
        },
@@ -1252,7 +1257,7 @@ window.NUCLEO_MONTAJE = {
         "unidad": "m"
        },
        "ENVIO": {
-        "titulo": "Envío",
+        "titulo": "Su parte del envío",
         "tipo": "importe",
         "unidad": "€"
        },
@@ -1821,8 +1826,8 @@ window.NUCLEO_MONTAJE = {
        "tabla": "PROPUESTAS",
        "campo": "ID_MARCA",
        "filas": [
-        "precio propuesto",
-        "precios propuestos"
+        "oferta",
+        "ofertas"
        ]
       }
      ],
@@ -2137,6 +2142,7 @@ window.NUCLEO_MONTAJE = {
       "ID_FIBRA": "FIBRAS"
      },
      "PROPUESTAS": {
+      "ID_OFERTA": "OFERTAS",
       "ID_MARCA": "MARCAS",
       "ID_TELA": "TELAS"
      },
@@ -2172,6 +2178,9 @@ window.NUCLEO_MONTAJE = {
      },
      "ESTADOS_COMPARATIVA": {},
      "FIBRAS": {},
+     "OFERTAS": {
+      "ID_MARCA": "MARCAS"
+     },
      "TELAS": {
       "ID_DISENO": "DISENOS",
       "ID_ESTADO": "ESTADOS_TELA",
@@ -2667,16 +2676,18 @@ window.NUCLEO_MONTAJE = {
       ]
      },
      {
-      "titulo": "Precios propuestos",
+      "titulo": "Ofertas",
       "tabla": "PROPUESTAS",
       "campo": "ID_TELA",
       "con": "ID",
       "siHay": true,
       "orden": "-FECHA",
       "max": 5,
-      "quitar": "admin",
+      "seccion": "precio",
+      "clave": "ID_OFERTA",
       "nombre": "ID_MARCA",
       "columnas": [
+       "ID_OFERTA",
        "ID_MARCA",
        "PRECIO",
        "METROS",
@@ -2686,6 +2697,9 @@ window.NUCLEO_MONTAJE = {
        "NOTAS"
       ],
       "campos": {
+       "ID_OFERTA": {
+        "titulo": "Oferta"
+       },
        "ID_MARCA": {
         "titulo": "Marca"
        },
@@ -2700,7 +2714,7 @@ window.NUCLEO_MONTAJE = {
         "unidad": "m"
        },
        "ENVIO": {
-        "titulo": "Envío",
+        "titulo": "Su parte del envío",
         "tipo": "importe",
         "unidad": "€"
        },
@@ -2974,8 +2988,8 @@ window.NUCLEO_MONTAJE = {
        "tabla": "PROPUESTAS",
        "campo": "ID_TELA",
        "filas": [
-        "precio propuesto",
-        "precios propuestos"
+        "oferta",
+        "ofertas"
        ]
       }
      ],
@@ -3179,6 +3193,7 @@ window.NUCLEO_MONTAJE = {
      },
      "PRODUCTOS": {},
      "PROPUESTAS": {
+      "ID_OFERTA": "OFERTAS",
       "ID_MARCA": "MARCAS",
       "ID_TELA": "TELAS"
      },
@@ -3205,6 +3220,9 @@ window.NUCLEO_MONTAJE = {
      "COMPETIDORES": {},
      "TIPOS_PRECIO": {},
      "ESTADOS_COMPARATIVA": {},
+     "OFERTAS": {
+      "ID_MARCA": "MARCAS"
+     },
      "FACTURAS": {
       "ID_CONTRAPARTE": "CONTRAPARTES"
      },
@@ -3243,12 +3261,20 @@ window.NUCLEO_MONTAJE = {
    "titulo": "Hacer oferta",
    "icono": "<rect x=\"5\" y=\"3\" width=\"14\" height=\"18\" rx=\"2\"/><path d=\"M8 7h8\"/><path d=\"M8 11h.01M12 11h.01M16 11h.01M8 15h.01M12 15h.01M16 15h.01M8 18h.01M12 18h4\"/>",
    "web": "telas/secciones/precio.js",
-   "version": "02ed00aea3",
+   "version": "fca9d010f9",
    "perfiles": [
     "equipo"
    ],
-   "config": {},
-   "api": []
+   "config": {
+    "_hay": {
+     "oferta_guardar": true,
+     "oferta_quitar": true
+    }
+   },
+   "api": [
+    "oferta_guardar",
+    "oferta_quitar"
+   ]
   },
   {
    "id": "SEGUIMIENTO",
@@ -5994,7 +6020,8 @@ window.NUCLEO_MONTAJE = {
   "referentes": "REFERENTES",
   "ajustes": "AJUSTES",
   "productos": "PRODUCTOS",
-  "bases": "BASES"
+  "bases": "BASES",
+  "ofertas": "OFERTAS"
  },
  "buscar": {
   "grupos": [
@@ -8607,6 +8634,11 @@ window.NUCLEO_MONTAJE = {
       "obligatoria": true
      },
      {
+      "nombre": "ID_OFERTA",
+      "tipo": "ref",
+      "ref": "OFERTAS"
+     },
+     {
       "nombre": "ID_MARCA",
       "tipo": "ref",
       "obligatoria": true,
@@ -8662,6 +8694,9 @@ window.NUCLEO_MONTAJE = {
      ],
      "propuestas_id_formato": [
       "ID"
+     ],
+     "propuestas_id_oferta_fkey": [
+      "ID_OFERTA"
      ],
      "propuestas_id_marca_fkey": [
       "ID_MARCA"
@@ -8970,6 +9005,61 @@ window.NUCLEO_MONTAJE = {
      ],
      "bases_nombre_key": [
       "NOMBRE"
+     ]
+    }
+   },
+   "OFERTAS": {
+    "db": "ofertas",
+    "clave": "ID",
+    "columnas": [
+     {
+      "nombre": "ID",
+      "tipo": "id",
+      "obligatoria": true
+     },
+     {
+      "nombre": "ID_MARCA",
+      "tipo": "ref",
+      "obligatoria": true,
+      "ref": "MARCAS"
+     },
+     {
+      "nombre": "FECHA",
+      "tipo": "fecha"
+     },
+     {
+      "nombre": "ENVIO",
+      "tipo": "importe"
+     },
+     {
+      "nombre": "COBRO_ENVIO",
+      "tipo": "lista",
+      "valores": [
+       "Dentro del precio",
+       "Aparte"
+      ]
+     },
+     {
+      "nombre": "NOTAS",
+      "tipo": "texto"
+     },
+     {
+      "nombre": "LOG",
+      "tipo": "log"
+     }
+    ],
+    "restricciones": {
+     "ofertas_pkey": [
+      "ID"
+     ],
+     "ofertas_id_formato": [
+      "ID"
+     ],
+     "ofertas_id_marca_fkey": [
+      "ID_MARCA"
+     ],
+     "ofertas_cobro_envio_valores": [
+      "COBRO_ENVIO"
      ]
     }
    }

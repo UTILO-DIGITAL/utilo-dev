@@ -4,10 +4,10 @@
    "tarea": "",
    "titulo": "Lo fusionado (aún no publicado)",
    "pr": null,
-   "commit": "0df018a3",
-   "ultimo": "Merge pull request #753 from UTILO-DIGITAL/T1086-igualar-filas",
+   "commit": "87412aaa",
+   "ultimo": "Merge pull request #754 from UTILO-DIGITAL/T0797-ofertas-varias-telas",
    "quien": "",
-   "fecha": "2026-12-26T19:54:40.953Z",
+   "fecha": "2026-12-26T21:25:39.737Z",
    "toca": [],
    "comun": false,
    "paginas": [
@@ -490,7 +490,9 @@
      "20261226170310_oferta_metros.sql",
      "20261226171500_oferta_minimo.sql",
      "20261226190000_recomendar.sql",
-     "20261226191500_reunion_sin_cobertura.sql"
+     "20261226191500_reunion_sin_cobertura.sql",
+     "20261226191501_ofertas.sql",
+     "20261226193000_ofertas_reglas.sql"
     ],
     "utilo": [
      "20261105150000_latido.sql",
