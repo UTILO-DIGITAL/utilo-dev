@@ -5153,9 +5153,9 @@
    ]
   },
   "telas": {
-   "rama": "T0787-equivalentes-precio",
-   "commit": "cc4555b5",
-   "fecha": "2026-12-25T13:26:38.602Z",
+   "rama": "main y las ramas abiertas",
+   "commit": "a876abc9",
+   "fecha": "2026-12-26T10:35:48.070Z",
    "migraciones": [
     "20261105150000_latido.sql",
     "20261105170000_acceso.sql",
