@@ -3816,10 +3816,10 @@
    "tarea": "T1078",
    "titulo": "mandar el trimestre a la gestoría por correo",
    "pr": null,
-   "commit": "6559f2a0",
-   "ultimo": "T1078: la nota de publicar, con los pasos de la tarea",
+   "commit": "60be9122",
+   "ultimo": "T1078: el envío de ejemplo, solo si el trimestre anterior tiene facturas",
    "quien": "Javi Canela",
-   "fecha": "2026-12-26T16:04:17.029Z",
+   "fecha": "2026-12-26T16:13:23.202Z",
    "toca": [
     "telas"
    ],

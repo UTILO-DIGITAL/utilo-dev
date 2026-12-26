@@ -1527,10 +1527,10 @@
   function ivaDicho(c) { return c === 0 ? '0,00 €' : eur(Math.abs(c)) + (c > 0 ? ' a pagar' : ' a favor'); }
   /** Qué ha cambiado de un envío (contenidoEnvio) a ahora, en frases con nombres; [] si está al día. */
   function cambiosEnvio(antes, ahora) {
-    var r = [], fa = (antes && antes.fac) || {}, ma = (antes && antes.mov) || {}, nuevas = {};
+    var r = [], facA = (antes && antes.fac) || {}, movA = (antes && antes.mov) || {}, nuevas = {};
     function nom(x) { return x[0] + (x[1] ? ', de ' + x[1] : ''); }
     Object.keys(ahora.fac).forEach(function (id) {
-      var x = ahora.fac[id], y = fa[id];
+      var x = ahora.fac[id], y = facA[id];
       if (!y) { nuevas[id] = 1; r.push('Factura nueva: ' + nom(x) + '.'); return; }
       if (x[4] !== y[4]) { r.push(nom(x) + (x[4] ? ', está anulada.' : ', ya no está anulada.')); return; }
       if (x[2] !== y[2]) r.push(nom(x) + ', pasa de ' + eur(y[2]) + ' a ' + eur(x[2]) + '.');
@@ -1538,14 +1538,14 @@
       if (x[3] !== y[3]) r.push(nom(x) + (x[3] ? ', ya tiene su archivo.' : ', ya no tiene su archivo.'));
       if (x[5] && !y[5]) r.push(nom(x) + ', ya lleva el CIF o NIF.');
     });
-    Object.keys(fa).forEach(function (id) { if (!ahora.fac[id]) r.push(nom(fa[id]) + ', ya no está en este trimestre.'); });
+    Object.keys(facA).forEach(function (id) { if (!ahora.fac[id]) r.push(nom(facA[id]) + ', ya no está en este trimestre.'); });
     Object.keys(ahora.mov).forEach(function (id) {
-      var x = ahora.mov[id], y = ma[id];
+      var x = ahora.mov[id], y = movA[id];
       if (!y) { if (!nuevas[x[2]]) r.push('Movimiento nuevo: ' + x[0] + ', ' + eur(x[1]) + '.'); return; }
       if (x[1] !== y[1]) r.push(x[0] + ', pasa de ' + eur(y[1]) + ' a ' + eur(x[1]) + '.');
       if (x[2] !== y[2] && !nuevas[x[2]]) r.push(x[0] + (x[2] ? ', ya va con su factura.' : ', se queda sin factura.'));
     });
-    Object.keys(ma).forEach(function (id) { if (!ahora.mov[id]) r.push(ma[id][0] + ', ya no está en este trimestre.'); });
+    Object.keys(movA).forEach(function (id) { if (!ahora.mov[id]) r.push(movA[id][0] + ', ya no está en este trimestre.'); });
     if (antes && ahora.resultado !== antes.resultado) r.push('El IVA pasa de ' + ivaDicho(antes.resultado) + ' a ' + ivaDicho(ahora.resultado) + '.');
     if (antes && ahora.ret !== antes.ret) r.push('Las retenciones pasan de ' + eur(antes.ret) + ' a ' + eur(ahora.ret) + '.');
     return r;
