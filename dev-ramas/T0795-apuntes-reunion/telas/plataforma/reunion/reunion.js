@@ -8,6 +8,8 @@
  * - Una búsqueda se cuenta cuando se deja de escribir (0,9 s) y tiene 3 letras o más; borrarla también se cuenta (vacía).
  * - Cada 2 s pregunta (reunion_estado) si la reunión sigue y si Marta le enseña una tela: se abre sola, con «Te la enseña
  *   Marta». Si Marta acaba la reunión, vuelve a pedir el código.
+ * - T0801 · En castellano o en inglés (../../catalogo/idioma.js): de entrada, el idioma del aparato, y «ES | EN» arriba. Los avisos
+ *   se guardan en castellano y se escriben en el idioma puesto; a Marta le llega todo en castellano.
  * - El código se guarda en esta pestaña (sessionStorage): al recargar, vuelve a entrar sin escribirlo.
  */
 (function () {
@@ -17,6 +19,7 @@
   var ENTORNO = C.supabaseLocal ? 'local' : /\/dev-ramas?\//.test(location.pathname) ? 'dev' : 'prod';
   var SB = C.supabaseLocal || (M.supabase || {})[ENTORNO] || {};
   var CAT = window.CATALOGO;
+  var I = window.TELAS_IDIOMA, t = I.t; // T0801
   var $ = function (id) { return document.getElementById(id); };
   var GUARDA = 'telas_reunion_codigo';
 
@@ -43,7 +46,7 @@
     for (var i = 0; i < 4; i++) { cajas[i].textContent = codigo[i] || ''; cajas[i].className = i === codigo.length ? 'ru-aqui' : ''; }
   }
   /** Un aviso bajo el código: en rojo si es un error; en gris («neutro») si no lo es (la reunión ha acabado). */
-  function error(m, neutro) { var e = $('ru-error'); e.textContent = m || ''; e.hidden = !m; e.classList.toggle('ru-neutro', !!neutro); }
+  function error(m, neutro) { var e = $('ru-error'); error.dicho = m || ''; e.textContent = I.error(m || ''); e.hidden = !m; e.classList.toggle('ru-neutro', !!neutro); }
   function pedirCodigo(m, neutro) {
     llave = ''; codigo = '';
     try { sessionStorage.removeItem(GUARDA); } catch (e) {}
@@ -68,7 +71,7 @@
       llave = r.llave; visto = Number(r.ensenaN) || 0;
       try { sessionStorage.setItem(GUARDA, c); } catch (e) {}
       $('ru-codigo').hidden = true; $('ca-principal').hidden = false;
-      $('ru-con').textContent = 'Reunión con Marta'; $('ru-con').hidden = false;
+      $('ru-con').hidden = false;
       CAT.poner(r.catalogo || {});
       tEstado = setInterval(estado, 2000);
       tCola = setInterval(mandar, 1500);
@@ -101,7 +104,8 @@
   }
 
   if (!CAT) return;
-  CAT.extraFicha(function (t, via) { return via === 'marta' ? '<p class="ru-ensena">Te la enseña Marta</p>' : ''; });
+  CAT.extraFicha(function (t, via) { return via === 'marta' ? '<p class="ru-ensena">' + t('Te la enseña Marta') + '</p>' : ''; });
+  I.oir(function () { $('ru-error').textContent = I.error(error.dicho || ''); });
   CAT.oir(function (ev, x) {
     if (ev === 'filtro') apuntar({ tipo: 'filtro', texto: x });
     else if (ev === 'busca') {

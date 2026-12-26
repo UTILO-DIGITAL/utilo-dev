@@ -5480,10 +5480,10 @@
    "tarea": "T0795",
    "titulo": "Apuntar lo que le gusta al cliente",
    "pr": 741,
-   "commit": "bc958c3d",
-   "ultimo": "T0795: los metros de cada interés, solo en la base",
+   "commit": "a85c4bda",
+   "ultimo": "T0795: Al día con main (T0801); lo apuntado sigue en su tarjeta al cambiar de idioma",
    "quien": "Javi Canela",
-   "fecha": "2026-12-26T14:30:17.822Z",
+   "fecha": "2026-12-26T15:24:54.566Z",
    "toca": [
     "telas"
    ],
@@ -5760,6 +5760,7 @@
       "web/kanban4/google.js",
       "web/telas/catalogo/catalogo.css",
       "web/telas/catalogo/catalogo.js",
+      "web/telas/catalogo/idioma.js",
       "web/telas/marca.css"
      ],
      "motor": true,

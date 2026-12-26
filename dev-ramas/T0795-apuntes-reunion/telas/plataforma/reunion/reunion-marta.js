@@ -511,6 +511,7 @@
 
   // Cuando el catálogo ya está (con sesión): el botón y, si había una reunión abierta en este navegador, seguir con ella.
   CAT.oir(alPasar);
+  if (window.TELAS_IDIOMA) window.TELAS_IDIOMA.oir(function () { decorar(); }); // T0801: al cambiar de idioma se repintan las tarjetas, con sus apuntes
   if (CAT.datos()) alPasar('cargado'); // T0795: el catálogo ha llegado antes que este archivo (con mala conexión)
   function alPasar(ev) {
     if (ev === 'filtro' || ev === 'busca') return decorar();
