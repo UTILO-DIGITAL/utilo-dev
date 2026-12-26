@@ -3825,10 +3825,10 @@
    "tarea": "T0797",
    "titulo": "Guardar ofertas con varias telas",
    "pr": 754,
-   "commit": "038b3502",
-   "ultimo": "T0797: al deshacer o borrar una oferta, se va también de la pantalla",
+   "commit": "c262d652",
+   "ultimo": "T0797: DEV puede montar la rama con el programa de main (sin claves nuevas en las tablas)",
    "quien": "Javi Canela",
-   "fecha": "2026-12-26T20:29:10.191Z",
+   "fecha": "2026-12-26T20:56:17.536Z",
    "toca": [
     "telas"
    ],
@@ -3934,14 +3934,29 @@
       "web/nucleo/acceso-supabase.js",
       "web/nucleo/elegir.js",
       "web/nucleo/nucleo.js",
+      "web/nucleo/secciones/ajustes.js",
+      "web/nucleo/secciones/economia.js",
+      "web/nucleo/secciones/listado.js",
       "web/nucleo/supabase.js",
+      "web/telas/ajustes/inicio.js",
       "web/telas/marca.css",
-      "web/telas/plataforma/montaje.js"
+      "web/telas/plataforma/montaje.js",
+      "web/telas/secciones/catalogo.js",
+      "web/telas/secciones/precio.js"
      ],
      "clave": "dev-telas-plataforma",
-     "perfiles": [],
+     "supabase": {
+      "url": "https://kwrbgqozivazacbnipnp.supabase.co",
+      "clave": "sb_publishable_J4f3mRq_JWYif1GitUVs2A_61LZ0Fcx",
+      "nombre": "telas-dev"
+     },
+     "perfiles": [
+      "admin",
+      "equipo",
+      "ayuda"
+     ],
      "entrar": [
-      "google"
+      "codigo"
      ],
      "cambia": true
     },
