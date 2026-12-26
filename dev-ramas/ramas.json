@@ -4460,10 +4460,10 @@
    "tarea": "T0808",
    "titulo": "«Me interesa» en la ficha del QR, y le llega a Marta a Hoy",
    "pr": null,
-   "commit": "77bc9a6d",
-   "ultimo": "T0808: un nombre que chocaba con una clase de Konamigas",
+   "commit": "2bb4d876",
+   "ultimo": "T0808: lo que se deshace en seguida se va de la pantalla",
    "quien": "Javi Canela",
-   "fecha": "2026-12-26T23:30:15.116Z",
+   "fecha": "2026-12-26T23:38:59.817Z",
    "toca": [
     "telas"
    ],
@@ -4682,7 +4682,7 @@
       "nombre": "konamigas-dev"
      },
      "publica": true,
-     "cambia": false
+     "cambia": true
     },
     {
      "ruta": "dev/konamigas/inscribir/",
