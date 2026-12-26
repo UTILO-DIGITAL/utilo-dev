@@ -5746,9 +5746,9 @@
    ]
   },
   "telas": {
-   "rama": "T1078-trimestre-gestoria",
+   "rama": "T0788-portada-diseno",
    "commit": "0007aa1e",
-   "fecha": "2026-12-26T16:14:03.330Z",
+   "fecha": "2026-12-26T16:15:47.826Z",
    "migraciones": [
     "20261105150000_latido.sql",
     "20261105170000_acceso.sql",
@@ -5788,6 +5788,8 @@
     "20261226090000_ipad_cerrado.sql",
     "20261226132738_intereses_metros.sql",
     "20261226133000_reunion_apuntes.sql",
+    "20261226154613_portada_disenos.sql",
+    "20261226154700_catalogo_portada.sql",
     "20261226170000_gestoria.sql"
    ]
   }
