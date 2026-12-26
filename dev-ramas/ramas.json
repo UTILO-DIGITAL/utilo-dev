@@ -6335,9 +6335,9 @@
    ]
   },
   "telas": {
-   "rama": "T0796-hacer-oferta",
+   "rama": "T0802-reunion-sin-cobertura",
    "commit": "ed07808d",
-   "fecha": "2026-12-26T18:13:03.308Z",
+   "fecha": "2026-12-26T18:15:33.531Z",
    "migraciones": [
     "20261105150000_latido.sql",
     "20261105170000_acceso.sql",
@@ -6383,7 +6383,8 @@
     "20261226164800_bases_bp_reglas.sql",
     "20261226170000_gestoria.sql",
     "20261226170310_oferta_metros.sql",
-    "20261226171500_oferta_minimo.sql"
+    "20261226171500_oferta_minimo.sql",
+    "20261226191500_reunion_sin_cobertura.sql"
    ]
   }
  },
