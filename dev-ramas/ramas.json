@@ -3821,10 +3821,10 @@
    "tarea": "T1096",
    "titulo": "Mandar el trimestre desde el correo de Marta",
    "pr": 748,
-   "commit": "4ef96479",
-   "ultimo": "Merge remote-tracking branch 'origin/main' into T1096-correo-de-marta",
+   "commit": "5efe2bfb",
+   "ultimo": "T1096: la prueba del ZIP admite el nombre que pone el Safari de Linux",
    "quien": "Javi Canela",
-   "fecha": "2026-12-26T17:42:20.351Z",
+   "fecha": "2026-12-26T17:57:40.815Z",
    "toca": [
     "telas"
    ],
