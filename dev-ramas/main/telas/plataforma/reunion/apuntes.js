@@ -36,6 +36,13 @@
   /** Lo que sale en su tarjeta del catálogo de Marta. */
   function corta(a) { return a.gusta ? ['Le gusta', decirMetros(a.metros)].filter(Boolean).join(', ') : 'No le va'; }
 
+  /** T0788 · Lo de una tarjeta, que es un diseño con todos sus colores: con uno apuntado, cuál es si no es el de la foto. */
+  function deTarjeta(ap, cara, nombre) {
+    var si = gustan(ap), l = si.length ? si : ap;
+    if (l.length > 1) return (si.length ? 'Le gusta en ' : 'No le va en ') + l.length + ' colores';
+    return l.length ? (l[0].tela === cara ? '' : nombre(l[0].tela) + ': ') + corta(l[0]) : '';
+  }
+
   function gustan(ap) { return ap.filter(function (a) { return a.gusta; }); }
   function noVan(ap) { return ap.filter(function (a) { return !a.gusta; }); }
 
@@ -141,7 +148,7 @@
       '<button class="ap-b" type="button" data-cancelar>' + (o.tarde ? 'Más tarde' : 'Seguir en la reunión') + '</button><button class="ap-b ap-pr" type="button" data-guardar>' + (o.tarde ? 'Guardar' : 'Guardar y acabar') + '</button></div>';
   }
 
-  var A = { METROS: METROS, leerMetros: leerMetros, decirMetros: decirMetros, linea: linea, corta: corta, juntar: juntar, tareas: tareas, sinApuntar: sinApuntar,
+  var A = { METROS: METROS, leerMetros: leerMetros, decirMetros: decirMetros, linea: linea, corta: corta, deTarjeta: deTarjeta, juntar: juntar, tareas: tareas, sinApuntar: sinApuntar,
     textoHistorial: textoHistorial, img: img, botones: botones, lista: lista, repaso: repaso };
   if (typeof window !== 'undefined') window.APUNTES = A;
   if (typeof module !== 'undefined') module.exports = A;

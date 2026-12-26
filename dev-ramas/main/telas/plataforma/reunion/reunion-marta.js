@@ -310,10 +310,12 @@
     abierto = id;
     pintar(); CAT.repintarFicha(); aviso('Apuntada «' + nombre(id) + '» en lugar de «' + nombre(antes) + '».');
   }
-  /** Lo apuntado, en las tarjetas del catálogo de Marta. */
+  /** Lo apuntado, en las tarjetas del catálogo de Marta: cada una es un diseño, con lo de todos sus colores (T0788). */
   function decorar() {
     [].forEach.call(document.querySelectorAll('.ca-tarjeta'), function (b) {
-      var a = sala && !tarde ? apunte(b.getAttribute('data-id')) : null, t = a ? AP.corta(a) : '';
+      var id = b.getAttribute('data-id'), d = (CAT.datos() || {}).telas || [], suya = d.filter(function (x) { return x.id === id; })[0] || {};
+      var suyos = sala && !tarde ? ap.filter(function (a) { return a.tela === id || (suya.diseno && d.some(function (x) { return x.id === a.tela && x.diseno === suya.diseno; })); }) : [];
+      var t = AP.deTarjeta(suyos, id, nombre);
       if ((b.getAttribute('data-apunte') || '') === t) return;
       var base = b.getAttribute('data-nombre') || b.getAttribute('aria-label') || '';
       b.setAttribute('data-nombre', base); b.setAttribute('aria-label', base + (t ? '. ' + t : ''));

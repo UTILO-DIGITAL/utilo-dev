@@ -63,10 +63,14 @@ a.ca-boton { display: inline-block; text-decoration: none; }
 .ca-ficha .ca-codigo { color: #5A564E; font-size: 14px; }
 .ca-colores { margin-top: 18px; }
 .ca-colores p { font-size: 13px; color: #5A564E; margin: 0 0 8px; }
-.ca-muestras { display: flex; flex-wrap: wrap; gap: 8px; }
-.ca-muestra { all: unset; cursor: pointer; width: 56px; height: 56px; border-radius: 4px; overflow: hidden; box-shadow: 0 0 0 1px #E3E1DA; background: var(--color-bloque); display: flex; align-items: center; justify-content: center; font-size: 11px; color: #5A564E; }
-.ca-muestra[aria-current="true"] { box-shadow: 0 0 0 2px var(--color-accion); }
-.ca-muestra img { display: block; width: 100%; height: 100%; object-fit: cover; }
+/* T0788 · Los colores del diseño, bajo su nombre: la foto y cómo se llama cada uno. */
+.ca-muestras { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 12px 10px; }
+.ca-muestra { all: unset; cursor: pointer; display: flex; flex-direction: column; gap: 5px; min-width: 0; font-size: 13px; line-height: 1.3; color: #5A564E; overflow-wrap: anywhere; border-radius: var(--radio); }
+.ca-m-foto { display: flex; align-items: center; justify-content: center; aspect-ratio: 1 / 1; border-radius: var(--radio); overflow: hidden; background: var(--color-bloque); text-align: center; }
+.ca-muestra[aria-current="true"] { color: var(--color-texto); font-weight: 600; }
+.ca-muestra[aria-current="true"] .ca-m-foto { box-shadow: 0 0 0 2px var(--color-superficie), 0 0 0 4px var(--color-accion); font-weight: 400; }
+.ca-m-foto img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.ca-ficha .ca-del-color { margin: 0; overflow-wrap: anywhere; }
 .ca-tecnico { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 10px 20px; margin: 22px 0 0; padding-top: 18px; border-top: 1px solid #E3E1DA; }
 .ca-tecnico dt { color: #5A564E; font-size: 14px; }
 .ca-tecnico dd { margin: 0; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }

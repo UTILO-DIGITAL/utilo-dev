@@ -939,8 +939,10 @@
         camposCond(x.si).forEach(function (c) { hay(c, bt + ' sale con'); });
         // T0792: «alta», que también sale en el menú de «Añadir» de la lista (sin fila); «cargar», que se carga al abrir la sección.
         if (x.alta !== undefined && !(x.alta && typeof x.alta === 'object' && !Array.isArray(x.alta) && typeof x.alta.titulo === 'string' && x.alta.titulo.trim() && (x.alta.texto === undefined || typeof x.alta.texto === 'string'))) errores.push(donde + bt + ': «alta» es { titulo, texto }: lo que dice en el menú de «Añadir».');
+        // T0788: «dentro», que se pinta en la ficha, tras el apartado de «junto», sin botón.
+        if (x.dentro !== undefined && (x.dentro !== true || !x.junto || x.falta !== undefined || x.alta !== undefined)) errores.push(donde + bt + ': «dentro» es true, con «junto» y sin «falta» ni «alta»: se pinta en la ficha, no es un botón.');
         if (x.cargar !== undefined && x.cargar !== true) errores.push(donde + bt + ': «cargar» es true (se carga al abrir la sección) o no va.');
-      } else if (x.junto !== undefined || x.falta !== undefined || x.alta !== undefined || x.cargar !== undefined || x.cubos !== undefined) errores.push(donde + 'el botón «' + (x.titulo || '') + '»: «junto», «falta», «alta», «cargar» y «cubos» son de un botón con «vista».');
+      } else if (x.junto !== undefined || x.falta !== undefined || x.alta !== undefined || x.cargar !== undefined || x.cubos !== undefined || x.dentro !== undefined) errores.push(donde + 'el botón «' + (x.titulo || '') + '»: «junto», «falta», «alta», «cargar», «cubos» y «dentro» son de un botón con «vista».');
       Object.keys(x.con || {}).forEach(function (k) { columnasCon(x.con[k]).forEach(function (c) { hay(c, 'el botón «' + (x.titulo || '') + '» usa'); }); }); // T0689: también las {COLUMNA} de una plantilla
       // T1017: «principal», true o { si } (cuándo es la principal), y solo en uno que lleva a otra sección (va en el pie).
       if (x.principal !== undefined && x.principal !== true && x.principal !== false && !(x.principal && typeof x.principal === 'object' && !Array.isArray(x.principal) && lista(x.principal.si).length)) errores.push(donde + 'el botón «' + (x.titulo || '') + '»: «principal» es true o { si: [condiciones] }.');
@@ -3518,6 +3520,8 @@
        * T0792 · Y, para la vista que escribe (la cámara de Mis telas): tabla (la de la sección), tablas (la capa de tablas:
        * filas, fila, crear, actualizar), llamar (el de la sección: archivo_subir…), repintar (la lista) y desde: «ficha», «alta»
        * (el «Añadir» de la lista, sin fila), «cargar» (al abrir la sección) o «aviso» (la línea de la vista sobre la lista).
+       * T0788 · Con «dentro», la vista no lleva botón: se pinta en la ficha, tras el apartado de «junto», con su
+       * NUCLEO_VISTAS.<nombre>.dentro(sitio, contexto); si devuelve false, no sale. deshacible(texto, deshacer): el aviso con «Deshacer».
        */
       var vistasCargando = {};
       var vistasArranque = []; // T0792: [{ x, fn }] las vistas con «cargar», ya cargadas al abrir la sección
@@ -3549,7 +3553,7 @@
         return { fila: f, crudo: crudo, titulo: x.titulo, codigo: a.codigo ? f[a.codigo] || '' : '', raiz: RAIZ_WEB, imagen: imagen, aviso: ctx.aviso,
           valor: function (c) { return verTexto(campo(a, c), f, VAL, PROHIB); },
           dato: function (c) { return esRuta(c) ? seguirCrudo(a, D, a.tabla, crudo, c) : crudo[c]; },
-          tabla: a.tabla, tablas: T, llamar: ctx.llamar, repintar: function () { if (S.leido) pintar(); }, desde: desde || 'ficha', boton: x,
+          tabla: a.tabla, tablas: T, llamar: ctx.llamar, repintar: function () { if (S.leido) pintar(); }, desde: desde || 'ficha', boton: x, deshacible: deshacible,
           // La ficha de esa fila, otra vez, si es la que está abierta (con su dato nuevo: la foto recién subida).
           refrescarFicha: function (id) { if (fichaVent && fichaVent === String(id)) { cerrarVentana(true); ficha(String(id)); } } };
       }
@@ -3603,7 +3607,8 @@
         var accRec = acc.filter(function (x) { return !x.ir && !x.vista && recomendacionDe(x, f, hoy); });
         // T1003: los que abren una vista encima (la tela en sus ambientes): junto a su campo («junto») o, si no, en el pie;
         // apagados, con su «falta» debajo, cuando la fila no cumple su «si» (sin foto no hay nada que pintar).
-        var accVista = acc.filter(function (x) { return x.vista; }), vistaPuesta = [];
+        var accVista = acc.filter(function (x) { return x.vista && !x.dentro; }), vistaPuesta = [];
+        var accDentro = acc.filter(function (x) { return x.vista && x.dentro; }); // T0788
         var botonVista = function (x) {
           var apa = vistaApagada(x, f, hoy);
           return '<div class="li-vista"><button type="button" class="u-btn" data-vista="' + acc.indexOf(x) + '"' + (apa ? ' disabled' : '') + '>' + texto(x.titulo) + '</button>' +
@@ -3683,6 +3688,8 @@
             var aqui = htAp ? accVista.filter(function (x) { return x.junto && vistaPuesta.indexOf(x) < 0 && (g.campos || []).indexOf(x.junto) >= 0 && fuera.indexOf(x.junto) < 0; }) : [];
             aqui.forEach(function (x) { vistaPuesta.push(x); });
             if (aqui.length) htAp = htAp.replace(/<\/section>$/, aqui.map(botonVista).join('') + '</section>');
+            // T0788: una vista con «dentro», en su propio apartado, detrás del de «junto» (se rellena al cargar).
+            accDentro.forEach(function (x) { if (htAp && (g.campos || []).indexOf(x.junto) >= 0) htAp += '<section class="li-fgrupo" data-dentro="' + acc.indexOf(x) + '" hidden></section>'; });
             return htAp +
               (nueva || cli ? '' : '<!--li-tras-' + gi + '-->'); // T0731 (R68): el sitio de lo relacionado que va «tras» este apartado
           }).join('');
@@ -3859,6 +3866,13 @@
             b.disabled = true;
             abrirVista(x, a, f, crudo).then(function () { b.disabled = false; }, function (e) { b.disabled = false; ctx.aviso('No se ha podido abrir: ' + ((e && e.message) || e)); });
           });
+        });
+        // T0788: una vista con «dentro» se pinta en su sitio de la ficha; si no carga, la ficha sigue igual sin ella.
+        [].forEach.call(vent.querySelectorAll('[data-dentro]'), function (sitio) {
+          var x = acc[+sitio.getAttribute('data-dentro')];
+          cargarVista(x).then(function (fn) {
+            if (sitio.isConnected && typeof fn.dentro === 'function') sitio.hidden = fn.dentro(sitio, ctxVista(x, a, f, crudo)) === false;
+          }, function () {});
         });
         [].forEach.call(vent.querySelectorAll('[data-accion]'), function (b) {
           b.addEventListener('click', function () {

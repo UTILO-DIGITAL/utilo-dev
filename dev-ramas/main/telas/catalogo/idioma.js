@@ -23,8 +23,8 @@
     'Todas': 'All', 'Otras': 'Other', 'Sin foto': 'No photo', 'Cerrar': 'Close',
     'Todavía no hay telas en el catálogo.': 'There are no fabrics in the catalogue yet.',
     'Ninguna tela con «{q}». Prueba con otra palabra o elige «Todas».': 'No fabrics match “{q}”. Try another word or choose “All”.',
-    'Ninguna tela de {tecnica}.': 'No fabrics in {tecnica}.', '1 tela': '1 fabric', '{n} telas': '{n} fabrics',
-    '{n} colores de este diseño': '{n} colours in this design',
+    'Ninguna tela de {tecnica}.': 'No fabrics in {tecnica}.', '1 diseño': '1 design', '{n} diseños': '{n} designs',
+    '1 color': '1 colour', '{n} colores': '{n} colours',
     // La ficha
     'Composición': 'Composition', 'Hilo del bordado': 'Embroidery thread', 'Ancho': 'Width', 'Peso': 'Weight', 'Rapport': 'Pattern repeat',
     'Resistencia': 'Abrasion resistance', 'Para': 'Suitable for', 'Cuidado': 'Care', 'Certificado': 'Certification',

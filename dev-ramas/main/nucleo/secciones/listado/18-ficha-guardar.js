@@ -8,6 +8,13 @@
             abrirVista(x, a, f, crudo).then(function () { b.disabled = false; }, function (e) { b.disabled = false; ctx.aviso('No se ha podido abrir: ' + ((e && e.message) || e)); });
           });
         });
+        // T0788: una vista con «dentro» se pinta en su sitio de la ficha; si no carga, la ficha sigue igual sin ella.
+        [].forEach.call(vent.querySelectorAll('[data-dentro]'), function (sitio) {
+          var x = acc[+sitio.getAttribute('data-dentro')];
+          cargarVista(x).then(function (fn) {
+            if (sitio.isConnected && typeof fn.dentro === 'function') sitio.hidden = fn.dentro(sitio, ctxVista(x, a, f, crudo)) === false;
+          }, function () {});
+        });
         [].forEach.call(vent.querySelectorAll('[data-accion]'), function (b) {
           b.addEventListener('click', function () {
             var x = acc[+b.getAttribute('data-accion')], cambios = {};

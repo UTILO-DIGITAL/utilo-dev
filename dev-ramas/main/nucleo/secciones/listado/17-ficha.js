@@ -7,6 +7,8 @@
        * T0792 · Y, para la vista que escribe (la cámara de Mis telas): tabla (la de la sección), tablas (la capa de tablas:
        * filas, fila, crear, actualizar), llamar (el de la sección: archivo_subir…), repintar (la lista) y desde: «ficha», «alta»
        * (el «Añadir» de la lista, sin fila), «cargar» (al abrir la sección) o «aviso» (la línea de la vista sobre la lista).
+       * T0788 · Con «dentro», la vista no lleva botón: se pinta en la ficha, tras el apartado de «junto», con su
+       * NUCLEO_VISTAS.<nombre>.dentro(sitio, contexto); si devuelve false, no sale. deshacible(texto, deshacer): el aviso con «Deshacer».
        */
       var vistasCargando = {};
       var vistasArranque = []; // T0792: [{ x, fn }] las vistas con «cargar», ya cargadas al abrir la sección
@@ -38,7 +40,7 @@
         return { fila: f, crudo: crudo, titulo: x.titulo, codigo: a.codigo ? f[a.codigo] || '' : '', raiz: RAIZ_WEB, imagen: imagen, aviso: ctx.aviso,
           valor: function (c) { return verTexto(campo(a, c), f, VAL, PROHIB); },
           dato: function (c) { return esRuta(c) ? seguirCrudo(a, D, a.tabla, crudo, c) : crudo[c]; },
-          tabla: a.tabla, tablas: T, llamar: ctx.llamar, repintar: function () { if (S.leido) pintar(); }, desde: desde || 'ficha', boton: x,
+          tabla: a.tabla, tablas: T, llamar: ctx.llamar, repintar: function () { if (S.leido) pintar(); }, desde: desde || 'ficha', boton: x, deshacible: deshacible,
           // La ficha de esa fila, otra vez, si es la que está abierta (con su dato nuevo: la foto recién subida).
           refrescarFicha: function (id) { if (fichaVent && fichaVent === String(id)) { cerrarVentana(true); ficha(String(id)); } } };
       }
@@ -92,7 +94,8 @@
         var accRec = acc.filter(function (x) { return !x.ir && !x.vista && recomendacionDe(x, f, hoy); });
         // T1003: los que abren una vista encima (la tela en sus ambientes): junto a su campo («junto») o, si no, en el pie;
         // apagados, con su «falta» debajo, cuando la fila no cumple su «si» (sin foto no hay nada que pintar).
-        var accVista = acc.filter(function (x) { return x.vista; }), vistaPuesta = [];
+        var accVista = acc.filter(function (x) { return x.vista && !x.dentro; }), vistaPuesta = [];
+        var accDentro = acc.filter(function (x) { return x.vista && x.dentro; }); // T0788
         var botonVista = function (x) {
           var apa = vistaApagada(x, f, hoy);
           return '<div class="li-vista"><button type="button" class="u-btn" data-vista="' + acc.indexOf(x) + '"' + (apa ? ' disabled' : '') + '>' + texto(x.titulo) + '</button>' +
@@ -172,6 +175,8 @@
             var aqui = htAp ? accVista.filter(function (x) { return x.junto && vistaPuesta.indexOf(x) < 0 && (g.campos || []).indexOf(x.junto) >= 0 && fuera.indexOf(x.junto) < 0; }) : [];
             aqui.forEach(function (x) { vistaPuesta.push(x); });
             if (aqui.length) htAp = htAp.replace(/<\/section>$/, aqui.map(botonVista).join('') + '</section>');
+            // T0788: una vista con «dentro», en su propio apartado, detrás del de «junto» (se rellena al cargar).
+            accDentro.forEach(function (x) { if (htAp && (g.campos || []).indexOf(x.junto) >= 0) htAp += '<section class="li-fgrupo" data-dentro="' + acc.indexOf(x) + '" hidden></section>'; });
             return htAp +
               (nueva || cli ? '' : '<!--li-tras-' + gi + '-->'); // T0731 (R68): el sitio de lo relacionado que va «tras» este apartado
           }).join('');

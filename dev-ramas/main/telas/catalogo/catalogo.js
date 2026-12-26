@@ -21,7 +21,11 @@
  * - T0801 · En castellano y en inglés (idioma.js, «ES | EN» en la cabecera): cada texto pasa por t() y lo que escribe Marta
  *   (color, técnica, composición, uso) por I.color, I.tecnica… En inglés se busca en inglés y, si no hay nada, en castellano.
  *   Lo que se cuenta a la reunión (la técnica que filtra) va siempre en castellano: lo lee Marta.
- * Las funciones de cálculo (filtrar, grupos, filasFicha, enAmbientes) se exportan para las pruebas en node (probar-catalogo.js).
+ * - T0788 · Una foto por diseño (no por color): la portada que elige Marta en la ficha de Mis telas (../portada/portada.js)
+ *   o, si no ha elegido, el primer color con foto. Al buscar un color que no es la portada sale la foto de ese color, con su
+ *   nombre. El título es el nombre del diseño o, sin él, su código. En la ficha, todos sus colores bajo el nombre. Los
+ *   avisos a la reunión siguen siendo por color: abrir un diseño es abrir el color que enseña su tarjeta.
+ * Las funciones de cálculo (filtrar, agrupar, grupos, filasFicha, enAmbientes) se exportan para las pruebas en node (probar-catalogo.js).
  */
 (function () {
   'use strict';
@@ -42,11 +46,11 @@
   var enIngles = {};
   function llano(s) { return ' ' + sinAcentos(s).replace(/gray/g, 'grey').replace(/[^a-z0-9]+/g, ' ').trim(); }
   function buscable(t) {
-    var clave = [t.id, t.color, t.tecnica, t.composicion, t.uso].join('|');
-    return enIngles[clave] || (enIngles[clave] = llano([t.id, I.color(t.color), I.tecnica(t.tecnica), I.composicion(t.composicion), I.cosas(t.uso)].join(' ')));
+    var clave = [t.id, t.color, t.nombre, t.tecnica, t.composicion, t.uso].join('|');
+    return enIngles[clave] || (enIngles[clave] = llano([t.id, I.color(t.color), t.nombre, I.tecnica(t.tecnica), I.composicion(t.composicion), I.cosas(t.uso)].join(' ')));
   }
 
-  /** Las telas de esa técnica («Todas»: todas) que tienen lo buscado en su color, código, técnica, composición o uso. En
+  /** Las telas de esa técnica («Todas»: todas) que tienen lo buscado en su color, código, nombre del diseño, técnica, composición o uso. En
    *  inglés, por el principio de cada palabra («red» no es «embroidered»); si no hay ninguna, como en castellano. */
   function filtrar(telas, tecnica, buscado) {
     var q = sinAcentos(String(buscado || '').trim());
@@ -58,9 +62,32 @@
     }
     return (telas || []).filter(function (t) {
       if (tecnica && tecnica !== 'Todas' && t.tecnica !== tecnica) return false;
-      return !q || sinAcentos([t.id, t.color, t.tecnica, t.composicion, t.uso].join(' ')).indexOf(q) >= 0;
+      return !q || sinAcentos([t.id, t.color, t.nombre, t.tecnica, t.composicion, t.uso].join(' ')).indexOf(q) >= 0;
     });
   }
+
+  /** T0788 · Los colores del diseño de una tela (sin diseño, solo ella), en su orden. */
+  function coloresDe(telas, t) { return t.diseno ? (telas || []).filter(function (x) { return x.diseno === t.diseno; }) : [t]; }
+  /** T0788 · El color que enseña un diseño: su portada; sin ella o sin foto, el primero con foto; sin fotos, el primero. */
+  function cara(colores) {
+    return colores.filter(function (t) { return t.portada && t.foto; })[0] || colores.filter(function (t) { return t.foto; })[0] || colores[0];
+  }
+  /** T0788 · Una tarjeta por diseño de las telas que se ven: [{ tela: la que se enseña, colores: cuántos tiene, otro: si no
+   *  es su portada }]. Si la portada no está entre las vistas (se busca otro color), el primero con foto de las que están. */
+  function agrupar(telas, vistas) {
+    var por = {}, orden = [];
+    (vistas || []).forEach(function (t) {
+      var k = t.diseno ? 'd:' + t.diseno : 't:' + t.id;
+      if (!por[k]) { por[k] = []; orden.push(k); }
+      por[k].push(t);
+    });
+    return orden.map(function (k) {
+      var todos = coloresDe(telas, por[k][0]), c = cara(todos), esta = por[k].indexOf(c) >= 0;
+      return { tela: esta ? c : cara(por[k]), colores: todos.length, otro: !esta };
+    });
+  }
+  /** T0788 · El título de un diseño: su nombre o su código; una tela sin diseño, su color. */
+  function titulo(t) { return t.diseno ? t.nombre || t.diseno : I.color(t.color) || t.id; }
 
   /** Las telas agrupadas por técnica, en el orden de sus técnicas; las que no tienen técnica, al final en «Otras». */
   function grupos(tecnicas, telas) {
@@ -115,7 +142,7 @@
     return { cm: isFinite(n) && n > 0 ? n : 0, simular: String(t.simular || '') };
   }
 
-  var CAT = { filtrar: filtrar, grupos: grupos, filasFicha: filasFicha, lineaTarjeta: lineaTarjeta, mini: mini, enAmbientes: enAmbientes };
+  var CAT = { filtrar: filtrar, agrupar: agrupar, cara: cara, titulo: titulo, grupos: grupos, filasFicha: filasFicha, lineaTarjeta: lineaTarjeta, mini: mini, enAmbientes: enAmbientes };
   if (typeof window === 'undefined' || typeof document === 'undefined') { if (typeof module !== 'undefined') module.exports = CAT; return; }
 
   /* ======================= la página ======================= */
@@ -140,12 +167,17 @@
     }).join('');
   }
 
-  function tarjeta(t) {
-    return '<button class="ca-tarjeta" type="button" data-id="' + texto(t.id) + '" aria-label="' + texto(I.color(t.color) + ', ' + t.id) + '">' +
+  function nColores(n) { return n === 1 ? t_('1 color') : t_('{n} colores', { n: n }); }
+  /** T0788 · La tarjeta de un diseño: x, de agrupar(). */
+  function tarjeta(x) {
+    var t = x.tela, tit = titulo(t), color = t.diseno && x.otro ? I.color(t.color) : '', codigo = t.diseno || t.id;
+    return '<button class="ca-tarjeta" type="button" data-id="' + texto(t.id) + '" aria-label="' + texto([tit, color, t.diseno ? nColores(x.colores) : t.id].filter(Boolean).join(', ')) + '">' +
       '<div class="ca-foto">' + foto(t, '', true) + '</div><div>' +
-      '<p class="ca-color">' + texto(I.color(t.color) || t.id) + '</p>' +
+      '<p class="ca-color">' + texto(tit) + '</p>' +
+      (color ? '<p class="ca-datos ca-otro">' + texto(color) + '</p>' : '') +
+      (t.diseno ? '<p class="ca-datos">' + texto(nColores(x.colores)) + '</p>' : '') +
       (lineaTarjeta(t) ? '<p class="ca-datos">' + texto(lineaTarjeta(t)) + '</p>' : '') +
-      '<p class="ca-datos ca-codigo">' + texto(t.id) + '</p></div></button>';
+      (tit === codigo ? '' : '<p class="ca-datos ca-codigo">' + texto(codigo) + '</p>') + '</div></button>';
   }
 
   function pintar() {
@@ -156,9 +188,11 @@
       p.innerHTML = '<p class="ca-nota">' + texto(buscado.trim() ? t_('Ninguna tela con «{q}». Prueba con otra palabra o elige «Todas».', { q: buscado.trim() }) : t_('Ninguna tela de {tecnica}.', { tecnica: nombreTecnica(tecnica) })) + '</p>';
       return;
     }
-    p.innerHTML = '<p class="ca-nota">' + (vistas.length === 1 ? t_('1 tela') : t_('{n} telas', { n: vistas.length })) + '</p>' +
-      grupos(datos.tecnicas, vistas).map(function (g) {
-        return '<section class="ca-grupo"><h2>' + texto(nombreTecnica(g.tecnica)) + '</h2><div class="ca-rejilla">' + g.telas.map(tarjeta).join('') + '</div></section>';
+    var gs = grupos(datos.tecnicas, vistas).map(function (g) { return { tecnica: g.tecnica, disenos: agrupar(datos.telas, g.telas) }; });
+    var n = gs.reduce(function (s, g) { return s + g.disenos.length; }, 0);
+    p.innerHTML = '<p class="ca-nota">' + (n === 1 ? t_('1 diseño') : t_('{n} diseños', { n: n })) + '</p>' +
+      gs.map(function (g) {
+        return '<section class="ca-grupo"><h2>' + texto(nombreTecnica(g.tecnica)) + '</h2><div class="ca-rejilla">' + g.disenos.map(tarjeta).join('') + '</div></section>';
       }).join('');
   }
 
@@ -171,16 +205,16 @@
     if (abierta && abierta !== id) avisar('cierra', { id: abierta });
     abierta = t.id; abiertaVia = via || '';
     avisar('abre', { id: id, via: via || '', desde: via === 'color' ? desde : '' });
-    var hermanas = datos.telas.filter(function (x) { return x.diseno && x.diseno === t.diseno; });
+    var hermanas = coloresDe(datos.telas, t), tit = titulo(t), col = I.color(t.color);
     var f = $('ca-ficha');
     f.innerHTML = '<div class="ca-arriba"><span class="ca-tecnica">' + texto(I.tecnica(t.tecnica)) + '</span><button class="ca-boton" type="button" data-cerrar>' + texto(t_('Cerrar')) + '</button></div>' +
       '<div class="ca-foto">' + foto(t, I.color(t.color)) + '</div>' +
-      '<h3 id="ca-ficha-titulo">' + texto(I.color(t.color) || t.id) + '</h3><div class="ca-codigo">' + texto(t.id) + '</div>' +
-      (extra ? extra(t, via || '') || '' : '') + bloqueAmbientes(t) +
-      (hermanas.length > 1 ? '<div class="ca-colores"><p>' + texto(t_('{n} colores de este diseño', { n: hermanas.length })) + '</p><div class="ca-muestras">' + hermanas.map(function (h) {
-        return '<button class="ca-muestra" type="button" data-id="' + texto(h.id) + '" aria-label="' + texto(I.color(h.color) || h.id) + '" aria-current="' + (h.id === t.id) + '">' +
-          (h.foto ? '<img src="' + texto(mini(h.foto)) + '" alt="" referrerpolicy="no-referrer">' : texto(h.id.slice(-2))) + '</button>';
-      }).join('') + '</div></div>' : '') +
+      '<h3 id="ca-ficha-titulo">' + texto(tit) + '</h3>' + (t.diseno && col ? '<p class="ca-del-color">' + texto(col) + '</p>' : '') + '<div class="ca-codigo">' + texto(t.id) + '</div>' +
+      (extra ? extra(t, via || '') || '' : '') +
+      (hermanas.length > 1 ? '<div class="ca-colores"><p>' + texto(nColores(hermanas.length)) + '</p><div class="ca-muestras">' + hermanas.map(function (h) {
+        return '<button class="ca-muestra" type="button" data-id="' + texto(h.id) + '" aria-current="' + (h.id === t.id) + '"><span class="ca-m-foto">' +
+          (h.foto ? '<img src="' + texto(mini(h.foto)) + '" alt="" referrerpolicy="no-referrer">' : texto(t_('Sin foto'))) + '</span><span>' + texto(I.color(h.color) || h.id) + '</span></button>';
+      }).join('') + '</div></div>' : '') + bloqueAmbientes(t) +
       '<dl class="ca-tecnico">' + filasFicha(t).map(function (x) { return '<dt>' + texto(x[0]) + '</dt><dd>' + texto(x[1]) + '</dd>'; }).join('') + '</dl>';
     f.hidden = false; $('ca-velo').hidden = false;
     f.querySelector('[data-cerrar]').focus();
@@ -280,12 +314,11 @@
     if (m && m.getAttribute('data-id') !== abierta) abrir(m.getAttribute('data-id'), 'color');
   });
   $('ca-velo').addEventListener('click', cerrar);
-  // Si una foto no carga (borrada, sin permiso, sin conexión): «Sin foto» en la tarjeta y la ficha; en los colores, su número.
+  // Si una foto no carga (borrada, sin permiso, sin conexión): «Sin foto» en la tarjeta, la ficha y los colores.
   document.addEventListener('error', function (e) {
     var img = e.target;
     if (!img || img.tagName !== 'IMG') return;
-    var m = img.closest('.ca-muestra');
-    if (m) { img.outerHTML = texto(String(m.getAttribute('data-id') || '').slice(-2)); return; }
+    if (img.closest('.ca-muestra')) { img.outerHTML = texto(t_('Sin foto')); return; }
     img.outerHTML = '<span class="ca-sin">' + texto(t_('Sin foto')) + '</span>';
   }, true);
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !$('ca-ficha').hidden) cerrar(); });
