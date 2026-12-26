@@ -17,6 +17,8 @@
  *     su seguimiento y las tareas marcadas, en Hoy. Sin marca, se pide ahí.
  *   - Una reunión con apuntes que caduca (12 h) o se queda a medias se ofrece para repasar al abrir el catálogo.
  *
+ * T0800 · «¿Qué tal estas?» (../../recomendar/recomendar.js: las reglas): con una tela que le guste, otras que se le parecen y aún no
+ * ha visto, con su porqué y «Enseñar». Solo aquí, en el panel de Marta: el iPad no las recibe ni carga ese archivo.
  * T0802 · Sin conexión (sin-red-marta.js guarda y sube): se puede empezar, apuntar y acabar. El panel lo dice, «Ahora mira» pasa a
  *   «Lo último que miró» y, si empezó sin conexión, el código sale al volver. «Guardar y acabar» la deja en este Mac.
  *
@@ -120,6 +122,7 @@
 
   var C = window.KANBAN || {}, UG = window.UG || {}, CAT = window.CATALOGO, QR = window.QR;
   var AP = window.APUNTES;
+  var RE = window.RECOMENDAR, recomendar = null, hoja = 0, gustos = ''; // T0800
   var SR = window.TELAS_REUNION_SIN_RED; // T0802
   if (!CAT || !AP || !SR || !UG.supabase) return;
   var CLAVE = 'nucleo_' + (C.clave || 'telas'), GUARDA = 'telas_reunion_sala', COLA = 'telas_reunion_apuntes';
@@ -206,7 +209,7 @@
     if (abierto && !apunte(abierto)) abierto = '';
   }
   function abrirSala(s) {
-    empezarApuntes(s);
+    empezarApuntes(s); pedirParecidas();
     try { localStorage.setItem(GUARDA, s.id); } catch (e) {}
     document.body.classList.add('ru-en-reunion');
     $('ru-empezar').hidden = true;
@@ -340,13 +343,34 @@
       function (e) { aviso(e.message); });
   }
 
+  /* ---------- T0800 · las que se parecen a lo que le gusta ---------- */
+
+  /** El dibujo y el color de cada tela y lo que ya se sabe de la marca. Si no llega, el panel sigue igual sin propuestas. */
+  function pedirParecidas() {
+    var id = sala.id; recomendar = null; hoja = 0; gustos = '';
+    if (!RE) return;
+    RE.estilos();
+    llamar('telas_recomendar', { la_marca: sala.idMarca || null }).then(function (d) { if (sala && sala.id === id) { recomendar = d; pintar(); } }, function () {});
+  }
+  function parecidas() {
+    if (!recomendar) return '';
+    function ids(l) { return l.map(function (a) { return a.tela; }); }
+    var suyas = RE.deMarca(recomendar), si = AP.gustan(ap), no = AP.noVan(ap), firma = JSON.stringify(ap.map(function (a) { return [a.tela, a.gusta, a.color]; }));
+    if (!si.length) return '';
+    if (firma !== gustos) { gustos = firma; hoja = 0; } // con otro apunte, otra vez desde las primeras
+    var l = RE.elegir({ telas: recomendar.telas.filter(function (t) { return tela(t.id); }), gustan: ids(si), noVan: ids(no).concat(suyas.noVan),
+      pide: si.map(function (a) { return a.color; }).filter(Boolean),
+      fuera: suyas.fuera.concat(ids(res.interes), res.ahora.tela || [], sala.ensena || []) });
+    return RE.pintar({ titulo: '¿Qué tal estas?', lista: l, hoja: hoja, boton: sala.unido && !SR.sinRed() ? { texto: 'Enseñar', atributo: 'data-ensenar' } : { texto: 'Ver', atributo: 'data-abrir' } });
+  }
+
   /** Pone un trozo del panel solo si cambia: así no se pierde un toque, el foco ni lo que se está escribiendo. */
   function trozo(id, html) {
     var n = $(id); if (!n || puesto[id] === html) return;
     var f = document.activeElement, dentro = f && n.contains(f) ? f : null, sel = '';
     if (dentro) {
       if (dentro.id) sel = '#' + dentro.id;
-      else ['data-gusta', 'data-nogusta', 'data-metros', 'data-otra', 'data-ap-abrir', 'data-ap-muestra', 'data-ensenar', 'data-abrir'].some(function (a) {
+      else ['data-gusta', 'data-nogusta', 'data-metros', 'data-otra', 'data-ap-abrir', 'data-ap-muestra', 'data-ensenar', 'data-abrir', 'data-re-otras'].some(function (a) {
         if (!dentro.hasAttribute(a)) return false;
         sel = '[' + a + '="' + dentro.getAttribute(a) + '"]'; return true;
       });
@@ -365,7 +389,7 @@
     if (!sala || tarde || pulsando) return;
     var sinRed = SR.sinRed();
     res = resumir(sala.eventos, hastaCuando());
-    if (!$('ap-cab')) { puesto = {}; $('ru-panel').innerHTML = ['ap-cab', 'ap-corte', 'ap-ahora', 'ap-botones', 'ap-sube', 'ap-lista', 'ap-interes', 'ap-resto'].map(function (id) { return '<div id="' + id + '"></div>'; }).join(''); }
+    if (!$('ap-cab')) { puesto = {}; $('ru-panel').innerHTML = ['ap-cab', 'ap-corte', 'ap-ahora', 'ap-botones', 'ap-sube', 'ap-lista', 'ap-recomendar', 'ap-interes', 'ap-resto'].map(function (id) { return '<div id="' + id + '"></div>'; }).join(''); }
     var url = urlIpad(sala.codigo), qr = QR ? QR.svg(url, { margen: 2 }) : '';
     var corta = urlIpad('').replace(/^https?:\/\//, '').replace(/\/$/, '');
     var unido = !!sala.unido;
@@ -386,6 +410,7 @@
     trozo('ap-botones', unido && a.tela && tela(a.tela) ? AP.botones(a.tela, apunte(a.tela)) : '');
     trozo('ap-sube', corte && !sinRed && Object.keys(cola).length ? '<p class="ap-sube" role="status">Aún sin guardar. Lo apuntado está en este ordenador y se guarda solo en cuanto haya conexión.</p>' : '');
     trozo('ap-lista', '<h3>Apuntado' + (ap.length ? ' (' + ap.length + ')' : '') + '</h3>' + AP.lista(ap, abierto, info, hermanas));
+    trozo('ap-recomendar', parecidas());
     var max = res.interes.length ? res.interes[0].puntos : 1;
     trozo('ap-interes', '<h3>Lo que más le interesa</h3>' + (res.interes.length ? '<ol class="ru-interes">' + res.interes.slice(0, 8).map(function (x) {
       return '<li><div class="ru-fila"><button type="button" class="ru-enl" data-abrir="' + texto(x.tela) + '">' + texto(nombre(x.tela)) + '</button>' +
@@ -494,6 +519,7 @@
     if (b.hasAttribute('data-cancelar')) return cerrarModal();
     if (b.hasAttribute('data-ensenar')) return ensenar(b.getAttribute('data-ensenar'));
     if (b.hasAttribute('data-abrir')) return CAT.abrir(b.getAttribute('data-abrir'));
+    if (b.hasAttribute('data-re-otras')) { hoja++; return pintar(); }
     if (b.hasAttribute('data-acabar')) return preguntarAcabar();
     if (b.hasAttribute('data-guardar')) return guardar();
     if (b.hasAttribute('data-repasar')) return repasarPendiente();
@@ -543,7 +569,7 @@
     if (!sala) { if (!SR.sinRed() && $('ru-empezar') && $('ru-modal').hidden) buscarPendiente(); return; }
     pintar(); CAT.repintarFicha();
     var s = $('ap-sin-red'); if (s) s.hidden = !SR.sinRed();
-    if (!SR.sinRed()) ver();
+    if (!SR.sinRed()) { ver(); if (!recomendar) pedirParecidas(); } // T0800: si empezó sin conexión, las propuestas llegan al volver
   });
   // Cuando el catálogo ya está (con sesión): el botón y, si había una reunión abierta en este navegador, seguir con ella.
   CAT.oir(alPasar);

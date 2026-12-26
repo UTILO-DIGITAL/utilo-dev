@@ -317,6 +317,8 @@
           // T0731 (R68): con «tras», justo detrás de ese apartado de la ficha («Su seguimiento», tras «En qué punto está»); si no
           // está (la vista para un cliente, un alta), en su sitio de siempre.
           var gTras = r.tras === undefined ? -1 : grupos.map(function (g) { return g.titulo; }).indexOf(r.tras), marca = '<!--li-tras-' + gTras + '-->';
+          // T0800: una vista con «dentro» y «junto» el título de este relacionado, justo detrás (y con él, si va «tras» otro).
+          accDentro.forEach(function (x) { if (x.junto === r.titulo) secH += '<section class="li-fgrupo" data-dentro="' + acc.indexOf(x) + '" hidden></section>'; });
           if (gTras >= 0 && h.indexOf(marca) >= 0) h = h.replace(marca, function () { return secH + marca; }); else h += secH;
         });
         h = h.replace(/<!--li-tras-\d+-->/g, '');

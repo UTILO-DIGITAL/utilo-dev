@@ -150,7 +150,7 @@
   }
 
   var A = { METROS: METROS, leerMetros: leerMetros, decirMetros: decirMetros, linea: linea, corta: corta, deTarjeta: deTarjeta, juntar: juntar, tareas: tareas, sinApuntar: sinApuntar,
-    textoHistorial: textoHistorial, img: img, botones: botones, lista: lista, repaso: repaso };
+    textoHistorial: textoHistorial, gustan: gustan, noVan: noVan, img: img, botones: botones, lista: lista, repaso: repaso };
   if (typeof window !== 'undefined') window.APUNTES = A;
   if (typeof module !== 'undefined') module.exports = A;
 })();

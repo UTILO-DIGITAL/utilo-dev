@@ -85,7 +85,8 @@
         var bt = 'el botón «' + (x.titulo || '') + '»';
         if (typeof x.vista !== 'string' || !/^[\w-]+(\/[\w-]+)*\.js$/.test(x.vista)) errores.push(donde + bt + ': «vista» es la ruta de su JS dentro de web/, como "telas/ambientes/ambientes.js".');
         if (x.ir || x.poner) errores.push(donde + bt + ' lleva «vista» y «' + (x.ir ? 'ir' : 'poner') + '»: o abre una vista, o lleva a otra sección, o cambia la fila.');
-        if (x.junto !== undefined) hay(x.junto, bt + ' va junto a');
+        // T0800: con «dentro», también el título de un RELACIONADO: se pinta detrás de él.
+        if (x.junto !== undefined && !(x.dentro === true && lista(ap.relacionados).some(function (r) { return r.titulo === x.junto; }))) hay(x.junto, bt + ' va junto a');
         if (x.falta !== undefined && (typeof x.falta !== 'string' || !x.falta.trim())) errores.push(donde + bt + ': «falta» es la frase que dice por qué sale apagado.');
         if (x.falta !== undefined && !lista(x.si).length) errores.push(donde + bt + ' lleva «falta» sin «si»: nunca saldría apagado.');
         camposCond(x.si).forEach(function (c) { hay(c, bt + ' sale con'); });

@@ -933,7 +933,8 @@
         var bt = 'el botón «' + (x.titulo || '') + '»';
         if (typeof x.vista !== 'string' || !/^[\w-]+(\/[\w-]+)*\.js$/.test(x.vista)) errores.push(donde + bt + ': «vista» es la ruta de su JS dentro de web/, como "telas/ambientes/ambientes.js".');
         if (x.ir || x.poner) errores.push(donde + bt + ' lleva «vista» y «' + (x.ir ? 'ir' : 'poner') + '»: o abre una vista, o lleva a otra sección, o cambia la fila.');
-        if (x.junto !== undefined) hay(x.junto, bt + ' va junto a');
+        // T0800: con «dentro», también el título de un RELACIONADO: se pinta detrás de él.
+        if (x.junto !== undefined && !(x.dentro === true && lista(ap.relacionados).some(function (r) { return r.titulo === x.junto; }))) hay(x.junto, bt + ' va junto a');
         if (x.falta !== undefined && (typeof x.falta !== 'string' || !x.falta.trim())) errores.push(donde + bt + ': «falta» es la frase que dice por qué sale apagado.');
         if (x.falta !== undefined && !lista(x.si).length) errores.push(donde + bt + ' lleva «falta» sin «si»: nunca saldría apagado.');
         camposCond(x.si).forEach(function (c) { hay(c, bt + ' sale con'); });
@@ -3833,6 +3834,8 @@
           // T0731 (R68): con «tras», justo detrás de ese apartado de la ficha («Su seguimiento», tras «En qué punto está»); si no
           // está (la vista para un cliente, un alta), en su sitio de siempre.
           var gTras = r.tras === undefined ? -1 : grupos.map(function (g) { return g.titulo; }).indexOf(r.tras), marca = '<!--li-tras-' + gTras + '-->';
+          // T0800: una vista con «dentro» y «junto» el título de este relacionado, justo detrás (y con él, si va «tras» otro).
+          accDentro.forEach(function (x) { if (x.junto === r.titulo) secH += '<section class="li-fgrupo" data-dentro="' + acc.indexOf(x) + '" hidden></section>'; });
           if (gTras >= 0 && h.indexOf(marca) >= 0) h = h.replace(marca, function () { return secH + marca; }); else h += secH;
         });
         h = h.replace(/<!--li-tras-\d+-->/g, '');
