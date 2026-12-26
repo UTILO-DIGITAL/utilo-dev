@@ -205,6 +205,9 @@
   var CAT = { filtrar: filtrar, agrupar: agrupar, cara: cara, titulo: titulo, grupos: grupos, basesDe: basesDe, filasFicha: filasFicha, lineaTarjeta: lineaTarjeta, mini: mini, enAmbientes: enAmbientes };
   if (typeof window === 'undefined' || typeof document === 'undefined') { if (typeof module !== 'undefined') module.exports = CAT; return; }
 
+  window.TELAS_CATALOGO = CAT; // T0806: la ficha pública de una tela (../plataforma/tela/) usa estas cuentas, sin la página del catálogo
+  if (!document.getElementById('ca-principal')) return;
+
   /* ======================= la página ======================= */
 
   var C = window.KANBAN || {};

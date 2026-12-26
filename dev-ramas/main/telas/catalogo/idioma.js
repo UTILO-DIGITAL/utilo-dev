@@ -3,7 +3,7 @@
  *
  * Lo que ve un cliente: el Catálogo para marcas y el iPad de la reunión. La app de Marta (y su panel de la reunión) sigue
  * en castellano. «ES | EN» en la cabecera ([data-idioma]); lo elegido se queda en esa pestaña (sessionStorage).
- * De entrada, castellano; en el iPad de la reunión, el idioma del aparato: castellano si es de España y si no, inglés.
+ * De entrada, castellano; en el iPad de la reunión y en la ficha pública de una tela (T0806), el idioma del aparato: castellano si es de España y si no, inglés.
  * - Los textos de la página: t('texto en castellano', { n: 3 }), con su inglés en TEXTOS. En el HTML, data-t (el texto),
  *   data-t-aria y data-t-placeholder. Un texto nuevo sin su inglés hace fallar herramientas/probar-idioma.js.
  * - Los datos que escribe Marta (el color y el dibujo, la técnica, la composición, para qué sirve): no guarda nada en
@@ -47,6 +47,15 @@
     'Cojín': 'Cushion', 'Puff cuadrado': 'Square pouffe', 'Puff hexagonal': 'Hexagonal pouffe', 'Puff redondo': 'Round pouffe', 'Cabecero de matrimonio': 'Double headboard',
     'Cabecero infantil': 'Children’s headboard', 'Cabecero individual': 'Single headboard', 'Cojín rulo': 'Bolster cushion', 'Banco tapizado': 'Upholstered bench', 'Butaca': 'Armchair',
     'Cojín rectangular': 'Rectangular cushion', 'Estor': 'Blind', 'Cojines de sofá': 'Sofa cushions', 'Cortinas': 'Curtains', 'Papel pintado': 'Wallpaper',
+    // La ficha pública de una tela, la del QR (T0806)
+    'Marta Canela · Tela': 'Marta Canela · Fabric', 'Cargando la tela…': 'Loading the fabric…', 'Características': 'Specifications',
+    'Las fotos de muestra y de color son de la tela real. Las de ambientes son simulaciones orientativas: la escala del dibujo es aproximada. Recomendamos ver la muestra física antes de decidir.':
+      'Sample and colour photos show the real fabric. Room settings are indicative simulations: the pattern scale is approximate. We recommend seeing a physical sample before deciding.',
+    'Recomendamos ver la muestra física antes de decidir.': 'We recommend seeing a physical sample before deciding.',
+    'Esta tela ya no está en la colección': 'This fabric is no longer in the collection', 'Escribe a Marta y te propone una parecida.': 'Write to Marta and she will suggest a similar one.',
+    'No encontramos esta tela': 'We can’t find this fabric',
+    'Vuelve a leer el código del catálogo. Si sigue igual, escribe a Marta con el código de la tela.': 'Please scan the code in the catalogue again. If that doesn’t help, write to Marta with the fabric code.',
+    'No se ha podido abrir la ficha': 'This page could not be opened', 'Mira tu conexión y vuelve a probar.': 'Check your connection and try again.', 'Volver a probar': 'Try again',
     // El iPad de la reunión
     'Escribe el código que sale en la pantalla de Marta': 'Enter the code shown on Marta’s screen', 'Borrar': 'Delete',
     'Mientras dure la reunión, Marta verá qué telas miras para prepararte una propuesta.': 'During the meeting, Marta will see which fabrics you look at so she can prepare a proposal for you.',
@@ -244,7 +253,7 @@
   var guardado = ''; try { guardado = sessionStorage.getItem(CLAVE) || ''; } catch (e) {}
   // El iPad de la reunión (o el móvil del cliente, con el QR): el idioma del aparato. El catálogo de Marta, castellano.
   var deAqui = /^(es|ca|gl|eu)\b/i.test(navigator.language || 'es');
-  idioma = guardado === 'en' || guardado === 'es' ? guardado : (window.KANBAN || {}).reunion && !deAqui ? 'en' : 'es';
+  idioma = guardado === 'en' || guardado === 'es' ? guardado : ((window.KANBAN || {}).reunion || (window.KANBAN || {}).publica) && !deAqui ? 'en' : 'es'; // publica: la ficha del QR (T0806)
   pagina();
   window.TELAS_IDIOMA = I;
 })();

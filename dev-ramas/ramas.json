@@ -4,10 +4,10 @@
    "tarea": "",
    "titulo": "Lo fusionado (aún no publicado)",
    "pr": null,
-   "commit": "3db88149",
-   "ultimo": "Merge pull request #755 from UTILO-DIGITAL/T1101-entrar-telas-dev",
+   "commit": "5db01962",
+   "ultimo": "Merge pull request #756 from UTILO-DIGITAL/T0806-ficha-publica-telas",
    "quien": "",
-   "fecha": "2026-12-26T21:49:45.643Z",
+   "fecha": "2026-12-26T22:31:51.481Z",
    "toca": [],
    "comun": false,
    "paginas": [
@@ -135,6 +135,34 @@
      "entrar": [
       "codigo"
      ],
+     "cambia": true
+    },
+    {
+     "ruta": "dev/telas/tela/",
+     "nombre": "Ficha pública de una tela (QR)",
+     "iniciativa": "telas",
+     "proyecto": "telas/plataforma",
+     "carga": [
+      "web/nucleo/secciones/ajustes.js",
+      "web/nucleo/secciones/economia.js",
+      "web/nucleo/secciones/listado.js",
+      "web/telas/ajustes/inicio.js",
+      "web/telas/ambientes/ambientes.js",
+      "web/telas/catalogo/catalogo.js",
+      "web/telas/catalogo/idioma.js",
+      "web/telas/plataforma/montaje.js",
+      "web/telas/plataforma/tela/tela.css",
+      "web/telas/plataforma/tela/tela.js",
+      "web/telas/secciones/catalogo.js",
+      "web/telas/secciones/precio.js"
+     ],
+     "clave": "dev-telas-ficha",
+     "supabase": {
+      "url": "https://kwrbgqozivazacbnipnp.supabase.co",
+      "clave": "sb_publishable_J4f3mRq_JWYif1GitUVs2A_61LZ0Fcx",
+      "nombre": "telas-dev"
+     },
+     "publica": true,
      "cambia": true
     },
     {
@@ -492,7 +520,8 @@
      "20261226190000_recomendar.sql",
      "20261226191500_reunion_sin_cobertura.sql",
      "20261226191501_ofertas.sql",
-     "20261226193000_ofertas_reglas.sql"
+     "20261226193000_ofertas_reglas.sql",
+     "20261226225000_ficha_publica.sql"
     ],
     "utilo": [
      "20261105150000_latido.sql",
