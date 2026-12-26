@@ -1,21 +1,24 @@
 /*
- * Calcular precio · Telas (T0653) · clientes/telas/modulos/precio de utilo-apps
+ * Hacer oferta · Telas (T0653, T0796; antes, «Calcular precio») · clientes/telas/modulos/precio de utilo-apps
  *
- * La calculadora de Marta: lo que le cuesta una tela (de Mis telas o escribiendo el coste) con el envío y el precio para un
- * cliente, poniendo lo que quiere ganar o el precio, al lado de lo que ese cliente paga hoy (su Comparativa). Avisa si el
- * precio no cubre lo que le cuesta. Solo guarda, si Marta quiere, el precio propuesto a una marca (PROPUESTAS, T0687). Lo que le cuesta sin el envío es el mismo cálculo que «Te cuesta con
- * el arancel» de Mis telas y que «Te cuesta» de la Comparativa de una marca (la prueba compara los tres, T0728; T0783). T0657: lo que gana va en euros por metro, sin porcentajes ni mínimo (Marta, 19/11/2026: «Mi margen es precio de
- * venta − (precio de coste + transporte). Por eso no quiero definir un %»).
- * T0659: junto a «Ganas», lo que suele ganar por metro con esa tela o esa marca, de sus facturas (solo para quien ve Economía).
- * T0783 (punto 6 de Marta): en Ajustes ya no hay envío fijo sino el arancel (8 % de lo que paga al proveedor). Lo que le cuesta
- * es el coste en euros + el arancel + el envío de este pedido, que se escribe aquí (vacío y «Del pedido» al abrir: lo cotiza
- * en cada pedido). Sin envío, «Falta el envío»: nunca un precio sin él.
+ * Marta elige marca y tela, pone los metros y la cotización del envío y ve lo que factura y lo que gana en todo el pedido,
+ * poniendo lo que quiere ganar por metro o el precio, al lado de lo que esa marca paga hoy (su Comparativa).
+ * - Lo que le cuesta: la tela en euros + el arancel de Ajustes (T0783) + el envío del pedido. Sin el envío, es el mismo
+ *   cálculo que «Te cuesta con el arancel» de Mis telas y que «Te cuesta» de la Comparativa (la prueba compara los tres, T0728).
+ *   Sin metros o sin envío no hay oferta: dice qué falta, nunca un precio a medias.
+ * - Lo que gana va en euros, sin porcentajes (T0657; Marta, 19/11/2026: «Mi margen es precio de venta − (precio de coste +
+ *   transporte). Por eso no quiero definir un %»). T0796 (punto 12 de Marta): si en el pedido gana menos del límite de Ajustes
+ *   (100 €), avisa y dice con qué precio llega. Nunca impide nada.
+ * - El envío va dentro del precio o aparte, como elija en cada oferta (T0796); al cambiar, lo que gana es lo mismo.
+ * - Al elegir la marca salen las telas que le interesan, con los metros que apuntó en la reunión (INTERESES, T0795).
+ * - T0659: junto a «Ganas», lo que suele ganar por metro, de sus facturas (solo para quien ve Economía).
+ * Al copiarla para WhatsApp guarda la oferta en la ficha de la marca (PROPUESTAS, T0687 y T0775); lo demás, solo lo lee.
  */
 (function () {
   'use strict';
   // T0787: COMPOSICION, FIBRAS y PRODUCTOS, para saber qué telas son equivalentes (material y el peso que pide cada uso).
-  var TABLAS = ['TELAS', 'DISENOS', 'TECNICAS', 'ESTADOS_TELA', 'AJUSTES', 'MARCAS', 'COMPARATIVA', 'COMPETIDORES', 'TIPOS_PRECIO', 'PROPUESTAS', 'NECESIDADES', 'COMPOSICION', 'FIBRAS', 'PRODUCTOS'];
-  var PUEDEN_FALTAR = ['COMPARATIVA', 'PROPUESTAS', 'NECESIDADES', 'COMPOSICION', 'FIBRAS', 'PRODUCTOS'];
+  var TABLAS = ['TELAS', 'DISENOS', 'TECNICAS', 'ESTADOS_TELA', 'AJUSTES', 'MARCAS', 'COMPARATIVA', 'COMPETIDORES', 'TIPOS_PRECIO', 'PROPUESTAS', 'NECESIDADES', 'COMPOSICION', 'FIBRAS', 'PRODUCTOS', 'INTERESES'];
+  var PUEDEN_FALTAR = ['COMPARATIVA', 'PROPUESTAS', 'NECESIDADES', 'COMPOSICION', 'FIBRAS', 'PRODUCTOS', 'INTERESES'];
 
   /* ======================= cálculo (también para las pruebas en node) ======================= */
 
@@ -43,8 +46,9 @@
   function ajustes(D) {
     var a = D.fila('AJUSTES', 'AJUSTES') || {};
     // T0783: el arancel en tanto por uno (0,08); vacío o 0 es que falta, como «Falta el arancel» en Mis telas.
-    var ar = aNum(a.ARANCEL);
-    return { rupias: aNum(a.RUPIAS_POR_EURO), arancel: ar > 0 ? ar : NaN };
+    var ar = aNum(a.ARANCEL), min = aNum(a.GANANCIA_MINIMA);
+    // T0796: si gana menos de esto en un pedido, avisa; vacío o 0, no avisa.
+    return { rupias: aNum(a.RUPIAS_POR_EURO), arancel: ar > 0 ? ar : NaN, minimo: min > 0 ? min : NaN };
   }
   /** Las telas que se pueden elegir (sin las descartadas), por código: { id, nombre, tec (su técnica), diseno, inr, ancho }. */
   function telas(D) {
@@ -75,16 +79,6 @@
     return [t.tec, c ? c.charAt(0).toLowerCase() + c.slice(1) : ''].filter(Boolean).join(', ');
   }
   /**
-   * T0775 · Las cuentas, en una línea: «1.950 ₹ son 17,73 € + 1,42 € de arancel + 3,00 € de envío + 7,85 € que ganas =
-   * 30,00 €/m» (T0783: con el arancel). Sin lo que gana (o perdiendo), hasta lo que cuesta: «… de envío = 22,15 €/m».
-   */
-  function cuentas(t, r) {
-    if (!t || isNaN(r.base) || isNaN(r.arancel) || isNaN(r.envio)) return '';
-    var origen = !isNaN(t.inr) && isNaN(t.eur) ? cifra(t.inr, 0) + ' ₹ son ' + cifra(r.base) + ' €' : cifra(r.base) + ' €';
-    var gana = !isNaN(r.precio) && !r.perdida && r.gana > 0;
-    return origen + ' + ' + cifra(r.arancel) + ' € de arancel + ' + cifra(r.envio) + ' € de envío' + (gana ? ' + ' + cifra(r.gana) + ' € que ganas = ' + cifra(r.precio) : ' = ' + cifra(r.coste)) + ' €/m';
-  }
-  /**
    * Lo que cuesta en euros, sin arancel ni envío: las rupias entre el cambio (redondeado a céntimos, como Mis telas) o los euros escritos.
    * NaN si falta; T0728: también si es 0 o menos («falta el coste», como el envío a 0).
    */
@@ -94,11 +88,8 @@
     if (!(t.inr > 0) || !(rupias > 0)) return NaN;
     return r2(t.inr / rupias);
   }
-  /** El envío por metro: el escrito o, del pedido entero, repartido entre los metros. NaN si falta (también a 0: T0678). */
-  function envioMetro(e) {
-    if (e.modo === 'pedido') { var tot = aNum(e.total), m = aNum(e.metros); return tot > 0 && m > 0 ? tot / m : NaN; }
-    var n = aNum(e.metro); return n > 0 ? n : NaN;
-  }
+  /** El envío por metro: el del pedido entero repartido entre sus metros. NaN si falta uno de los dos (también a 0: T0678). */
+  function envioMetro(e) { var tot = aNum(e.total), m = aNum(e.metros); return tot > 0 && m > 0 ? tot / m : NaN; }
   /**
    * T0783 · El arancel de un coste en euros (sin envío), redondeado a céntimos como Mis telas: 17,73 € al 8 % → 1,42 €.
    * NaN si falta el coste o el arancel.
@@ -311,43 +302,88 @@
   }
 
   /**
-   * Todo lo que enseña la pantalla, de lo que hay escrito: s = { tela (la de la lista, con eur si es «otra»), envio, gana
-   * (euros por metro) o precio y modo (el último que se ha escrito: 'gana' o 'precio') }, a = ajustes(D).
-   * → { coste (con arancel y envío), base (sin los dos), arancel, envio, precio, gana (negativo: pierde), perdida, imposible }
+   * Todo lo que enseña la pantalla, de lo que hay escrito: s = { tela (la de la lista, con eur si es «otra»), envio
+   * ({ total, metros, aparte }: el de todo el pedido y si se le cobra aparte a la marca), gana (euros por metro) o precio y
+   * modo (el último que se ha escrito: 'gana' o 'precio') }, a = ajustes(D).
+   * → por metro: { base (el proveedor, en euros), arancel, envio, coste (los tres), precio, gana, puesto (lo que le sale a la
+   *   marca con el envío: el precio, o el precio + el envío si va aparte), minimoPrecio (con el que llega al límite de Ajustes) }
+   *   del pedido (T0796): { metros, total: { tela, arancel, envio, coste, telas (lo que se le cobra por la tela), factura,
+   *   gana } }, perdida (pierde), poco (gana menos del límite), aparte e imposible.
+   * T0796 · Lo que gana en el pedido = lo que factura sin IVA − la tela − el arancel − el envío. Sin metros o sin envío no
+   * hay ni coste ni precio. Con el envío aparte, lo que gana por metro no lo lleva: el precio baja y la ganancia es la misma.
    * T0728: un precio de 0 o menos no es un precio (un «Ganas» de −20 con un coste de 14,27): sin precio ni ganancia, e imposible.
    */
   function calcular(s, a) {
     var base = costeEur(s.tela, a.rupias), envio = envioMetro(s.envio), ara = arancelDe(base, a.arancel);
-    var r = { base: base, arancel: ara, envio: envio, coste: NaN, precio: NaN, gana: NaN };
+    var r = { base: base, arancel: ara, envio: envio, metros: aNum(s.envio.metros), aparte: !!s.envio.aparte, coste: NaN, precio: NaN, gana: NaN, puesto: NaN, minimoPrecio: NaN, total: null };
     if (isNaN(base) || isNaN(ara) || isNaN(envio)) return r;
     r.coste = r2(base + ara + envio);
+    var cubre = r.aparte ? r2(base + ara) : r.coste; // lo que tiene que cubrir el precio por metro
     if (s.modo === 'gana') {
       var g = aNum(s.gana);
-      if (!isNaN(g)) { r.precio = precioDe(r.coste, g); r.gana = ganaDe(r.coste, r.precio); }
+      if (!isNaN(g)) { r.precio = precioDe(cubre, g); r.gana = ganaDe(cubre, r.precio); }
     } else {
       var p = aNum(s.precio);
-      if (!isNaN(p)) { r.precio = r2(p); r.gana = ganaDe(r.coste, r.precio); }
+      if (!isNaN(p)) { r.precio = r2(p); r.gana = ganaDe(cubre, r.precio); }
     }
     if (isNaN(r.precio)) return r;
     if (!(r.precio > 0)) { r.precio = NaN; r.gana = NaN; r.imposible = true; return r; }
-    r.perdida = r.gana < 0;
+    var m = r.metros, env = r2(aNum(s.envio.total)), t = { tela: r2(base * m), arancel: r2(ara * m), envio: env, telas: r2(r.precio * m) };
+    t.coste = r2(t.tela + t.arancel + env);
+    t.factura = r2(t.telas + (r.aparte ? env : 0));
+    t.gana = r2(t.factura - t.coste);
+    r.total = t;
+    r.puesto = r.aparte ? r2(t.factura / m) : r.precio;
+    r.perdida = t.gana < 0;
+    r.poco = !r.perdida && t.gana < a.minimo;
+    // El céntimo de arriba, para que con ese precio llegue de verdad.
+    if (a.minimo > 0) r.minimoPrecio = Math.ceil((a.minimo + t.coste - (r.aparte ? env : 0)) / m * 100 - 1e-6) / 100;
     return r;
+  }
+  /** T0796 · Lo primero que falta para tener una oferta, dicho para Marta; '' si no falta nada de lo que cuesta. */
+  function falta(t, r) {
+    if (!t) return 'Elige una tela de Mis telas o «Otra: escribo el coste».';
+    if (isNaN(r.base)) return t.otra || t.escrito ? 'Falta el coste: escríbelo para calcular.' : 'Falta el cambio de rupias en Ajustes.';
+    if (isNaN(r.arancel)) return 'Falta el arancel en Ajustes.';
+    if (!(r.metros > 0)) return 'Faltan los metros: sin ellos no se puede hacer la oferta.';
+    if (isNaN(r.envio)) return 'Falta el envío: pon la cotización de todo el pedido.';
+    return '';
+  }
+  /** «100 m», «37,50 m», «1.250 m». */
+  function enMetros(m) { return cifra(m, m % 1 ? 2 : 0) + ' m'; }
+  /** «100 €», «99,50 €»: un límite, sin decimales si no hacen falta. */
+  function redondo(n) { return cifra(n, n % 1 ? 2 : 0) + ' €'; }
+  /**
+   * T0796 · Las telas que le interesan a una marca (INTERESES: lo que apuntó en la reunión o en su ficha), para empezar la
+   * oferta por una: sin las descartadas (por la marca o por Marta), primero las que le gustan y las que ya tienen metros.
+   * → [{ tela (la de telas()), metros (NaN si no los dijo) }]
+   */
+  function interesan(D, marca) {
+    if (!marca) return [];
+    var ts = {};
+    telas(D).forEach(function (t) { ts[t.id] = t; });
+    return (D.filas('INTERESES') || []).filter(function (i) { return String(i.ID_MARCA) === String(marca) && i.ESTADO !== 'Descartada' && ts[i.ID_TELA]; }).map(function (i) {
+      var m = aNum(i.METROS);
+      return { tela: ts[i.ID_TELA], metros: m > 0 ? m : NaN, gusta: i.ESTADO === 'Le gusta' };
+    }).sort(function (x, y) { return (y.gusta - x.gusta) || ((y.metros > 0) - (x.metros > 0)) || x.tela.id.localeCompare(y.tela.id, 'es'); });
   }
   /** Diez por ciento menos de lo que paga, si cubre lo que te cuesta; si no, NaN. */
   function ofrecer(su, coste) { var p = r2(su * 0.9); return p > coste ? p : NaN; }
 
   /**
-   * T0687 · Lo que Marta pega en WhatsApp: la tela, su ancho y peso y el precio, sin IVA y con el envío incluido (nunca un
-   * precio sin el envío; T0728: sin decir hasta dónde llega). Nunca el proveedor, la referencia del proveedor ni lo que le
-   * cuesta. Con «Otra», el nombre que ha escrito para el cliente (T0728: sin él, no se copia). T0728: con el envío del pedido,
-   * el precio vale para esos metros y lo dice («para un pedido de 120 m»). envio = { modo, metros } (lo de la pantalla).
+   * T0687 · Lo que Marta pega en WhatsApp: la tela, su ancho y peso y la oferta, sin IVA. T0796: con los metros, el precio por
+   * metro y el total; el envío, incluido o en su línea. Nunca un precio sin decir el envío (T0728: sin decir hasta dónde llega),
+   * ni el proveedor, ni la referencia del proveedor, ni lo que le cuesta o gana. Con «Otra», el nombre que ha escrito para el
+   * cliente (T0728: sin él, no se copia). r = lo de calcular().
    */
-  function whatsapp(t, precio, envio) {
-    var l = [t.nombre + (t.id ? ' (' + t.id + ')' : '')], med = [], m = envio && envio.modo === 'pedido' ? aNum(envio.metros) : NaN;
+  function whatsapp(t, r) {
+    var c = String(t.color || '').trim(), l = [(t.tec && c ? t.tec + ' ' + c.charAt(0).toLowerCase() + c.slice(1) : t.nombre) + (t.id ? ' (' + t.id + ')' : '')], med = [];
     if (t.ancho > 0) med.push(cifra(t.ancho, 0) + ' cm de ancho');
     if (t.gsm > 0) med.push(cifra(t.gsm, 0) + ' g/m²');
     if (med.length) l.push(med.join(' · '));
-    l.push('Precio: ' + cifra(precio) + ' €/m + IVA, con el envío incluido' + (m > 0 ? ', para un pedido de ' + cifra(m, m % 1 ? 2 : 0) + ' m' : '') + '.');
+    var x = r.total, telasTxt = enMetros(r.metros) + ' a ' + cifra(r.precio) + ' €/m: ' + cifra(x.telas) + ' €';
+    if (!r.aparte) l.push(telasTxt + ' + IVA, con el envío incluido');
+    else l.push(telasTxt, 'Envío: ' + cifra(x.envio) + ' €', 'Total: ' + cifra(x.factura) + ' € + IVA');
     return l.join('\n');
   }
   /** T0728 · Si se puede copiar para WhatsApp: con un precio de verdad y el nombre de la tela (el de «Otra», escrito). */
@@ -370,12 +406,20 @@
     if (!p || isNaN(p.min) || isNaN(precio)) return '';
     return precio < p.min ? 'debajo' : precio > p.max ? 'encima' : 'dentro';
   }
-  /** T0687 · La fila de PROPUESTAS que guarda «Guardar en su ficha»: hace falta la marca, una tela de Mis telas y el precio. */
+  /**
+   * T0687 · La fila de PROPUESTAS que se guarda en la ficha: hace falta la marca, una tela de Mis telas y el precio. T0796:
+   * con sus metros, el envío de todo el pedido y cómo se le cobra.
+   */
   function propuesta(marca, t, r, hoy) {
     if (!marca || !t || !t.id || isNaN(r.precio)) return null;
-    var p = { ID_MARCA: marca, ID_TELA: t.id, PRECIO: r.precio, FECHA: hoy };
-    if (!isNaN(r.coste)) p.COSTE = r.coste;
-    return p;
+    return { ID_MARCA: marca, ID_TELA: t.id, PRECIO: r.precio, COSTE: r.coste, METROS: r.metros, ENVIO: r.total.envio, COBRO_ENVIO: r.aparte ? 'Aparte' : 'Dentro del precio', FECHA: hoy };
+  }
+  /** T0728 · Si una propuesta guardada es esta misma (el mismo día, con el mismo precio y, T0796, los mismos metros y envío). */
+  function esLaMisma(f, p) {
+    if (!f || !p) return false;
+    var igual = function (c) { return Math.abs(aNum(f[c]) - aNum(p[c])) < 0.005; };
+    return String(f.ID_MARCA) === String(p.ID_MARCA) && String(f.ID_TELA) === String(p.ID_TELA) && String(f.FECHA).slice(0, 10) === String(p.FECHA).slice(0, 10) &&
+      igual('PRECIO') && igual('METROS') && igual('ENVIO') && (f.COBRO_ENVIO || 'Dentro del precio') === p.COBRO_ENVIO;
   }
 
   /* ---------- T0659 · Lo que suele ganar por metro, de sus facturas ---------- */
@@ -442,7 +486,7 @@
     return p && !isNaN(p.gana) ? p : null;
   }
 
-  var CALC = { arancelDe: arancelDe, sinEnvio: sinEnvio, fotoMini: fotoMini, detalleTela: detalleTela, cuentas: cuentas, vendido: vendido, sueles: sueles, SUELES: SUELES, whatsapp: whatsapp, copiable: copiable, paganHoy: paganHoy, frenteA: frenteA, propuesta: propuesta, aNum: aNum, cifra: cifra, ajustes: ajustes, telas: telas, costeEur: costeEur, envioMetro: envioMetro,
+  var CALC = { arancelDe: arancelDe, sinEnvio: sinEnvio, fotoMini: fotoMini, detalleTela: detalleTela, falta: falta, interesan: interesan, enMetros: enMetros, redondo: redondo, esLaMisma: esLaMisma, vendido: vendido, sueles: sueles, SUELES: SUELES, whatsapp: whatsapp, copiable: copiable, paganHoy: paganHoy, frenteA: frenteA, propuesta: propuesta, aNum: aNum, cifra: cifra, ajustes: ajustes, telas: telas, costeEur: costeEur, envioMetro: envioMetro,
     precioDe: precioDe, ganaDe: ganaDe, comparativa: comparativa, equivalencia: equivalencia, claseDe: claseDe, partesDeTexto: partesDeTexto, familiaDe: familiaDe, productosDe: productosDe, exige: exige, quePrecio: quePrecio, calcular: calcular, ofrecer: ofrecer };
   if (typeof window === 'undefined' || !window.UN) { if (typeof module !== 'undefined') module.exports = CALC; return; }
 
@@ -460,14 +504,15 @@
       var FACTURAS = factura ? ['FACTURAS', 'FACTURA_LINEAS', 'CONTRAPARTES'] : [], facturasLeidas = false;
       // T0687: desde la ficha de una tela o de una marca llega ya puesta (?s=precio&tela=BOR-004-01 o &marca=M-002).
       var url = new URLSearchParams(location.search);
-      var S = { marca: url.get('marca') || '', tela: url.get('tela') || '', modo: 'precio', envioModo: 'pedido' };
+      var S = { marca: url.get('marca') || '', tela: url.get('tela') || '', modo: 'precio', aparte: false };
 
-      el.innerHTML = '<p class="u-nota n-ayuda">Lo que te cuesta una tela y lo que le cobras a un cliente. Al copiarlo para WhatsApp, queda en la ficha de la marca.</p>' +
+      el.innerHTML = '<p class="u-nota n-ayuda">Con los metros y el envío, lo que facturas y lo que ganas en todo el pedido. Al copiarla para WhatsApp, la oferta queda en la ficha de la marca.</p>' +
         '<div class="pr-barra" id="pr-barra" aria-hidden="true"></div>' +
         '<div class="pr-calc">' +
         '<section class="pr-caja u-campos" aria-label="Datos">' +
           '<label class="u-campo"><span class="u-etiqueta">Para</span><select id="pr-marca" data-elegir="marca"></select></label>' +
-          '<label class="u-campo"><span class="u-etiqueta">Tela</span><select id="pr-tela" data-elegir="tela"></select></label>' +
+          '<div class="pr-reu" id="pr-reu" hidden></div>' +
+          '<label class="u-campo"><span class="u-etiqueta">Tela</span><select id="pr-tela" data-elegir="tela"></select><span class="u-nota u-cifra" id="pr-n-tela" hidden></span></label>' +
           '<div class="u-bloque pr-manual" id="pr-manual" hidden><p class="u-nota" id="pr-manual-t"></p>' +
             '<label class="u-campo" id="pr-c-nombre"><span class="u-etiqueta">Nombre para el cliente</span><input id="pr-mnombre" autocomplete="off" placeholder="Lino lavado arena">' +
             '<span class="u-nota">Lo que verá la marca en WhatsApp.</span></label><div class="pr-dos">' +
@@ -475,17 +520,13 @@
             '<label class="u-campo"><span class="u-etiqueta">En</span><select id="pr-mud"><option value="inr">Rupias</option><option value="eur">Euros</option></select></label></div>' +
             '<label class="u-campo" id="pr-c-ancho"><span class="u-etiqueta">Ancho (si lo sabes)</span><span class="pr-ud"><input id="pr-mancho" inputmode="numeric" autocomplete="off"><i>cm</i></span>' +
             '<span class="u-nota">Para comparar por m² con lo que paga la marca.</span></label></div>' +
-          '<div class="u-campo"><span class="u-etiqueta" id="pr-env-et">Envío</span>' +
-            '<div class="pr-seg" role="group" aria-labelledby="pr-env-et"><button type="button" data-envio="metro" aria-pressed="false">Por metro</button><button type="button" data-envio="pedido" aria-pressed="true">Del pedido</button></div>' +
-            '<div id="pr-env-m" hidden><span class="pr-ud"><input id="pr-envio" inputmode="decimal" autocomplete="off" aria-label="Envío por metro"><i>€/m</i></span></div>' +
-            '<div class="pr-dos" id="pr-env-p"><span class="pr-ud"><input id="pr-etotal" inputmode="decimal" autocomplete="off" aria-label="Envío del pedido entero"><i>€</i></span>' +
-              '<span class="pr-ud"><input id="pr-metros" inputmode="decimal" autocomplete="off" aria-label="Metros del pedido"><i>m</i></span></div>' +
-            '<span class="u-nota" id="pr-env-nota"></span></div>' +
-          '<div class="pr-par"><label class="u-campo" id="pr-c-gana"><span class="u-etiqueta">Ganas</span><span class="pr-ud"><input id="pr-gana" inputmode="decimal" autocomplete="off"><i>€/m</i></span></label>' +
-            '<span class="pr-o">o</span>' +
-            '<label class="u-campo" id="pr-c-precio"><span class="u-etiqueta">Precio</span><span class="pr-ud"><input id="pr-precio" inputmode="decimal" autocomplete="off"><i>€/m</i></span></label></div>' +
+          '<div class="pr-dos"><label class="u-campo"><span class="u-etiqueta">Metros</span><span class="pr-ud"><input id="pr-metros" inputmode="decimal" autocomplete="off"><i>m</i></span></label>' +
+            '<label class="u-campo"><span class="u-etiqueta">Envío del pedido</span><span class="pr-ud"><input id="pr-etotal" inputmode="decimal" autocomplete="off"><i>€</i></span></label></div>' +
+          '<div class="u-campo"><span class="u-etiqueta" id="pr-env-et">A la marca, el envío se lo cobras</span>' +
+            '<div class="pr-seg pr-seg-dos" role="group" aria-labelledby="pr-env-et"><button type="button" data-aparte="no" aria-pressed="true">Dentro del precio</button><button type="button" data-aparte="si" aria-pressed="false">Aparte</button></div></div>' +
+          '<div class="pr-dos"><label class="u-campo" id="pr-c-gana"><span class="u-etiqueta">Ganas</span><span class="pr-ud"><input id="pr-gana" inputmode="decimal" autocomplete="off"><i>€/m</i></span></label>' +
+            '<label class="u-campo" id="pr-c-precio"><span class="u-etiqueta">o pon el precio</span><span class="pr-ud"><input id="pr-precio" inputmode="decimal" autocomplete="off"><i>€/m</i></span></label></div>' +
           '<div class="pr-sueles" id="pr-sueles" hidden></div>' +
-          '<p class="u-nota">Pon lo que quieres ganar por metro o el precio, y sale el otro.</p>' +
         '</section>' +
         '<div class="pr-lado"><section class="pr-caja" id="pr-res" aria-live="polite"></section><section class="pr-caja" id="pr-comp"></section></div>' +
         '</div>';
@@ -532,13 +573,8 @@
         $('pr-manual-t').textContent = S.tela === 'otra' ? '' : 'Esta tela no tiene el coste del proveedor en Mis telas. Escríbelo aquí: solo cuenta para este precio.';
         $('pr-manual-t').hidden = S.tela === 'otra';
         $('pr-mud-t').textContent = $('pr-mud').value === 'eur' ? '€/m' : '₹/m';
-        $('pr-env-m').hidden = S.envioModo !== 'metro';
-        $('pr-env-p').hidden = S.envioModo !== 'pedido';
-        var env = { modo: S.envioModo, metro: $('pr-envio').value, total: $('pr-etotal').value, metros: $('pr-metros').value }, em = envioMetro(env);
-        // T0783: el envío ya no viene de Ajustes: el de la cotización de este pedido.
-        $('pr-env-nota').textContent = S.envioModo === 'pedido'
-          ? (isNaN(em) ? 'Lo que te cuesta el envío de todo el pedido y cuántos metros lleva: sale por metro.' : 'Sale a ' + eur(em) + '.')
-          : 'El de la cotización de este pedido, por metro.';
+        var env = { total: $('pr-etotal').value, metros: $('pr-metros').value, aparte: S.aparte };
+        Array.prototype.forEach.call(el.querySelectorAll('[data-aparte]'), function (x) { x.setAttribute('aria-pressed', (x.getAttribute('data-aparte') === 'si') === S.aparte ? 'true' : 'false'); });
         $('pr-c-gana').classList.toggle('pr-activo', S.modo === 'gana');
         $('pr-c-precio').classList.toggle('pr-activo', S.modo === 'precio');
 
@@ -547,54 +583,78 @@
         if (desde !== 'gana' && S.modo === 'precio') $('pr-gana').value = isNaN(r.gana) ? '' : cifra(r.gana);
         if (desde !== 'precio' && S.modo === 'gana') $('pr-precio').value = isNaN(r.precio) ? '' : cifra(r.precio);
 
-        var marca = S.marca ? D.fila('MARCAS', S.marca) : null, para = marca ? String(marca.NOMBRE || marca.ID) : 'el cliente', h = '', cc = '';
-        // T0775: la muestra de la tela al lado del precio, para ver que es esa.
-        h += '<div class="pr-cab">' + (t && !t.otra ? muestra(t, 'pr-muestra') : '') + '<div><span class="u-etiqueta">Precio para ' + texto(para) + '</span>';
-        if (!t) h += '<p class="u-vacio">Elige una tela de Mis telas o «Otra: escribo el coste».</p>';
-        else if (isNaN(r.base)) h += '<p class="u-vacio">' + (t.otra || t.escrito ? 'Falta el coste: escríbelo para calcular.' : 'Falta el cambio de rupias en Ajustes.') + '</p>';
-        else if (isNaN(r.arancel)) h += '<p class="u-vacio">Falta el arancel en Ajustes.</p>';
-        else if (isNaN(r.envio)) h += '<p class="u-vacio">Falta el envío: escríbelo arriba. Sin él no se sabe lo que te cuesta.</p>';
-        else {
-          if (r.imposible) h += '<p class="pr-grande pr-nada">— <small>con eso el precio sale a 0 o menos</small></p>';
-          else if (isNaN(r.precio)) h += '<p class="pr-grande pr-nada">— <small>pon lo que quieres ganar o un precio</small></p>';
-          else {
-            h += '<p class="pr-grande u-cifra">' + cifra(r.precio) + ' <small>€/m sin IVA</small></p>';
-            if (r.perdida) h += '<p class="u-mal">Pierdes ' + eur(-r.gana) + '</p>'; // T0775: lo que gana ya va en las cuentas
-            if (r.perdida) h += '<p class="pr-aviso pr-mal">Por debajo de lo que te cuesta (' + eur(r.coste) + ').</p>';
-          }
-          // T0775: las cuentas en una sola línea, sin flechas («1.950 ₹ son 17,73 € + 5,00 € de envío + 8,00 € que ganas = 30,73 €/m»).
-          cc = cuentas(t, r);
+        var marca = S.marca ? D.fila('MARCAS', S.marca) : null, para = marca ? String(marca.NOMBRE || marca.ID) : 'el cliente', h = '', x = r.total, que = falta(t, r);
+        var sin = t ? sinEnvio(t, a) : NaN;
+        $('pr-n-tela').hidden = isNaN(sin);
+        $('pr-n-tela').textContent = isNaN(sin) ? '' : 'Te cuesta ' + eur(sin) + ' con el arancel, sin el envío.';
+        // T0796 (maqueta aprobada por Javi): lo primero, lo que gana en todo el pedido; debajo, lo que factura. T0775: con su muestra.
+        h += '<div class="pr-cab">' + (t && !t.otra ? muestra(t, 'pr-muestra') : '') + '<div>';
+        if (x) {
+          h += '<span class="u-etiqueta">' + (r.perdida ? 'Pierdes con este pedido' : 'Ganas con este pedido') + '</span>' +
+            '<p class="pr-grande u-cifra' + (r.perdida ? ' u-mal' : '') + '">' + cifra(Math.abs(x.gana)) + ' €</p>' +
+            '<p class="pr-fact u-cifra">Facturas <b>' + cifra(x.factura) + ' €</b> sin IVA' + (r.aparte ? ', con ' + cifra(x.envio) + ' € de envío' : '') + '</p>';
+        } else h += '<p class="u-vacio">' + texto(que || (r.imposible ? 'Con eso el precio sale a 0 o menos.' : 'Pon lo que quieres ganar por metro o el precio.')) + '</p>';
+        h += '</div></div>';
+        if (x && (r.perdida || r.poco)) {
+          var hasta = r.minimoPrecio > 0 ? r.minimoPrecio : NaN;
+          h += '<div class="pr-aviso u-cifra' + (r.perdida ? ' pr-mal' : '') + '"><p>' + (r.perdida ? '<b>El precio no cubre lo que te cuesta.</b>' : '<b>Ganas menos de ' + redondo(a.minimo) + '</b>, tu mínimo para que compense.') +
+            (isNaN(hasta) ? '' : ' A ' + eur(hasta) + ' llegas a ' + redondo(a.minimo) + '.') + '</p>' +
+            (isNaN(hasta) ? '' : '<button type="button" class="u-btn" data-poner="' + hasta + '">Poner ' + eur(hasta) + '</button>') + '</div>';
         }
-        h += '</div></div>' + (cc ? '<p class="pr-cuentas u-cifra">' + texto(cc) + '</p>' : '');
+        if (x) h += costes(r, a);
         // T0775 (maqueta aprobada por Javi, opción 2): un solo botón principal, «Copiar para WhatsApp», que además guarda la
         // propuesta en la ficha de la marca (si hay marca y la tela es de Mis telas), con «Deshacer». T0728: sin un precio de
-        // verdad (o, con «Otra», sin el nombre para el cliente), apagado; lo ya guardado hoy (este precio, a esta marca y con esta
-        // tela) no se guarda dos veces. «Llevar a una factura», un enlace debajo.
+        // verdad (o, con «Otra», sin el nombre para el cliente), apagado; lo ya guardado hoy (la misma oferta) no se guarda dos
+        // veces. «Llevar a una factura», un enlace debajo.
         if (t) {
-          var prop = propuesta(S.marca, t, r, ''), ultima = S.marca && t.id ? ultimaPropuesta(S.marca, t.id) : null;
-          var ya = !!prop && (S.guardado === claveGuardado(t, r) || (!!ultima && String(ultima.FECHA).slice(0, 10) === hoyISO() && Math.abs(aNum(ultima.PRECIO) - r.precio) < 0.005));
+          var prop = propuesta(S.marca, t, r, hoyISO()), ultima = S.marca && t.id ? ultimaPropuesta(S.marca, t.id) : null;
+          var ya = !!prop && (S.guardado === claveGuardado(t, r) || esLaMisma(ultima, prop));
           var hecho = S.hecho && S.hecho.clave === claveGuardado(t, r) ? S.hecho : null;
+          var abierto = !!el.querySelector('#pr-msj[open]');
           h += '<div class="pr-acciones">' +
             (hecho ? '<p class="pr-hecho" role="status"><span>Copiado' + (hecho.id ? ' y guardado en la ficha de ' + texto(para) : '') + '</span>' +
               (hecho.id ? '<button type="button" class="u-btn-texto" data-deshacer>Deshacer</button>' : '') + '</p>' : '') +
             '<button type="button" class="u-btn u-btn-accion" data-whatsapp' + (copiable(t, r) ? '' : ' disabled') + '>Copiar para WhatsApp</button>' +
-            (prop && !ya ? '<p class="u-nota">Al copiar, la propuesta queda en la ficha de ' + texto(para) + '.</p>' : '') +
+            (prop && !ya ? '<p class="u-nota">Al copiar, la oferta queda en la ficha de ' + texto(para) + ', con sus metros y su envío.</p>' : '') +
+            (copiable(t, r) ? '<details class="pr-origen" id="pr-msj"' + (abierto ? ' open' : '') + '><summary>Ver el mensaje</summary><p class="pr-msj u-cifra">' + texto(whatsapp(t, r)) + '</p></details>' : '') +
             (factura && !isNaN(r.precio) && t.id ? '<a class="pr-fac" href="' + texto('?s=economia&factura=nueva&articulo=' + encodeURIComponent(t.id) + '&precio=' + encodeURIComponent(r.precio) +
               (S.marca ? '&cliente=' + encodeURIComponent('ID_MARCA:' + S.marca) : '')) + '" data-sx="ECONOMIA">Llevar a una factura</a>' : '') + '</div>' +
             (t.otra && !t.nombre ? '<p class="u-nota">Escribe el nombre para el cliente y podrás copiarlo.</p>' : '') +
-            (!S.marca ? '<p class="u-nota">Elige para quién y, al copiarlo, quedará en su ficha.</p>' : !t.id ? '<p class="u-nota">Una tela que no está en Mis telas no se guarda en la ficha: solo se copia.</p>' : '') +
-            (ultima && !ya ? '<p class="u-nota u-cifra">La última vez le propusiste ' + eur(aNum(ultima.PRECIO)) + ' (' + texto(fechaCorta(ultima.FECHA)) + ').</p>' : '');
+            (!S.marca ? '<p class="u-nota">Elige para quién y, al copiarla, quedará en su ficha.</p>' : !t.id ? '<p class="u-nota">Una tela que no está en Mis telas no se guarda en la ficha: solo se copia.</p>' : '') +
+            (ultima && !ya ? '<p class="u-nota u-cifra">La última vez le propusiste ' + eur(aNum(ultima.PRECIO)) + (aNum(ultima.METROS) > 0 ? ' por ' + enMetros(aNum(ultima.METROS)) : '') +
+              (ultima.COBRO_ENVIO === 'Aparte' ? ', con el envío aparte' : '') + ' (' + texto(fechaCorta(ultima.FECHA)) + ').</p>' : '');
         }
         $('pr-res').innerHTML = h;
+        pintarReunion();
         pintarSueles(t, marca);
         pintarBarra(t, r);
         pintarComp(t, r, para);
-        ultimo = { t: t, r: r, para: para, envio: env };
+        ultimo = { t: t, r: r, para: para };
       }
 
       var ultimo = null;
-      /** T0728 · Lo que se acaba de guardar (marca, tela y precio): mientras no cambie, «Guardado ✓». */
-      function claveGuardado(t, r) { return [S.marca, t && t.id, r.precio].join('|'); }
+      /** T0728 · Lo que se acaba de guardar (marca, tela y precio; T0796: metros y envío): mientras no cambie, no se guarda otra vez. */
+      function claveGuardado(t, r) { return [S.marca, t && t.id, r.precio, r.metros, r.total && r.total.envio, r.aparte].join('|'); }
+
+      /** T0796 · Lo que cuesta, por metro y en todo el pedido: la tela, el arancel y el envío. */
+      function costes(r, a) {
+        var x = r.total, fila = function (q, m, tot, cls) { return '<tr' + (cls || '') + '><th scope="row">' + q + '</th><td>' + cifra(m) + ' €</td><td>' + cifra(tot) + ' €</td></tr>'; };
+        return '<table class="pr-costes u-cifra"><thead><tr><th scope="col">Lo que te cuesta</th><th scope="col">Por metro</th><th scope="col">' + enMetros(r.metros) + '</th></tr></thead><tbody>' +
+          fila('Tela', r.base, x.tela) + fila('Arancel, ' + String(r2(a.arancel * 100)).replace('.', ',') + ' %', r.arancel, x.arancel) + fila('Envío', r.envio, x.envio) + fila('Total', r.coste, x.coste, ' class="pr-tot"') + '</tbody></table>';
+      }
+
+      /** T0796 · Al elegir la marca y sin tela puesta, las que le interesan (de la reunión o de su ficha): tocar una la pone con sus metros. */
+      function pintarReunion() {
+        var caja = $('pr-reu'), ls = S.tela ? [] : interesan(D, S.marca), MAX = 5;
+        caja.hidden = !ls.length;
+        var una = function (i) {
+          return '<button type="button" data-reu="' + texto(i.tela.id) + '" data-m="' + (i.metros > 0 ? i.metros : '') + '">' + (muestra(i.tela, 'pr-barra-m') || '<span class="pr-barra-m" aria-hidden="true"></span>') +
+            '<span class="pr-reu-t"><b>' + texto(i.tela.color || i.tela.nombre) + '</b><span class="u-nota">' + texto(i.tela.id) + '</span></span>' +
+            '<span class="u-cifra ' + (i.metros > 0 ? 'pr-reu-m' : 'u-nota') + '">' + (i.metros > 0 ? enMetros(i.metros) : 'Sin metros') + '</span></button>';
+        };
+        caja.innerHTML = !ls.length ? '' : '<span class="u-etiqueta">Las telas que le interesan</span>' + ls.slice(0, MAX).map(una).join('') +
+          (ls.length > MAX ? '<details class="pr-origen"><summary>Ver ' + (ls.length - MAX) + ' más</summary>' + ls.slice(MAX).map(una).join('') + '</details>' : '');
+      }
 
       /** T0659 · «Sueles ganar unos 9 €/m» bajo Ganas, con «Ponerlo» y de dónde sale. Nunca lo pone sola. */
       function pintarSueles(t, marca) {
@@ -634,11 +694,12 @@
        */
       function pintarBarra(t, r) {
         var b = $('pr-barra');
-        if (!t || isNaN(r.coste)) { b.innerHTML = '<span class="u-nota">Elige la tela y sale aquí el precio.</span>'; return; }
-        var sub = isNaN(r.precio) ? 'Pon lo que ganas' : r.perdida ? 'Te cuesta ' + cifra(r.coste) + ' y pierdes ' + cifra(-r.gana) : 'Te cuesta ' + cifra(r.coste) + ' y ganas ' + cifra(r.gana);
+        var x = r.total;
+        if (!x) { b.innerHTML = '<span class="u-nota">' + texto(t ? falta(t, r) || 'Pon lo que quieres ganar o el precio.' : 'Elige la tela y sale aquí lo que ganas.') + '</span>'; return; }
+        // T0796: lo que gana en el pedido, lo que factura y, si es poco, que lo diga sin bajar.
         b.innerHTML = (t.otra ? '' : muestra(t, 'pr-barra-m')) +
-          '<span class="pr-barra-c"><b class="pr-barra-p u-cifra">' + (isNaN(r.precio) ? 'Te cuesta ' + cifra(r.coste) : cifra(r.precio)) + ' <small>€/m</small></b>' +
-          '<span class="u-nota u-cifra' + (r.perdida ? ' u-mal' : '') + '">' + texto(sub) + '</span></span>' +
+          '<span class="pr-barra-c"><b class="pr-barra-p u-cifra' + (r.perdida ? ' u-mal' : '') + '">' + (r.perdida ? 'Pierdes ' : 'Ganas ') + cifra(Math.abs(x.gana)) + ' €</b>' +
+          '<span class="u-nota u-cifra">' + (r.poco ? 'Menos de ' + redondo(ajustes(D).minimo) + '. ' : '') + 'Facturas ' + cifra(x.factura) + ' €</span></span>' +
           (copiable(t, r) ? '<button type="button" class="u-btn u-btn-accion pr-barra-b" data-whatsapp>Copiar</button>' : '');
       }
       function copiar(txt, hecho) {
@@ -662,13 +723,15 @@
         // T0787: equivalente, pero con algo sin apuntar (su composición, el Martindale de la tuya…).
         if (c.eq && c.eq.confirmar.length) h += '<span class="u-nota">A confirmar: ' + texto(lista(c.eq.confirmar)) + '.</span>';
         if (!isNaN(r.precio)) {
-          var dif = r2(c.su - r.precio);
-          h += dif > 0 ? '<span class="pr-bien u-cifra">Tu precio queda ' + eur(dif, false) + ' por debajo</span>'
-            : dif < 0 ? '<span class="u-mal u-cifra">Tu precio pasa el suyo en ' + eur(-dif, false) + '</span>' : '<span class="u-cifra">Tu precio es el suyo</span>';
+          // T0796: con el envío aparte se compara lo que le sale a la marca, con el envío repartido por metro.
+          var dif = r2(c.su - r.puesto), con = r.aparte ? ', contando el envío' : '';
+          h += dif > 0 ? '<span class="pr-bien u-cifra">Tu precio queda ' + eur(dif, false) + ' por debajo' + con + '</span>'
+            : dif < 0 ? '<span class="u-mal u-cifra">Tu precio pasa el suyo en ' + eur(-dif, false) + con + '</span>' : '<span class="u-cifra">Tu precio es el suyo' + con + '</span>';
         }
         if (!isNaN(r.coste)) {
           var of = ofrecer(c.su, r.coste);
-          h += !isNaN(of) ? '<span><button type="button" class="u-btn u-btn-texto" data-poner="' + of + '">Ofrecerle un 10 % menos (' + eur(of) + ')</button></span>'
+          var pon = r.aparte && !isNaN(of) ? r2(of - r.envio) : of;
+          h += !isNaN(of) ? '<span><button type="button" class="u-btn u-btn-texto" data-poner="' + pon + '">Ofrecerle un 10 % menos (' + eur(pon) + (r.aparte ? ' más el envío' : '') + ')</button></span>'
             : c.su < r.coste ? '<span class="u-mal">Lo que paga no cubre lo que te cuesta (' + eur(r.coste) + ').</span>' : '';
         }
         return h + '</div>';
@@ -690,7 +753,7 @@
         }
         if (!n) {
           // T0728: sin Comparativa, lo que apuntó en «Qué buscan» (Pagan hoy); si tampoco, adónde ir a apuntarlo.
-          var ph = paganHoy(D, S.marca), fr = frenteA(ph, r.precio);
+          var ph = paganHoy(D, S.marca), fr = frenteA(ph, r.puesto);
           var ir = '<a href="' + texto('?s=marcas&ficha=' + encodeURIComponent(S.marca)) + '" data-sx="MARCAS">Qué buscan</a>';
           caja.innerHTML = h + (!ph ? '<p class="u-vacio">Todavía no sabes lo que paga ' + texto(para) + ': apúntalo en ' + ir + '.</p>'
             : '<div class="pr-cmp"><span class="pr-cmp-t">Según ' + ir + '</span><span class="u-nota u-cifra">Hoy paga ' + texto(ph.texto) + (/€/.test(ph.texto) ? '' : ' €/m') + '</span>' +
@@ -715,7 +778,7 @@
         var id = e.target.id;
         if (id === 'pr-gana') { S.modo = 'gana'; pintar('gana'); }
         else if (id === 'pr-precio') { S.modo = 'precio'; pintar('precio'); }
-        else if (['pr-envio', 'pr-etotal', 'pr-metros', 'pr-mcoste', 'pr-mancho', 'pr-mnombre'].indexOf(id) >= 0) pintar();
+        else if (['pr-etotal', 'pr-metros', 'pr-mcoste', 'pr-mancho', 'pr-mnombre'].indexOf(id) >= 0) pintar();
       });
       /**
        * T0775 · Copiar para WhatsApp y, si hay marca y la tela es de Mis telas, guardar la propuesta en su ficha (lo que se manda
@@ -723,9 +786,9 @@
        */
       function copiarYGuardar() {
         var t = ultimo.t, r = ultimo.r, para = ultimo.para, clave = claveGuardado(t, r);
-        copiar(whatsapp(t, r.precio, ultimo.envio), 'Copiado: pégalo en WhatsApp.');
+        copiar(whatsapp(t, r), 'Copiado: pégalo en WhatsApp.');
         var fila = propuesta(S.marca, t, r, hoyISO()), ultima = S.marca && t.id ? ultimaPropuesta(S.marca, t.id) : null;
-        var ya = S.guardado === clave || (!!ultima && String(ultima.FECHA).slice(0, 10) === hoyISO() && Math.abs(aNum(ultima.PRECIO) - r.precio) < 0.005);
+        var ya = S.guardado === clave || esLaMisma(ultima, fila);
         if (!fila || ya) { S.hecho = { clave: clave, id: '' }; pintar(); return; }
         S.guardado = clave; // T0728: un segundo toque mientras se guarda no crea otra
         Promise.resolve(T.crear('PROPUESTAS', fila, { callado: true })).then(function (x) {
@@ -752,11 +815,20 @@
         if (su) { S.modo = 'gana'; $('pr-gana').value = cifra(Number(su.getAttribute('data-sueles'))); pintar('gana'); return; }
         var b = e.target.closest('[data-poner]');
         if (b) { S.modo = 'precio'; $('pr-precio').value = cifra(Number(b.getAttribute('data-poner'))); pintar(); return; }
-        var v = e.target.closest('[data-envio]');
-        if (v) {
-          S.envioModo = v.getAttribute('data-envio');
-          Array.prototype.forEach.call(el.querySelectorAll('[data-envio]'), function (x) { x.setAttribute('aria-pressed', x === v ? 'true' : 'false'); });
+        var ap = e.target.closest('[data-aparte]');
+        if (ap) {
+          var si = ap.getAttribute('data-aparte') === 'si';
+          // T0796: al cambiar cómo se cobra el envío, lo que gana no se mueve: cambia el precio por metro.
+          if (si !== S.aparte && !isNaN(aNum($('pr-gana').value))) S.modo = 'gana';
+          S.aparte = si; pintar(); return;
+        }
+        var re = e.target.closest('[data-reu]');
+        if (re) {
+          S.tela = re.getAttribute('data-reu'); $('pr-tela').value = S.tela; $('pr-mcoste').value = '';
+          var ms = aNum(re.getAttribute('data-m'));
+          $('pr-metros').value = ms > 0 ? cifra(ms, ms % 1 ? 2 : 0) : '';
           pintar();
+          $(ms > 0 ? 'pr-etotal' : 'pr-metros').focus({ preventScroll: true }); // lo siguiente que falta
         }
       });
 

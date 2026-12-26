@@ -1199,7 +1199,7 @@ window.NUCLEO_MONTAJE = {
        },
        "COMPOSICION": {
         "titulo": "Composición",
-        "ayuda": "En %: «60 % algodón · 40 % poliéster». Con ella, Calcular precio compara solo con tus telas equivalentes."
+        "ayuda": "En %: «60 % algodón · 40 % poliéster». Con ella, Hacer oferta compara solo con tus telas equivalentes."
        },
        "ID_TECNICA": {
         "titulo": "Técnica",
@@ -1228,6 +1228,9 @@ window.NUCLEO_MONTAJE = {
        "ID_TELA",
        "ID_TELA.COLOR",
        "PRECIO",
+       "METROS",
+       "ENVIO",
+       "COBRO_ENVIO",
        "FECHA",
        "NOTAS"
       ],
@@ -1242,6 +1245,19 @@ window.NUCLEO_MONTAJE = {
         "titulo": "Precio",
         "tipo": "importe",
         "unidad": "€/m"
+       },
+       "METROS": {
+        "titulo": "Metros",
+        "tipo": "numero",
+        "unidad": "m"
+       },
+       "ENVIO": {
+        "titulo": "Envío",
+        "tipo": "importe",
+        "unidad": "€"
+       },
+       "COBRO_ENVIO": {
+        "titulo": "El envío, a la marca"
        },
        "FECHA": {
         "titulo": "Cuándo",
@@ -1873,7 +1889,7 @@ window.NUCLEO_MONTAJE = {
       }
      },
      {
-      "titulo": "Calcular precio",
+      "titulo": "Hacer oferta",
       "ir": "precio",
       "con": {
        "marca": "ID"
@@ -2662,6 +2678,9 @@ window.NUCLEO_MONTAJE = {
       "columnas": [
        "ID_MARCA",
        "PRECIO",
+       "METROS",
+       "ENVIO",
+       "COBRO_ENVIO",
        "FECHA",
        "NOTAS"
       ],
@@ -2673,6 +2692,19 @@ window.NUCLEO_MONTAJE = {
         "titulo": "Precio",
         "tipo": "importe",
         "unidad": "€/m"
+       },
+       "METROS": {
+        "titulo": "Metros",
+        "tipo": "numero",
+        "unidad": "m"
+       },
+       "ENVIO": {
+        "titulo": "Envío",
+        "tipo": "importe",
+        "unidad": "€"
+       },
+       "COBRO_ENVIO": {
+        "titulo": "El envío, a la marca"
        },
        "FECHA": {
         "titulo": "Cuándo",
@@ -3022,7 +3054,7 @@ window.NUCLEO_MONTAJE = {
       "version": "8a09c63b3d"
      },
      {
-      "titulo": "Calcular precio",
+      "titulo": "Hacer oferta",
       "ir": "precio",
       "con": {
        "tela": "ID"
@@ -3207,10 +3239,10 @@ window.NUCLEO_MONTAJE = {
   {
    "id": "PRECIO",
    "modulo": "precio",
-   "titulo": "Calcular precio",
+   "titulo": "Hacer oferta",
    "icono": "<rect x=\"5\" y=\"3\" width=\"14\" height=\"18\" rx=\"2\"/><path d=\"M8 7h8\"/><path d=\"M8 11h.01M12 11h.01M16 11h.01M8 15h.01M12 15h.01M16 15h.01M8 18h.01M12 18h4\"/>",
    "web": "telas/secciones/precio.js",
-   "version": "b23aa3e145",
+   "version": "4f30e51f17",
    "perfiles": [
     "equipo"
    ],
@@ -5308,21 +5340,24 @@ window.NUCLEO_MONTAJE = {
       "tablas": [
        {
         "tabla": "AJUSTES",
-        "titulo": "Cambio y arancel",
+        "titulo": "Cambio, arancel y aviso",
         "nombre": "ID",
         "editar": [
          "RUPIAS_POR_EURO",
-         "ARANCEL"
+         "ARANCEL",
+         "GANANCIA_MINIMA"
         ],
         "ver": [
          "RUPIAS_POR_EURO",
-         "ARANCEL"
+         "ARANCEL",
+         "GANANCIA_MINIMA"
         ],
         "crear": false,
         "baja": null,
         "titulos": {
          "RUPIAS_POR_EURO": "Rupias por 1 €",
-         "ARANCEL": "Arancel (0,08 = 8 %)"
+         "ARANCEL": "Arancel (0,08 = 8 %)",
+         "GANANCIA_MINIMA": "Avisar si en un pedido gana menos de (€)"
         }
        }
       ]
@@ -5524,7 +5559,7 @@ window.NUCLEO_MONTAJE = {
       "id": "TUS_AJUSTES",
       "titulo": "Ajustes",
       "web": "telas/ajustes/inicio.js",
-      "v": "c3bfcc2440",
+      "v": "6e88e8edc1",
       "inicio": true
      }
     ],
@@ -5621,6 +5656,10 @@ window.NUCLEO_MONTAJE = {
        {
         "n": "ARANCEL",
         "tipo": "numero"
+       },
+       {
+        "n": "GANANCIA_MINIMA",
+        "tipo": "importe"
        }
       ]
      },
@@ -8588,6 +8627,22 @@ window.NUCLEO_MONTAJE = {
       "tipo": "importe"
      },
      {
+      "nombre": "METROS",
+      "tipo": "numero"
+     },
+     {
+      "nombre": "ENVIO",
+      "tipo": "importe"
+     },
+     {
+      "nombre": "COBRO_ENVIO",
+      "tipo": "lista",
+      "valores": [
+       "Dentro del precio",
+       "Aparte"
+      ]
+     },
+     {
       "nombre": "FECHA",
       "tipo": "fecha"
      },
@@ -8612,6 +8667,9 @@ window.NUCLEO_MONTAJE = {
      ],
      "propuestas_id_tela_fkey": [
       "ID_TELA"
+     ],
+     "propuestas_cobro_envio_valores": [
+      "COBRO_ENVIO"
      ]
     }
    },
@@ -8812,6 +8870,10 @@ window.NUCLEO_MONTAJE = {
      {
       "nombre": "ARANCEL",
       "tipo": "numero"
+     },
+     {
+      "nombre": "GANANCIA_MINIMA",
+      "tipo": "importe"
      }
     ],
     "restricciones": {

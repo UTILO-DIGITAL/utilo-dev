@@ -314,7 +314,7 @@
     var alCambiar = function () { if (temaElegido() === 'sistema') aplicarTema(); };
     if (SISTEMA_OSCURO.addEventListener) SISTEMA_OSCURO.addEventListener('change', alCambiar); else if (SISTEMA_OSCURO.addListener) SISTEMA_OSCURO.addListener(alCambiar);
   }
-  /** El bloque «Aspecto» de Perfil (vacío si la app no tiene modo oscuro): el interruptor de tres, como el de Calcular precio. */
+  /** El bloque «Aspecto» de Perfil (vacío si la app no tiene modo oscuro): el interruptor de tres, como el de Hacer oferta. */
   function htmlAspecto() {
     if (!C.modoOscuro) return '';
     var t = temaElegido();

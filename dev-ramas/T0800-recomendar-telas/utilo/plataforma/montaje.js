@@ -171,7 +171,7 @@ window.NUCLEO_MONTAJE = {
       "Historial",
       "Proveedores",
       "Mis telas",
-      "Calcular precio",
+      "Hacer oferta",
       "Ferias",
       "Documentos",
       "Referentes",
