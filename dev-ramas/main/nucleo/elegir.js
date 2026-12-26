@@ -24,6 +24,8 @@
  *   «u-elegir-anadir» (detail: { nombre, listo(valor), fallo(texto) }): la sección crea la fila, pone su <option> y llama a
  *   listo con su valor, que queda elegido (con «input» y «change», como al elegir); fallo deja la línea con el porqué. Si
  *   nadie llama a preventDefault() del evento, nadie sabe añadir: no se puede.
+ * - T1082 · window.UElegir.abrir(select): abre su lista desde la sección (al tocar un dato de la ficha, de un toque; en Safari y en
+ *   iPhone el foco del select oculto se perdía al tocar el botón y no se abría). Al cerrarse, el select lanza «u-elegir-cerrar».
  * Lo carga el index.html de cada app que lo quiera, después de nucleo.js (hoy, Telas). Pruebas: herramientas/probar-elegir.js.
  */
 (function () {
@@ -267,8 +269,8 @@
     if (abierto.buscar) { abierto.buscar.value = letra || ''; abierto.buscar.addEventListener('input', pintarLista); }
     pintarLista();
     colocar();
+    if (!abierto.buscar) abierto.lista.tabIndex = -1; // T1082: antes del foco; si no, no entra y Escape cerraba la ficha
     (abierto.buscar || abierto.lista).focus({ preventScroll: true });
-    if (!abierto.buscar) abierto.lista.tabIndex = -1;
     caja.addEventListener('keydown', teclas);
     caja.addEventListener('click', function (ev) {
       if (ev.target.closest('[data-elegir-cerrar]')) { cerrar(true); return; }
@@ -303,6 +305,7 @@
     A.caja.remove(); if (A.velo) A.velo.remove();
     A.boton.setAttribute('aria-expanded', 'false'); A.boton.classList.remove('u-elegir-abierto');
     if (volver) A.boton.focus({ preventScroll: true });
+    A.sel.dispatchEvent(new CustomEvent('u-elegir-cerrar', { bubbles: true })); // T1082
   }
   function teclas(ev) {
     var A = abierto; if (!A) return;
@@ -342,6 +345,6 @@
       if (abierto && !document.body.contains(abierto.boton)) cerrar(false);
     }).observe(document.body, { childList: true, subtree: true });
   }
-  window.UElegir = { mejorar: mejorar, cerrar: function () { cerrar(false); }, filtrar: filtrar, plano: plano };
+  window.UElegir = { mejorar: mejorar, abrir: function (sel) { mejorar(sel); if (sel._elegir && !sel.disabled) abrir(sel, ''); }, cerrar: function () { cerrar(false); }, filtrar: filtrar, plano: plano };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', arrancar); else arrancar();
 })();

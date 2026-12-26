@@ -33,8 +33,9 @@
           el.parentNode.replaceChild(u, el);
           var i = u.querySelector('input,select,textarea'); if (!i) return;
           var b2 = u.querySelector('[data-dos-v][aria-pressed=true]') || u.querySelector('[data-dos-v]'); // T0746: Sí | No, al primero
-          if (b2) b2.focus(); else i.focus();
-          if (b2) { /* sus botones */ } else if (i.tagName === 'SELECT') { try { if (i.showPicker) i.showPicker(); } catch (e) {} } else if (i.select && i.type !== 'date') i.select();
+          var lst = !b2 && abrirLista(i); // T1082
+          if (b2) b2.focus(); else if (!lst) i.focus();
+          if (b2 || lst) { /* sus botones */ } else if (i.tagName === 'SELECT') { try { if (i.showPicker) i.showPicker(); } catch (e) {} } else if (i.select && i.type !== 'date') i.select();
           var hecho = false;
           function cerrar(sin) {
             if (hecho) return;
@@ -52,6 +53,7 @@
             }, function (e2) { ctx.aviso('No se ha guardado ' + campo(ra, c).titulo.toLowerCase() + ': ' + sinPrefijo(e2)); rehacer(); });
           }
           if (i.tagName === 'SELECT') i.addEventListener('change', function () { cerrar(false); });
+          if (lst) i.addEventListener('u-elegir-cerrar', function () { setTimeout(function () { if (!hecho && i._elegir.getAttribute('aria-expanded') !== 'true') cerrar(false); }, 0); });
           i.addEventListener('keydown', function (ev) {
             if (ev.key === 'Escape') { ev.stopPropagation(); ev.preventDefault(); cerrar(true); }
             else if (ev.key === 'Enter' && i.tagName === 'INPUT') { ev.preventDefault(); cerrar(false); }
