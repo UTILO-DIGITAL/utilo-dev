@@ -201,6 +201,7 @@
   }
 
   function entrar(error) {
+    if (C.reunion) return; // T0794: el iPad no tiene salida a la app (ni el botón «Abrir Telas»)
     $('ca-barra').hidden = true;
     // T1019: en la app sobre Supabase se entra con un código al correo, en la app (en local, el selector de personas).
     if (SB && !UG.sesionLocal) {

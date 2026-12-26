@@ -422,6 +422,26 @@ body.sx-otra > *:not(.sx):not(#sx-panel):not(script):not(style):not(link):not(.v
 .u .n-versiones ul { margin: 0; padding-left: 1.2em; }
 .u .n-versiones ul li + li { margin-top: var(--e1); }
 .u .n-versiones .u-nota { margin: 0; }
+/* T1083 · La ventana de novedades: solo se mueve la lista; la X arriba y «Entendido» abajo, siempre a la vista. En el móvil, sale
+   desde abajo. Lo ya visto, plegado en «Versiones anteriores». */
+.u .u-ventana.n-nov { display: flex; flex-direction: column; max-height: 88vh; max-height: 88dvh; }
+.u .n-nov-cab { flex: none; display: flex; align-items: center; justify-content: space-between; gap: var(--e3); padding: var(--e3) var(--e2) var(--e2) var(--e4); }
+.u .n-nov-cab h2 { margin: 0; font-size: var(--letra-g); }
+.u .n-nov-cuerpo { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 0 var(--e4) var(--e3); }
+.u .n-nov-resto { margin-top: var(--e3); }
+.u .n-nov-antes { margin-top: var(--e3); border-top: 1px solid var(--color-linea); }
+.u .n-nov-antes > summary { list-style: none; cursor: pointer; min-height: 48px; display: flex; align-items: center; justify-content: space-between; gap: var(--e2); font-weight: 600; }
+.u .n-nov-antes > summary::-webkit-details-marker { display: none; }
+.u .n-nov-antes > summary::after { content: ""; flex: none; width: 8px; height: 8px; margin-right: 4px; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: rotate(45deg); transition: transform .15s; }
+.u .n-nov-antes[open] > summary::after { transform: rotate(-135deg); }
+.u .n-nov-antes .n-versiones > li:first-child { border-top: 1px solid var(--color-linea); padding-top: var(--e3); }
+.u .n-nov-pie { flex: none; padding: var(--e3) var(--e4) calc(var(--e4) + env(safe-area-inset-bottom, 0px)); border-top: 1px solid var(--color-linea); }
+.u .n-nov-pie .u-btn { width: 100%; }
+@media (max-width: 640px) {
+  .u .u-velo.n-nov-velo { align-items: flex-end; }
+  .u .u-velo.n-nov-velo > .u-ventana.n-nov { min-height: 0; max-height: 92vh; max-height: 92dvh; border-radius: 18px 18px 0 0; }
+}
+@media (prefers-reduced-motion: reduce) { .u .n-nov-antes > summary::after { transition: none; } }
 /* Una lista partida en varias tablas (por grupos) con las mismas columnas en todas: la primera, fija. */
 .u .n-tabla-2 { table-layout: fixed; }
 .u .n-tabla-2 th:first-child { width: 42%; }

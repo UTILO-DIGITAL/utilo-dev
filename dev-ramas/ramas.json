@@ -4,10 +4,10 @@
    "tarea": "",
    "titulo": "Lo fusionado (aún no publicado)",
    "pr": null,
-   "commit": "cc4555b5",
-   "ultimo": "Merge pull request #730 from UTILO-DIGITAL/T1076-publicar-tanda",
+   "commit": "a876abc9",
+   "ultimo": "Merge pull request #736 from UTILO-DIGITAL/T1091-pruebas-ubicloud",
    "quien": "",
-   "fecha": "2026-12-25T14:19:19.682Z",
+   "fecha": "2026-12-26T14:30:42.693Z",
    "toca": [],
    "comun": false,
    "paginas": [
@@ -438,7 +438,8 @@
      "20261224104228_historico.sql",
      "20261224104229_avisos_origen_una_vez.sql",
      "20261224180000_cobros_config_una_vez.sql",
-     "20261225120000_equipos_rapido.sql"
+     "20261225120000_equipos_rapido.sql",
+     "20261225160000_equipos_plan_guardado.sql"
     ],
     "telas": [
      "20261105150000_latido.sql",
@@ -474,7 +475,8 @@
      "20261224200000_catalogo_simular.sql",
      "20261225100000_facturas_por_trimestre.sql",
      "20261225150000_reunion_ipad.sql",
-     "20261225160000_reunion_catalogo_simular.sql"
+     "20261225160000_reunion_catalogo_simular.sql",
+     "20261226090000_ipad_cerrado.sql"
     ],
     "utilo": [
      "20261105150000_latido.sql",
