@@ -27,6 +27,9 @@
  * - T0433 · Incidencias, debajo de Te espera: lo que falla en Utilo (avisos.registro: el latido, las copias, el agente, el
  *   vigilante de main), con cuántas veces ha pasado y un botón para cerrarla; las cerradas de esta semana, plegadas. Solo
  *   quien administra Utilo (la base no se las da a nadie más). No van en directo: se leen al abrir y al volver a la pestaña.
+ * - T1076 · Por publicar: lo aprobado que aún no está en producción, con un botón que lo publica todo en orden (la función del
+ *   servidor «tanda», que lanza la acción «Publicar la tanda»). Antes enseña el plan y deja quitar a un cliente; después, por qué
+ *   paso va; si uno falla, dónde ha parado y «Seguir desde aquí»; al acabar, lo que le toca hacer a él. Solo quien administra Utilo.
  * Arriba, el saludo, un enlace al mapa de Entregas (T0415, si se ve) y tres cifras (te esperan, en curso, tu cola). Debajo, en una pantalla grande tres columnas (Te espera |
  * Lo siguiente | Avisos y En curso), en una mediana dos (Te espera | lo demás) y en el móvil una. Cada tarjeta dice de quién viene (quién la hace o
  * pregunta), su iniciativa si se ven varias y, en una revisión, su PR. Los nombres, de personas_gestion() (guardados).
@@ -352,7 +355,24 @@
     return !!t && GH_ESTADOS.indexOf(t.ESTADO) >= 0 && (t.HERRAMIENTA === 'Claude Code' || !!t.AUTONOMA || !!prDe(t.DOCUMENTOS_RELEVANTES));
   }
 
-  var CALC = { comercialHoy: comercialHoy, siguiente: siguiente, porque: porque, zonaComun: zonaComun, LIMITES: LIMITES,
+  /**
+   * T1076 · Lo que sale de un plan (el de la función tanda) con unos clientes puestos: { on: { telas: true } }.
+   * → { tareas: [las que salen], quitadas: [las que se quedan por un cliente quitado], min }
+   */
+  function tandaCuenta(plan, on) {
+    var hay = plan.clientes.some(function (c) { return on[c.id]; });
+    var sale = function (t) { return hay && t.necesita.every(function (c) { return on[c]; }); };
+    return { tareas: plan.tareas.filter(sale), quitadas: plan.tareas.filter(function (t) { return !sale(t); }),
+      min: plan.clientes.reduce(function (n, c) { return n + (on[c.id] ? c.min : 0); }, 0) };
+  }
+  /** T1076 · Por qué paso va una tanda: { n, de, quedan (minutos), pct }. */
+  function tandaVa(u) {
+    var i = u.pasos.findIndex(function (p) { return p.estado !== 'hecho'; });
+    if (i < 0) i = u.pasos.length - 1;
+    return { n: i + 1, de: u.pasos.length, pct: Math.round(i / u.pasos.length * 100), quedan: u.pasos.slice(i).reduce(function (n, p) { return n + p.min; }, 0) };
+  }
+
+  var CALC = { tandaCuenta: tandaCuenta, tandaVa: tandaVa, comercialHoy: comercialHoy, siguiente: siguiente, porque: porque, zonaComun: zonaComun, LIMITES: LIMITES,
     solicitudes: solicitudes, lanzar: lanzar, esperan: esperan, cuenta: cuenta, vuelveHoy: vuelveHoy, maquetas: maquetas, aplazadas: aplazadas, tocaba: tocaba, atajosAplazar: atajosAplazar, sesionDe: sesionDe, propuestaDe: propuestaDe, cambios: cambios, siguientes: siguientes, avisos: avisos, enCurso: enCurso, resumen: resumen, prDe: prDe, pedidoDe: pedidoDe, hace: hace, diasEntre: diasEntre, hoyIso: hoyIso,
     incidencias: incidencias, veces: veces, enlaceDe: enlaceDe, etiquetaGithub: etiquetaGithub, conGithub: conGithub };
   if (typeof window === 'undefined' || !window.UN) { if (typeof module !== 'undefined') module.exports = CALC; return; }
@@ -423,9 +443,31 @@
     document.head.appendChild(s);
   }
 
+  // T1076 · Un paso de la tanda: hecho, ahora, mal o en espera (el dibujo cambia, no solo el color).
+  var ICO_PASO = { hecho: '<path d="M8 12.5l2.5 2.5L16 9.5"/>', ahora: '<path d="M12 7v5l3 2"/>', mal: '<path d="M9 9l6 6M15 9l-6 6"/>', espera: '' };
+  var DICE_PASO = { hecho: 'Hecho', ahora: 'Ahora', mal: 'Ha fallado' };
+  var CSS_TANDA = '.u .pt{padding:var(--e4);background:var(--color-superficie);border:1px solid var(--color-linea);border-radius:var(--radio)}' +
+    '.u .pt p{margin:0}.u .pt-cifra{font:700 var(--tam-display)/1.15 var(--fuente-titulos);color:var(--color-principal-oscuro)}.u .pt-mal{color:var(--estado-bl)}.u .pt-gris{color:var(--color-suave)}' +
+    '.u .pt-l,.u .pt-pasos{list-style:none;margin:var(--e2) 0 0;padding:0}.u .pt-l li{display:flex;justify-content:space-between;gap:var(--e3);padding:var(--e2) 0;border-bottom:1px solid var(--color-linea)}.u .pt-l li:last-child{border:0}' +
+    '.u .pt-pasos li{display:grid;grid-template-columns:22px minmax(0,1fr) auto;gap:var(--e2);padding:var(--e2) 0;color:var(--color-suave)}' +
+    '.u .pt-pasos svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}' +
+    '.u .pt-pasos .hecho{color:var(--color-texto)}.u .pt-pasos .hecho svg{color:var(--color-bien)}.u .pt-pasos .ahora{color:var(--estado-ec);font-weight:700}.u .pt-pasos .mal{color:var(--estado-bl);font-weight:700}' +
+    '.u .pt-barra{height:8px;margin-top:var(--e3);border-radius:4px;background:var(--color-linea);overflow:hidden}.u .pt-barra i{display:block;height:100%;background:var(--estado-ec)}' +
+    '.u .pt-bs{display:flex;flex-wrap:wrap;gap:var(--e2);margin-top:var(--e4)}.u .pt-bs .u-btn-accion{flex:1 1 180px}' +
+    '.u .pt-toca{margin-top:var(--e3);padding-top:var(--e3);border-top:1px solid var(--color-linea)}.u .pt-toca+.pt-toca{margin-top:var(--e4)}.u .pt-toca p,.u .pt-antes p{white-space:pre-line;overflow-wrap:anywhere}' +
+    '.u .pt-cli{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:0 var(--e3);padding:var(--e2) 0;border-bottom:1px solid var(--color-linea)}' +
+    '.u .pt-cli label{display:flex;align-items:center;gap:var(--e2);min-height:44px;font-weight:700;cursor:pointer}.u .pt-cli input{width:22px;height:22px;margin:0;accent-color:var(--color-principal)}' +
+    '.u .pt-cli details,.u .pt-mas{grid-column:1/-1}.u .pt-ven summary{min-height:36px;cursor:pointer;color:var(--color-principal-oscuro);font-weight:600}.u .pt-ven ul{margin:0 0 var(--e2);padding-left:var(--e4)}' +
+    '.u .pt-ven{max-height:52vh;overflow:auto}.u .pt-nota{margin-top:var(--e3)}';
+  function estilosTanda() {
+    if (document.getElementById('pt-css')) return;
+    var s = document.createElement('style'); s.id = 'pt-css'; s.textContent = CSS_TANDA; document.head.appendChild(s);
+  }
+
   window.UN.registrar('PARAMI', {
     abrir: function (el, ctx) {
       estilosGh(); // T0438
+      estilosTanda(); // T1076
       estilos(el);
       var yo = ctx.personaId || '';
       // T0415 · Un enlace al mapa de Entregas, si quien ha entrado tiene Entregas en su menú.
@@ -443,6 +485,7 @@
       var pedida = new URLSearchParams(location.search).get('t') || '';   // T1040: la tarjeta que abre un aviso
       var aprob = {};                     // T1040: Aprobar desde la tarjeta, en dos toques: { paso: 'mirando' | 'confirmar' | 'aprobando', pr }
       var aplazar = {};                   // T0924: en qué tarjeta de una Aplazada se está eligiendo { id: 'fecha' | 'descartar' }
+      var TANDA = null, tandaPuede = false, tandaOcupado = '', tandaReloj = null, tandaVista = leerLocal(CLAVE + '_tanda', {}); // T1076: la última y lo que ya ha cerrado { id, claude }
       var INC = null, cerrando = {};      // T0433: las incidencias (null: no las ve o aún no han llegado) y las que se están cerrando
       el.innerHTML = '<section class="pm"><div id="pm-cont"></div></section>';
       var cont = el.querySelector('#pm-cont');
@@ -698,6 +741,8 @@
             '<span class="pm-meta"><span class="pm-dl' + (q > 0 ? ' vencida' : ' pronto') + '">' + (q > 0 ? (q === 1 ? 'Venció ayer' : 'Venció hace ' + q + ' días') : 'Hoy') + '</span>' +
             '<span>' + texto(n.FASE) + '</span></span></a></li>';
         }).join('') + '</ul>');
+        // T1076 · En el móvil, lo primero; en el ordenador, arriba de la segunda columna.
+        if (window.matchMedia && window.matchMedia('(max-width: 899px)').matches) izq = htmlTanda(fs) + izq; else cen = htmlTanda(fs) + cen;
         if (av.length) der += bloque('pm-avisos', 'Avisos', av.length, '<ul class="pm-l">' + av.map(function (t) {
           var n = diasEntre(dia(t.DEADLINE), hoy);
           return tarjeta(t, 's-bl', '<span class="pm-meta"><span class="pm-dl vencida">Deadline el ' + fechaEs(t.DEADLINE) + ' · ' +
@@ -733,6 +778,8 @@
       }
 
       cont.addEventListener('click', function (e) {
+        var pt = e.target.closest('[data-pt]');   // T1076
+        if (pt) { tandaHaz(pt.getAttribute('data-pt'), pt.getAttribute('data-n')); return; }
         if (e.target.closest('[data-lanzar-no]')) { lanzarId = ''; pintar(); return; }
         // T1040 · «Vale la tuya»: responde con la propuesta de Claude, en un toque.
         var tuya = e.target.closest('[data-tuya]');
@@ -881,8 +928,127 @@
         }).then(function () { return leerIncidencias(); }).then(function () { delete cerrando[id]; if (ctx.abierta()) pintar(); });
       }
       // Al volver a la pestaña (o a la app del móvil), se vuelven a leer: no van en directo.
-      function alVolver() { if (document.visibilityState === 'visible' && ctx.abierta()) leerIncidencias(); }
+      function alVolver() { if (document.visibilityState === 'visible' && ctx.abierta()) { leerIncidencias(); leerTanda(); } }
       document.addEventListener('visibilitychange', alVolver);
+
+      /* ---------- T1076 · Publicar la tanda ---------- */
+
+      function sinPrefijo(e) { return String((e && e.message) || e).replace(/^\w+:\s*/, ''); }
+      function ponTanda(u) {
+        tandaPuede = true;
+        var antes = JSON.stringify(TANDA); TANDA = u || null;
+        clearTimeout(tandaReloj);
+        if (TANDA && TANDA.estado === 'en marcha') tandaReloj = setTimeout(function () { if (ctx.abierta() && document.visibilityState === 'visible') leerTanda(); }, TANDA.simulada ? 3000 : 20000);
+        if (ctx.abierta()) pintar();
+        if (antes !== 'null' && JSON.parse(antes).estado === 'en marcha' && !(TANDA && TANDA.estado === 'en marcha')) ctx.tablas.refrescar([T], true).catch(function () {});
+      }
+      /** La última tanda. A quien no administra Utilo la base le dice que no: no hay bloque. */
+      function leerTanda() { return ctx.llamar('tanda', [{ que: 'ver' }]).then(ponTanda, function () {
+        // Sin permiso, sin la función (una base antigua) o sin red. Si se estaba publicando, se vuelve a preguntar.
+        if (TANDA && TANDA.estado === 'en marcha') { clearTimeout(tandaReloj); tandaReloj = setTimeout(function () { if (ctx.abierta()) leerTanda(); }, 30000); }
+      }); }
+
+      function htmlPasos(u) {
+        return '<ol class="pt-pasos">' + u.pasos.map(function (p) {
+          return '<li class="' + p.estado + '"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/>' + ICO_PASO[p.estado] + '</svg><span>' + texto(p.nombre) + '</span><span>' +
+            (DICE_PASO[p.estado] || (p.min ? p.min + ' min' : 'En espera')) + '</span></li>';
+        }).join('') + '</ol>';
+      }
+      function botonTanda(que, txt, clase, n) { return '<button type="button" class="u-btn' + (clase ? ' ' + clase : '') + '" data-pt="' + que + '"' + (n != null ? ' data-n="' + n + '"' : '') + (tandaOcupado ? ' disabled' : '') + '>' + texto(txt) + '</button>'; }
+
+      /** El bloque «Por publicar»: lo que hay, por dónde va, dónde ha parado o lo que ha salido. '' si no hay nada que decir. */
+      function htmlTanda(fs) {
+        if (!tandaPuede) return '';
+        var ts = fs.filter(function (t) { return t.ESTADO === 'Aprobada'; }), u = TANDA && TANDA.id !== tandaVista.id ? TANDA : null, h = '';
+        var enGithub = u ? '<a class="u-btn u-btn-texto" href="' + texto((u.fallo && u.fallo.url) || u.ver) + '" target="_blank" rel="noopener">' + ICO_FUERA + (u.fallo ? 'Ver el error' : 'Ver en GitHub') + '</a>' : '';
+        if (u && u.estado === 'en marcha') {
+          var v = tandaVa(u);
+          h = '<div role="status"><p class="pt-cifra">Paso ' + v.n + ' de ' + v.de + '</p><p class="pt-gris">' + (v.n === 1 ? 'Si hay que probarlo todo, este paso tarda unos 25 minutos' : 'Quedan unos ' + uno(Math.max(1, v.quedan), 'minuto', 'minutos')) + '</p></div>' +
+            '<div class="pt-barra"><i style="width:' + v.pct + '%"></i></div>' + htmlPasos(u) +
+            '<p class="pt-gris">' + (u.parar ? 'Para en cuanto acabe este paso.' : 'Puedes cerrar la app. Te llega un aviso al móvil al acabar o si para.') + '</p>' +
+            '<div class="pt-bs">' + (u.parar || v.n === v.de ? '' : botonTanda('parar', tandaOcupado === 'parar' ? 'Parando…' : 'Parar tras este paso')) + enGithub + '</div>';
+        } else if (u && (u.estado === 'mal' || u.estado === 'parada')) {
+          var f = u.fallo || {}, salio = u.pasos.slice(1).filter(function (p) { return p.estado === 'hecho'; }).length;
+          h = '<div role="alert"><p class="pt-cifra' + (u.estado === 'mal' ? ' pt-mal' : '') + '">' + (u.estado === 'parada' ? 'Parada, como has pedido' : f.paso ? 'Ha parado en ' + texto(f.probando ? 'las pruebas' : f.paso) : 'No ha llegado a empezar') + '</p>' +
+            '<p>' + (u.estado === 'parada' ? 'Lo que no ha salido sigue con la versión de antes.' : f.probando ? 'Lo que iba a salir no pasa las pruebas. No se ha publicado nada.' :
+              (f.base ? 'Su base de datos ya tiene los cambios, pero su app no ha salido. ' : '') + (salio ? 'Lo marcado como hecho ya está publicado.' : 'No se ha publicado nada más.')) + '</p></div>' + htmlPasos(u) +
+            '<div class="pt-bs">' + botonTanda('seguir', tandaOcupado === 'plan' ? 'Mirando qué falta…' : 'Seguir desde aquí', 'u-btn-accion') +
+            (u.estado === 'mal' && tandaVista.claude !== u.id ? botonTanda('claude', tandaOcupado === 'claude' ? 'Creando la tarea…' : 'Pasárselo a Claude') : '') + (u.fallo ? enGithub : '') + botonTanda('cerrar', 'Cerrar', 'u-btn-texto') + '</div>';
+        } else if (u && u.estado === 'bien') {
+          h = '<p class="pt-cifra">' + uno(u.publicadas, 'tarea publicada', 'tareas publicadas') + '</p><p class="pt-gris">' + texto(hace(u.acabada, Date.now()).replace(/^./, function (c) { return c.toUpperCase(); })) + ', en ' + uno(u.minutos, 'minuto', 'minutos') + '</p>' +
+            (u.sinDespues ? '<p class="pt-toca">No se han podido leer los pasos de después. Están en el resumen de GitHub.</p>' : '') +
+            (u.despues || []).map(function (p, i) { return '<div class="pt-toca"><p><b>Te toca: ' + texto(p.tarea + ' ' + p.titulo) + '</b></p><p>' + texto(p.texto) + '</p><div class="pt-bs">' + botonTanda('copiar', 'Copiar el texto', '', i) + '</div></div>'; }).join('') +
+            (ts.length ? '<p class="pt-toca">' + (ts.length === 1 ? 'Sigue 1 tarea' : 'Siguen ' + ts.length + ' tareas') + ' por publicar.</p>' : '') +
+            '<div class="pt-bs">' + botonTanda('cerrar', (u.despues || []).length ? 'Ya está hecho' : 'Cerrar') + enGithub + '</div>';
+        } else {
+          if (!ts.length) return '';
+          var g = {}, orden = [];
+          ts.forEach(function (t) { if (!g[t.INICIATIVA]) { g[t.INICIATIVA] = 0; orden.push(t.INICIATIVA); } g[t.INICIATIVA]++; });
+          h = '<p class="pt-cifra">' + uno(ts.length, 'tarea', 'tareas') + '</p><p class="pt-gris">' + (ts.length === 1 ? 'aprobada' : 'aprobadas') + ' y sin publicar</p>' +
+            '<ul class="pt-l">' + orden.sort(function (a, b) { return g[b] - g[a] || a.localeCompare(b); }).map(function (i) {
+              var ini = ctx.tablas.fila(TI, i); return '<li><b>' + texto((ini && ini.NOMBRE) || i) + '</b><span>' + uno(g[i], 'tarea', 'tareas') + '</span></li>'; }).join('') + '</ul>' +
+            '<div class="pt-bs">' + botonTanda('plan', tandaOcupado === 'plan' ? 'Preparando el plan…' : 'Publicar la tanda', 'u-btn-accion') + '</div>';
+        }
+        return bloque('pm-tanda', 'Por publicar', 0, '<div class="pt">' + h + '</div>');
+      }
+
+      function tandaHaz(que, n) {
+        if (tandaOcupado) return;
+        var u = TANDA, cierra = function () { tandaVista.id = u.id; guardarLocal(CLAVE + '_tanda', tandaVista); pintar(); };
+        if (que === 'cerrar') { cierra(); return; }
+        if (que === 'copiar') {
+          var p = u.despues[Number(n)];
+          Promise.resolve().then(function () { return navigator.clipboard.writeText(p.texto); }).then(function () { ctx.aviso('Copiado.'); }, function () { ctx.aviso('No se ha podido copiar: selecciónalo con el dedo.'); });
+          return;
+        }
+        var fin = function () { tandaOcupado = ''; if (ctx.abierta()) pintar(); }, mal = function (pre) { return function (e) { if (ctx.abierta()) ctx.aviso(pre + sinPrefijo(e)); }; };
+        tandaOcupado = que === 'seguir' ? 'plan' : que; pintar();
+        if (que === 'parar') return ctx.llamar('tanda', [{ que: 'parar', tanda: u.id }]).then(ponTanda, mal('No se ha podido parar: ')).then(fin);
+        if (que === 'claude') {
+          return ctx.llamar('crear_tarea', [{ campos: { TITULO: 'Arreglar lo que ha parado la tanda', INICIATIVA: 'UTILO', EPICA: 'FORMACIÓN/HERRAMIENTAS', P: '!!!', T: 'S', ASIGNADO: yo, PIDE: yo, REVISA: yo, HERRAMIENTA: 'Claude Code',
+            DESCRIPCION: 'SOLICITUD: «Publicar la tanda» ha parado' + (u.fallo && u.fallo.paso ? ' en «' + u.fallo.paso + '»' : ' sin empezar') + '.' + (u.fallo && u.fallo.error ? '\nDónde falla: ' + u.fallo.error : '') +
+              '\nLa ejecución: ' + ((u.fallo && u.fallo.url) || u.ver) + '\nPasos: ' + u.pasos.map(function (x) { return x.nombre + ' (' + (DICE_PASO[x.estado] || 'en espera').toLowerCase() + ')'; }).join(', ') + '.' +
+              '\nEstá bien hecho cuando «Seguir desde aquí», en Para mí, publica lo que falta.' }, nota: 'Creada desde Para mí al parar la tanda' }]).then(function (id) {
+            tandaVista.claude = u.id; guardarLocal(CLAVE + '_tanda', tandaVista);
+            if (ctx.abierta()) ctx.aviso('Creada ' + (typeof id === 'string' ? id : 'la tarea') + ', con el error dentro. Está en tu cola.');
+            return ctx.tablas.refrescar([T], true);
+          }, mal('No se ha creado la tarea: ')).then(fin, fin);
+        }
+        return ctx.llamar('tanda', [{ que: 'plan' }]).then(function (plan) { if (ctx.abierta()) ventanaTanda(plan, que === 'seguir' ? u.fuera || [] : []); }, mal('No se ha podido preparar el plan: ')).then(fin);
+      }
+
+      /** El plan antes de publicar: qué sale de cada cliente, cuál quitar, lo que se queda y lo que hay que hacer antes. */
+      function ventanaTanda(plan, sin) {
+        if (!plan.clientes.length) { ctx.aviso('Nada puede salir con el botón: lo que queda necesita un paso a mano o aún se está calculando.'); return; }
+        var on = {}; plan.clientes.forEach(function (c) { on[c.id] = sin.indexOf(c.id) < 0; });
+        var lista = function (l) { return '<ul>' + l.map(function (t) { return '<li>' + texto(t.id + ' ' + t.titulo + (t.por ? ': ' + t.por : '')) + '</li>'; }).join('') + '</ul>'; };
+        var comunes = plan.tareas.filter(function (t) { return !t.necesita.length; });
+        window.UN.confirmar({
+          titulo: '¿Publicar la tanda?', accion: 'Publicar la tanda',
+          cuerpo: '<p id="pt-suma" role="status"></p><div class="pt-ven">' + plan.clientes.map(function (c) {
+            var suyas = plan.tareas.filter(function (t) { return t.necesita[0] === c.id; });
+            return '<div class="pt-cli"><label><input type="checkbox" data-pt-cli="' + texto(c.id) + '"' + (on[c.id] ? ' checked' : '') + '>' + texto(c.nombre) + '</label><span class="pt-gris">' + c.min + ' min</span>' +
+              (suyas.length ? '<details><summary>' + uno(suyas.length, 'tarea', 'tareas') + '</summary>' + lista(suyas) + '</details>' : '') + '</div>';
+          }).join('') +
+            (plan.sinAntes ? '<p class="pt-nota u-error">No se han podido leer los pasos de antes de publicar: míralos en GitHub.</p>' : '') +
+            plan.antes.map(function (a) { return '<details class="pt-antes"><summary>Antes de publicar, lee ' + texto(a.tarea + ' ' + a.titulo) + '</summary><p>' + texto(a.texto) + '</p></details>'; }).join('') +
+            (comunes.length ? '<details class="pt-mas"><summary>' + (comunes.length === 1 ? 'Sale también 1 tarea común' : 'Salen también ' + comunes.length + ' tareas comunes') + '</summary>' + lista(comunes) + '</details>' : '') +
+            (plan.fuera.length ? '<details class="pt-mas"><summary>' + (plan.fuera.length === 1 ? 'Se queda fuera 1 tarea' : 'Se quedan fuera ' + plan.fuera.length + ' tareas') + '</summary>' + lista(plan.fuera) + '</details>' : '') + '</div>',
+          alAbrir: function (form) {
+            var si = form.querySelector('[type=submit]'); si.classList.remove('u-btn-peligro'); si.classList.add('u-btn-accion');
+            var suma = function () {
+              var c = tandaCuenta(plan, on);
+              form.querySelector('#pt-suma').textContent = !c.tareas.length ? (plan.clientes.some(function (x) { return on[x.id]; }) ? 'Así no sale ninguna tarea: todas necesitan lo que has quitado.' : 'Marca al menos un cliente.') : (c.tareas.length === 1 ? 'Sale 1 tarea' : 'Salen ' + c.tareas.length + ' tareas') + ' en unos ' + uno(c.min, 'minuto', 'minutos') + '. Si falta probar main, hasta 25 más.' +
+                (c.quitadas.length ? ' ' + (c.quitadas.length === 1 ? 'Se queda 1' : 'Se quedan ' + c.quitadas.length) + ' por lo que has quitado.' : '');
+              si.disabled = !c.tareas.length;
+            };
+            form.addEventListener('change', function (e) { var c = e.target.getAttribute('data-pt-cli'); if (c) { on[c] = e.target.checked; suma(); } });
+            suma();
+          },
+          hacer: function () { return ctx.llamar('tanda', [{ que: 'lanzar', sin: plan.clientes.filter(function (c) { return !on[c.id]; }).map(function (c) { return c.id; }) }]).then(null, function (e) { throw new Error(sinPrefijo(e)); }); },
+          hecho: function (u) { ponTanda(u); var b = cont.querySelector('#pm-tanda'); if (b) b.scrollIntoView({ block: 'nearest' }); if (u && u.simulada) ctx.aviso('De mentira: desde aquí no sale nada a producción.'); }
+        });
+      }
 
       /** Los nombres de las personas (personas_gestion), guardados en el dispositivo; si cambian, se vuelve a pintar. */
       function gente() {
@@ -901,6 +1067,7 @@
       });
       gente().catch(function () {});
       leerIncidencias();
+      leerTanda();
 
       // En directo (como Tareas): si alguien cambia una tarea, sus dependencias o su bitácora, se vuelve a leer el tablero.
       var directo = null, tDirecto = null;
@@ -912,6 +1079,7 @@
         document.removeEventListener('visibilitychange', alVolver);
         if (directo) { directo.cerrar(); directo = null; }
         if (tDirecto) { clearTimeout(tDirecto); tDirecto = null; }
+        clearTimeout(tandaReloj);
       };
     },
     cerrar: function () { if (this._cerrar) this._cerrar(); }
