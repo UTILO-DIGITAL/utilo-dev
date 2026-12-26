@@ -1,0 +1,2013 @@
+/*
+ * web/konamigas/inscribir/inscripciones.js · T0816 · La página pública de inscripciones de Konamigas, sobre Supabase
+ *
+ * La de T0335 (web/konamigas/inscripciones/, con el robot de Apps Script) con su «llamar» a las funciones inscripciones_* de la
+ * base de Konamigas (clientes/konamigas/supabase), sin entrar y con la clave publishable. Lo nuevo de T0816 (maqueta
+ * aprobada): la autorización del padre, la madre o el tutor de las jugadoras de 15 a 17 (?autorizar=<clave>, desde su correo),
+ * los textos legales de la base (se cambian sin tocar código: inscribir.textos), los avisos de la base al enviar (cerrada,
+ * dorsal, limite, edad) y las competiciones que aún no abren, en gris. Pantallas, con su dirección para volver y compartirlas:
+ * - portada (sin nada): para la capitana, que entra a inscribir a su equipo (Javi; las jugadoras llegan con el enlace que
+ *   ella les pasa): cada competición abierta en su tarjeta (precio, lo que incluye, días y sedes con sus plazas) con su
+ *   botón; el banco; las dudas frecuentes y el contacto; abajo, pequeño, el enlace para la jugadora;
+ * - ?f=equipo (&c=COM…): la capitana inscribe al equipo; al acabar, el enlace para sus jugadoras;
+ * - ?f=jugadora (&c=COM…&e=IE…: el enlace de la capitana, que ya trae el equipo; &i=IE…: «Me interesa» del banco): cada
+ *   jugadora en su equipo, o «busco equipo» (el formulario corto);
+ * - ?f=banco: equipos que buscan jugadoras y jugadoras que buscan equipo (sin nada que las identifique);
+ * - ?f=color&e=IE…&k=… (T0343): la capitana elige el color de su equipo entre los libres de su liga, con el enlace que le
+ *   manda Konamigas (la clave k es solo de su equipo), a la hora en que se abren los colores de su liga;
+ * - ?autorizar=<clave> (T0816): el padre, la madre o el tutor autoriza a una jugadora de 15 a 17 (y, aparte, sus fotos);
+ * - ?f=privacidad, ?f=aviso-legal y ?f=proteccion (T0950): la política de privacidad, el aviso legal y cookies y la protección de menores, de la base (textos.privacidad y
+ *   textos.aviso_legal, T0943), con su fecha de versión.
+ * Idiomas (Javi): castellano, catalán e inglés; los textos, en textos.js (window.INS_TEXTOS). El elegido se guarda en el
+ * dispositivo (o ?lang=ca). Lo que se escribe se guarda en el dispositivo como borrador hasta que se envía.
+ * En el ordenador, el formulario va con un resumen fijo al lado (cada línea lleva a su campo); en el móvil, una barra abajo
+ * dice cuánto falta. El motor lo vuelve a comprobar todo: aquí solo se avisa antes.
+ */
+(function () {
+  'use strict';
+  var BUSCAR_MIN = 2, BUSCAR_MAX = 8; // T0370: la lista de equipos de otros años, vacía hasta 2 letras y como mucho 8
+
+  /**
+   * Los equipos de otros años que casan con lo escrito (T0370): ninguno con menos de BUSCAR_MIN letras y como mucho
+   * BUSCAR_MAX, en el orden del motor (primero los de la última temporada jugada). El elegido (sel) sale siempre, aunque
+   * cambie la búsqueda.
+   */
+  function buscarAnteriores(lista, texto, sel) {
+    var q = norm(texto), elegido = (lista || []).filter(function (e) { return e.id === sel; });
+    var casan = q.length < BUSCAR_MIN ? [] : (lista || []).filter(function (e) { return e.id !== sel && norm(e.nombre).indexOf(q) >= 0; });
+    return elegido.concat(casan).slice(0, Math.max(BUSCAR_MAX, elegido.length));
+  }
+  // T0936 · El filtro ?c= del banco solo vale si es una competición de las que da la base: lo demás no llega a la página (F1/F2).
+  function compDelBanco(c, comps) { c = String(c == null ? '' : c); return (comps || []).some(function (x) { return x && x.id === c; }) ? c : ''; }
+  /** T0872 · ¿La competición tiene carta de aplazamiento? Lo dice su dato «carta» (T0972); sin él, sí, como hasta ahora. */
+  function conCarta(c) { return !c || c.carta !== false; }
+  if (typeof window === 'undefined') { if (typeof module !== 'undefined') module.exports = { conCarta: conCarta, compDelBanco: compDelBanco, buscarAnteriores: buscarAnteriores, ejemploNombre: ejemploNombre, nombreDelEjemplo: nombreDelEjemplo }; return; }
+
+  var C = window.KANBAN || {};
+  var TT = window.INS_TEXTOS || {};
+  // T0816: la carpeta de este archivo, para el logo también desde la copia de DEV (web/dev/konamigas/inscribir/).
+  var AQUI = ((document.currentScript && document.currentScript.src) || '').replace(/[^/]*$/, '') || './';
+  var raiz = document.getElementById('ins');
+  var datos = null, dorsales = {}, enviando = false;
+  var EMAIL = /^[^@\s"'<>()[\],;:]+@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}$/; // la misma que el motor
+  var EDAD_MIN = 15; // años cumplidos (Javi); lo dice la base (edad_minima, un ajuste) y lo vuelve a mirar al guardar
+
+  /* ---------- idioma ---------- */
+
+  function guardado(k, v) {
+    try { if (v === undefined) return localStorage.getItem(k); if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) {}
+    return null;
+  }
+  var LANG = (function () {
+    var q = (/[?&]lang=(es|ca|en)\b/.exec(location.search) || [])[1];
+    if (q) { guardado('ins_lang', q); return q; }
+    var g = guardado('ins_lang');
+    if (g && TT[g]) return g;
+    var n = String(navigator.language || '').slice(0, 2);
+    return TT[n] ? n : 'es';
+  })();
+  /** El texto de una clave ('jugadora.boton') en el idioma elegido; si falta, en castellano. vars: { N: 3 } rellena {N}. */
+  function t(clave, vars) {
+    var de = function (o) { return clave.split('.').reduce(function (x, k) { return x == null ? x : x[k]; }, o); };
+    var v = de(TT[LANG]);
+    if (v == null) v = de(TT.es);
+    if (v == null) v = clave;
+    if (typeof v === 'string' && vars) v = v.replace(/\{(\w+)\}/g, function (m, k) { return k in vars ? vars[k] : m; });
+    return v;
+  }
+  function dia(d) { var x = t('dias.' + d); return x === 'dias.' + d ? d : x; }
+  /**
+   * T0816 · Un texto legal de la base (inscribir.textos, el borrador de T0411 hasta que lo revise el abogado): en el idioma
+   * elegido; si falta, en castellano; si tampoco, el de textos.js (otra). vars: { JUGADORA: … } rellena {JUGADORA}.
+   */
+  /**
+   * T0816 · El ejemplo «Ana G.» del texto del nombre público (de la base) dice el de quien se inscribe en cuanto ha escrito
+   * su nombre y su primer apellido («Nora P.»); sin ellos, el ejemplo. html: el texto ya escapado.
+   */
+  function ejemploNombre(html) { return String(html).split('Ana G.').join('<span data-ejemplo-nombre>Ana G.</span>'); }
+  function nombreDelEjemplo(f) {
+    var n = valor(f, 'NOMBRE').split(/\s+/)[0] || '', a = valor(f, 'APELLIDO_1');
+    var x = n && a ? n.charAt(0).toUpperCase() + n.slice(1) + ' ' + a.charAt(0).toUpperCase() + '.' : 'Ana G.';
+    [].forEach.call(f.querySelectorAll('[data-ejemplo-nombre]'), function (el) { el.textContent = x; });
+  }
+  function legal(clave, otra, vars) {
+    var T = (datos && datos.textos) || {}, v = (T[LANG] || {})[clave] || (T.es || {})[clave] || otra || '';
+    return vars ? String(v).replace(/\{(\w+)\}/g, function (m, k) { return k in vars ? vars[k] : m; }) : v;
+  }
+  /** «Lunes · SCS» en el idioma: el día traducido, la sede tal cual. */
+  function opcionTxt(o) { if (!o) return ''; var x = String(o).split(' · '); return dia(x[0]) + (x[1] ? ', ' + x[1] : ''); } // también el nombre de una liga («Lunes · Oro», T0816)
+
+  /* ---------- utilidades ---------- */
+
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+
+  /** T0848 · Sin datos encadenados con «·» (protocolo 1.5): cada detalle en su línea, pequeño (pequenas) o con un salto (lineas). */
+  /** T0848 · Mientras llega algo, bloques del color de bloque con la forma de lo que va a salir (protocolo 1.5, «Cargando»), no un indicador:
+   *  fichas (los dorsales libres), tarjetas (el banco), colores (las camisetas) o ficha (un título y unas líneas). */
+  function esqueleto(forma, texto) {
+    var n = { fichas: 4, tarjetas: 2, colores: 6, ficha: 4 }[forma] || 3, h = '';
+    for (var i = 0; i < n; i++) h += '<i></i>';
+    return '<div class="ins-esqueleto es-' + forma + '" role="status" aria-label="' + esc(texto || t('general.cargando')) + '">' + h + '</div>';
+  }
+  function pequenas(xs) { return xs.filter(Boolean).map(function (x) { return '<small>' + esc(x) + '</small>'; }).join(''); }
+  function lineas(xs) { return xs.filter(Boolean).map(esc).join('<br>'); }
+  /*
+   * T0816 · La base de Konamigas (Supabase), sin entrar: cada función de hoy tiene su gemela en la base con el mismo
+   * resultado (clientes/konamigas/supabase, inscripciones_*), que se llama por PostgREST con la clave publishable. El entorno,
+   * como nucleo/publica-supabase.js: el Supabase local (npm run local), DEV (dev-ramas/<rama>/) o producción.
+   */
+  var M = window.NUCLEO_MONTAJE || {};
+  var ENTORNO = C.supabaseLocal ? 'local' : /\/dev-ramas?\//.test(location.pathname) ? 'dev' : 'prod';
+  var SB = C.supabaseLocal || (M.supabase || {})[ENTORNO] || {};
+  (function () { // T0446: en la app «Utilo DEV», su marco (dev-ramas/marco.js)
+    var d = (/^(.*\/dev-ramas\/)[^/]+\//.exec(location.pathname) || [])[1];
+    if (!d) return;
+    var s = document.createElement('script');
+    s.src = d + 'marco.js?v=' + Math.floor(Date.now() / 600000);
+    document.head.appendChild(s);
+  })();
+  /** Nombre de hoy → función de la base, y sus argumentos por nombre. */
+  var FUNCIONES = {
+    inscripcionesDatos: ['inscripciones_datos', []],
+    inscripcionesDorsales: ['inscripciones_dorsales', ['ie']],
+    // T0944 · Con la sesión, si la hay: la que ya está en Konamigas sigue solo si ha entrado con su código (sin ella, la clave pública).
+    inscripcionesEquipo: ['inscripciones_equipo', ['v'], 'si-hay'],
+    inscripcionesJugadora: ['inscripciones_jugadora', ['v'], 'si-hay'],
+    inscripcionesBanco: ['inscripciones_banco', []],
+    inscripcionesSalirBanco: ['inscripciones_salir_banco', ['v'], 'si-hay'],
+    inscripcionesColor: ['inscripciones_color', ['e', 'k']],
+    inscripcionesElegirColor: ['inscripciones_elegir_color', ['v']],
+    inscripcionesTutor: ['inscripciones_tutor', ['clave']],
+    inscripcionesAutorizar: ['inscripciones_autorizar', ['v']],
+    // T0946 · El equipo sin entrar se confirma con el enlace al correo de la capitana.
+    inscripcionesPorConfirmar: ['inscripciones_por_confirmar', ['clave']],
+    inscripcionesConfirmar: ['inscripciones_confirmar', ['v']],
+    // T0836 · Con la sesión de la capitana que ha entrado con su código (sin ella, la base no deja llamarlas).
+    inscripcionesMisEquipos: ['inscripciones_mis_equipos', ['comp', 'web'], true],
+    inscripcionesReinscribir: ['inscripciones_reinscribir', ['v'], true]
+  };
+  function llamar(fn, args) {
+    var f = FUNCIONES[fn], cuerpo = {};
+    if (!f) return Promise.reject(new Error(t('general.errorTecnico'))); // T1005: con qué hacer, no «No se ha podido.»
+    f[1].forEach(function (n, i) { if (args && args[i] !== undefined) cuerpo[n] = args[i]; });
+    // La dirección de esta página, para los enlaces de los correos (la base solo la acepta de konamigas.com, la web de Utilo
+    // o localhost; si no, la suya): así los de local y DEV llevan a local y DEV.
+    if (cuerpo.v && typeof cuerpo.v === 'object' && !cuerpo.v.WEB) cuerpo.v = Object.assign({}, cuerpo.v, { WEB: location.origin + location.pathname });
+    if (!SB.url) return Promise.reject(new Error(t('general.sinConexion')));
+    var token = f[2] === true ? tokenCodigo() : f[2] ? tokenCodigo().catch(function () { return SB.clave; }) : Promise.resolve(SB.clave);
+    return token.then(function (tk) {
+      return fetch(SB.url.replace(/\/$/, '') + '/rest/v1/rpc/' + f[0], {
+        method: 'POST', headers: { 'Content-Type': 'application/json', apikey: SB.clave, Authorization: 'Bearer ' + tk },
+        body: JSON.stringify(cuerpo)
+      });
+    }).then(function (r) {
+      return r.text().then(function (x) {
+        var j = null;
+        try { j = x ? JSON.parse(x) : null; } catch (e) { j = null; }
+        if (r.ok) return j;
+        throw errorBase(j || {}, r.status);
+      });
+    });
+  }
+  /**
+   * El error de la base como lo enseña la página: los avisos con clave (hint: cerrada, dorsal, limite, edad) en el idioma
+   * elegido; lo demás (reglas.falla, en castellano, como los VALIDAR del motor), tal cual.
+   */
+  function errorBase(j, estado) {
+    var e = new Error(j.message || (estado === 429 ? t('avisos.limite') : t('general.errorTecnico')));
+    if (!j.message && estado !== 429) e.tecnico = true; // T1005: sin mensaje de la base, qué hacer y «Volver a intentarlo»
+    e.hint = j.hint || '';
+    // T0848 · Un fallo de la base que no es una regla (se le acaba el tiempo, se cae, no encuentra la función) no se enseña tal cual
+    // («Canceling statement due to statement timeout»): se dice qué pasa y qué hacer, en el idioma de la página, con «Volver a intentarlo».
+    var cod = String(j.code || '');
+    if (!e.hint && cod !== 'P0001' && estado !== 429 && (estado >= 500 || /^(08|53|57|58|XX|PGRST)/.test(cod) || /timeout/i.test(j.message || ''))) { e.message = t('general.errorTecnico'); e.tecnico = true; }
+    var extra = {};
+    try { extra = j.details ? JSON.parse(j.details) : {}; } catch (x) { extra = {}; }
+    e.extra = extra || {};
+    if (e.hint && t('avisos.' + e.hint) !== 'avisos.' + e.hint) {
+      var libres = (e.extra.libres || []).map(String);
+      e.message = t('avisos.' + e.hint, { C: e.extra.competicion || '', D: e.extra.dorsal || '', E: e.extra.equipo || '', S: e.extra.seleccion || '', EDAD: e.extra.edad || EDAD_MIN,
+        LIBRES: libres.length ? listaTxt(libres) : '' });
+      if (e.hint === 'dorsal' && !libres.length) e.message = t('avisos.dorsalSin', { D: e.extra.dorsal || '', E: e.extra.equipo || '' });
+    }
+    return e;
+  }
+  /** El mensaje de la base, sin etiqueta. Los de las reglas van en castellano; los avisos con clave, en el idioma elegido. */
+  function mensaje(e) {
+    var m = String((e && e.message) || e || '').replace(/^(VALIDAR|PUBLICO|ACCESO):\s*/, '');
+    if (/Failed to fetch|NetworkError|Load failed/i.test(m)) return t('general.sinConexion');
+    return m.charAt(0).toUpperCase() + m.slice(1);
+  }
+  function parametros() {
+    var p = {};
+    location.search.replace(/^\?/, '').split('&').forEach(function (x) { var kv = x.split('='); if (kv[0]) p[decodeURIComponent(kv[0])] = decodeURIComponent(kv[1] || ''); });
+    return p;
+  }
+  function ir(q) {
+    history.pushState(null, '', q ? '?' + q : location.pathname);
+    pintar();
+    window.scrollTo(0, 0);
+  }
+  function norm(s) { return String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').trim(); }
+  function comp(id) { return (datos.competiciones || []).filter(function (c) { return c.id === id; })[0] || null; }
+  function euros(n) { if (n == null || !isFinite(n)) return ''; n = Math.round(Number(n) * 100) / 100 + 0; return Number(n).toLocaleString(LANG === 'en' ? 'en-GB' : 'es-ES', { minimumFractionDigits: n % 1 ? 2 : 0, maximumFractionDigits: 2 }) + ' €'; }
+  function precio(p) { return p ? euros(p.importe) + (p.iva && p.iva !== '0%' ? ' ' + t('general.iva') : '') + ' ' + t('general.porEquipo') : ''; }
+  /** ¿Es de un día o un fin de semana (Kopa, torneo)? Entonces no tiene «días de la semana» ni horarios rotativos (revisión, 22). */
+  function corta(c) {
+    if (!c || !c.inicio || !c.fin || c.tipo === 'Liga') return false;
+    return (new Date(c.fin) - new Date(c.inicio)) / 86400000 <= 7;
+  }
+  function fechasCorta(c) { return c.inicio === c.fin ? fechaLarga(c.inicio) : t('detalle.del', { A: fechaLarga(c.inicio), B: fechaLarga(c.fin) }); }
+  /** Una lista de días como se escribe: «Lunes, martes y jueves». */
+  function listaTxt(xs) {
+    xs = xs.map(function (x, i) { return i && LANG !== 'en' ? x.charAt(0).toLowerCase() + x.slice(1) : x; }); // en inglés, los días con mayúscula
+    return xs.length > 1 ? xs.slice(0, -1).join(', ') + ' ' + t('general.y') + ' ' + xs[xs.length - 1] : xs.join('');
+  }
+  /** Un teléfono para leerlo: «+34 611 000 041» (revisión, 41). */
+  function telTxt(x) {
+    var d = String(x || '').replace(/\D/g, '').replace(/^00/, '');
+    if (d.length === 9) d = '34' + d;
+    return d.slice(0, 2) === '34' && d.length === 11 ? '+34 ' + d.slice(2, 5) + ' ' + d.slice(5, 8) + ' ' + d.slice(8) : '+' + d;
+  }
+  function horario(c) {
+    if (c && corta(c)) return '';
+    var h = c && c.horas, rango = h ? (h.desde === h.hasta ? t('horasA', { A: h.desde }) : t('horasEntre', { A: h.desde, B: h.hasta })) : '';
+    return t('horarios', { HORAS: rango });
+  }
+  function fechaLarga(f) {
+    var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(f || '');
+    if (!m) return '';
+    var mes = t('meses')[Number(m[2]) - 1];
+    if (LANG === 'en') return Number(m[3]) + ' ' + mes + ' ' + m[1];
+    return Number(m[3]) + (LANG === 'ca' && /^[aeiou]/.test(mes) ? " d'" : ' de ') + mes + ' de ' + m[1];
+  }
+  function ficha(tipo, nombre, valor, texto, marcada, extra) {
+    return '<label class="ins-ficha"><input type="' + tipo + '" name="' + nombre + '" value="' + esc(valor) + '"' + (marcada ? ' checked' : '') + (extra || '') + '><span>' + texto + '</span></label>';
+  }
+  function campo(id, etiqueta, control, ayuda, opcional) {
+    return '<div class="ins-campo" data-campo="' + id + '"><label for="' + id + '">' + esc(etiqueta) + (opcional ? ' <span class="opc">(' + esc(t('general.opcional')) + ')</span>' : '') + '</label>' +
+      (ayuda ? '<p class="ins-ayuda">' + esc(ayuda) + '</p>' : '') + control + '</div>';
+  }
+  function grupo(id, etiqueta, control, ayuda) {
+    return '<fieldset class="ins-campo" data-campo="' + id + '"><legend>' + esc(etiqueta) + '</legend>' + (ayuda ? '<p class="ins-ayuda">' + esc(ayuda) + '</p>' : '') + control + '</fieldset>';
+  }
+  function texto(id, tipo, extra) { return '<input id="' + id + '" name="' + id + '" type="' + (tipo || 'text') + '"' + (extra || '') + '>'; }
+  function valor(f, n) { var x = f.elements[n]; return x && x.value !== undefined ? String(x.value || '').trim() : ''; }
+  function marcadas(f, n) { return Array.prototype.slice.call(f.querySelectorAll('input[name="' + n + '"]:checked')).map(function (x) { return x.value; }); }
+  function boton(href, txt, clase, extra) { return '<a class="ins-boton ' + (clase || '') + '" href="' + esc(href) + '"' + (extra || '') + '>' + esc(txt) + '</a>'; }
+  /** Enlace de WhatsApp a un número (los de 9 cifras, guardados antes sin prefijo, son de España: el 34 delante). */
+  function wa(numero, msg) {
+    var n = String(numero || '').replace(/\D/g, '').replace(/^00/, '');
+    if (n.length === 9) n = '34' + n;
+    return 'https://wa.me/' + n + '?text=' + encodeURIComponent(msg);
+  }
+  function volver() { return '<button type="button" class="ins-volver" data-ir=""><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>' + esc(t('general.volver')) + '</button>'; }
+
+  /** Años cumplidos hoy de una fecha 'aaaa-mm-dd' (o NaN). */
+  /** T0816 · ¿Necesita la autorización del tutor? De la edad mínima a 17 años cumplidos. */
+  function esMenor(nac) { var e = /^\d{4}-\d{2}-\d{2}$/.test(nac || '') ? edad(nac) : null; return e !== null && e >= EDAD_MIN && e < 18; }
+  function edad(nac) {
+    var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(nac || ''), h = new Date();
+    if (!m) return NaN;
+    var e = h.getFullYear() - Number(m[1]);
+    return (h.getMonth() + 1) * 100 + h.getDate() < Number(m[2]) * 100 + Number(m[3]) ? e - 1 : e;
+  }
+
+  /* ---------- teléfono, documento y fecha ---------- */
+
+  var PREFIJOS = [['34', 'España +34'], ['33', 'France +33'], ['351', 'Portugal +351'], ['39', 'Italia +39'], ['49', 'Deutschland +49'], ['44', 'UK +44'],
+    ['31', 'Nederland +31'], ['32', 'Belgique +32'], ['353', 'Ireland +353'], ['41', 'Schweiz +41'], ['1', 'USA / Canada +1'], ['52', 'México +52'], ['54', 'Argentina +54'],
+    ['57', 'Colombia +57'], ['56', 'Chile +56'], ['58', 'Venezuela +58'], ['55', 'Brasil +55']];
+  /** El teléfono como lo guarda el motor («+34612345678»), o '' si no vale: la misma regla que insTelefono_. */
+  function telefono(p, n) {
+    n = String(n || '').trim(); p = String(p || '34');
+    if (/^(\+|00)/.test(n.replace(/[\s().-]/g, ''))) {
+      var x = n.replace(/\D/g, '').replace(/^00/, '');
+      if (x.slice(0, 2) === '34') { p = '34'; n = x.slice(2); } else return /^\d{8,15}$/.test(x) ? '+' + x : '';
+    }
+    n = n.replace(/\D/g, '');
+    if (p === '34') return /^[6789]\d{8}$/.test(n) ? '+34' + n : '';
+    return /^\d{6,12}$/.test(n) ? '+' + p + n : '';
+  }
+  function campoTelefono(id, etiqueta) {
+    return '<div class="ins-campo" data-campo="' + id + '"><label for="' + id + '">' + esc(etiqueta) + '</label><div class="ins-tel">' +
+      '<select name="PREFIJO_' + id + '" aria-label="+">' + PREFIJOS.map(function (x) { return '<option value="' + x[0] + '">' + esc(x[1]) + '</option>'; }).join('') + '</select>' +
+      texto(id, 'tel', ' autocomplete="tel-national" inputmode="tel" placeholder="612 345 678"') + '</div><p class="ins-nota-mal" id="nota-' + id + '" hidden></p></div>';
+  }
+  function revisarTelefono(f, id, alSalir) {
+    // Si escribe el número con su prefijo (+33 …, 0034 …), el desplegable se pone en ese país (revisión, 17).
+    var crudo = valor(f, id).replace(/[\s().-]/g, ''), sel = f.elements['PREFIJO_' + id];
+    if (sel && /^(\+|00)\d/.test(crudo)) {
+      var dig = crudo.replace(/^\+|^00/, ''), pre = PREFIJOS.map(function (x) { return x[0]; }).filter(function (x) { return dig.indexOf(x) === 0; }).sort(function (a, b) { return b.length - a.length; })[0];
+      if (pre && sel.value !== pre) sel.value = pre;
+    }
+    var tl = telefono(valor(f, 'PREFIJO_' + id), valor(f, id)), escrito = valor(f, id), n = document.getElementById('nota-' + id);
+    // Con borde rojo y su texto (revisión, 33), pero no mientras aún se está escribiendo (menos de 9 cifras).
+    var malo = !!escrito && !tl && (alSalir || escrito.replace(/\D/g, '').length >= 9), c = f.querySelector('[data-campo="' + id + '"]');
+    if (c) c.classList.toggle('mal', malo);
+    if (n) { n.textContent = malo ? t(valor(f, 'PREFIJO_' + id) === '34' ? 'jugadora.errores.telEs' : 'jugadora.errores.telOtro') : ''; n.hidden = !malo; }
+    return tl;
+  }
+  /** En qué idioma quiere que le escribamos (Javi): marcado el de la página. */
+  function campoIdioma() {
+    return grupo('IDIOMA', t('general.idiomaPregunta'), '<div class="ins-opciones">' + Object.keys(TT.idiomas).map(function (k) { return ficha('radio', 'IDIOMA', k, esc(TT.idiomas[k]), k === LANG); }).join('') + '</div>');
+  }
+  /** El documento: '' si vale o el problema (la misma regla que insDocMal_: la letra del DNI y del NIE). */
+  function docMal(doc) {
+    doc = String(doc || '').toUpperCase().replace(/[\s.-]/g, '');
+    var L = 'TRWAGMYFPDXBNJZSQVHLCKE', m = /^([XYZ]?)(\d{7,8})([A-Z])$/.exec(doc);
+    if (!doc) return '';
+    if (/^\d{8}$/.test(doc)) return t('jugadora.errores.docSinLetra');
+    if (m && ((!m[1] && m[2].length === 8) || (m[1] && m[2].length === 7))) {
+      var n = Number((m[1] ? String('XYZ'.indexOf(m[1])) : '') + m[2]);
+      return L.charAt(n % 23) === m[3] ? '' : t('jugadora.errores.docLetra', { T: m[1] ? 'NIE' : 'DNI' });
+    }
+    return /^[A-Z0-9]{5,15}$/.test(doc) ? '' : t('jugadora.errores.doc');
+  }
+  /** La fecha de nacimiento en tres desplegables (día, mes, año): en el móvil es mucho más rápido que el calendario. */
+  function campoFecha(id, etiqueta) {
+    var y = new Date().getFullYear(), anos = [], dias = [];
+    for (var a = y - Math.max(EDAD_MIN - 3, 10); a >= y - 75; a--) anos.push(a); // unos años de menos: así se le dice por qué no
+    for (var d = 1; d <= 31; d++) dias.push(d);
+    var sel = function (n, et, ops) { return '<select name="' + n + '" aria-label="' + esc(et) + '"><option value="">' + esc(et) + '</option>' + ops.join('') + '</select>'; };
+    return '<div class="ins-campo" data-campo="' + id + '"><label>' + esc(etiqueta) + '</label><div class="ins-fecha">' +
+      sel(id + '_D', t('general.dia'), dias.map(function (x) { return '<option value="' + String(x).padStart(2, '0') + '">' + x + '</option>'; })) +
+      sel(id + '_M', t('general.mes'), t('meses').map(function (x, i) { return '<option value="' + String(i + 1).padStart(2, '0') + '">' + esc(x) + '</option>'; })) +
+      sel(id + '_A', t('general.ano'), anos.map(function (x) { return '<option>' + x + '</option>'; })) +
+      '</div><p class="ins-nota-mal" id="nota-' + id + '" hidden></p></div>';
+  }
+  function fechaDe(f, id) {
+    var d = valor(f, id + '_D'), m = valor(f, id + '_M'), a = valor(f, id + '_A');
+    if (!d || !m || !a) return '';
+    var x = new Date(Number(a), Number(m) - 1, Number(d));
+    return x.getDate() === Number(d) ? a + '-' + m + '-' + d : 'mal';
+  }
+
+  /* ---------- borrador (en el dispositivo) ---------- */
+
+  /**
+   * Lo escrito se guarda en el dispositivo mientras se rellena (Javi: que no se pierda si se cierra la página). Revisión (1 y 6):
+   * lo que dice la dirección (la competición, el equipo del enlace) manda sobre el borrador (fijos: nombres que no se ponen);
+   * el borrador es de esa dirección (clave); no se guarda hasta que hay algo escrito, y al enviar se para y se borra.
+   */
+  function borrador(f, clave, fijos) {
+    var K = 'ins_borrador_' + clave, puesto = {}, espera = null, leido = null, parado = false;
+    (fijos || []).forEach(function (n) { puesto[n] = true; });
+    try { leido = JSON.parse(guardado(K) || 'null'); } catch (e) { leido = null; }
+    function algoEscrito(o) { return Object.keys(o).some(function (n) { var x = f.querySelector('[name="' + n + '"]'); return x && (/^(text|tel|email|number)$/.test(x.type) || x.tagName === 'TEXTAREA'); }); }
+    // T0869 · Lo vaciado se queda vacío: sin nada escrito se borra el borrador (antes no se guardaba y volvía el de antes).
+    function apuntar() { if (parado) return; var o = foto(); if (algoEscrito(o)) guardado(K, JSON.stringify(o)); else guardado(K, null); }
+    function foto() {
+      var o = {};
+      Array.prototype.forEach.call(f.elements, function (x) {
+        if (!x.name || x.name === 'web' || x.type === 'search') return;
+        if (x.type === 'radio' || x.type === 'checkbox') { if (x.checked) (o[x.name] = o[x.name] || []).push(x.value); }
+        else if (x.value) o[x.name] = x.value;
+      });
+      return o;
+    }
+    f.addEventListener('input', function () { clearTimeout(espera); espera = setTimeout(apuntar, 400); });
+    f.addEventListener('change', apuntar);
+    // T0869 · Al salir o recargar antes de los 0,4 s, se guarda ya (si no, volvía lo de antes, «arina Ruiz»).
+    function ya() { if (espera) { clearTimeout(espera); espera = null; apuntar(); } }
+    if (typeof window.addEventListener === 'function') window.addEventListener('pagehide', ya);
+    if (typeof document.addEventListener === 'function') document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'hidden') ya(); });
+    return {
+      hay: !!(leido && Object.keys(leido).some(function (n) { return n !== 'ID_COMPETICION' && n !== 'TIENE' && n !== 'IDIOMA' && !/^PREFIJO_/.test(n); })),
+      /** Pone lo guardado en los campos que hay ahora (se vuelve a llamar al pintar las partes que dependen de otras). */
+      poner: function () {
+        if (!leido) return;
+        Object.keys(leido).forEach(function (n) {
+          if (puesto[n]) return;
+          var xs = f.querySelectorAll('[name="' + n + '"]');
+          if (!xs.length) return;
+          puesto[n] = true;
+          Array.prototype.forEach.call(xs, function (x) {
+            if (x.type === 'radio' || x.type === 'checkbox') x.checked = [].concat(leido[n]).indexOf(x.value) >= 0;
+            else x.value = leido[n];
+          });
+        });
+      },
+      borrar: function () { clearTimeout(espera); parado = true; guardado(K, null); leido = null; },
+      /** Mientras se envía no se guarda; si falla, se vuelve a guardar. */
+      parar: function (si) { clearTimeout(espera); parado = si; if (!si) apuntar(); }
+    };
+  }
+  function avisoBorrador(b) {
+    return b.hay ? '<div class="ins-borrador"><span>' + esc(t('general.borrador')) + '</span><button type="button" id="ins-de-cero">' + esc(t('general.deCero')) + '</button></div>' : '';
+  }
+
+  /* ---------- marco: idioma, formulario con resumen al lado y barra en el móvil ---------- */
+
+  function cabecera() {
+    var sel = document.getElementById('ins-idioma');
+    if (!sel) return;
+    sel.innerHTML = Object.keys(TT.idiomas || {}).filter(function (k) { return TT[k]; }).map(function (k) {
+      return '<button type="button" data-lang="' + k + '" aria-pressed="' + (k === LANG) + '" title="' + esc(TT.idiomas[k]) + '">' + k.toUpperCase() + '</button>';
+    }).join('');
+    document.documentElement.lang = LANG;
+    var q = document.querySelector('.ins-cab-que');
+    if (q) q.textContent = t('general.cabecera');
+    var pp = document.getElementById('ins-pie-privacidad'); // T0848 · el pie, en el idioma de la página (antes, los tres seguidos)
+    if (pp) pp.textContent = t('general.privacidadPie');
+    var al = document.getElementById('ins-pie-aviso'); // T0943 · el aviso legal y cookies (T0411)
+    if (al) al.textContent = t('general.avisoLegal');
+    var pm = document.getElementById('ins-pie-proteccion'); // T0950 · protección de menores (LOPIVI)
+    if (pm) pm.textContent = t('general.proteccion');
+  }
+  function conResumen(titulo, para, form) {
+    return volver() + '<div class="ins-dos-col"><div class="ins-col-form"><h1>' + esc(titulo) + '</h1>' + para + form + '</div>' +
+      '<aside class="ins-resumen" aria-label="' + esc(t('general.resumen')) + '"><h3>' + esc(t('general.resumen')) + '</h3><ol id="ins-pasos"></ol></aside></div>' +
+      '<div class="ins-barra" id="ins-barra" hidden></div>';
+  }
+  /**
+   * El resumen: [[etiqueta, valor o '', obligatorio (false: opcional), campo]]. En el ordenador, cada línea lleva a su campo;
+   * en el móvil, la barra de abajo dice cuántos faltan y lleva al primero (Javi).
+   */
+  function resumen(filas) {
+    var ol = document.getElementById('ins-pasos'), barra = document.getElementById('ins-barra');
+    if (ol) ol.innerHTML = filas.map(function (x) {
+      var hecho = !!x[1], dentro = '<span>' + esc(x[0]) + '</span><b>' + (hecho ? esc(x[1]) : x[2] === false ? '—' : esc(t('general.falta'))) + '</b>';
+      return '<li class="' + (hecho ? 'hecho' : x[2] === false ? 'opcional' : '') + '">' + (x[3] ? '<button type="button" data-a-campo="' + esc(x[3]) + '">' + dentro + '</button>' : dentro) + '</li>';
+    }).join('');
+    if (barra) {
+      var faltan = filas.filter(function (x) { return !x[1] && x[2] !== false; });
+      barra.hidden = false;
+      barra.className = 'ins-barra' + (faltan.length ? '' : ' listo');
+      barra.innerHTML = faltan.length ? '<span>' + esc(faltan.length === 1 ? t('general.faltaUno') : t('general.faltan', { N: faltan.length })) + ': ' + esc(faltan[0][0]) + '</span>' +
+        '<button type="button" data-a-campo="' + esc(faltan[0][3] || '') + '">' + esc(t('general.ver')) + ' ›</button>'
+        : '<span>' + esc(t('general.listo')) + '</span><button type="button" data-a-campo="ins-enviar">' + esc(t('general.ver')) + ' ›</button>';
+    }
+  }
+  function irACampo(id) {
+    var c = document.querySelector('[data-campo="' + id + '"]') || document.getElementById(id);
+    if (!c) return;
+    c.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    var i = c.matches && c.matches('button') ? c : c.querySelector('input:not([type=hidden]):not(:disabled),select,textarea');
+    if (i) setTimeout(function () { i.focus({ preventScroll: true }); }, 350);
+  }
+
+  /* ---------- pantallas ---------- */
+
+  function pintar() {
+    if (!datos) return;
+    cabecera();
+    var p = parametros();
+    if (p.autorizar || /[?&]autorizar=/.test(location.search)) return pintarTutor(p); // vacío también: «no es válido», no la portada
+    if (p.confirmar || /[?&]confirmar=/.test(location.search)) return pintarConfirmarEquipo(p);
+    if (p.f === 'equipo') return pintarEquipo(p);
+    if (p.f === 'jugadora') return pintarJugadora(p);
+    if (p.f === 'banco') return pintarBanco(p);
+    if (p.f === 'color') return pintarColor(p);
+    if (p.f === 'privacidad') return pintarLegal('privacidad');
+    if (p.f === 'aviso-legal') return pintarLegal('aviso_legal'); // T0943
+    if (p.f === 'proteccion') return pintarLegal('proteccion'); // T0950 · el delegado de protección y las normas del staff (LOPIVI)
+    pintarPortada();
+  }
+
+  function ESTADO(e) { return t('plazas.' + e); }
+  /** Lo que incluye una competición, en el idioma (del motor llega qué es: partidos, copa, otra o equipación). */
+  function incluye(c) {
+    return (c.incluye || []).map(function (x) { return typeof x === 'string' ? x : t('incluye.' + x.que, { N: x.n, X: x.nombre }); });
+  }
+
+  /** Una competición, en su tarjeta: nombre, precio, lo que incluye, días y sedes (con sus plazas) y su botón. */
+  function tarjetaCompeticion(c) {
+    var dias = {}, sedes = {}, orden = { completo: 0, ultimas: 1, libre: 2 };
+    (c.opciones || []).forEach(function (o) {
+      var x = o.split(' · '), pl = (c.plazas || {})[o];
+      if (!(x[0] in dias)) dias[x[0]] = '';
+      if (pl && (!dias[x[0]] || orden[pl.estado] > orden[dias[x[0]]])) dias[x[0]] = pl.estado;
+      if (x[1]) sedes[x[1]] = 1;
+    });
+    var nota = { ultimas: t('plazas.ultimasCorto'), completo: t('plazas.completoCorto') };
+    var q = 'f=equipo&c=' + encodeURIComponent(c.id);
+    var diasHtml = Object.keys(dias).map(function (d, i) { var x = dia(d); x = i && LANG !== 'en' ? x.charAt(0).toLowerCase() + x.slice(1) : x; return esc(x) + (nota[dias[d]] ? '<span class="ins-est es-' + dias[d] + '">' + esc(nota[dias[d]]) + '</span>' : ''); });
+    diasHtml = diasHtml.length > 1 ? diasHtml.slice(0, -1).join(', ') + ' ' + esc(t('general.y')) + ' ' + diasHtml[diasHtml.length - 1] : diasHtml.join('');
+    return '<article class="ins-comp"><h3>' + esc(c.nombre) + '</h3>' +
+      '<p class="ins-precio">' + (c.precio ? esc(euros(c.precio.importe)) + '<small>' + esc((c.precio.iva && c.precio.iva !== '0%' ? t('general.iva') + ' ' : '') + t('general.porEquipo')) + '</small>' : '<small>' + esc(t('general.precioConfirmar')) + '</small>') + '</p>' +
+      '<ul>' + incluye(c).map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul>' +
+      '<p class="ins-comp-d">' + (corta(c) ? '<b>' + esc(fechasCorta(c)) + '</b>' : '<b>' + diasHtml + '</b>') +
+        (Object.keys(sedes).length ? '<br>' + esc(Object.keys(sedes).join(', ')) : '') +
+        (!corta(c) && c.inicio ? '<br>' + esc(t('detalle.del', { A: fechaLarga(c.inicio), B: c.fin ? fechaLarga(c.fin) : '…' })) : '') + '</p>' +
+      '<a class="ins-boton" href="?' + q + '" data-ir="' + esc(q) + '">' + esc(t('portada.boton')) + '</a></article>';
+  }
+
+  /** T0816 · Las competiciones que aún no abren (COMPETICIONES.INSCRIPCION_DESDE en el futuro), en gris con cuándo abren. */
+  function proximas() {
+    return (datos.proximas || []).map(function (c) {
+      return '<article class="ins-comp luego"><h3>' + esc(c.nombre) + '</h3><p class="ins-comp-d">' + esc(t('portada.abre', { F: fechaLarga(c.abre) })) + '</p></article>';
+    }).join('');
+  }
+
+  function pintarPortada() {
+    var cs = datos.competiciones || [];
+    var tem = cs.map(function (c) { return c.temporada; }).filter(Boolean)[0] || '';
+    var faq = t('portada.preguntas') || [];
+    // La cabecera, solo con la marca (Javi: sin dibujos): la temporada en lima, el título y el logo grande y suave detrás.
+    raiz.innerHTML = '<header class="ins-portada">' + (tem ? '<p class="ins-temp">' + esc(t('general.temporada', { T: tem })) + '</p>' : '') +
+      '<h1>' + esc(t('portada.titulo')) + '</h1><p class="ins-sup">' + esc(t('portada.sup')) + '</p><p>' + esc(t('portada.para')) + '</p>' +
+      // T0951 · Quien ya juega llega con un toque al calendario y la clasificación (la consulta pública, hermana de esta página).
+      '<p class="ins-ligas"><a href="../competiciones/">' + esc(t('portada.ligas')) + ' ›</a></p>' +
+      '<img class="ins-logo-fondo" src="' + esc(AQUI) + '../icono-512.png" alt="" aria-hidden="true"></header>' +
+      (cs.length ? '<div class="ins-comps">' + cs.map(tarjetaCompeticion).join('') + proximas() + '</div><p class="ins-ayuda">' + esc(horario(null)) + '</p>'
+        : '<p class="ins-aviso">' + esc(t('general.sinCompeticiones')) + '</p>' + (proximas() ? '<div class="ins-comps">' + proximas() + '</div>' : '')) +
+      '<section class="ins-banco-portada"><div><h2>' + esc(t('portada.banco')) + '</h2><p>' + esc(t('portada.bancoPara')) + '</p></div>' +
+        '<a class="ins-boton secundario" href="?f=banco" data-ir="f=banco">' + esc(t('portada.bancoBoton')) + '</a></section>' +
+      '<section class="ins-faq"><h2>' + esc(t('portada.faq')) + '</h2>' + faq.map(function (x) { return '<details><summary>' + esc(x[0]) + '</summary><p>' + esc(x[1]) + '</p></details>'; }).join('') +
+        (TT.WHATSAPP ? '<div class="ins-contacto"><a class="ins-boton secundario" href="' + esc(wa(TT.WHATSAPP, '')) + '" target="_blank" rel="noopener">' + esc(t('general.contacto')) + '</a></div>' : '') + '</section>' +
+      '<p class="ins-ya">' + esc(t('portada.jugadora')) + ' <a href="?f=jugadora" data-ir="f=jugadora">' + esc(t('portada.jugadoraBoton')) + ' ›</a></p>';
+  }
+
+  /** La competición: fichas (marcada la única si solo hay una) y, debajo, el detalle de la elegida. */
+  function elegirCompeticion(sel, ayuda, sinPrecio) {
+    var cs = datos.competiciones || [];
+    if (cs.length === 1) sel = cs[0].id;
+    return grupo('ID_COMPETICION', t('equipo.competicion'), '<div class="ins-opciones lista ins-rejilla">' + cs.map(function (c) {
+      return ficha('radio', 'ID_COMPETICION', c.id, esc(c.nombre) + pequenas([c.temporada ? t('general.temporada', { T: c.temporada }) : '', !sinPrecio && c.precio ? precio(c.precio) : '']), c.id === sel);
+    }).join('') + '</div><div id="ins-detalle">' + detalleCompeticion(comp(sel), sinPrecio) + '</div>', ayuda);
+  }
+  /** Lo que conviene saber de una competición (también a las jugadoras): precio, lo que incluye, fechas, días y horario. */
+  function detalleCompeticion(c, sinPrecio) {
+    if (!c) return '';
+    var dias = {};
+    (c.opciones || []).forEach(function (o) {
+      var x = o.split(' · '), pl = (c.plazas || {})[o];
+      (dias[x[0]] = dias[x[0]] || []).push((x[1] || '') + (pl && pl.estado !== 'libre' ? ' (' + ESTADO(pl.estado).toLowerCase() + ')' : ''));
+    });
+    var fila = function (k, v) { return v ? '<div><dt>' + esc(k) + '</dt><dd>' + v + '</dd></div>' : ''; };
+    var et = t('detalle');
+    return '<dl class="ins-detalle">' +
+      (sinPrecio ? '' : fila(et.precio, c.precio ? '<b>' + esc(precio(c.precio)) + '</b>' : esc(t('general.precioConfirmar')))) +
+      fila(et.incluye, incluye(c).map(esc).join('<br>')) +
+      fila(et.fechas, c.inicio ? esc(corta(c) ? fechasCorta(c) : t('detalle.del', { A: fechaLarga(c.inicio), B: c.fin ? fechaLarga(c.fin) : '…' })) : '') +
+      (corta(c) ? '' : fila(et.dias, Object.keys(dias).map(function (d) { return esc(dia(d) + (dias[d].join('') ? ': ' + dias[d].filter(Boolean).join(', ') : '')); }).join('<br>'))) +
+      fila(et.horario, esc(horario(c))) + '</dl>';
+  }
+
+  /* ----- la capitana ----- */
+
+  /** Los días en filas y las instalaciones en columnas, cada casilla con sus plazas (Javi: más visual que una lista). */
+  function cuadroDias(opciones, antes, plazas) {
+    plazas = plazas || {};
+    var dias = [], sedes = [], hay = {};
+    opciones.forEach(function (o) {
+      var x = o.split(' · '), d = x[0], sede = x[1] || '';
+      if (dias.indexOf(d) < 0) dias.push(d);
+      if (sedes.indexOf(sede) < 0) sedes.push(sede);
+      hay[d + '|' + sede] = o;
+    });
+    return '<table class="ins-dias"><thead><tr><th></th>' + sedes.map(function (x) { return '<th scope="col">' + esc(x || t('equipo.disponible')) + '</th>'; }).join('') + '</tr></thead><tbody>' +
+      dias.map(function (d) {
+        return '<tr><th scope="row">' + esc(dia(d)) + '</th>' + sedes.map(function (sede) {
+          var o = hay[d + '|' + sede], pl = o && plazas[o], est = pl ? ESTADO(pl.estado) : null;
+          // Toda la celda se puede tocar (revisión, 27), con su estado debajo de la casilla.
+          return '<td' + (pl ? ' class="es-' + pl.estado + '"' : '') + '>' + (o ? '<label class="ins-casilla"><input type="checkbox" name="DISPONIBILIDAD" value="' + esc(o) + '"' + (antes.indexOf(o) >= 0 ? ' checked' : '') +
+            ' aria-label="' + esc(dia(d) + (sede ? ', ' + sede : '') + (est ? ': ' + est : '')) + '"><span></span>' + (est ? '<small>' + esc(est) + '</small>' : '') + '</label>' : '<span class="ins-no" aria-hidden="true">—</span>') + '</td>';
+        }).join('') + '</tr>';
+      }).join('') + '</tbody></table>';
+  }
+
+  /* ----- T0855 · la Kopa: selección, días y nivel en corto ----- */
+  /** ¿Se apunta con selección y días de la Kopa? Las competiciones por grupos (la base lo dice: porGrupos). */
+  function esKopa(c) { return !!(c && c.porGrupos); }
+  /** «Brasil» → su bandera en emoji, con las dos letras de la lista de la base (Inglaterra, Escocia y Gales, la suya). */
+  function bandera(nombre) {
+    var x = (datos.selecciones || []).filter(function (s) { return s.nombre === nombre; })[0];
+    if (!x || !x.codigo) return '';
+    if (/^gb/.test(x.codigo)) return String.fromCodePoint.apply(null, [0x1F3F4].concat(x.codigo.split('').map(function (ch) { return 0xE0000 + ch.charCodeAt(0); }), [0xE007F]));
+    return String.fromCodePoint.apply(null, x.codigo.split('').map(function (ch) { return 0x1F1E6 + ch.charCodeAt(0) - 65; }));
+  }
+  function conBandera(nombre) { var b = bandera(nombre); return (b ? b + ' ' : '') + nombre; }
+  /** La selección: un buscador y la lista; las que ya tienen equipo, en gris y sin poder elegirlas. */
+  function campoSeleccion(sel) {
+    return grupo('SELECCION', t('kopa.seleccion'), '<input type="search" id="buscar-seleccion" placeholder="' + esc(t('kopa.buscar')) + '" autocomplete="off" aria-label="' + esc(t('kopa.buscar')) + '">' +
+      '<div class="ins-opciones ins-sel-lista" id="lista-seleccion" data-sel="' + esc(sel || '') + '"></div>', t('kopa.seleccionAyuda'));
+  }
+  /** Rellena la lista con lo buscado (sin tildes ni mayúsculas); la elegida, siempre arriba. */
+  function pintarSelecciones(f, c) {
+    var caja = document.getElementById('lista-seleccion');
+    if (!caja) return;
+    var sel = marcadas(f, 'SELECCION')[0] || caja.getAttribute('data-sel') || '', q = norm((document.getElementById('buscar-seleccion') || {}).value || '');
+    var cogidas = (c.cogidas || []).map(norm);
+    var lista = (datos.selecciones || []).filter(function (s) { return s.nombre === sel || !q || norm(s.nombre).indexOf(q) >= 0; });
+    lista.sort(function (a, b) { return (b.nombre === sel) - (a.nombre === sel); });
+    caja.innerHTML = lista.map(function (s) {
+      var cogida = s.nombre !== sel && cogidas.indexOf(norm(s.nombre)) >= 0;
+      return ficha('radio', 'SELECCION', s.nombre, '<b>' + esc(conBandera(s.nombre)) + '</b>' + (cogida ? '<small>' + esc(t('kopa.cogida')) + '</small>' : ''), s.nombre === sel, cogida ? ' disabled' : '');
+    }).join('') || '<p class="ins-ayuda">' + esc(t('kopa.ninguna', { Q: (document.getElementById('buscar-seleccion') || {}).value || '' })) + '</p>';
+  }
+  /** El nivel del equipo nuevo en la Kopa, en corto y opcional. */
+  function campoNivelKopa(nv) {
+    return grupo('NIVEL_KOPA', t('kopa.nivel'), '<div class="ins-opciones ins-tres-op">' + t('kopa.niveles').map(function (x) {
+      return ficha('radio', 'NIVEL_KOPA', x[0], '<b>' + esc(x[1]) + '</b><small>' + esc(x[2]) + '</small>', x[0] === nv);
+    }).join('') + '</div>', t('kopa.nivelAyuda'));
+  }
+  /** La selección que la base dice cogida al enviar: se marca en la lista, sale en gris y se pide otra. */
+  function seleccionCogida(f, c, e) {
+    if (!e || e.hint !== 'seleccion') return;
+    var s = (e.extra && e.extra.seleccion) || marcadas(f, 'SELECCION')[0];
+    if (s && (c.cogidas || []).indexOf(s) < 0) c.cogidas = (c.cogidas || []).concat([s]);
+    var caja = document.getElementById('lista-seleccion');
+    if (caja) caja.setAttribute('data-sel', '');
+    [].forEach.call(f.querySelectorAll('input[name="SELECCION"]:checked'), function (x) { x.checked = false; });
+    pintarSelecciones(f, c);
+    f.dispatchEvent(new Event('change')); // el resumen (y la barra del móvil) dejan de dar la selección por buena
+    marcarMal(f, ['SELECCION'], mensaje(e), { SELECCION: mensaje(e) });
+  }
+
+  function pintarEquipo(p) {
+    raiz.innerHTML = conResumen(t('equipo.titulo'), '<p>' + esc(t('equipo.para')) + '</p><div id="ins-aviso-borrador"></div>',
+      '<form id="ins-form" novalidate>' + elegirCompeticion(p.c || '', t('equipo.competicionAyuda')) +
+      // T0836 · «Sí, ya jugamos»: la capitana entra con un código a su correo y no rellena nada más (maqueta de T0813, P1).
+      grupo('jugado', t('equipo.jugado'), '<div class="ins-opciones">' + ficha('radio', 'jugado', 'si', '<b>' + esc(t('equipo.jugadoSi')) + '</b><small>' + esc(t(COD.manual ? 'equipo.jugadoSiManual' : 'equipo.jugadoSiAyuda')) + '</small>') +
+        ficha('radio', 'jugado', 'no', '<b>' + esc(t('equipo.jugadoNo')) + '</b><small>' + esc(t('equipo.jugadoNoAyuda')) + '</small>') + '</div>') +
+      '<div id="ins-codigo" hidden></div>' +
+      '<div id="ins-anterior" hidden>' + grupo('ID_EQUIPO', t('equipo.anterior'), '<input type="search" id="buscar-anterior" placeholder="' + esc(t('equipo.buscarAnterior')) + '" autocomplete="off">' +
+        '<div class="ins-equipos ins-opciones lista" id="lista-anterior"></div>', t('equipo.anteriorAyuda')) + '</div>' +
+      '<div id="ins-resto">' +
+      campo('NOMBRE_EQUIPO', t('equipo.nombre'), texto('NOMBRE_EQUIPO', 'text', ' maxlength="40" autocomplete="off" autocapitalize="characters"') + '<div class="ins-cuenta" id="cuenta-nombre">0 / 20</div><p class="ins-nota-mal" id="nota-NOMBRE_EQUIPO" hidden></p>', t('equipo.nombreAyuda')) +
+      '<div class="ins-fila">' + campo('CAPITANA', t('equipo.capitana'), texto('CAPITANA', 'text', ' autocomplete="name"')) +
+        campo('EMAIL', t('equipo.email'), texto('EMAIL', 'email', ' autocomplete="email" inputmode="email" autocapitalize="none"') + '<p class="ins-nota-mal" id="nota-EMAIL" hidden></p>', t('equipo.emailAyuda')) + '</div>' +
+      campoTelefono('TELEFONO', t('equipo.telefono')) +
+      // T0943 · Capitana menor (textos legales de T0411): el equipo nombra una persona de contacto mayor de edad.
+      grupo('CAPITANA_MAYOR', t('equipo.mayor'), '<div class="ins-opciones">' + ficha('radio', 'CAPITANA_MAYOR', 'si', '<b>' + esc(t('equipo.mayorSi')) + '</b>') +
+        ficha('radio', 'CAPITANA_MAYOR', 'no', '<b>' + esc(t('equipo.mayorNo')) + '</b>') + '</div>') +
+      '<div id="ins-contacto" hidden><div class="ins-aviso">' + esc(legal('capitana_menor', t('equipo.menorAviso'))) + '</div>' +
+        campo('CONTACTO_NOMBRE', t('equipo.contactoNombre'), texto('CONTACTO_NOMBRE', 'text', ' autocomplete="off"') + '<p class="ins-nota-mal" id="nota-CONTACTO_NOMBRE" hidden></p>') +
+        campoTelefono('CONTACTO_TELEFONO', t('equipo.contactoTelefono')) +
+        campo('CONTACTO_EMAIL', t('equipo.contactoEmail'), texto('CONTACTO_EMAIL', 'email', ' autocomplete="off" inputmode="email" autocapitalize="none"') + '<p class="ins-nota-mal" id="nota-CONTACTO_EMAIL" hidden></p>', t('equipo.contactoEmailAyuda')) +
+      '</div>' + campoIdioma() +
+      campo('NUM_JUGADORAS', t('equipo.cuantas'), texto('NUM_JUGADORAS', 'number', ' min="1" max="40" inputmode="numeric" class="ins-corto"'), t('equipo.cuantasAyuda'), true) +
+      '<div id="ins-nivel-liga">' + grupo('NIVEL', t('equipo.nivel'), '<div class="ins-opciones ins-nivel">' + ['1', '2', '3', '4', '5'].map(function (n) { return ficha('radio', 'NIVEL', n, n); }).join('') +
+        '</div><div class="ins-extremos"><span>' + esc(t('equipo.nivelExtremos')[0]) + '</span><span>' + esc(t('equipo.nivelExtremos')[1]) + '</span></div>', t('equipo.nivelAyuda')) + '</div>' +
+      '<div id="ins-dep"></div>' +
+      grupo('BUSCA_JUGADORAS', t('equipo.busca'), '<div class="ins-opciones">' + ficha('radio', 'BUSCA_JUGADORAS', 'si', esc(t('general.si'))) + ficha('radio', 'BUSCA_JUGADORAS', 'no', esc(t('general.no')), true) + '</div>' +
+        '<div id="ins-cuantas-busca" hidden>' + campo('CUANTAS_BUSCA', t('equipo.buscaCuantas'), texto('CUANTAS_BUSCA', 'number', ' min="1" max="15" inputmode="numeric" class="ins-corto"')) + '</div>', t('equipo.buscaAyuda')) +
+      grupo('FACTURA', t('equipo.factura'), '<div class="ins-opciones">' + ficha('radio', 'FACTURA', 'si', esc(t('general.si'))) + ficha('radio', 'FACTURA', 'no', esc(t('general.no')), true) + '</div>' +
+        '<div id="ins-factura" hidden><div class="ins-fila">' + campo('FACTURA_NOMBRE', t('equipo.facturaNombre'), texto('FACTURA_NOMBRE', 'text', ' autocomplete="organization"')) +
+        campo('FACTURA_NIF', t('equipo.facturaNif'), texto('FACTURA_NIF', 'text', ' autocapitalize="characters"') + '<p class="ins-nota-mal" id="nota-FACTURA_NIF" hidden></p>') + '</div>' +
+        '<div class="ins-fila">' + campo('FACTURA_DIRECCION', t('equipo.facturaDireccion'), texto('FACTURA_DIRECCION', 'text', ' autocomplete="street-address"')) +
+        campo('FACTURA_EMAIL', t('equipo.facturaEmail'), texto('FACTURA_EMAIL', 'email', ' inputmode="email" autocapitalize="none"')) + '</div></div>', t('equipo.facturaAyuda')) +
+      campo('COMENTARIOS', t('equipo.comentarios'), '<textarea id="COMENTARIOS" name="COMENTARIOS" maxlength="1000"></textarea>', t('equipo.comentariosAyuda'), true) +
+      '<div class="ins-trampa" aria-hidden="true"><label>Web <input name="web" tabindex="-1" autocomplete="off"></label></div>' +
+      // T0816 · La casilla de la capitana (T0411) y el aviso básico, justo encima del botón.
+      '<div class="ins-acepta" data-campo="ACEPTA_CAPITANA"><label class="ins-si"><input type="checkbox" name="ACEPTA_CAPITANA" value="si"> <span>' +
+        esc(legal('capitana_factura', t('equipo.capitanaConfirma'))) + '</span></label></div>' +
+      infoBasica() + '<div id="ins-error"></div><button class="ins-boton" type="submit" id="ins-enviar">' + esc(t('equipo.boton')) + '</button></div></form>');
+    COD.p = p;
+    var f = document.getElementById('ins-form'), b = borrador(f, 'equipo' + (p.c ? '_' + p.c : ''), p.c ? ['ID_COMPETICION'] : []);
+    document.getElementById('ins-aviso-borrador').innerHTML = avisoBorrador(b);
+    function elegida() { return comp(marcadas(f, 'ID_COMPETICION')[0] || ''); }
+    function dep() {
+      var c = elegida(), d = document.getElementById('ins-dep');
+      if (!c) { d.innerHTML = ''; return; }
+      var antes = marcadas(f, 'DISPONIBILIDAD');
+      var completos = Object.keys(c.plazas || {}).some(function (k) { return c.plazas[k].estado === 'completo'; });
+      var espera = completos ? '<p class="ins-ayuda">' + esc(t('equipo.esperaAyuda')) + '</p>' : '';
+      if (esKopa(c)) { // T0855 · la Kopa: selección, cómo os veis (si sois nuevas) y los días que podéis (jugaréis uno)
+        d.innerHTML = campoSeleccion(marcadas(f, 'SELECCION')[0]) + '<div id="ins-nivel-kopa">' + campoNivelKopa(marcadas(f, 'NIVEL_KOPA')[0]) + '</div>' +
+          ((c.opciones || []).length ? grupo('DISPONIBILIDAD', t('kopa.dias'), cuadroDias(c.opciones, antes, c.plazas) + espera, t('kopa.diasAyuda')) +
+            (c.horas ? '<p class="ins-aviso">' + esc(t('kopa.horas', { A: c.horas.desde, B: c.horas.hasta })) + '</p>' : '') : '');
+      } else {
+        d.innerHTML = grupo('DISPONIBILIDAD', t('equipo.dias'), cuadroDias(c.opciones, antes, c.plazas) + espera, t('equipo.diasAyuda')) +
+          '<p class="ins-aviso">' + esc(horario(c)) + ' ' + esc(t('equipo.horasAyuda')) + '</p>';
+      }
+      if (esKopa(c)) pintarSelecciones(f, c); // antes de poner el borrador, para que vuelva la elegida
+      b.poner();
+    }
+    function anteriores() {
+      var q = norm(document.getElementById('buscar-anterior').value), sel = marcadas(f, 'ID_EQUIPO')[0], c = elegida();
+      var lista = buscarAnteriores(datos.anteriores, q, sel);
+      document.getElementById('lista-anterior').innerHTML = lista.map(function (e) {
+        var ya = c && (e.en || []).indexOf(c.id) >= 0;
+        var det = ya ? [t('equipo.yaInscrito')] : [e.temporada, opcionTxt(e.liga)].filter(Boolean);
+        return ficha('radio', 'ID_EQUIPO', e.id, esc(e.nombre) + pequenas(det.length ? det : [t('equipo.sinTemporadas')]), e.id === sel && !ya, ya ? ' disabled' : '');
+      }).join('') || (q.length < BUSCAR_MIN ? '' : '<p class="ins-ayuda">' + esc(t('equipo.noAnterior')) + '</p>');
+    }
+    function contar() {
+      var n = f.elements.NOMBRE_EQUIPO.value.length, c = document.getElementById('cuenta-nombre');
+      c.textContent = n + ' / 20'; c.className = 'ins-cuenta' + (n > 20 ? ' pasa' : '');
+    }
+    function visibles() {
+      var conCodigo = marcadas(f, 'jugado')[0] === 'si' && !COD.manual, cod = document.getElementById('ins-codigo');
+      if (conCodigo && cod.hidden) cod.innerHTML = bloqueCodigo();
+      cod.hidden = !conCodigo;
+      document.getElementById('ins-resto').hidden = conCodigo;
+      document.getElementById('ins-anterior').hidden = marcadas(f, 'jugado')[0] !== 'si' || conCodigo;
+      document.getElementById('ins-cuantas-busca').hidden = marcadas(f, 'BUSCA_JUGADORAS')[0] !== 'si';
+      document.getElementById('ins-factura').hidden = marcadas(f, 'FACTURA')[0] !== 'si';
+      document.getElementById('ins-contacto').hidden = marcadas(f, 'CAPITANA_MAYOR')[0] !== 'no'; // T0943
+      // T0855 · En la Kopa, el nivel en corto y solo para las nuevas (las de la liga van con el de su liga).
+      var k = esKopa(elegida()), nk = document.getElementById('ins-nivel-kopa');
+      document.getElementById('ins-nivel-liga').hidden = k;
+      if (nk) nk.hidden = !k || marcadas(f, 'jugado')[0] === 'si';
+    }
+    /** El email, al salir del campo (revisión, 33: no mientras se escribe); al escribir solo se quita el aviso si ya vale. */
+    function revisarEmail(alSalir) {
+      var e = valor(f, 'EMAIL'), n = document.getElementById('nota-EMAIL'), malo = !!e && !EMAIL.test(e);
+      if (!alSalir && malo) return false;
+      f.querySelector('[data-campo="EMAIL"]').classList.toggle('mal', malo);
+      n.textContent = malo ? t('jugadora.errores.email') : ''; n.hidden = !malo;
+      return !malo && !!e;
+    }
+    /** El nombre: 20 caracteres como mucho y que no lo tenga ya otro equipo de la competición (revisión, 12 y 15), con su texto. */
+    function revisarNombre() {
+      var nm = valor(f, 'NOMBRE_EQUIPO'), c = elegida(), n = document.getElementById('nota-NOMBRE_EQUIPO'), m = '';
+      if (nm.length > 20) m = t('equipo.errores.largo', { N: nm.length });
+      else if (nm && c && (c.equipos || []).some(function (e) { return norm(e.nombre) === norm(nm); })) m = t('equipo.errores.yaInscrito', { E: nm });
+      f.querySelector('[data-campo="NOMBRE_EQUIPO"]').classList.toggle('mal', !!m);
+      n.textContent = m; n.hidden = !m;
+      return !m && !!nm;
+    }
+    function revisarNif(alSalir) {
+      var v0 = valor(f, 'FACTURA_NIF'), malo = !!v0 && !/^[A-Z0-9]{8,12}$/.test(v0.toUpperCase().replace(/[\s.-]/g, ''));
+      var c = f.querySelector('[data-campo="FACTURA_NIF"]'), n = document.getElementById('nota-FACTURA_NIF');
+      if (!alSalir && malo) return false;
+      c.classList.toggle('mal', malo); n.textContent = malo ? t('equipo.errores.nif') : ''; n.hidden = !malo;
+      return !malo && !!v0;
+    }
+    /** T0943 · La persona de contacto de la capitana menor, entera: nombre y apellido, teléfono y un correo que no es el suyo. */
+    function contactoBien() {
+      var e = valor(f, 'CONTACTO_EMAIL').toLowerCase();
+      return valor(f, 'CONTACTO_NOMBRE').split(/\s+/).length >= 2 && !!telefono(valor(f, 'PREFIJO_CONTACTO_TELEFONO'), valor(f, 'CONTACTO_TELEFONO')) &&
+        EMAIL.test(e) && e !== valor(f, 'EMAIL').toLowerCase();
+    }
+    function alDia() {
+      var c = elegida(), jug = marcadas(f, 'jugado')[0], ant = (datos.anteriores || []).filter(function (x) { return x.id === marcadas(f, 'ID_EQUIPO')[0]; })[0], R = 'equipo.resumen.';
+      resumen([[t(R + 'competicion'), c ? c.nombre : '', true, 'ID_COMPETICION'], [t(R + 'otros'), jug === 'no' ? t(R + 'nuevas') : ant ? ant.nombre : '', true, jug === 'si' ? 'ID_EQUIPO' : 'jugado'],
+        [t(R + 'nombre'), valor(f, 'NOMBRE_EQUIPO').length <= 20 && !f.querySelector('[data-campo="NOMBRE_EQUIPO"]').classList.contains('mal') ? valor(f, 'NOMBRE_EQUIPO') : '', true, 'NOMBRE_EQUIPO'], [t(R + 'capitana'), valor(f, 'CAPITANA').split(/\s+/).length > 1 ? valor(f, 'CAPITANA') : '', true, 'CAPITANA'],
+        [t(R + 'email'), EMAIL.test(valor(f, 'EMAIL')) ? valor(f, 'EMAIL') : '', true, 'EMAIL'],
+        [t(R + 'telefono'), telefono(valor(f, 'PREFIJO_TELEFONO'), valor(f, 'TELEFONO')), true, 'TELEFONO']]
+        .concat(marcadas(f, 'CAPITANA_MAYOR')[0] === 'no' ? [[t(R + 'contacto'), contactoBien() ? valor(f, 'CONTACTO_NOMBRE') : '', true, 'CONTACTO_NOMBRE']] : []) // T0943
+        .concat(esKopa(c) ? [[t('kopa.resumen'), marcadas(f, 'SELECCION')[0] ? conBandera(marcadas(f, 'SELECCION')[0]) : '', true, 'SELECCION']]
+          .concat((c.opciones || []).length ? [[t(R + 'dias'), marcadas(f, 'DISPONIBILIDAD').map(opcionTxt).join(', '), true, 'DISPONIBILIDAD']] : [])
+          : [[t(R + 'nivel'), marcadas(f, 'NIVEL')[0] || '', true, 'NIVEL'], [t(R + 'dias'), marcadas(f, 'DISPONIBILIDAD').map(opcionTxt).join(', '), true, 'DISPONIBILIDAD']])
+        .concat(marcadas(f, 'BUSCA_JUGADORAS')[0] === 'si' ? [[t(R + 'buscan'), valor(f, 'CUANTAS_BUSCA'), false, 'CUANTAS_BUSCA']] : [])
+        .concat(marcadas(f, 'FACTURA')[0] === 'si' ? [[t(R + 'factura'), valor(f, 'FACTURA_NOMBRE') && valor(f, 'FACTURA_NIF') && valor(f, 'FACTURA_DIRECCION') && EMAIL.test(valor(f, 'FACTURA_EMAIL')) ? valor(f, 'FACTURA_NOMBRE') : '', true, 'FACTURA_NOMBRE']] : [])
+        // T0869 · La casilla de la capitana, como un dato más: hasta marcarla, la barra del móvil no dice «Todo listo».
+        .concat([[t(R + 'confirmacion'), marcadas(f, 'ACEPTA_CAPITANA').length ? t(R + 'confirmada') : '', true, 'ACEPTA_CAPITANA']])
+        .concat([[t(R + 'precio'), c && c.precio ? precio(c.precio) : '', false]]));
+    }
+    f.addEventListener('change', function (ev) {
+      var n = ev.target.name;
+      if (n === 'ID_COMPETICION') { dep(); if (marcadas(f, 'jugado')[0] === 'si') anteriores(); document.getElementById('ins-detalle').innerHTML = detalleCompeticion(elegida()); }
+      if (n === 'jugado' && ev.target.value === 'si') anteriores();
+      if (n === 'ID_EQUIPO') { // el nombre del equipo de otros años, si no se ha escrito otro (revisión, 28)
+        var e = (datos.anteriores || []).filter(function (x) { return x.id === ev.target.value; })[0], nm = f.elements.NOMBRE_EQUIPO;
+        if (e && (!nm.value || nm.getAttribute('data-auto') === nm.value)) { nm.value = e.nombre.slice(0, 20); nm.setAttribute('data-auto', nm.value); contar(); quitarMal(nm); revisarNombre(); }
+      }
+      if (n === 'ID_COMPETICION' && valor(f, 'NOMBRE_EQUIPO')) revisarNombre();
+      if (n === 'FACTURA_NIF') revisarNif(true);
+      if (n === 'EMAIL') revisarEmail(true);
+      // T0848 · Al salir del campo (protocolo 1.5, formularios), no solo al enviar: la capitana con nombre y apellido y el correo de factura.
+      if (n === 'CAPITANA') notaAlSalir(f, n, valor(f, n) && valor(f, n).split(/\s+/).length < 2 ? t('equipo.errores.capitana') : '');
+      if (n === 'FACTURA_EMAIL') notaAlSalir(f, n, valor(f, n) && !EMAIL.test(valor(f, n)) ? t('jugadora.errores.email') : '');
+      if (n === 'TELEFONO') revisarTelefono(f, 'TELEFONO', true);
+      // T0943 · La persona de contacto, también al salir del campo.
+      if (n === 'CONTACTO_NOMBRE') notaAlSalir(f, n, valor(f, n) && valor(f, n).split(/\s+/).length < 2 ? t('equipo.errores.contactoNombre') : '');
+      if (n === 'CONTACTO_EMAIL') notaAlSalir(f, n, !valor(f, n) ? '' : !EMAIL.test(valor(f, n)) ? t('jugadora.errores.email') : valor(f, n).toLowerCase() === valor(f, 'EMAIL').toLowerCase() ? t('equipo.errores.contactoEmail') : '');
+      if (n === 'CONTACTO_TELEFONO') revisarTelefono(f, 'CONTACTO_TELEFONO', true);
+      visibles();
+      if (['NOMBRE_EQUIPO', 'FACTURA_NIF', 'EMAIL', 'TELEFONO', 'CAPITANA', 'FACTURA_EMAIL', 'CONTACTO_NOMBRE', 'CONTACTO_EMAIL', 'CONTACTO_TELEFONO'].indexOf(n) < 0) quitarMal(ev.target);
+      alDia();
+    });
+    f.addEventListener('input', function (ev) {
+      if (ev.target.id === 'buscar-anterior') anteriores();
+      if (ev.target.id === 'buscar-seleccion') { pintarSelecciones(f, elegida()); return; }
+      avisar('');
+      if (ev.target.name === 'NOMBRE_EQUIPO') { contar(); quitarMal(ev.target); revisarNombre(); }
+      else quitarMal(ev.target);
+      if (/TELEFONO/.test(ev.target.name)) revisarTelefono(f, /CONTACTO/.test(ev.target.name) ? 'CONTACTO_TELEFONO' : 'TELEFONO');
+      if (ev.target.name === 'EMAIL') revisarEmail();
+      if (ev.target.name === 'FACTURA_NIF') revisarNif();
+      alDia();
+    });
+    b.poner(); dep();
+    if (marcadas(f, 'jugado')[0] === 'si') { anteriores(); b.poner(); }
+    document.getElementById('ins-detalle').innerHTML = detalleCompeticion(elegida());
+    contar(); visibles(); alDia();
+    var deCero = document.getElementById('ins-de-cero');
+    if (deCero) deCero.addEventListener('click', function () { b.borrar(); pintar(); });
+    f.addEventListener('submit', function (ev) {
+      ev.preventDefault();
+      if (marcadas(f, 'jugado')[0] === 'si' && !COD.manual) { // Intro en el correo o el código
+        var p2 = document.getElementById('ins-cod-paso2');
+        codigoAccion(p2 && !p2.hidden ? 'entrar' : 'pedir', document.querySelector('[data-codigo="' + (p2 && !p2.hidden ? 'entrar' : 'pedir') + '"]'));
+        return;
+      }
+      var v = { ID_COMPETICION: marcadas(f, 'ID_COMPETICION')[0] || '', ID_EQUIPO: marcadas(f, 'jugado')[0] === 'si' ? marcadas(f, 'ID_EQUIPO')[0] || '' : '',
+        NOMBRE_EQUIPO: valor(f, 'NOMBRE_EQUIPO'), CAPITANA: valor(f, 'CAPITANA'), EMAIL: valor(f, 'EMAIL'), PREFIJO: valor(f, 'PREFIJO_TELEFONO'), TELEFONO: valor(f, 'TELEFONO'),
+        IDIOMA: marcadas(f, 'IDIOMA')[0] || LANG, NUM_JUGADORAS: valor(f, 'NUM_JUGADORAS'), NIVEL: marcadas(f, 'NIVEL')[0] || '', DISPONIBILIDAD: marcadas(f, 'DISPONIBILIDAD'),
+        SELECCION: marcadas(f, 'SELECCION')[0] || '',
+        BUSCA_JUGADORAS: marcadas(f, 'BUSCA_JUGADORAS')[0] === 'si', CUANTAS_BUSCA: valor(f, 'CUANTAS_BUSCA'),
+        FACTURA: marcadas(f, 'FACTURA')[0] === 'si', FACTURA_NOMBRE: valor(f, 'FACTURA_NOMBRE'), FACTURA_NIF: valor(f, 'FACTURA_NIF'), FACTURA_DIRECCION: valor(f, 'FACTURA_DIRECCION'), FACTURA_EMAIL: valor(f, 'FACTURA_EMAIL'),
+        COMENTARIOS: valor(f, 'COMENTARIOS'), ACEPTA_CAPITANA: !!marcadas(f, 'ACEPTA_CAPITANA').length, SIN_NOVEDADES: false, web: valor(f, 'web'),
+        CAPITANA_MAYOR: marcadas(f, 'CAPITANA_MAYOR')[0] || '' };
+      if (v.CAPITANA_MAYOR === 'no') { // T0943 · la persona de contacto mayor de edad
+        v.CONTACTO_NOMBRE = valor(f, 'CONTACTO_NOMBRE'); v.PREFIJO_CONTACTO = valor(f, 'PREFIJO_CONTACTO_TELEFONO'); v.CONTACTO_TELEFONO = valor(f, 'CONTACTO_TELEFONO'); v.CONTACTO_EMAIL = valor(f, 'CONTACTO_EMAIL');
+      }
+      var mal = [];
+      if (!v.ID_COMPETICION) mal.push('ID_COMPETICION');
+      if (!marcadas(f, 'jugado').length) mal.push('jugado');
+      if (!v.ACEPTA_CAPITANA) mal.push('ACEPTA_CAPITANA');
+      if (marcadas(f, 'jugado')[0] === 'si' && !v.ID_EQUIPO) mal.push('ID_EQUIPO');
+      if (!revisarNombre()) mal.push('NOMBRE_EQUIPO');
+      if (v.CAPITANA.split(/\s+/).length < 2) mal.push('CAPITANA');
+      if (!revisarEmail(true)) mal.push('EMAIL');
+      if (!revisarTelefono(f, 'TELEFONO', true)) mal.push('TELEFONO');
+      if (!v.CAPITANA_MAYOR) mal.push('CAPITANA_MAYOR');
+      if (v.CAPITANA_MAYOR === 'no') {
+        if (v.CONTACTO_NOMBRE.split(/\s+/).length < 2) mal.push('CONTACTO_NOMBRE');
+        if (!revisarTelefono(f, 'CONTACTO_TELEFONO', true)) mal.push('CONTACTO_TELEFONO');
+        if (!EMAIL.test(v.CONTACTO_EMAIL) || v.CONTACTO_EMAIL.toLowerCase() === v.EMAIL.toLowerCase()) mal.push('CONTACTO_EMAIL');
+      }
+      var kc = elegida();
+      if (esKopa(kc)) { // T0855 · la Kopa: la selección siempre; los días, si ya los tiene; el nivel, opcional (y solo de las nuevas)
+        v.NIVEL = marcadas(f, 'jugado')[0] === 'si' ? '' : marcadas(f, 'NIVEL_KOPA')[0] || '';
+        if (!v.SELECCION) mal.push('SELECCION');
+        if ((kc.opciones || []).length && !v.DISPONIBILIDAD.length) mal.push('DISPONIBILIDAD');
+      } else {
+        delete v.SELECCION;
+        if (!v.NIVEL) mal.push('NIVEL');
+        if (!v.DISPONIBILIDAD.length) mal.push('DISPONIBILIDAD');
+      }
+      if (v.FACTURA) {
+        if (!v.FACTURA_NOMBRE) mal.push('FACTURA_NOMBRE');
+        if (!revisarNif(true)) mal.push('FACTURA_NIF');
+        if (!v.FACTURA_DIRECCION) mal.push('FACTURA_DIRECCION');
+        if (!EMAIL.test(v.FACTURA_EMAIL)) mal.push('FACTURA_EMAIL');
+      }
+      if (mal.length) return marcarMal(f, mal, t('general.revisa'), { CAPITANA: t('equipo.errores.capitana'), CAPITANA_MAYOR: t('equipo.errores.mayor'), CONTACTO_NOMBRE: t('equipo.errores.contactoNombre'), CONTACTO_EMAIL: t('equipo.errores.contactoEmail'), DISPONIBILIDAD: t('equipo.errores.dias'), ID_EQUIPO: t('equipo.errores.anterior'), jugado: t('equipo.errores.jugado'), NIVEL: t('equipo.errores.nivel'), ACEPTA_CAPITANA: t('equipo.errores.capitanaConfirma'), SELECCION: t('kopa.errores.seleccion') });
+      enviar(f, t('general.enviando'), llamar('inscripcionesEquipo', [v]).then(function (r) { b.borrar(); hechoEquipo(r, v); }, function (e) { seleccionCogida(f, kc, e); throw e; }), b);
+    });
+  }
+
+  function hechoEquipo(r, v) {
+    if (r.pendiente) return pendienteEquipo(r);
+    var url = location.origin + location.pathname + '?f=jugadora&c=' + encodeURIComponent(v.ID_COMPETICION) + '&e=' + encodeURIComponent(r.id);
+    // «Rellenar ahora la mía» con sus datos de capitana ya puestos (revisión, 29): se pasan por el dispositivo, una vez.
+    var cap = String(v.CAPITANA || '').split(/\s+/);
+    guardado('ins_rellenar', JSON.stringify({ NOMBRE: cap[0], APELLIDO_1: cap[1] || '', APELLIDO_2: cap.slice(2).join(' '), PREFIJO_TELEFONO: v.PREFIJO, TELEFONO: v.TELEFONO, EMAIL: v.EMAIL, EMAIL_2: v.EMAIL, IDIOMA: v.IDIOMA }));
+    var espera = (r.espera || []).map(opcionTxt);
+    raiz.innerHTML = '<div class="ins-hecho"><p class="ins-gracias">' + esc(t('equipo.gracias')) + '</p><h1>' + esc(t(r.soloEspera ? 'equipo.enEspera' : 'equipo.inscrito')) + '</h1><p class="ins-hecho-eq">' + esc(r.equipo) + '</p><p>' + esc(r.competicion) + (r.seleccion ? '. ' + esc(t('kopa.conSeleccion', { S: conBandera(r.seleccion) })) : '') + '</p></div>' +
+      '<div class="ins-estrecho">' + (espera.length ? '<p class="ins-aviso-ambar">' + esc(t(r.soloEspera ? 'equipo.esperaTodo' : 'equipo.esperaAlgunos', { D: espera.join(', ') })) + '</p>' : '') +
+      '<p>' + esc(t(r.soloEspera ? 'equipo.graciasEspera' : 'equipo.graciasTexto', { SENAL: r.senal ? ' (' + euros(r.senal) + ')' : '' })) + '</p><div class="ins-aviso"><p><b>' + esc(t('equipo.siguiente')) + '</b></p>' +
+      compartir(url, t('equipo.mensaje', { EQUIPO: r.equipo, URL: url })) + boton(url, t('equipo.laMia')) + '</div><p class="ins-hecho"><b>' + esc(t('despedida')) + '</b></p></div>';
+    window.scrollTo(0, 0);
+  }
+  /** T0946 · Sin entrar, falta un paso: el enlace de su correo. Hasta entonces no ocupa plaza ni selección. */
+  function pendienteEquipo(r) {
+    raiz.innerHTML = '<div class="ins-hecho"><p class="ins-gracias">' + esc(t('confirmarEquipo.casi')) + '</p><h1>' + esc(t('confirmarEquipo.titulo')) + '</h1></div>' +
+      '<div class="ins-estrecho"><p>' + esc(t('confirmarEquipo.mandado', { EMAIL: r.email || '', EQUIPO: r.equipo || '', C: r.competicion || '' })) + '</p>' +
+      '<p class="ins-aviso-ambar">' + esc(t('confirmarEquipo.hasta', { SEL: r.seleccion ? t('confirmarEquipo.sel') : '', H: r.horas || 48 })) + '</p>' +
+      '<p class="ins-ayuda">' + esc(t('confirmarEquipo.noLlega')) + '</p></div>';
+    window.scrollTo(0, 0);
+  }
+  /** T0946 · ?confirmar=<clave>, desde su correo: qué se confirma y el botón (no se confirma solo al abrirlo). */
+  function pintarConfirmarEquipo(p) {
+    raiz.innerHTML = esqueleto('ficha');
+    llamar('inscripcionesPorConfirmar', [p.confirmar || '']).then(function (r) { pintarConfirmarEquipo2(p, r); })
+      .catch(function (e) { raiz.innerHTML = '<p class="ins-error">' + esc(mensaje(e)) + '</p>'; });
+  }
+  function pintarConfirmarEquipo2(p, r) {
+    if (r.estado === 'caducada') { raiz.innerHTML = '<h1>' + esc(t('confirmarEquipo.caducadaTitulo')) + '</h1><p>' + esc(t('confirmarEquipo.caducada')) + '</p>'; return; }
+    var fila = function (k, v) { return v ? '<div><dt>' + esc(k) + '</dt><dd>' + esc(v) + '</dd></div>' : ''; };
+    raiz.innerHTML = '<div class="ins-estrecho"><h1>' + esc(t('confirmarEquipo.abrirTitulo')) + '</h1>' +
+      '<dl class="ins-detalle">' + fila(t('confirmarEquipo.equipo'), r.equipo) + fila(t('confirmarEquipo.competicion'), r.competicion) +
+        fila(t('confirmarEquipo.seleccion'), r.seleccion ? conBandera(r.seleccion) : '') + fila(t('confirmarEquipo.capitana'), r.capitana) + '</dl>' +
+      '<form id="ins-form" novalidate><div class="ins-trampa" aria-hidden="true"><label>Web <input name="web" tabindex="-1" autocomplete="off"></label></div>' +
+      '<div id="ins-error"></div><button class="ins-boton" type="submit" id="ins-enviar">' + esc(t('confirmarEquipo.boton')) + '</button></form>' +
+      '<p class="ins-ayuda">' + esc(t('confirmarEquipo.siNo')) + '</p></div>';
+    var f = document.getElementById('ins-form');
+    f.addEventListener('submit', function (ev) {
+      ev.preventDefault();
+      var v = { clave: p.confirmar, web: valor(f, 'web') };
+      enviar(f, t('general.enviando'), llamar('inscripcionesConfirmar', [v]).then(function (x) { hechoEquipo(x, x.datos || {}); }, function (e) {
+        // La selección se la ha quedado otra que confirmó antes: aquí no se puede cambiar, se vuelve a inscribir.
+        if (e && e.hint === 'seleccion') e.message = t('confirmarEquipo.seleccionCogida', { S: (e.extra && e.extra.seleccion) || r.seleccion || '' });
+        throw e;
+      }));
+    });
+  }
+  /** El enlace para pasar: copiarlo o enviarlo por WhatsApp. */
+  function compartir(url, msg) {
+    return '<div class="ins-enlace"><input readonly value="' + esc(url) + '" aria-label="URL" id="ins-url"><button type="button" id="ins-copiar">' + esc(t('general.copiar')) + '</button></div>' +
+      '<a class="ins-boton secundario" href="' + esc('https://wa.me/?text=' + encodeURIComponent(msg)) + '" rel="noopener" target="_blank">' + esc(t('general.porWhatsapp')) + '</a>';
+  }
+
+  /* ----- T0836 · el equipo que ya juega: la capitana entra con un código a su correo ----- */
+  /*
+   * «¿Ya jugáis…?» → «Sí» → su correo y el código que le manda Supabase Auth (el mismo de la entrada del área, T0391) → sus
+   * equipos (inscripciones_mis_equipos, con su sesión) → quién viene → inscripciones_reinscribir → «Dentro». La base dice qué
+   * equipos son suyos y qué se puede; aquí solo se pinta (maquetas de T0813, P1 a P3, y de T0836). Sin ningún equipo con ese
+   * correo, o si no le llega el código, la inscripción entera de siempre (con la lista de equipos de otros años).
+   */
+  var COD = { p: {}, correo: '', d: null, c: null, manual: false };
+  var sesionMem = null;
+  var KS = 'ins_sesion_' + ENTORNO;
+  function sesionLeer() { try { var x = sessionStorage.getItem(KS); if (x) return JSON.parse(x); } catch (e) {} return sesionMem; }
+  function sesionGuardar(s) { sesionMem = s; try { if (s) sessionStorage.setItem(KS, JSON.stringify(s)); else sessionStorage.removeItem(KS); } catch (e) {} }
+  function ahora() { return Math.floor(Date.now() / 1000); }
+  function auth(ruta, cuerpo) {
+    if (!SB.url) return Promise.reject(new Error(t('general.sinConexion')));
+    return fetch(SB.url.replace(/\/$/, '') + '/auth/v1/' + ruta, { method: 'POST', headers: { apikey: SB.clave, 'Content-Type': 'application/json' }, body: JSON.stringify(cuerpo || {}) })
+      .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { return { ok: r.ok, j: j || {} }; }); },
+        function () { throw new Error(t('general.sinConexion')); });
+  }
+  function demasiados(j) { return /rate_limit/.test(j.error_code || '') || j.code === 429 || /rate limit|too many/i.test(String(j.msg || j.message || '')); }
+  function guardarSesion(j, antes) {
+    sesionGuardar({ access_token: j.access_token, refresh_token: j.refresh_token || (antes && antes.refresh_token) || '',
+      expires_at: j.expires_at || ahora() + (Number(j.expires_in) || 3600), correo: String((j.user && j.user.email) || (antes && antes.correo) || '').toLowerCase() });
+  }
+  /** El token de la capitana que ha entrado, renovado si ha caducado; sin sesión, el aviso «sesion». */
+  function tokenCodigo() {
+    var s = sesionLeer(), sin = function () { var e = new Error(t('codigo.caducada')); e.hint = 'sesion'; return e; };
+    if (!s || !s.access_token) return Promise.reject(sin());
+    if (s.expires_at - 60 > ahora()) return Promise.resolve(s.access_token);
+    if (!s.refresh_token) { sesionGuardar(null); return Promise.reject(sin()); }
+    return auth('token?grant_type=refresh_token', { refresh_token: s.refresh_token }).then(function (r) {
+      if (!r.ok || !r.j.access_token) { sesionGuardar(null); throw sin(); }
+      guardarSesion(r.j, s);
+      return r.j.access_token;
+    });
+  }
+  /** Pide el código. Si el correo no es de nadie (el hook no deja crear su usuario) dice lo mismo: no se sabe de quién es cada correo. */
+  function pedirCodigo(correo) {
+    if (!EMAIL.test(correo)) return Promise.reject(new Error(t('jugadora.errores.email')));
+    return auth('otp', { email: correo, create_user: true }).then(function (r) {
+      if (!r.ok && demasiados(r.j)) throw new Error(t('codigo.muchos'));
+      return correo;
+    });
+  }
+  function entrarCodigo(correo, k) {
+    k = String(k || '').replace(/\s+/g, '');
+    if (!/^\d{6,10}$/.test(k)) return Promise.reject(new Error(t('codigo.cifras')));
+    return auth('verify', { type: 'email', email: correo, token: k }).then(function (r) {
+      if (!r.ok || !r.j.access_token) throw new Error(demasiados(r.j) ? t('codigo.muchos') : t('codigo.mal'));
+      guardarSesion(r.j);
+    });
+  }
+  /** Local y DEV: el último correo del buzón de pruebas (los de @ejemplo.com no salen de verdad), o null si aquí no hay. */
+  function buzon(correo) {
+    var c = JSON.stringify({ correo: correo });
+    var leer = function (r) { return r.ok ? r.json() : null; };
+    if (ENTORNO === 'local') return fetch('/_local/supabase/buzon', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: c }).then(leer, function () { return null; });
+    if (ENTORNO !== 'dev') return Promise.resolve(null);
+    var L = {};
+    try { L = JSON.parse(localStorage.getItem('dev_llaves') || 'null') || {}; } catch (e) { L = {}; }
+    var s = L[String(SB.url || '').replace(/\/+$/, '')];
+    if (!s || !s.access_token) return Promise.resolve(null);
+    return fetch(SB.url.replace(/\/$/, '') + '/rest/v1/rpc/buzon_de_pruebas', { method: 'POST', headers: { apikey: SB.clave, Authorization: 'Bearer ' + s.access_token,
+      'Content-Type': 'application/json', Accept: 'application/json' }, body: c }).then(leer, function () { return null; });
+  }
+
+  /** El bloque del código, dentro del formulario del equipo (debajo de «Sí, ya jugamos»). */
+  function bloqueCodigo() {
+    var s = sesionLeer();
+    if (s && s.correo && s.access_token) {
+      return '<div class="ins-cod"><p>' + esc(t('codigo.dentro', { C: s.correo })) + '</p>' +
+        '<button type="button" class="ins-boton" data-codigo="seguir">' + esc(t('codigo.seguir')) + '</button>' +
+        '<button type="button" class="ins-enl" data-codigo="salir">' + esc(t('codigo.otroCorreo')) + '</button><div id="ins-cod-error"></div></div>';
+    }
+    var dev = ENTORNO !== 'prod';
+    return '<div class="ins-cod">' +
+      campo('ins-cod-email', t('codigo.correo'), '<input id="ins-cod-email" type="email" autocomplete="email" inputmode="email" autocapitalize="none" value="' + esc(COD.correo) + '">') +
+      '<div id="ins-cod-paso1"' + (COD.enviado ? ' hidden' : '') + '><button type="button" class="ins-boton" data-codigo="pedir">' + esc(t('codigo.pedir')) + '</button></div>' +
+      '<div id="ins-cod-paso2"' + (COD.enviado ? '' : ' hidden') + '>' +
+        campo('ins-cod-num', t('codigo.codigo'), '<input id="ins-cod-num" class="ins-cod-num" inputmode="numeric" autocomplete="one-time-code" maxlength="10" pattern="[0-9]*">', t('codigo.llega')) +
+        '<button type="button" class="ins-boton" data-codigo="entrar">' + esc(t('codigo.entrar')) + '</button>' +
+        '<button type="button" class="ins-enl" data-codigo="otro">' + esc(t('codigo.otro')) + '</button>' +
+        (dev ? ' <button type="button" class="ins-enl" data-codigo="buzon">' + esc(t('codigo.buzon')) + '</button><div id="ins-cod-buzon"></div>' : '') +
+        '<p class="ins-ayuda">' + esc(t('codigo.noLlega')) + ' <button type="button" class="ins-enl" data-codigo="manual">' + esc(t('codigo.entera')) + '</button></p>' +
+      '</div><div id="ins-cod-error"></div></div>';
+  }
+  function errorCodigo(m) { var e = document.getElementById('ins-cod-error'); if (e) e.innerHTML = m ? '<p class="ins-error" role="alert">' + esc(m) + '</p>' : ''; }
+  function ocupado(b, si, texto) {
+    if (!b) return;
+    if (si) { b.setAttribute('data-antes', b.textContent); b.disabled = true; b.innerHTML = '<span class="ins-punto"></span> ' + esc(texto); }
+    else { b.disabled = false; b.textContent = b.getAttribute('data-antes') || b.textContent; }
+  }
+  function compElegida() {
+    var f = document.getElementById('ins-form'), id = f ? marcadas(f, 'ID_COMPETICION')[0] : '';
+    return comp(id || COD.p.c || '') || ((datos.competiciones || []).length === 1 ? datos.competiciones[0] : null);
+  }
+  /** Con la sesión: sus equipos en la competición elegida y la pantalla que toca. */
+  function misEquipos(c) {
+    COD.c = c;
+    return llamar('inscripcionesMisEquipos', [c.id, location.origin + location.pathname]).then(function (d) {
+      COD.d = d;
+      var es = d.equipos || [], libres = es.filter(function (e) { return !e.ya; });
+      if (!es.length) return pantallaSinEquipos();
+      if (es.length === 1) return es[0].ya ? pantallaYa(es[0]) : pantallaApuntar(es[0]);
+      pantallaElegir();
+    });
+  }
+  function codigoAccion(que, b) {
+    var c = compElegida(), email = document.getElementById('ins-cod-email'), num = document.getElementById('ins-cod-num');
+    if (que === 'volver') { pintarEquipo(COD.p); window.scrollTo(0, 0); return; }
+    if (que === 'manual') { COD.manual = true; pintarEquipo(COD.p); return; }
+    if (que === 'salir' || que === 'otroCorreo') { sesionGuardar(null); COD.enviado = false; COD.correo = ''; COD.manual = false; pintarEquipo(COD.p); return; }
+    if (que === 'lista') { pantallaElegir(); return; }
+    if (que === 'equipo') {
+      var e = (COD.d.equipos || []).filter(function (x) { return x.id === b.getAttribute('data-id'); })[0];
+      if (e) (e.ya ? pantallaYa : pantallaApuntar)(e);
+      return;
+    }
+    if (!c) { errorCodigo(t('codigo.eligeComp')); return; }
+    if (que === 'pedir' || que === 'otro') {
+      COD.correo = String((email && email.value) || COD.correo || '').trim().toLowerCase();
+      errorCodigo(''); ocupado(b, true, t('codigo.enviando'));
+      pedirCodigo(COD.correo).then(function () {
+        COD.enviado = true; ocupado(b, false);
+        var p1 = document.getElementById('ins-cod-paso1'), p2 = document.getElementById('ins-cod-paso2');
+        if (p1) p1.hidden = true;
+        if (p2) p2.hidden = false;
+        errorCodigo('');
+        var aviso = document.getElementById('ins-cod-error');
+        if (aviso) aviso.innerHTML = '<p class="ins-aviso">' + esc(t('codigo.enviado', { C: COD.correo })) + '</p>';
+        if (num && num.focus) num.focus();
+      }, function (x) { ocupado(b, false); errorCodigo(mensaje(x)); });
+      return;
+    }
+    if (que === 'buzon') {
+      var caja = document.getElementById('ins-cod-buzon');
+      buzon(COD.correo).then(function (ms) {
+        if (!caja) return;
+        caja.innerHTML = !ms ? '<p class="ins-ayuda">' + esc(t('codigo.sinBuzon')) + '</p>' : !ms.length ? '<p class="ins-ayuda">' + esc(t('codigo.buzonVacio')) + '</p>' :
+          '<p class="ins-ayuda"><b>' + esc(ms[0].asunto) + '</b><br>' + esc(ms[0].texto).replace(/\n/g, '<br>') + '</p>';
+      });
+      return;
+    }
+    if (que === 'entrar' || que === 'seguir') {
+      errorCodigo(''); ocupado(b, true, t('codigo.entrando'));
+      (que === 'entrar' ? entrarCodigo(COD.correo, num && num.value) : Promise.resolve()).then(function () { return misEquipos(c); })
+        .catch(function (x) {
+          ocupado(b, false);
+          if (x && x.hint === 'sesion' && que === 'seguir') { COD.enviado = false; pintarEquipo(COD.p); errorCodigo(t('codigo.caducada')); return; }
+          errorCodigo(mensaje(x));
+        });
+    }
+  }
+  raiz.addEventListener('click', function (ev) {
+    var b = ev.target.closest && ev.target.closest('[data-codigo]');
+    if (!b) return;
+    if (ev.preventDefault) ev.preventDefault();
+    codigoAccion(b.getAttribute('data-codigo'), b);
+  });
+  function atras() { return '<button type="button" class="ins-volver" data-codigo="volver"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>' + esc(t('codigo.atras')) + '</button>'; }
+  /** «Jugáis en la liga los miércoles, nivel 2»: lo de la última vez, en palabras. */
+  function jugais(e) {
+    var dia1 = (e.liga || '').split(' · ')[0];
+    var d1 = dia1 ? dia(dia1) : '', donde = d1 ? t('codigo.jugaisDia', { D: LANG === 'en' ? d1 : d1.toLowerCase() }) : t('codigo.jugaisEn', { C: e.competicion || '' });
+    return donde + (e.nivel ? ', ' + t('codigo.nivel', { N: e.nivel }) : '');
+  }
+  function bandaEquipo(e) {
+    var claro = !e.color || /^#?(f|e)[0-9a-f](f|e)[0-9a-f](f|e)[0-9a-f]$/i.test(e.color);
+    return '<div class="ins-cod-eq' + (claro ? ' claro' : '') + '"' + (e.color ? ' style="--eq:' + esc(e.color) + '"' : '') + '><h1>' + esc(e.nombre) + '</h1><p>' + esc(jugais(e)) + '</p></div>';
+  }
+
+  function pantallaSinEquipos() {
+    raiz.innerHTML = atras() + '<div class="ins-estrecho"><h1>' + esc(t('codigo.sinTitulo')) + '</h1><p>' + esc(t('codigo.sinTexto', { C: (sesionLeer() || {}).correo || COD.correo })) + '</p>' +
+      '<p>' + esc(t('codigo.sinOtra')) + '</p><button type="button" class="ins-boton secundario" data-codigo="otroCorreo">' + esc(t('codigo.probarOtro')) + '</button>' +
+      '<button type="button" class="ins-boton" data-codigo="manual">' + esc(t('codigo.entera')) + '</button><p class="ins-ayuda">' + esc(t('codigo.enteraAyuda')) + '</p></div>';
+    window.scrollTo(0, 0);
+  }
+  function pantallaElegir() {
+    var d = COD.d;
+    raiz.innerHTML = atras() + '<div class="ins-estrecho"><h1>' + esc(t('codigo.elegir', { N: d.nombre || '' })) + '</h1><div class="ins-cod-equipos">' + (d.equipos || []).map(function (e) {
+      return '<button type="button" class="ins-cod-tarjeta' + (e.ya ? ' ya' : '') + '" data-codigo="equipo" data-id="' + esc(e.id) + '"' + (e.color ? ' style="--eq:' + esc(e.color) + '"' : '') + '>' +
+        '<b>' + esc(e.nombre) + '</b>' + pequenas(e.ya ? [t('codigo.yaEn', { C: COD.c.nombre })] : [jugais(e), t('codigo.jugadoras', { N: (e.jugadoras || []).length })]) + '</button>';
+    }).join('') + '</div></div>';
+    window.scrollTo(0, 0);
+  }
+  function pantallaYa(e) {
+    var otros = (COD.d.equipos || []).filter(function (x) { return !x.ya; }).length;
+    raiz.innerHTML = atras() + '<div class="ins-estrecho"><h1>' + esc(t('codigo.yaTitulo', { E: e.nombre, C: COD.c.nombre })) + '</h1>' +
+      '<p>' + esc(t('codigo.yaTexto', { F: fechaLarga(e.ya.fecha) })) + '</p>' +
+      '<dl class="ins-detalle"><div><dt>' + esc(t('codigo.dentroN')) + '</dt><dd><b>' + esc(String(e.ya.jugadoras)) + '</b></dd></div></dl>' +
+      '<div class="ins-aviso"><p><b>' + esc(t('codigo.nuevas')) + '</b></p>' + compartir(e.ya.enlace, t('equipo.mensaje', { EQUIPO: e.nombre, URL: e.ya.enlace })) + '</div>' +
+      (otros ? '<button type="button" class="ins-boton secundario" data-codigo="lista">' + esc(t('codigo.otroEquipo')) + '</button>' : '') +
+      (TT.WHATSAPP ? '<p class="ins-ayuda">' + esc(t('codigo.cambiado')) + ' <a href="' + esc(wa(TT.WHATSAPP, '')) + '" target="_blank" rel="noopener">' + esc(t('general.contacto')) + '</a></p>' : '') + '</div>';
+    window.scrollTo(0, 0);
+  }
+
+  /** P2: quién viene. La capitana va siempre; la que ya va con otro equipo (la Kopa) y la menor sin tutor, sin casilla. */
+  function pantallaApuntar(e) {
+    var c = COD.c, js = e.jugadoras || [], minimo = Number(COD.d.minimo) || 0, kopa = esKopa(c), corta_ = !kopa && corta(c);
+    var yo = js.filter(function (j) { return j.capitana; })[0];
+    var dias = (e.dias || []).filter(function (x) { return (c.opciones || []).indexOf(x) >= 0; });
+    var fila = function (j) {
+      var nota = j.capitana ? t('codigo.capitana') : j.otro ? t('codigo.conOtro', { C: c.nombre, E: j.otro }) : j.sinTutor ? t('codigo.sinTutor') : j.menor ? t('codigo.menor') : '';
+      var puede = !j.otro && !j.sinTutor;
+      return '<label class="ins-cod-jug' + (puede ? '' : ' off') + '"><span class="d">' + esc(j.dorsal) + '</span><span class="n"><b>' + esc(j.nombre) + '</b>' + (nota ? '<small data-nota="' + esc(j.id) + '">' + esc(nota) + '</small>' : '') + '</span>' +
+        (puede ? '<input type="checkbox" name="JUG" value="' + esc(j.id) + '" checked' + (j.capitana ? ' disabled' : '') + '><span class="ck" aria-hidden="true"></span>' : '<span class="ck no" aria-hidden="true"></span>') + '</label>';
+    };
+    var f0 = e.factura;
+    raiz.innerHTML = atras() + '<div class="ins-estrecho">' + bandaEquipo(e) + '<form id="ins-form" novalidate>' +
+      // T0855 · En la Kopa, su selección y los días que podéis (si ya los tiene); el nivel, el de vuestra liga.
+      (kopa ? campoSeleccion('') + ((c.opciones || []).length ? grupo('DISPONIBILIDAD', t('kopa.dias'), cuadroDias(c.opciones, dias, c.plazas), t('kopa.diasAyuda')) : '') :
+        corta_ ? '' : grupo('DISPONIBILIDAD', t(c.tipo === 'Liga' ? 'codigo.dias' : 'codigo.diasOtra'), cuadroDias(c.opciones || [], dias, c.plazas), t('codigo.diasAyuda')) +
+        grupo('NIVEL', t('equipo.nivel'), '<div class="ins-opciones ins-nivel">' + ['1', '2', '3', '4', '5'].map(function (n) { return ficha('radio', 'NIVEL', n, n, n === e.nivel); }).join('') + '</div>')) +
+      '<div class="ins-cod-linea" data-campo="FACTURA"><span>' + esc(t('codigo.factura')) + '</span><b id="ins-cod-fac">' + esc(f0 ? f0.nombre : t('codigo.sinFactura')) + '</b>' +
+        '<button type="button" class="ins-enl" id="ins-cod-fac-cambiar">' + esc(t('general.cambiar')) + '</button></div>' +
+      '<div id="ins-factura" hidden>' + grupo('FACTURA', t('equipo.factura'), '<div class="ins-opciones">' + ficha('radio', 'FACTURA', 'si', esc(t('general.si')), !!f0) + ficha('radio', 'FACTURA', 'no', esc(t('general.no')), !f0) + '</div>') +
+        '<div id="ins-factura-datos"' + (f0 ? '' : ' hidden') + '><div class="ins-fila">' + campo('FACTURA_NOMBRE', t('equipo.facturaNombre'), texto('FACTURA_NOMBRE', 'text', ' value="' + esc(f0 ? f0.nombre : '') + '"')) +
+        campo('FACTURA_NIF', t('equipo.facturaNif'), texto('FACTURA_NIF', 'text', ' autocapitalize="characters" value="' + esc(f0 ? f0.nif : '') + '"')) + '</div><div class="ins-fila">' +
+        campo('FACTURA_DIRECCION', t('equipo.facturaDireccion'), texto('FACTURA_DIRECCION', 'text', ' value="' + esc(f0 ? f0.direccion : '') + '"')) +
+        campo('FACTURA_EMAIL', t('equipo.facturaEmail'), texto('FACTURA_EMAIL', 'email', ' inputmode="email" autocapitalize="none" value="' + esc(f0 ? f0.email : '') + '"')) + '</div></div></div>' +
+      '<h2>' + esc(c.tipo === 'Liga' ? t('codigo.quienSigue') : t('codigo.quienViene', { C: c.nombre })) + '</h2><div class="ins-cod-lista">' + js.map(fila).join('') + '</div>' +
+      '<p class="ins-ayuda" id="ins-cod-cuenta"></p><div id="ins-cod-min"></div><div id="ins-error"></div>' +
+      (yo && yo.otro ? '<p class="ins-error" role="alert">' + esc(t('codigo.capitanaOtro', { C: c.nombre, E: yo.otro })) + '</p>'
+        : '<button class="ins-boton" type="submit" id="ins-enviar">' + esc(t('codigo.apuntar', { E: e.nombre })) + '</button>' +
+          (c.senal ? '<p class="ins-ayuda ins-centro">' + esc(t('codigo.senalPlaza', { S: euros(c.senal) })) + '</p>' : '')) +
+      '</form></div>';
+    var f = document.getElementById('ins-form');
+    if (kopa) {
+      pintarSelecciones(f, c);
+      f.addEventListener('input', function (ev) { if (ev.target.id === 'buscar-seleccion') pintarSelecciones(f, c); });
+    }
+    function contar() {
+      var n = marcadas(f, 'JUG').filter(function (id) { return !yo || id !== yo.id; }).length + (yo ? 1 : 0), total = js.length;
+      document.getElementById('ins-cod-cuenta').textContent = t('codigo.vienen', { N: n, T: total });
+      document.getElementById('ins-cod-min').innerHTML = minimo && n < minimo ? '<div class="ins-aviso-ambar"><b>' + esc(t('codigo.pocas', { N: n })) + '</b><br>' + esc(t('codigo.pocasTexto', { M: minimo })) + '</div>' : '';
+    }
+    f.addEventListener('change', function (ev) {
+      if (ev.target.name === 'FACTURA') document.getElementById('ins-factura-datos').hidden = ev.target.value !== 'si';
+      quitarMal(ev.target); avisar(''); contar();
+    });
+    var cf = document.getElementById('ins-cod-fac-cambiar');
+    if (cf) cf.addEventListener('click', function () { document.getElementById('ins-factura').hidden = false; cf.hidden = true; });
+    f.addEventListener('submit', function (ev) {
+      ev.preventDefault();
+      var v = { ID_COMPETICION: c.id, ID_EQUIPO: e.id, JUGADORAS: marcadas(f, 'JUG').filter(function (id) { return !yo || id !== yo.id; }), IDIOMA: LANG };
+      var mal = [];
+      if (kopa) {
+        v.SELECCION = marcadas(f, 'SELECCION')[0] || ''; v.DISPONIBILIDAD = marcadas(f, 'DISPONIBILIDAD');
+        if (!v.SELECCION) mal.push('SELECCION');
+        if ((c.opciones || []).length && !v.DISPONIBILIDAD.length) mal.push('DISPONIBILIDAD');
+      } else if (!corta_) {
+        v.DISPONIBILIDAD = marcadas(f, 'DISPONIBILIDAD'); v.NIVEL = marcadas(f, 'NIVEL')[0] || '';
+        if (!v.DISPONIBILIDAD.length) mal.push('DISPONIBILIDAD');
+        if (!v.NIVEL) mal.push('NIVEL');
+      }
+      if (!document.getElementById('ins-factura').hidden) {
+        v.FACTURA = marcadas(f, 'FACTURA')[0] === 'si';
+        ['FACTURA_NOMBRE', 'FACTURA_NIF', 'FACTURA_DIRECCION', 'FACTURA_EMAIL'].forEach(function (k) { v[k] = valor(f, k); });
+        if (v.FACTURA) {
+          if (!v.FACTURA_NOMBRE) mal.push('FACTURA_NOMBRE');
+          if (!/^[A-Z0-9]{8,12}$/.test(v.FACTURA_NIF.toUpperCase().replace(/[\s.-]/g, ''))) mal.push('FACTURA_NIF');
+          if (!v.FACTURA_DIRECCION) mal.push('FACTURA_DIRECCION');
+          if (!EMAIL.test(v.FACTURA_EMAIL)) mal.push('FACTURA_EMAIL');
+        }
+      }
+      if (mal.length) return marcarMal(f, mal, t('general.revisa'), { DISPONIBILIDAD: t('equipo.errores.dias'), NIVEL: t('equipo.errores.nivel'), FACTURA_NIF: t('equipo.errores.nif'), SELECCION: t('kopa.errores.seleccion') });
+      enviar(f, t('codigo.apuntando'), llamar('inscripcionesReinscribir', [v]).then(function (r) { pantallaHecho(r, e); }, function (x) { seleccionCogida(f, c, x); throw x; }));
+    });
+    contar();
+    window.scrollTo(0, 0);
+  }
+
+  /** P3: «Dentro». Lo que pasa ahora, el correo, quién falta (la menor, por su tutor) y el enlace para las nuevas. */
+  function pantallaHecho(r, e) {
+    var url = location.origin + location.pathname + '?f=jugadora&c=' + encodeURIComponent(COD.c.id) + '&e=' + encodeURIComponent(r.id);
+    var espera = (r.espera || []).map(opcionTxt), pend = r.pendientes || [];
+    raiz.innerHTML = '<div class="ins-estrecho ins-cod-fin"><p class="ins-cod-pintada">' + esc(t('codigo.hecho')) + '</p><h1>' + esc(t('codigo.hechoEn', { E: r.equipo, C: r.competicion })) + '</h1>' +
+      (r.seleccion ? '<p class="ins-cod-sel">' + esc(t('kopa.conSeleccion', { S: conBandera(r.seleccion) })) + '</p>' : '') +
+      (espera.length ? '<p class="ins-aviso-ambar">' + esc(t(r.soloEspera ? 'equipo.esperaTodo' : 'equipo.esperaAlgunos', { D: espera.join(', ') })) + '</p>' : '') +
+      '<p>' + esc(r.senal && !r.soloEspera ? t('codigo.hechoSenal', { S: euros(r.senal) }) : t('codigo.hechoSin')) + (r.email ? ' ' + esc(t('codigo.hechoCorreo', { C: r.email })) : '') + '</p>' +
+      '<div class="ins-cod-fin-pie"><p><b>' + esc(t(r.jugadoras === 1 ? 'codigo.dentroUna' : 'codigo.dentroVarias', { N: r.jugadoras })) + '</b></p>' +
+      (pend.length ? '<p>' + esc(t('codigo.pendientes', { L: listaTxt(pend) })) + '</p>' : '') +
+      (r.minimo && r.jugadoras + pend.length < r.minimo ? '<p>' + esc(t('codigo.pocasTexto', { M: r.minimo })) + '</p>' : '') +
+      '<p>' + esc(t('codigo.nuevas')) + '</p>' + compartir(url, t('equipo.mensaje', { EQUIPO: r.equipo, URL: url })) + '</div>' +
+      '<p class="ins-hecho"><b>' + esc(t('despedida')) + '</b></p></div>';
+    window.scrollTo(0, 0);
+  }
+
+  /* ----- cada jugadora ----- */
+
+  function pintarJugadora(p) {
+    var A = TT.es.acepta, oblig = Object.keys(A).filter(function (k) { return A[k].obligatoria; });
+    var cp = comp(p.c);
+    var enlace = p.e && cp && (cp.equipos || []).filter(function (e) { return e.id === p.e; })[0];
+    // Los equipos del banco que le interesan (?i=IE1,IE2: Javi, varios de una vez); se pueden quitar aquí.
+    var interes = String(p.i || '').split(',').map(function (id) { return cp && (cp.equipos || []).filter(function (e) { return e.id === id; })[0]; }).filter(Boolean);
+    raiz.innerHTML = conResumen(t('jugadora.titulo'), '<p>' + esc(t('jugadora.para')) + ' <b>' + esc(t('jugadora.paga')) + '</b><br><span class="ins-ayuda">' + esc(t('jugadora.repetir')) + '</span></p><div id="ins-aviso-borrador"></div>',
+      '<form id="ins-form" novalidate>' +
+      (enlace ? '<div class="ins-enlace-eq" id="ins-enlace-eq"><p>' + esc(t('jugadora.teInscribes')) + '</p><b>' + esc(enlace.nombre) + '</b>' + pequenas([cp.nombre, opcionTxt(enlace.liga)]) +
+        '<button type="button" class="ins-enl" id="ins-cambiar">' + esc(t('jugadora.enlaceOtro')) + ' ' + esc(t('general.cambiar')) + '</button></div>' : '') +
+      (interes.length ? '<div class="ins-interes" id="ins-interes"></div>' : '') +
+      '<div id="ins-elegir"' + (enlace ? ' hidden' : '') + '>' + elegirCompeticion(p.c || '', t('jugadora.competicionAyuda'), true) + '<div id="ins-equipo"></div></div>' +
+      '<h2>' + esc(t('jugadora.datos')) + '</h2>' +
+      campo('NOMBRE', t('jugadora.nombre'), texto('NOMBRE', 'text', ' autocomplete="given-name"'), t('jugadora.nombreAyuda')) +
+      '<div class="ins-fila">' + campo('APELLIDO_1', t('jugadora.apellido1'), texto('APELLIDO_1', 'text', ' autocomplete="family-name"')) +
+        campo('APELLIDO_2', t('jugadora.apellido2'), texto('APELLIDO_2', 'text'), '', true) + '</div>' +
+      '<div class="ins-fila">' + campoFecha('FECHA_NACIMIENTO', t('jugadora.nacimiento')) +
+        '<div class="solo-equipo">' + campo('NUM_DOCUMENTO', t('jugadora.documento'), texto('NUM_DOCUMENTO', 'text', ' autocapitalize="characters" autocomplete="off"') + '<p class="ins-nota-mal" id="nota-NUM_DOCUMENTO" hidden></p>') + '</div></div>' +
+      // T0816 · De 15 a 17 años: los datos del padre, la madre o el tutor, que autoriza desde su correo (maqueta aprobada).
+      '<fieldset class="ins-campo ins-tutor" id="ins-tutor" data-campo="TUTOR" hidden><legend>' + esc(t('tutor.titulo')) + '</legend>' +
+        '<div class="ins-aviso">' + esc(legal('menor_aviso', t('tutor.aviso'))) +
+          ' <a href="?f=proteccion" target="_blank" rel="noopener">' + esc(t('general.proteccionLeer')) + ' ›</a></div>' + // T0950
+        campo('TUTOR_NOMBRE', t('tutor.nombre'), texto('TUTOR_NOMBRE', 'text', ' autocomplete="off"') + '<p class="ins-nota-mal" id="nota-TUTOR_NOMBRE" hidden></p>') +
+        campo('TUTOR_DOCUMENTO', t('tutor.documento'), texto('TUTOR_DOCUMENTO', 'text', ' autocapitalize="characters" autocomplete="off"') + '<p class="ins-nota-mal" id="nota-TUTOR_DOCUMENTO" hidden></p>') +
+        campo('TUTOR_EMAIL', t('tutor.email'), texto('TUTOR_EMAIL', 'email', ' autocomplete="off" inputmode="email" autocapitalize="none"') + '<p class="ins-nota-mal" id="nota-TUTOR_EMAIL" hidden></p>', t('tutor.emailAyuda')) +
+      '</fieldset>' +
+      campoTelefono('TELEFONO', t('jugadora.telefono')) +
+      '<div class="ins-fila">' + campo('EMAIL', t('jugadora.email'), texto('EMAIL', 'email', ' autocomplete="email" inputmode="email" autocapitalize="none"') + '<p class="ins-nota-mal" id="nota-EMAIL" hidden></p>', t('jugadora.emailAyuda')) +
+        campo('EMAIL_2', t('jugadora.email2'), texto('EMAIL_2', 'email', ' autocomplete="off" inputmode="email" autocapitalize="none"') + '<p class="ins-nota-mal" id="nota-EMAIL_2" hidden></p>', t('jugadora.email2Ayuda')) + '</div>' +
+      campoIdioma() +
+      campo('INSTAGRAM', t('jugadora.instagram'), texto('INSTAGRAM', 'text', ' autocomplete="off" autocapitalize="none" placeholder="@"'), t('jugadora.instagramAyuda'), true) +
+      '<div class="solo-equipo"><h2>' + esc(t('jugadora.camiseta')) + '</h2><div id="ins-camiseta"><p class="ins-ayuda">' + esc(t('jugadora.eligeEquipo')) + '</p></div></div>' +
+      '<div class="solo-busco" id="ins-busco"></div>' +
+      '<h2>' + esc(t('jugadora.derechos')) + '</h2>' +
+      '<p class="solo-equipo"><button type="button" class="ins-boton secundario ins-todo" id="ins-aceptar-todo">' + esc(t('jugadora.aceptarTodo')) + '</button></p>' +
+      Object.keys(A).map(function (k) {
+        var a = function (x) { return t('acepta.' + k + '.' + x); };
+        var norma = k === 'ACEPTA_NORMAS' ? '<details><summary>' + esc(a('leer')) + '</summary><p><b>' + esc(t('normativa.titulo')) + '</b></p>' + normativa() +
+          '<p>' + esc(t('normativa.firma')) + '</p></details>' : ''; // T0872: sin el PDF de Drive, que decía lo de antes
+        var seguro = k === 'ACEPTA_RESPONSABILIDAD' ? '<label class="ins-si ins-seguro"><input type="checkbox" name="INFO_SEGURO" value="si"> <span>' + esc(t('jugadora.seguro')) + '</span></label>' : '';
+        // T0816 · Las casillas, con los textos de la base (T0411): en el equipo, una sola obligatoria (privacidad y normas, que
+        // marca también ACEPTA_DATOS); el tratamiento de datos suelto, solo en «Busco equipo», con su texto.
+        var si = { ACEPTA_NORMAS: legal('acepta_obligatoria', a('si')), ACEPTA_DERECHOS_IMAGEN: legal('acepta_imagen', a('si')),
+          ACEPTA_RESPONSABILIDAD: legal('acepta_responsabilidad', a('si')), ACEPTA_DATOS: a('si') }[k];
+        var priv = k === 'ACEPTA_DATOS' || k === 'ACEPTA_NORMAS' ? '<p><a href="?f=privacidad" target="_blank" rel="noopener">' + esc(t('general.privacidad')) + ' ›</a></p>' : '';
+        var busco = k === 'ACEPTA_DATOS' && legal('busco_equipo') ? '<blockquote class="ins-legal-cita">' + esc(legal('busco_equipo')) + '</blockquote>' : '';
+        return '<div class="ins-acepta' + (k === 'ACEPTA_DATOS' ? ' solo-busco' : ' solo-equipo') + '" data-campo="' + k + '"><h3>' + esc(a('titulo')) + (A[k].obligatoria ? '' : ' <span class="opc">(' + esc(t('general.opcional')) + ')</span>') + '</h3><p>' + esc(a('texto')) + '</p>' + norma +
+          priv + busco + '<label class="ins-si"><input type="checkbox" name="' + k + '" value="si"> <span>' + esc(si) + '</span></label>' + (A[k].no ? '<p class="ins-ayuda">' + esc(a('no')) + '</p>' : '') + seguro + '</div>';
+      }).join('') +
+      // T0816 · Las opcionales nuevas de T0411: el nombre entero en lo público y no recibir novedades.
+      '<div class="ins-acepta" data-campo="OPCIONALES" id="ins-opcionales"><h3>' + esc(t('jugadora.opcionales')) + ' <span class="opc">(' + esc(t('general.opcional')) + ')</span></h3>' +
+        '<label class="ins-si solo-equipo"><input type="checkbox" name="NOMBRE_PUBLICO" value="si"> <span>' + ejemploNombre(esc(legal('nombre_publico', t('jugadora.nombrePublico')))) + '</span></label>' +
+        // T0943 · A una menor no se le mandan novedades (T0411): sin la casilla, y la base la guarda como «sin novedades».
+        '<label class="ins-si" id="ins-sin-novedades"><input type="checkbox" name="SIN_NOVEDADES" value="si"> <span>' + esc(legal('sin_novedades', t('jugadora.sinNovedades'))) + '</span></label></div>' +
+      '<h2>' + esc(t('jugadora.ultimo')) + '</h2>' +
+      // T0837 (G-C2): la veteranía, como en el Google Form de antes; con equipo, obligatoria. Se guarda el valor en castellano.
+      '<div class="solo-equipo">' + grupo('TEMPORADAS', t('jugadora.temporadas'), '<div class="ins-opciones">' +
+        t('jugadora.temporadasOpciones').map(function (x, i) { return ficha('radio', 'TEMPORADAS', TT.es.jugadora.temporadasOpciones[i], esc(x)); }).join('') + '</div>') + '</div>' +
+      campo('COMO_NOS_CONOCIO', t('jugadora.conocio'), '<select id="COMO_NOS_CONOCIO" name="COMO_NOS_CONOCIO"><option value="">' + esc(t('jugadora.conocioElige')) + '</option>' +
+        t('jugadora.conocioOpciones').map(function (x, i) { return '<option value="' + esc(TT.es.jugadora.conocioOpciones[i]) + '">' + esc(x) + '</option>'; }).join('') + '</select>', '', true) +
+      campo('COMENTARIOS', t('jugadora.comentarios'), '<textarea id="COMENTARIOS" name="COMENTARIOS" maxlength="1000"></textarea>', t('jugadora.comentariosAyuda'), true) +
+      '<div class="ins-trampa" aria-hidden="true"><label>Web <input name="web" tabindex="-1" autocomplete="off"></label></div>' +
+      infoBasica() + '<div id="ins-error"></div><button class="ins-boton" type="submit" id="ins-enviar">' + esc(t('jugadora.boton')) + '</button></form>');
+    var f = document.getElementById('ins-form');
+    var b = borrador(f, 'jugadora_' + [p.c, p.e, p.i].filter(Boolean).join('_'), (p.c ? ['ID_COMPETICION'] : []).concat(p.e || p.i ? ['ID_INSCRIPCION_EQUIPO', 'TIENE'] : []));
+    document.getElementById('ins-aviso-borrador').innerHTML = avisoBorrador(b);
+    var quiere = p.e || (interes.length ? 'SIN' : ''), verTodos = false;
+    function pintarInteres() {
+      var d = document.getElementById('ins-interes');
+      if (!d) return;
+      d.innerHTML = interes.length ? '<p>' + esc(t('jugadora.interesan')) + '</p><div class="ins-filtro">' + interes.map(function (e) {
+        return '<span class="ins-chip" aria-pressed="true">' + esc(e.nombre) + ' <button type="button" data-quitar="' + esc(e.id) + '" aria-label="' + esc(t('jugadora.quitar') + ' ' + e.nombre) + '">×</button></span>';
+      }).join('') + '</div>' : '';
+    }
+    pintarInteres();
+    var di = document.getElementById('ins-interes');
+    if (di) di.addEventListener('click', function (ev) {
+      var q = ev.target.closest('[data-quitar]');
+      if (!q) return;
+      interes = interes.filter(function (e) { return e.id !== q.getAttribute('data-quitar'); });
+      pintarInteres();
+    });
+    function elegida() { return comp(marcadas(f, 'ID_COMPETICION')[0] || ''); }
+    function equipos() {
+      var c = elegida(), d = document.getElementById('ins-equipo');
+      if (!c) { d.innerHTML = ''; camiseta(); return; }
+      var sel = marcadas(f, 'ID_INSCRIPCION_EQUIPO')[0] || quiere, tiene = marcadas(f, 'TIENE')[0] || (sel === 'SIN' ? 'no' : sel ? 'si' : '');
+      // Primero, si tiene equipo o lo busca (Javi: «busco equipo» no puede quedar escondido al final de la lista).
+      d.innerHTML = grupo('TIENE', t('jugadora.tienes'), '<div class="ins-opciones ins-dos-op">' +
+          ficha('radio', 'TIENE', 'si', '<b>' + esc(t('jugadora.conEquipo')) + '</b><small>' + esc(t('jugadora.conEquipoAyuda')) + '</small>', tiene === 'si') +
+          ficha('radio', 'TIENE', 'no', '<b>' + esc(t('jugadora.sinEquipo')) + '</b><small>' + esc(t('jugadora.sinEquipoAyuda')) + '</small>', tiene === 'no') + '</div>') +
+        '<input type="radio" name="ID_INSCRIPCION_EQUIPO" value="SIN" hidden tabindex="-1"' + (tiene === 'no' ? ' checked' : '') + '>' +
+        '<div id="ins-con-equipo"' + (tiene === 'si' ? '' : ' hidden') + '>' +
+        grupo('ID_INSCRIPCION_EQUIPO', t('jugadora.equipo'), (c.equipos.length > 6 ? '<input type="search" id="buscar-equipo" placeholder="' + esc(t('general.buscar')) + '" autocomplete="off">' : '') +
+          '<div class="ins-equipos ins-opciones lista" id="lista-equipos"></div>' +
+          '<div class="ins-nosale"><p>' + esc(t('jugadora.noSale')) + '</p><a href="?f=equipo" data-ir="f=equipo">' + esc(t('jugadora.noSaleCapitana')) + ' ›</a></div>', t('jugadora.equipoAyuda')) + '</div>';
+      listaEquipos(sel === 'SIN' ? '' : sel);
+      b.poner();
+      tieneEquipo(marcadas(f, 'TIENE')[0] || '');
+    }
+    /** Sin equipo, el formulario es corto (Javi): sin documento, camiseta ni normas; con su nivel, sus días, si es portera y el banco. */
+    function busco() {
+      var c = elegida(), d = document.getElementById('ins-busco'), antes = marcadas(f, 'DISPONIBILIDAD_SE'), nv = marcadas(f, 'NIVEL')[0];
+      var dias = [];
+      ((c && c.opciones) || []).forEach(function (o) { var x = o.split(' · ')[0]; if (dias.indexOf(x) < 0) dias.push(x); });
+      d.innerHTML = '<h2>' + esc(t('jugadora.busco')) + '</h2><p class="ins-ayuda">' + esc(t('jugadora.buscoAyuda')) + '</p>' +
+        grupo('NIVEL', t('jugadora.tuNivel'), '<div class="ins-opciones ins-nivel">' + ['1', '2', '3', '4', '5'].map(function (n) { return ficha('radio', 'NIVEL', n, n, n === nv); }).join('') +
+          '</div><div class="ins-extremos"><span>' + esc(t('equipo.nivelExtremos')[0]) + '</span><span>' + esc(t('equipo.nivelExtremos')[1]) + '</span></div>') +
+        (dias.length ? grupo('DISPONIBILIDAD_SE', t('jugadora.tusDias'), '<div class="ins-opciones">' + dias.map(function (x) { return ficha('checkbox', 'DISPONIBILIDAD_SE', x, esc(dia(x)), antes.indexOf(x) >= 0); }).join('') + '</div>') : '') +
+        '<label class="ins-si"><input type="checkbox" name="PORTERA" value="si"> <span>' + esc(t('jugadora.portera')) + '</span></label>' +
+        '<label class="ins-si"><input type="checkbox" name="EN_BANCO" value="si"> <span>' + esc(t('jugadora.enBanco')) + '</span></label>' +
+        '<label class="ins-si ins-sub" id="ins-banco-tel"><input type="checkbox" name="BANCO_TELEFONO" value="si"> <span>' + esc(t('jugadora.bancoTelefono')) + '</span></label>';
+      b.poner();
+      document.getElementById('ins-banco-tel').hidden = !marcadas(f, 'EN_BANCO').length; // el teléfono, solo si sale en el banco
+    }
+    function tieneEquipo(v) {
+      f.classList.toggle('es-sin', v === 'no');
+      if (v === 'no') busco();
+      var ce = document.getElementById('ins-con-equipo');
+      if (ce) ce.hidden = v !== 'si';
+      var sin = f.querySelector('input[name="ID_INSCRIPCION_EQUIPO"][value="SIN"]');
+      if (sin && v === 'no') sin.checked = true;
+      else if (sin && sin.checked) sin.checked = false;
+      document.getElementById('ins-enviar').textContent = t(v === 'no' ? 'jugadora.botonBusco' : 'jugadora.boton');
+      camiseta();
+    }
+    function listaEquipos(sel) {
+      var c = elegida();
+      var bq = document.getElementById('buscar-equipo'), q = bq ? norm(bq.value) : '';
+      sel = sel || marcadas(f, 'ID_INSCRIPCION_EQUIPO')[0];
+      var todos = c.equipos.filter(function (e) { return !q || norm(e.nombre).indexOf(q) >= 0 || e.id === sel; });
+      // Sin buscar, solo los primeros (revisión, 26: la lista no se queda con el scroll); «Ver todos» enseña el resto.
+      var lista = q || verTodos || todos.length <= 8 ? todos : todos.slice(0, 8).concat(todos.slice(8).filter(function (e) { return e.id === sel; }));
+      var l = document.getElementById('lista-equipos');
+      l.innerHTML = lista.map(function (e) {
+        return ficha('radio', 'ID_INSCRIPCION_EQUIPO', e.id, esc(e.nombre) + (e.liga ? '<small>' + esc(opcionTxt(e.liga)) + '</small>' : ''), e.id === sel);
+      }).join('') + (lista.length < todos.length ? '<button type="button" class="ins-ver-todos" id="ins-ver-todos">' + esc(t('jugadora.verTodos', { N: todos.length })) + '</button>' : '') ||
+        '<p class="ins-ayuda">' + esc(c.equipos.length ? t('general.nada') : t('jugadora.todaviaNadie')) + '</p>';
+      var vt = document.getElementById('ins-ver-todos');
+      if (vt) vt.addEventListener('click', function () { verTodos = true; listaEquipos(); });
+    }
+    /** Las ya inscritas en el equipo elegido (nombre, inicial y dorsal; la capitana, marcada), encima de los dorsales (Javi). */
+    function plantilla(x) {
+      var ins = (x && x.inscritas) || [];
+      return '<div class="ins-plantilla"><p><b>' + esc(ins.length ? t('jugadora.inscritas', { N: ins.length }) : t('jugadora.primera')) + '</b></p>' +
+        (ins.length ? '<ul>' + ins.map(function (j) { return '<li>' + (j.dorsal !== '' ? '<span class="ins-dorsal">' + esc(j.dorsal) + '</span>' : '') + esc(j.nombre) + (j.capitana ? ' <small>' + esc(t('jugadora.capitanaEt')) + '</small>' : '') + '</li>'; }).join('') + '</ul>' : '') + '</div>';
+    }
+    function camiseta() {
+      var d = document.getElementById('ins-camiseta'), ie = marcadas(f, 'ID_INSCRIPCION_EQUIPO')[0] || '';
+      if (!ie || ie === 'SIN') { d.innerHTML = '<p class="ins-ayuda">' + esc(t('jugadora.eligeEquipo')) + '</p>'; alDia(); return; }
+      var tallas = '<select id="TALLA" name="TALLA"><option value="">' + esc(t('jugadora.tallaElige')) + '</option>' + (datos.tallas || []).map(function (x) { return '<option>' + esc(x) + '</option>'; }).join('') + '</select>';
+      var x = dorsales[ie];
+      if (!x) {
+        d.innerHTML = esqueleto('fichas', t('jugadora.mirando'));
+        llamar('inscripcionesDorsales', [ie]).then(function (r) { dorsales[ie] = r; if ((marcadas(f, 'ID_INSCRIPCION_EQUIPO')[0] || '') === ie) camiseta(); })
+          .catch(function (e) { // T0848 · con su «Volver a intentarlo», que vuelve a pedir los dorsales de ese equipo
+            d.innerHTML = '<p class="ins-error">' + esc(mensaje(e)) + '</p><button type="button" class="ins-boton secundario" id="ins-cam-otra">' + esc(t('general.reintentar')) + '</button>';
+            document.getElementById('ins-cam-otra').addEventListener('click', camiseta);
+          });
+        return;
+      }
+      d.innerHTML = plantilla(x) + '<div class="ins-cam-fila"><figure class="ins-cam" id="ins-cam">' + dibujoCamiseta(x.color, '') + '<figcaption><span>' +
+        esc(x.color ? (x.color.nombre || t('jugadora.tuColor')) : t('jugadora.sinColor')) + '</span><b id="ins-cam-num">' + esc(t('jugadora.camElige')) + '</b><span id="ins-cam-talla">' +
+        esc(t('jugadora.camTallaSin')) + '</span></figcaption></figure><div class="ins-cam-elige">' +
+        grupo('COMBINACION', t('jugadora.dorsal'), '<div class="ins-opciones">' + x.libres.map(function (l) {
+          return ficha('radio', 'COMBINACION', l.DORSAL + '|' + l.TALLA, '<b>' + esc(l.DORSAL) + '</b><small>' + esc(t('jugadora.tallaEt', { T: l.TALLA })) + '</small>');
+        }).join('') + ficha('radio', 'COMBINACION', 'OTRA', esc(t('jugadora.dorsalOtro'))) + '</div>', t('jugadora.dorsalAyuda')) +
+        '<div id="ins-otra" hidden><p class="ins-aviso-ambar" id="nota-pack" hidden></p><p class="ins-aviso">' + esc(t('jugadora.dorsalOtroAyuda')) + (x.ocupados.length ? ' ' + esc(t('jugadora.cogidos', { L: x.ocupados.join(', ') })) : '') + '</p>' +
+        '<div class="ins-fila">' + campo('DORSAL', t('jugadora.dorsalSolo'), texto('DORSAL', 'number', ' min="0" max="99" inputmode="numeric"') + '<p class="ins-nota-mal" id="nota-dorsal" hidden></p>') +
+        campo('TALLA', t('jugadora.talla'), tallas) + '</div></div></div></div>';
+      b.poner();
+      document.getElementById('ins-otra').hidden = marcadas(f, 'COMBINACION')[0] !== 'OTRA';
+      dorsalEnDibujo(); alDia();
+    }
+    /** En «otra combinación», una del pack que está libre no se paga (Javi): se marca arriba y se avisa. */
+    function revisarPack() {
+      var ie = marcadas(f, 'ID_INSCRIPCION_EQUIPO')[0] || '', x = dorsales[ie], n = document.getElementById('nota-pack');
+      if (!x || !n || marcadas(f, 'COMBINACION')[0] !== 'OTRA') { if (n) n.hidden = true; return; }
+      var d = valor(f, 'DORSAL').replace(/^0+(?=\d)/, ''), tl = valor(f, 'TALLA'), pk = x.libres.filter(function (l) { return l.DORSAL === d; })[0], m = '';
+      if (pk && tl === pk.TALLA) {
+        var r = f.querySelector('input[name="COMBINACION"][value="' + d + '|' + tl + '"]');
+        if (r) { r.checked = true; document.getElementById('ins-otra').hidden = true; }
+        m = t('jugadora.packIncluida', { D: d, T: tl });
+        var c = f.querySelector('[data-campo="COMBINACION"] .ins-ayuda');
+        if (c) { var q = document.getElementById('nota-pack-arriba') || c.insertAdjacentElement('afterend', Object.assign(document.createElement('p'), { id: 'nota-pack-arriba', className: 'ins-nota-ok' })); q.textContent = m; q.hidden = false; }
+        dorsalEnDibujo(); alDia();
+        return;
+      }
+      if (pk && tl) m = t('jugadora.packOtraTalla', { D: d, T: pk.TALLA, U: tl });
+      else if (d && tl && /^\d{1,2}$/.test(d) && x.ocupados.indexOf(d) < 0) m = t('jugadora.suplemento');
+      n.textContent = m; n.hidden = !m; n.className = 'ins-aviso-ambar'; // el suplemento, en ámbar: no es «todo bien» (revisión, 16)
+    }
+    /** ¿La camiseta elegida va aparte (fuera del pack) y lleva el suplemento? (revisión, 16) */
+    function personalizada() {
+      var ie = marcadas(f, 'ID_INSCRIPCION_EQUIPO')[0] || '', x = dorsales[ie], combo = marcadas(f, 'COMBINACION')[0] || '';
+      if (combo !== 'OTRA' || !x) return false;
+      var d = valor(f, 'DORSAL').replace(/^0+(?=\d)/, ''), tl = valor(f, 'TALLA');
+      return !!d && !!tl && !x.libres.some(function (l) { return l.DORSAL === d && l.TALLA === tl; });
+    }
+    function dorsalEnDibujo() {
+      var cam = document.getElementById('ins-cam'), ie = marcadas(f, 'ID_INSCRIPCION_EQUIPO')[0] || '', x = dorsales[ie];
+      if (!cam || !x) return;
+      var v = lo(), d = /^\d{1,2}$/.test(v.DORSAL) ? String(Number(v.DORSAL)) : '';
+      cam.querySelector('svg').outerHTML = dibujoCamiseta(x.color, d);
+      // T0872 · Al lado (en el móvil) o debajo (en el ordenador), lo elegido en palabras.
+      document.getElementById('ins-cam-num').textContent = d ? t('jugadora.camDorsal', { D: d }) : t('jugadora.camElige');
+      document.getElementById('ins-cam-talla').textContent = v.TALLA ? t('jugadora.tallaEt', { T: v.TALLA }) : t('jugadora.camTallaSin');
+    }
+    function lo() {
+      var ie = marcadas(f, 'ID_INSCRIPCION_EQUIPO')[0] || '', combo = marcadas(f, 'COMBINACION')[0] || '';
+      var v = { ID_COMPETICION: marcadas(f, 'ID_COMPETICION')[0] || '', ID_INSCRIPCION_EQUIPO: ie === 'SIN' ? '' : ie, SIN_EQUIPO: ie === 'SIN', EQUIPOS_INTERES: interes.map(function (e) { return e.id; }),
+        NOMBRE: valor(f, 'NOMBRE'), APELLIDO_1: valor(f, 'APELLIDO_1'), APELLIDO_2: valor(f, 'APELLIDO_2'), FECHA_NACIMIENTO: fechaDe(f, 'FECHA_NACIMIENTO'),
+        NUM_DOCUMENTO: valor(f, 'NUM_DOCUMENTO'), PREFIJO: valor(f, 'PREFIJO_TELEFONO'), TELEFONO: valor(f, 'TELEFONO'), EMAIL: valor(f, 'EMAIL'), INSTAGRAM: valor(f, 'INSTAGRAM'),
+        DORSAL: combo && combo !== 'OTRA' ? combo.split('|')[0] : valor(f, 'DORSAL'), TALLA: combo && combo !== 'OTRA' ? combo.split('|')[1] : valor(f, 'TALLA'),
+        NIVEL: marcadas(f, 'NIVEL')[0] || '', DISPONIBILIDAD: marcadas(f, 'DISPONIBILIDAD_SE'), PORTERA: !!marcadas(f, 'PORTERA').length, EN_BANCO: !!marcadas(f, 'EN_BANCO').length, BANCO_TELEFONO: !!marcadas(f, 'EN_BANCO').length && !!marcadas(f, 'BANCO_TELEFONO').length,
+        INFO_SEGURO: !!marcadas(f, 'INFO_SEGURO').length, IDIOMA: marcadas(f, 'IDIOMA')[0] || LANG, EMAIL_2: valor(f, 'EMAIL_2'), COMO_NOS_CONOCIO: valor(f, 'COMO_NOS_CONOCIO'), TEMPORADAS: marcadas(f, 'TEMPORADAS')[0] || '', COMENTARIOS: valor(f, 'COMENTARIOS'), web: valor(f, 'web') };
+      Object.keys(A).forEach(function (k) { v[k] = !!(f.elements[k] && f.elements[k].checked); });
+      if (!v.SIN_EQUIPO) v.ACEPTA_DATOS = v.ACEPTA_NORMAS; // T0816: en el equipo, una sola casilla (privacidad y normas, T0411)
+      v.NOMBRE_PUBLICO = !v.SIN_EQUIPO && !!marcadas(f, 'NOMBRE_PUBLICO').length;
+      var menor = esMenor(v.FECHA_NACIMIENTO);
+      v.SIN_NOVEDADES = menor || !!marcadas(f, 'SIN_NOVEDADES').length; // T0943: una menor, sin novedades
+      v.TUTOR_NOMBRE = menor ? valor(f, 'TUTOR_NOMBRE') : ''; v.TUTOR_DOCUMENTO = menor ? valor(f, 'TUTOR_DOCUMENTO') : ''; v.TUTOR_EMAIL = menor ? valor(f, 'TUTOR_EMAIL') : '';
+      return v;
+    }
+    /** Lo que ya se sabe que no vale, campo a campo: { CAMPO: 'qué pasa' }. */
+    function problemas(v) {
+      var pr = {}, E = 'jugadora.errores.', ie = marcadas(f, 'ID_INSCRIPCION_EQUIPO')[0] || '', x = dorsales[ie];
+      var d = String(v.DORSAL || '').replace(/^0+(?=\d)/, '');
+      if (marcadas(f, 'COMBINACION')[0] === 'OTRA' && d) {
+        if (!/^\d{1,2}$/.test(d)) pr.DORSAL = t(E + 'dorsalNumero');
+        else if (x && x.ocupados.indexOf(d) >= 0) pr.DORSAL = t(E + 'dorsalCogido', { D: d });
+      }
+      var e = edad(v.FECHA_NACIMIENTO);
+      if (v.FECHA_NACIMIENTO === 'mal') pr.FECHA_NACIMIENTO = t(E + 'fechaNoExiste');
+      else if (v.FECHA_NACIMIENTO && e > 90) pr.FECHA_NACIMIENTO = t(E + 'fecha');
+      else if (v.FECHA_NACIMIENTO && e < EDAD_MIN) pr.FECHA_NACIMIENTO = t(E + 'edad', { N: EDAD_MIN });
+      if (v.EMAIL && !EMAIL.test(v.EMAIL)) pr.EMAIL = t(E + 'email');
+      else if (v.EMAIL_2 && v.EMAIL_2.toLowerCase() !== v.EMAIL.toLowerCase()) pr.EMAIL_2 = t(E + 'email2');
+      if (!v.SIN_EQUIPO && docMal(v.NUM_DOCUMENTO)) pr.NUM_DOCUMENTO = docMal(v.NUM_DOCUMENTO);
+      if (esMenor(v.FECHA_NACIMIENTO)) { // T0816: el tutor, bien escrito y con su correo, no el de la jugadora
+        if (v.TUTOR_NOMBRE && v.TUTOR_NOMBRE.split(/\s+/).length < 2) pr.TUTOR_NOMBRE = t('tutor.errores.nombre');
+        if (v.TUTOR_DOCUMENTO && docMal(v.TUTOR_DOCUMENTO)) pr.TUTOR_DOCUMENTO = docMal(v.TUTOR_DOCUMENTO);
+        if (v.TUTOR_EMAIL && !EMAIL.test(v.TUTOR_EMAIL)) pr.TUTOR_EMAIL = t(E + 'email');
+        else if (v.TUTOR_EMAIL && v.EMAIL && v.TUTOR_EMAIL.toLowerCase() === v.EMAIL.toLowerCase()) pr.TUTOR_EMAIL = t('tutor.errores.mismoEmail');
+      }
+      return pr;
+    }
+    function avisarCampos(v) {
+      var pr = problemas(v);
+      ['DORSAL', 'FECHA_NACIMIENTO', 'EMAIL', 'EMAIL_2', 'NUM_DOCUMENTO', 'TUTOR_NOMBRE', 'TUTOR_DOCUMENTO', 'TUTOR_EMAIL'].forEach(function (k) { var c = f.querySelector('[data-campo="' + k + '"]'); if (c) c.classList.toggle('mal', !!pr[k]); });
+      var tu = document.getElementById('ins-tutor');
+      if (tu) tu.hidden = !esMenor(v.FECHA_NACIMIENTO);
+      var sn = document.getElementById('ins-sin-novedades');
+      if (sn) sn.hidden = esMenor(v.FECHA_NACIMIENTO);
+      var op = document.getElementById('ins-opcionales'); // la menor en «Busco equipo» no tiene ninguna: sin el recuadro vacío
+      if (op) op.hidden = esMenor(v.FECHA_NACIMIENTO) && !!v.SIN_EQUIPO;
+      [['nota-dorsal', pr.DORSAL], ['nota-FECHA_NACIMIENTO', pr.FECHA_NACIMIENTO], ['nota-EMAIL', pr.EMAIL], ['nota-EMAIL_2', pr.EMAIL_2], ['nota-NUM_DOCUMENTO', pr.NUM_DOCUMENTO],
+        ['nota-TUTOR_NOMBRE', pr.TUTOR_NOMBRE], ['nota-TUTOR_DOCUMENTO', pr.TUTOR_DOCUMENTO], ['nota-TUTOR_EMAIL', pr.TUTOR_EMAIL]].forEach(function (x) {
+        var n = document.getElementById(x[0]); if (n) { n.textContent = x[1] || ''; n.hidden = !x[1]; }
+      });
+      return pr;
+    }
+    function alDia() {
+      var v = lo(), c = elegida(), e = c && (c.equipos || []).filter(function (x) { return x.id === v.ID_INSCRIPCION_EQUIPO; })[0], R = 'jugadora.resumen.';
+      cartaEnNorma(c); // T0872
+      var ok = oblig.filter(function (k) { return v[k]; }).length, primeraSin = oblig.filter(function (k) { return !v[k]; })[0] || oblig[0];
+      var tiene = marcadas(f, 'TIENE')[0] === 'si' ? 'ID_INSCRIPCION_EQUIPO' : 'TIENE';
+      var pr = problemas(v), fecha = v.FECHA_NACIMIENTO && !pr.FECHA_NACIMIENTO ? v.FECHA_NACIMIENTO.split('-').reverse().join('/') : '';
+      var filas = [[t(R + 'competicion'), c ? c.nombre : '', true, 'ID_COMPETICION'], [t(R + 'equipo'), v.SIN_EQUIPO ? t(R + 'busco') : e ? e.nombre : '', true, tiene],
+        [t(R + 'nombre'), v.NOMBRE && v.APELLIDO_1 ? [v.NOMBRE, v.APELLIDO_1, v.APELLIDO_2].filter(Boolean).join(' ') : '', true, !v.NOMBRE ? 'NOMBRE' : 'APELLIDO_1'],
+        [t(R + 'nacimiento'), fecha, true, 'FECHA_NACIMIENTO']];
+      if (esMenor(v.FECHA_NACIMIENTO)) filas.push([t('tutor.resumen'), v.TUTOR_NOMBRE && v.TUTOR_DOCUMENTO && v.TUTOR_EMAIL && !pr.TUTOR_NOMBRE && !pr.TUTOR_DOCUMENTO && !pr.TUTOR_EMAIL ? v.TUTOR_NOMBRE : '', true, 'TUTOR_NOMBRE']);
+      if (!v.SIN_EQUIPO) filas.push([t(R + 'documento'), v.NUM_DOCUMENTO && !pr.NUM_DOCUMENTO ? v.NUM_DOCUMENTO.toUpperCase() : '', true, 'NUM_DOCUMENTO']);
+      filas.push([t(R + 'telefono'), telefono(v.PREFIJO, v.TELEFONO), true, 'TELEFONO'],
+        [t(R + 'email'), EMAIL.test(v.EMAIL) && v.EMAIL_2.toLowerCase() === v.EMAIL.toLowerCase() ? v.EMAIL : '', true, 'EMAIL']);
+      if (v.SIN_EQUIPO) filas.push([t(R + 'nivel'), v.NIVEL, true, 'NIVEL'], [t(R + 'dias'), v.DISPONIBILIDAD.map(dia).join(', '), true, 'DISPONIBILIDAD_SE'],
+        [t(R + 'interesan'), interes.map(function (x) { return x.nombre; }).join(', '), false, 'ins-interes'], [t(R + 'datos'), v.ACEPTA_DATOS ? t(R + 'aceptado') : '', true, 'ACEPTA_DATOS']);
+      else filas.push([t(R + 'camiseta'), v.DORSAL && v.TALLA && !pr.DORSAL ? t(R + 'camisetaV', { D: v.DORSAL, T: v.TALLA }) + (personalizada() ? ' (' + t(R + 'mas10') + ')' : '') : '', true, 'ins-camiseta'],
+        [t(R + 'temporadas'), v.TEMPORADAS ? t('jugadora.temporadasOpciones')[TT.es.jugadora.temporadasOpciones.indexOf(v.TEMPORADAS)] || v.TEMPORADAS : '', true, 'TEMPORADAS'],
+        [t(R + 'aceptado'), ok === oblig.length ? t(R + 'todo') : ok ? t(R + 'deN', { A: ok, B: oblig.length }) : '', true, primeraSin]);
+      resumen(filas);
+    }
+    f.addEventListener('change', function (ev) {
+      var n = ev.target.name;
+      if (n === 'ID_COMPETICION') {
+        quiere = ''; equipos(); document.getElementById('ins-detalle').innerHTML = detalleCompeticion(elegida(), true);
+        // Los equipos del banco son de una competición: al cambiarla, fuera (revisión, 9).
+        var cc = marcadas(f, 'ID_COMPETICION')[0];
+        if (interes.length && interes.some(function (e) { return !(comp(cc) && comp(cc).equipos.some(function (x) { return x.id === e.id; })); })) { interes = []; pintarInteres(); }
+      }
+      if (n === 'ID_INSCRIPCION_EQUIPO') camiseta();
+      if (n === 'TIENE') tieneEquipo(ev.target.value);
+      if (n === 'EN_BANCO' || n === 'TIENE') { var bt = document.getElementById('ins-banco-tel'); if (bt) { bt.hidden = !marcadas(f, 'EN_BANCO').length; if (bt.hidden) f.elements.BANCO_TELEFONO.checked = false; } }
+      if (n === 'COMBINACION') { document.getElementById('ins-otra').hidden = ev.target.value !== 'OTRA'; var q0 = document.getElementById('nota-pack-arriba'); if (q0 && ev.isTrusted) q0.hidden = true; }
+      if (n === 'COMBINACION' || n === 'DORSAL') dorsalEnDibujo();
+      if (n === 'DORSAL' || n === 'TALLA') revisarPack();
+      if (n === 'TELEFONO') revisarTelefono(f, 'TELEFONO', true);
+      if (['EMAIL', 'EMAIL_2', 'NUM_DOCUMENTO', 'TELEFONO', 'TUTOR_DOCUMENTO', 'TUTOR_EMAIL'].indexOf(n) < 0) quitarMal(ev.target);
+      avisarCampos(lo()); alDia();
+    });
+    f.addEventListener('input', function (ev) {
+      if (ev.target.name === 'NOMBRE' || ev.target.name === 'APELLIDO_1') nombreDelEjemplo(f);
+      if (ev.target.id === 'buscar-equipo') listaEquipos();
+      quitarMal(ev.target);
+      if (ev.target.name === 'DORSAL' || ((ev.target.name === 'EMAIL' || ev.target.name === 'EMAIL_2' || ev.target.name === 'NUM_DOCUMENTO') && f.querySelector('[data-campo="' + ev.target.name + '"].mal'))) avisarCampos(lo());
+      if (/TELEFONO/.test(ev.target.name)) revisarTelefono(f, 'TELEFONO');
+      if (ev.target.name === 'DORSAL') { dorsalEnDibujo(); revisarPack(); }
+      alDia();
+    });
+    var bTodo = document.getElementById('ins-aceptar-todo');
+    function estadoTodo() { var todo = oblig.every(function (k) { return f.elements[k] && f.elements[k].checked; }); bTodo.classList.toggle('hecho', todo); bTodo.textContent = todo ? '✓ ' + t('jugadora.aceptado') : t('jugadora.aceptarTodo'); }
+    bTodo.addEventListener('click', function () {
+      oblig.forEach(function (k) { if (f.elements[k]) { f.elements[k].checked = true; quitarMal(f.elements[k]); } });
+      estadoTodo(); alDia();
+    });
+    f.addEventListener('change', function (ev) { if (/^ACEPTA_/.test(ev.target.name)) estadoTodo(); });
+    nombreDelEjemplo(f); // con un borrador guardado, ya con su nombre
+    var cambiar = document.getElementById('ins-cambiar');
+    if (cambiar) cambiar.addEventListener('click', function () { document.getElementById('ins-elegir').hidden = false; document.getElementById('ins-enlace-eq').hidden = true; });
+    var deCero = document.getElementById('ins-de-cero');
+    if (deCero) deCero.addEventListener('click', function () { b.borrar(); pintar(); });
+    b.poner(); equipos();
+    // Si llega de «Rellenar ahora la mía», sus datos de capitana ya puestos (una vez).
+    var rell = null;
+    try { rell = JSON.parse(guardado('ins_rellenar') || 'null'); } catch (e) { rell = null; }
+    if (rell && enlace) {
+      guardado('ins_rellenar', null);
+      Object.keys(rell).forEach(function (k) {
+        var xs = f.querySelectorAll('[name="' + k + '"]');
+        Array.prototype.forEach.call(xs, function (x) { if (x.type === 'radio') x.checked = x.value === rell[k]; else if (!x.value) x.value = rell[k] || ''; });
+      });
+    }
+    if (fechaDe(f, 'FECHA_NACIMIENTO')) avisarCampos(lo());
+    alDia();
+    f.addEventListener('submit', function (ev) {
+      ev.preventDefault();
+      var v = lo(), ie = marcadas(f, 'ID_INSCRIPCION_EQUIPO')[0] || '', combo = marcadas(f, 'COMBINACION')[0] || '';
+      var mal = [];
+      if (!v.ID_COMPETICION) mal.push('ID_COMPETICION');
+      if (!ie) mal.push(marcadas(f, 'TIENE')[0] === 'si' ? 'ID_INSCRIPCION_EQUIPO' : 'TIENE');
+      if (mal.length && document.getElementById('ins-elegir').hidden) { document.getElementById('ins-elegir').hidden = false; var ee = document.getElementById('ins-enlace-eq'); if (ee) ee.hidden = true; }
+      ['NOMBRE', 'APELLIDO_1', 'FECHA_NACIMIENTO'].concat(v.SIN_EQUIPO ? [] : ['NUM_DOCUMENTO']).forEach(function (k) { if (!v[k]) mal.push(k); });
+      if (!revisarTelefono(f, 'TELEFONO')) mal.push('TELEFONO');
+      if (!v.EMAIL) mal.push('EMAIL');
+      if (!v.EMAIL_2) mal.push('EMAIL_2');
+      if (ie && ie !== 'SIN' && !combo) mal.push('COMBINACION');
+      if (combo === 'OTRA' && !v.DORSAL) mal.push('DORSAL');
+      if (ie && ie !== 'SIN' && !v.TALLA) mal.push('TALLA');
+      if (ie && ie !== 'SIN' && !v.TEMPORADAS) mal.push('TEMPORADAS');
+      Object.keys(avisarCampos(v)).forEach(function (k) { if (mal.indexOf(k) < 0) mal.push(k); });
+      oblig.forEach(function (k) { if (!v[k] && (!v.SIN_EQUIPO || k === 'ACEPTA_DATOS')) mal.push(k); });
+      if (esMenor(v.FECHA_NACIMIENTO)) ['TUTOR_NOMBRE', 'TUTOR_DOCUMENTO', 'TUTOR_EMAIL'].forEach(function (k) { if (!v[k] && mal.indexOf(k) < 0) mal.push(k); });
+      if (v.SIN_EQUIPO && !v.NIVEL) mal.push('NIVEL');
+      if (v.SIN_EQUIPO && !v.DISPONIBILIDAD.length) mal.push('DISPONIBILIDAD_SE');
+      if (mal.length) return marcarMal(f, mal, mal.every(function (k) { return /^ACEPTA_/.test(k); })
+        ? t(v.SIN_EQUIPO ? 'jugadora.errores.aceptaDatos' : 'jugadora.errores.acepta') : t('general.revisa'),
+        { TIENE: t('jugadora.errores.tienes'), ID_INSCRIPCION_EQUIPO: t('jugadora.errores.equipo'), COMBINACION: t('jugadora.errores.combinacion'), NIVEL: t('jugadora.errores.nivel'), TEMPORADAS: t('jugadora.errores.temporadas'),
+          DISPONIBILIDAD_SE: t('jugadora.errores.dias'), ACEPTA_NORMAS: t('jugadora.errores.aceptaUna'), ACEPTA_DATOS: t('jugadora.errores.aceptaUna'), ACEPTA_RESPONSABILIDAD: t('jugadora.errores.aceptaUna') });
+      v.EXTRA = personalizada();
+      enviar(f, t('general.enviando'), llamar('inscripcionesJugadora', [v]).then(function (r) { b.borrar(); if (v.SIN_EQUIPO) elegidos(null); hechoJugadora(r, v); }), b);
+    });
+  }
+
+  function hechoJugadora(r, v) {
+    if (r.pendiente && !r.tutor) return hechoConfirmar(r, v);
+    if (r.pendiente) return hechoPendiente(r, v);
+    var url = location.origin + location.pathname + '?f=jugadora' + (v.ID_COMPETICION ? '&c=' + encodeURIComponent(v.ID_COMPETICION) : '') + (v.ID_INSCRIPCION_EQUIPO ? '&e=' + encodeURIComponent(v.ID_INSCRIPCION_EQUIPO) : '');
+    var x = dorsales[v.ID_INSCRIPCION_EQUIPO];
+    raiz.innerHTML = '<div class="ins-hecho"><p class="ins-gracias">' + esc(t('jugadora.gracias')) + '</p><h1>' + esc(r.sinEquipo ? t('jugadora.apuntadaTitulo') : t('jugadora.inscrita', { EQUIPO: r.equipo })) + '</h1>' +
+      (r.sinEquipo ? '<p>' + esc(t('jugadora.apuntada')) + '</p>' : '') +
+      (r.vuelve ? '<p>' + esc(t('jugadora.guardada')) + '</p>' : '') +
+      (v.EXTRA ? '<p class="ins-aviso-ambar">' + esc(t('jugadora.suplementoHecho')) + '</p>' : '') +
+      (r.sinEquipo ? '<p class="ins-ayuda">' + esc(t('banco.siEncuentras')) + ' <a href="?f=banco&t=jugadoras#salir">' + esc(t('banco.salir')) + '</a></p>' : '') +
+      (!r.sinEquipo && x ? '<figure class="ins-cam ins-cam-grande">' + dibujoCamiseta(x.color, String(Number(v.DORSAL))) + '<figcaption>' + esc(t('jugadora.tuCamiseta', { D: v.DORSAL, T: v.TALLA })) + '</figcaption></figure>' : '') +
+      '</div><div class="ins-estrecho">' +
+      (!r.sinEquipo ? '<div class="ins-bloque"><h3>' + esc(t('jugadora.ahora')) + '</h3><ul>' + t('jugadora.ahoraTexto').map(function (y) { return '<li>' + esc(y) + '</li>'; }).join('') + '</ul></div>' +
+        '<div class="ins-aviso"><p><b>' + esc(t('jugadora.compartir')) + '</b></p>' + compartir(url, t('jugadora.mensaje', { EQUIPO: r.equipo, URL: url })) + '</div>' : '') +
+      '<p class="ins-hecho"><b>' + esc(t('despedida')) + '</b></p>' + boton(url, t('jugadora.otra'), 'secundario') + '</div>';
+    dorsales = {};
+    window.scrollTo(0, 0);
+  }
+
+  /** T0944 · Ya estaba en Konamigas sin correo con que entrar: se guarda pendiente y Konamigas lo confirma por WhatsApp (maqueta, 3). */
+  function hechoConfirmar(r, v) {
+    raiz.innerHTML = '<div class="ins-hecho"><p class="ins-gracias">' + esc(t('confirmar.gracias')) + '</p><h1>' + esc(t('confirmar.titulo')) + '</h1></div>' +
+      '<div class="ins-estrecho"><p>' + (r.sinEquipo ? esc(t('confirmar.textoBanco')) : t('confirmar.texto', { E: '<b>' + esc(r.equipo) + '</b>' })) + '</p>' +
+      (!r.sinEquipo && v.DORSAL ? '<p>' + esc(t('confirmar.dorsal', { D: v.DORSAL })) + '</p>' : '') +
+      (TT.WHATSAPP ? '<a class="ins-boton secundario" href="' + esc(wa(TT.WHATSAPP, '')) + '" target="_blank" rel="noopener">' + esc(t('general.contacto')) + '</a>' : '') + '</div>';
+    dorsales = {};
+    window.scrollTo(0, 0);
+  }
+
+  /** T0816 · Menor de 18: «Casi / Te falta un paso» (maqueta aprobada); la inscripción queda pendiente del tutor. */
+  function hechoPendiente(r, v) {
+    raiz.innerHTML = '<div class="ins-hecho"><p class="ins-gracias">' + esc(t('tutor.casi')) + '</p><h1>' + esc(t('tutor.falta', { NOMBRE: v.NOMBRE })) + '</h1></div>' +
+      '<div class="ins-estrecho"><p>' + t('tutor.mandado', { EMAIL: '<b>' + esc(r.tutor || v.TUTOR_EMAIL) + '</b>', TUTOR: esc(String(v.TUTOR_NOMBRE).split(/\s+/)[0]), EQUIPO: '<b>' + esc(r.equipo) + '</b>' }) + '</p>' +
+      '<p>' + esc(t('tutor.guardado', { D: v.DORSAL })) + '</p><p class="ins-ayuda">' + esc(t('tutor.noLlega')) + '</p>' +
+      (TT.WHATSAPP ? '<a class="ins-boton secundario" href="' + esc(wa(TT.WHATSAPP, '')) + '" target="_blank" rel="noopener">' + esc(t('general.contacto')) + '</a>' : '') + '</div>';
+    dorsales = {};
+    window.scrollTo(0, 0);
+  }
+
+  /** T0816 · El aviso básico de privacidad, justo encima del botón de enviar (T0411). */
+  function infoBasica() {
+    var x = legal('info_basica');
+    return x ? '<p class="ins-legal-basica">' + esc(x).replace(/\[([^\]]+)\]/, '<a href="?f=privacidad" target="_blank" rel="noopener">$1</a>') + '</p>' : '';
+  }
+
+  /* ----- la política de privacidad y el aviso legal (de la base: textos.privacidad y textos.aviso_legal, T0411 y T0943) ----- */
+
+  /**
+   * Texto con párrafos separados por una línea en blanco; «# » y «## » al principio, títulos; **así**, en negrita. {FECHA},
+   * la fecha de versión: el día en que cambió por última vez un texto legal en la base (textos.fecha, T0943).
+   */
+  function pintarLegal(clave) {
+    var x = legal(clave, '', { FECHA: fechaLarga(legal('fecha')) });
+    var linea = function (s) { return esc(s).replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>'); };
+    raiz.innerHTML = volver() + '<article class="ins-legal">' + (x ? String(x).split(/\n\s*\n/).map(function (p) {
+      p = p.trim();
+      if (/^# /.test(p)) return '<h1>' + linea(p.slice(2)) + '</h1>';
+      if (/^## /.test(p)) return '<h2>' + linea(p.slice(3)) + '</h2>';
+      return '<p>' + linea(p).replace(/\n/g, '<br>') + '</p>';
+    }).join('') : '<p class="ins-aviso">' + esc(t('general.sinConexion')) + '</p>') + '</article>';
+  }
+
+  /* ----- T0816 · el padre, la madre o el tutor autoriza (?autorizar=<clave>, desde su correo) ----- */
+
+  function pintarTutor(p) {
+    raiz.innerHTML = esqueleto('ficha');
+    llamar('inscripcionesTutor', [p.autorizar]).then(function (r) { pintarTutor2(p, r); })
+      .catch(function (e) { raiz.innerHTML = '<p class="ins-error">' + esc(mensaje(e)) + '</p>'; });
+  }
+  function pintarTutor2(p, r) {
+    var nombre = String(r.jugadora || '').split(/\s+/)[0];
+    if (r.estado === 'autorizada') { hechoTutor(r, null); return; }
+    if (r.estado === 'caducada') { raiz.innerHTML = '<h1>' + esc(t('tutor.caducadaTitulo')) + '</h1><p>' + esc(t('tutor.caducada')) + '</p>'; return; }
+    var fila = function (k, v) { return v ? '<div><dt>' + esc(k) + '</dt><dd>' + esc(v) + '</dd></div>' : ''; };
+    raiz.innerHTML = '<div class="ins-estrecho"><h1>' + esc(t('tutor.autorizarTitulo', { NOMBRE: nombre })) + '</h1>' +
+      '<dl class="ins-detalle">' + fila(t('tutor.jugadora'), r.jugadora + (r.edad ? ', ' + t('tutor.anos', { N: r.edad }) : '')) +
+        fila(t('tutor.equipo'), r.equipo + (r.dorsal ? ', ' + t('tutor.dorsal', { D: r.dorsal }) : '')) + fila(t('tutor.liga'), [r.competicion, opcionTxt(r.liga)].filter(Boolean).join(', ')) + '</dl>' +
+      '<form id="ins-form" novalidate><div class="ins-acepta" data-campo="AUTORIZA">' +
+        '<label class="ins-si"><input type="checkbox" name="AUTORIZA" value="si"> <span>' + esc(legal('tutor_autoriza', t('tutor.autoriza'), { JUGADORA: r.jugadora, COMPETICION: r.competicion })) + '</span></label>' +
+        '<label class="ins-si ins-si-opc"><input type="checkbox" name="FOTOS" value="si"> <span><span class="opc">(' + esc(t('general.opcional')) + ')</span> ' + esc(legal('tutor_fotos', t('tutor.fotos'))) + '</span></label>' +
+        '<p><a href="?f=privacidad" target="_blank" rel="noopener">' + esc(t('general.privacidad')) + ' ›</a> · ' +
+          '<a href="?f=proteccion" target="_blank" rel="noopener">' + esc(t('general.proteccionLeer')) + ' ›</a></p></div>' + // T0950
+      '<div class="ins-trampa" aria-hidden="true"><label>Web <input name="web" tabindex="-1" autocomplete="off"></label></div>' +
+      '<div id="ins-error"></div><button class="ins-boton" type="submit" id="ins-enviar">' + esc(t('tutor.boton', { NOMBRE: nombre })) + '</button></form>' +
+      '<p class="ins-ayuda">' + esc(t('tutor.siNo', { NOMBRE: nombre })) + '</p></div>';
+    var f = document.getElementById('ins-form');
+    f.addEventListener('change', function (ev) { quitarMal(ev.target); avisar(''); });
+    f.addEventListener('submit', function (ev) {
+      ev.preventDefault();
+      if (!f.elements.AUTORIZA.checked) return marcarMal(f, ['AUTORIZA'], t('tutor.errores.marca'), {});
+      var v = { clave: p.autorizar, AUTORIZA: true, FOTOS: f.elements.FOTOS.checked, web: valor(f, 'web') };
+      enviar(f, t('general.enviando'), llamar('inscripcionesAutorizar', [v]).then(function (x) { hechoTutor(Object.assign({}, r, x), v); }));
+    });
+  }
+  function hechoTutor(r, v) {
+    var nombre = String(r.jugadora || '').split(/\s+/)[0], fotos = v ? v.FOTOS : r.fotos;
+    raiz.innerHTML = '<div class="ins-hecho"><p class="ins-gracias">' + esc(t('tutor.hecho')) + '</p><h1>' + esc(t('tutor.yaEsta', { NOMBRE: nombre, EQUIPO: r.equipo })) + '</h1>' +
+      '<p>' + (r.correo === false ? '' : esc(t('tutor.leMandamos')) + ' ') + esc(t(fotos ? 'tutor.conFotos' : 'tutor.sinFotos')) + '</p>' +
+      '<p class="ins-ayuda">' + esc(t('tutor.retirar')) + '</p></div>';
+    window.scrollTo(0, 0);
+  }
+
+  /* ----- el banco ----- */
+
+  var banco = null, avisoOtraComp = false;
+  /** Los equipos del banco que ha marcado («Me interesa»), en el dispositivo: { c: competición, ids: [IE…] }. null: los borra. */
+  function elegidos(x) {
+    if (x === null) { guardado('ins_interes', null); return null; }
+    if (x) { guardado('ins_interes', JSON.stringify(x)); return x; }
+    try { return JSON.parse(guardado('ins_interes') || 'null') || { c: '', ids: [] }; } catch (e) { return { c: '', ids: [] }; }
+  }
+  function pintarBanco(p) {
+    raiz.innerHTML = volver() + '<h1>' + esc(t('banco.titulo')) + '</h1><p>' + esc(t('banco.para')) + '</p><div id="ins-banco">' + esqueleto('tarjetas') + '</div>';
+    (banco ? Promise.resolve(banco) : llamar('inscripcionesBanco')).then(function (r) { banco = r; pintarBanco2(p); })
+      .catch(function (e) { var d = document.getElementById('ins-banco'); if (d) d.innerHTML = '<p class="ins-error">' + esc(mensaje(e)) + '</p>'; });
+  }
+  function pintarBanco2(p) {
+    var d = document.getElementById('ins-banco');
+    if (!d) return;
+    var tab = p.t === 'jugadoras' ? 'jugadoras' : 'equipos', cf = compDelBanco(p.c, banco.competiciones), B = 'banco.';
+    var nomC = function (id) { var c = banco.competiciones.filter(function (x) { return x.id === id; })[0]; return c ? c.nombre : ''; };
+    var eqs = banco.equipos.filter(function (e) { return !cf || e.competicion === cf; }), jus = banco.jugadoras.filter(function (j) { return !cf || j.competicion === cf; });
+    var diasTxt = function (s) { return String(s || '').split(/\s*,\s*/).filter(Boolean).map(dia).join(', '); };
+    var q = function (tb, c) { return esc('f=banco&t=' + tb + (c ? '&c=' + encodeURIComponent(c) : '')); };
+    d.innerHTML = '<div class="ins-tabs" role="tablist">' + ['equipos', 'jugadoras'].map(function (k) {
+        return '<a role="tab" href="?' + q(k, cf) + '" data-ir="' + q(k, cf) + '" aria-selected="' + (k === tab) + '">' + esc(t(B + k)) + ' <em>' + (k === 'equipos' ? eqs : jus).length + '</em></a>';
+      }).join('') + '</div>' +
+      (banco.competiciones.length > 1 ? '<div class="ins-filtro">' + [['', t(B + 'todas')]].concat(banco.competiciones.map(function (c) { return [c.id, c.nombre]; })).map(function (x) {
+        return '<a class="ins-chip" href="?' + q(tab, x[0]) + '" data-ir="' + q(tab, x[0]) + '" aria-pressed="' + (x[0] === cf) + '">' + esc(x[1]) + '</a>';
+      }).join('') + '</div>' +
+        // En el móvil, un desplegable en lugar de cuatro líneas de botones (revisión, 11).
+        '<select class="ins-filtro-movil" id="ins-filtro-movil" aria-label="' + esc(t(B + 'todas')) + '">' + [['', t(B + 'todas')]].concat(banco.competiciones.map(function (c) { return [c.id, c.nombre]; })).map(function (x) {
+          return '<option value="' + esc(x[0]) + '"' + (x[0] === cf ? ' selected' : '') + '>' + esc(x[1]) + '</option>';
+        }).join('') + '</select>' : '') +
+      (tab === 'equipos'
+        ? (eqs.length ? '<div class="ins-banco">' + eqs.map(function (e) {
+            var marcado = elegidos().ids.indexOf(e.id) >= 0;
+            return '<article class="ins-banco-c' + (marcado ? ' marcado' : '') + '"><h3>' + esc(e.nombre) + '</h3><p class="ins-banco-n">' + esc(e.buscan ? t(B + 'buscan', { N: e.buscan }) : t(B + 'buscanAlgunas')) + '</p>' +
+              '<p class="ins-comp-d">' + lineas([nomC(e.competicion), opcionTxt(e.liga), e.liga && dia(String(e.liga).split(' · ')[0]) === diasTxt(e.dias) ? '' : diasTxt(e.dias), e.nivel ? t(B + 'nivel', { N: e.nivel }) : '', t(B + 'inscritas', { N: e.inscritas })]) + '</p>' +
+              '<button type="button" class="ins-boton' + (marcado ? ' secundario' : '') + '" data-interes="' + esc(e.id) + '" data-comp="' + esc(e.competicion) + '" aria-pressed="' + marcado + '">' +
+              esc(marcado ? '✓ ' + t(B + 'marcado') : t(B + 'meInteresa')) + '</button></article>';
+          }).join('') + '</div>' : '<p class="ins-aviso">' + esc(t(B + 'sinEquipos')) + '</p>') +
+          '<div class="ins-bloque"><h3>' + esc(t(B + 'equipoBusca')) + '</h3><p>' + esc(t(B + 'equipoBuscaTexto')) + '</p></div>'
+        : (jus.length ? '<div class="ins-banco">' + jus.map(function (j) {
+            // Lo que ella ha aceptado enseñar (Javi): nombre con la inicial, franja de edad y, si quiere, su teléfono para escribirle.
+            var hace = j.desde ? Math.max(0, Math.round((Date.now() - new Date(j.desde + 'T12:00:00').getTime()) / 86400000)) : null;
+            var acc;
+            if (j.telefono) acc = '<a class="ins-boton" href="' + esc(wa(j.telefono, t(B + 'hola', { N: (j.nombre || '').split(' ')[0] }))) + '" target="_blank" rel="noopener">' + esc(t(B + 'escribirle')) + '</a>' +
+              '<button type="button" class="ins-boton secundario" data-copiar="' + esc(telTxt(j.telefono)) + '">' + esc(t(B + 'copiarTel')) + ' ' + esc(telTxt(j.telefono)) + '</button>';
+            else {
+              var msg = t(B + 'mensaje', { REF: j.ref + ' (' + j.nombre + ')', NIVEL: j.nivel || '?', DIAS: diasTxt(j.dias) || '-' });
+              acc = TT.WHATSAPP ? '<a class="ins-boton secundario" href="' + esc(wa(TT.WHATSAPP, msg)) + '" target="_blank" rel="noopener">' + esc(t(B + 'pedirContacto')) + '</a>'
+                : '<p class="ins-ayuda">' + esc(t(B + 'pedirContactoIg', { REF: j.ref })) + ' <a href="' + esc(TT.INSTAGRAM) + '" target="_blank" rel="noopener">@konamigasbarcelona</a></p>';
+            }
+            return '<article class="ins-banco-c"><h3>' + esc(j.nombre || j.ref) + (j.portera ? ' <span class="ins-est es-ultimas">' + esc(t(B + 'portera')) + '</span>' : '') + '</h3>' +
+              '<p class="ins-banco-n">' + esc([j.edad ? t(B + 'anos', { N: j.edad }) : '', j.nivel ? t(B + 'nivel', { N: j.nivel }) : ''].filter(Boolean).join(', ')) + '</p>' +
+              '<p class="ins-comp-d">' + lineas([nomC(j.competicion), diasTxt(j.dias) ? t(B + 'puede', { D: diasTxt(j.dias) }) : '']) + '</p>' +
+              (hace !== null ? '<p class="ins-comp-d">' + esc(hace === 0 ? t(B + 'desdeHoy') : hace === 1 ? t(B + 'desdeAyer') : t(B + 'desdeHace', { N: hace })) + '</p>' : '') + acc + '</article>';
+          }).join('') + '</div>' : '<p class="ins-aviso">' + esc(t(B + 'sinJugadoras')) + '</p>') +
+          '<div class="ins-bloque"><h3>' + esc(t(B + 'apuntate')) + '</h3>' + boton('?f=jugadora' + (cf ? '&c=' + encodeURIComponent(cf) : ''), t(B + 'apuntateBoton'), 'secundario', ' data-ir="' + esc('f=jugadora' + (cf ? '&c=' + encodeURIComponent(cf) : '')) + '"') + '</div>') +
+      '<p class="ins-aviso-ambar" id="ins-otra-comp"' + (avisoOtraComp ? '' : ' hidden') + '>' + esc(t(B + 'otraComp')) + '</p>' +
+      '<details class="ins-salir" id="salir"' + (location.hash === '#salir' ? ' open' : '') + '><summary>' + esc(t(B + 'salir')) + '</summary><p>' + esc(t(B + 'salirTexto')) + '</p>' +
+        '<form id="ins-form-salir" novalidate><div id="ins-error"></div><button class="ins-boton secundario" type="submit" id="ins-enviar">' + esc(t(B + 'salirBoton')) + '</button></form></details>' +
+      '<div class="ins-barra" id="ins-barra-banco" hidden></div>';
+    barraBanco();
+    var fm = document.getElementById('ins-filtro-movil');
+    if (fm) fm.addEventListener('change', function () { ir(q(tab, fm.value)); });
+    /* Salir del banco: T0944 (F48), entrando con el código de su correo (con el teléfono y el email lo podía hacer cualquiera).
+     * Sin sesión, la base responde «sesion» y enviar() pinta el bloque del código; al entrar, se vuelve a enviar. */
+    var fs = document.getElementById('ins-form-salir');
+    fs.addEventListener('submit', function (ev) {
+      ev.preventDefault();
+      enviar(fs, t('general.enviando'), llamar('inscripcionesSalirBanco', [{}]).then(function (r) {
+        // Sale ya de la lista (revisión, 10): se vuelve a leer el banco y se pinta, con el aviso de que está hecho.
+        var hecho = [r.jugadora ? t(B + 'salidaJugadora') : '', r.equipos ? t(B + 'salidaEquipo') : ''].filter(Boolean).join(' ');
+        return llamar('inscripcionesBanco').then(function (x) {
+          banco = x; pintarBanco2(parametros());
+          var dd = document.getElementById('salir');
+          if (dd) { dd.open = true; dd.querySelector('form').outerHTML = '<p class="ins-nota-ok">' + esc(hecho) + '</p>'; }
+        });
+      }));
+    });
+  }
+  /** La barra de abajo del banco: cuántos equipos ha marcado y «Apuntarme» (un solo formulario para todos: Javi). */
+  function barraBanco() {
+    var bb = document.getElementById('ins-barra-banco'), x = elegidos();
+    if (!bb) return;
+    bb.hidden = !x.ids.length || parametros().t === 'jugadoras'; // en la pestaña de jugadoras no hace falta (revisión, 40)
+    if (!x.ids.length) { bb.className = 'ins-barra'; return; }
+    var q = 'f=jugadora&c=' + encodeURIComponent(x.c) + '&i=' + encodeURIComponent(x.ids.join(','));
+    bb.className = 'ins-barra listo siempre';
+    bb.innerHTML = '<span>' + esc(t(x.ids.length === 1 ? 'banco.teInteresaUno' : 'banco.teInteresan', { N: x.ids.length })) + '</span><a href="?' + esc(q) + '" data-ir="' + esc(q) + '">' + esc(t('banco.apuntarme')) + ' ›</a>';
+  }
+
+  /**
+   * T0872 · La camiseta por detrás, como las de verdad (fotos de Javi): lisa, de manga corta y cuello redondo, con el color del
+   * equipo (sin color, en gris), el K. pequeño bajo el cuello y el dorsal con las cifras de Konamigas (web/konamigas/dorsales/,
+   * cada una con su K. hueco, que deja ver el color). El número, en blanco, o en azul marino si la camiseta es clara. Plana:
+   * los pliegues y costuras son sombras y líneas del mismo color, sin degradados. Sin dorsal (o con uno que no es un número),
+   * solo la camiseta.
+   */
+  var CIFRAS = [163, 107, 166, 165, 178, 166, 163, 155, 165, 163], CIFRA_ALTO = 354, DORSALES = AQUI + '../dorsales/', nCamiseta = 0;
+  function dibujoCamiseta(color, dorsal) {
+    var hex = color && /^#[0-9A-Fa-f]{6}$/.test(color.hex) ? color.hex : '#D5DAE6';
+    var rgb = [1, 3, 5].map(function (i) { return parseInt(hex.slice(i, i + 2), 16); }), claro = (rgb[0] * 299 + rgb[1] * 587 + rgb[2] * 114) / 1000 > 150;
+    var tinta = claro ? '#020252' : '#FFFFFF', f = claro ? 0.22 : 0.32, sombra = claro ? 0.07 : 0.12;
+    var linea = '#' + rgb.map(function (v) { return ('0' + Math.round(v * (1 - f)).toString(16)).slice(-2); }).join('');
+    var d = /^\d{1,2}$/.test(String(dorsal == null ? '' : dorsal).trim()) ? String(Number(String(dorsal).trim())) : '';
+    var cuerpo = 'M92 20 C104 28 136 28 148 20 L186 33 C200 40 214 64 228 92 L198 110 L180 88 C182 132 183 200 183 246 C150 251 90 251 57 246 C57 200 58 132 60 88 L42 110 L12 92 C26 64 40 40 54 33 Z';
+    var h = '<svg viewBox="0 0 240 262" role="img" aria-label="' + esc([color && color.nombre, d].filter(Boolean).join(' ')) + '">' +
+      '<path d="' + cuerpo + '" fill="' + hex + '" stroke="' + linea + '" stroke-width="1.6" stroke-linejoin="round"/>' +
+      '<path d="M60 88 C58 140 58 200 57 246 L72 247 C70 196 70 140 72 96 Z" fill="#000" opacity="' + sombra + '"/>' +
+      '<path d="M180 88 C182 140 182 200 183 246 L168 247 C170 196 170 140 168 96 Z" fill="#000" opacity="' + (sombra * 0.7) + '"/>' +
+      '<path d="M54 33 C58 52 60 70 60 88 M186 33 C182 52 180 70 180 88" fill="none" stroke="' + linea + '" stroke-width="1.2" opacity=".8"/>' +
+      '<path d="M18 85 L47 102 M222 85 L193 102" stroke="' + linea + '" stroke-width="1.2" opacity=".7"/>' +
+      '<path d="M57 239 C90 244 150 244 183 239" fill="none" stroke="' + linea + '" stroke-width="1.2" stroke-dasharray="3 2.5" opacity=".7"/>' +
+      '<path d="M92 20 C104 28 136 28 148 20 L148 25 C136 33 104 33 92 25 Z" fill="' + linea + '" opacity=".55"/>' +
+      '<g transform="translate(115 40) scale(' + (10 / 750.51) + ')" fill="' + tinta + '"><path d="M394.79,841.75H0V.26l309.79-.26-94.53,343.27L437.27.37h313.24s-290.79,364.93-388.25,530.28c-97.46,165.35,32.54,311.1,32.54,311.1Z"/><circle cx="571.79" cy="664" r="178"/></g>';
+    if (d) {
+      // Cada cifra es una imagen (blanco sobre negro) que hace de máscara: se pinta lo blanco, con la tinta; el contraste alto deja
+      // fuera lo gris de los bordes.
+      var alto = 100, arriba = 98, hueco = 5, anchos = d.split('').map(function (c) { return CIFRAS[c] * alto / CIFRA_ALTO; });
+      var x = 120 - (anchos.reduce(function (a, b) { return a + b; }, 0) + hueco * (anchos.length - 1)) / 2, id = 'ins-dorsal-' + (++nCamiseta), m = '';
+      d.split('').forEach(function (c, i) { m += '<image href="' + esc(DORSALES + c + '.png') + '" x="' + x.toFixed(1) + '" y="' + arriba + '" width="' + anchos[i].toFixed(1) + '" height="' + alto + '"/>'; x += anchos[i] + hueco; });
+      h += '<filter id="' + id + 'f" color-interpolation-filters="sRGB"><feComponentTransfer><feFuncR type="linear" slope="4" intercept="-2"/><feFuncG type="linear" slope="4" intercept="-2"/><feFuncB type="linear" slope="4" intercept="-2"/></feComponentTransfer></filter>' +
+        '<mask id="' + id + '" maskUnits="userSpaceOnUse" x="0" y="0" width="240" height="262"><g filter="url(#' + id + 'f)">' + m + '</g></mask>' +
+        '<rect width="240" height="262" fill="' + tinta + '" mask="url(#' + id + ')"/>';
+    }
+    return h + '</svg>';
+  }
+
+  /**
+   * T0872 · La normativa: cada norma con su título en negrita. Debajo de la 1, sus apartados: los de siempre y los de la carta de
+   * aplazamiento, con y sin ella; cartaEnNorma enseña los que tocan a la competición elegida.
+   */
+  function normativa() {
+    var P = t('normativa.primera'), li = function (p, cl) { return '<li' + (cl ? ' class="' + cl + '"' + (cl === 'ins-sin-carta' ? ' hidden' : '') : '') + '><b>' + esc(p[0]) + '</b> ' + esc(p[1]) + '</li>'; };
+    return '<ol class="ins-norma">' + t('normativa.puntos').map(function (p, i) {
+      return '<li><b>' + esc(p[0]) + '</b> ' + esc(p[1]) + (i ? '' : '<ol type="a">' + P.siempre.map(function (q) { return li(q); }).join('') +
+        P.conCarta.map(function (q) { return li(q, 'ins-con-carta'); }).join('') + P.sinCarta.map(function (q) { return li(q, 'ins-sin-carta'); }).join('') + '</ol>') + '</li>';
+    }).join('') + '</ol>';
+  }
+  function cartaEnNorma(c) {
+    var con = conCarta(c);
+    [].forEach.call(raiz.querySelectorAll('.ins-con-carta'), function (e) { e.hidden = !con; });
+    [].forEach.call(raiz.querySelectorAll('.ins-sin-carta'), function (e) { e.hidden = con; });
+  }
+
+  /* ---------- T0343 · el color del equipo ---------- */
+
+  var colorDe = null, eligiendo = false;
+  /** «13/11» y «20:00» de 'aaaa-mm-ddThh:mm'. */
+  function diaHora(fh) { var m = /^(\d{4})-(\d\d)-(\d\d)T(\d\d:\d\d)/.exec(String(fh || '')); return m ? { D: m[3] + '/' + m[2], H: m[4] } : { D: '', H: '' }; }
+  /** Los errores del motor que puede ver la capitana, en su idioma (los demás, como llegan). */
+  function errorColor(e) {
+    var m = String((e && e.message) || e || '');
+    if (/enlace no es válido/.test(m)) return t('color.noEnlace');
+    if (/acaba de coger/.test(m)) return t('color.cogidoYa');
+    if (/ya están pedidas/.test(m)) return t('color.fijo');
+    if (/aún no se han abierto/.test(m)) return t('color.aunNo');
+    return mensaje(e);
+  }
+  function pintarColor(p) {
+    if (!p.e || !p.k) { raiz.innerHTML = volver() + '<h1>' + esc(t('color.titulo')) + '</h1><p class="ins-error">' + esc(t('color.noEnlace')) + '</p>'; return; }
+    raiz.innerHTML = volver() + '<h1>' + esc(t('color.titulo')) + '</h1><div id="ins-color">' + esqueleto('colores', t('color.mirando')) + '</div>';
+    llamar('inscripcionesColor', [p.e, p.k]).then(function (r) { colorDe = r; pintarColor2(p, ''); })
+      .catch(function (e) { var d = document.getElementById('ins-color'); if (d) d.innerHTML = '<p class="ins-error">' + esc(errorColor(e)) + '</p>'; });
+  }
+  function pintarColor2(p, hecho, error) {
+    var d = document.getElementById('ins-color'), r = colorDe;
+    if (!d || !r) return;
+    var h = '<p class="ins-color-eq"><b>' + esc(r.equipo) + '</b>' + pequenas([opcionTxt(r.liga)]) + '</p>';
+    if (r.mio) h += '<figure class="ins-cam ins-color-mio">' + dibujoCamiseta(r.mio, ' ') + '<figcaption>' + esc(t('color.vuestro', { C: r.mio.nombre })) + '</figcaption></figure>' +
+      '<p class="ins-ayuda">' + esc(t(r.fijo ? 'color.fijo' : 'color.cambiar')) + '</p>';
+    if (hecho) h += '<p class="ins-aviso ins-color-hecho" role="status">' + esc(hecho) + '</p>';
+    if (error) h += '<p class="ins-error" role="alert">' + esc(error) + '</p>';
+    if (r.estado !== 'abierto') h += '<p class="ins-aviso">' + esc(t('color.' + r.estado, diaHora(r.abre))) + '</p>' +
+      (r.estado === 'pronto' ? '<p><button type="button" class="ins-boton secundario" data-color-ver>' + esc(t('color.actualizar')) + '</button></p>' : '');
+    else if (!r.fijo) h += '<p>' + esc(t('color.elige')) + '</p><div class="ins-colores">' + r.colores.map(function (c) {
+        var mio = r.mio && r.mio.id === c.id, cogido = !!c.de && !mio;
+        return '<button type="button" class="ins-color' + (mio ? ' mio' : '') + '" data-color="' + esc(c.id) + '" data-nombre="' + esc(c.nombre) + '"' + (cogido || mio || eligiendo ? ' disabled' : '') + '>' +
+          '<span class="ins-color-cam">' + dibujoCamiseta(c, ' ') + '</span><b>' + esc(c.nombre) + '</b><small>' + esc(mio ? t('color.vuestroCorto') : cogido ? t('color.cogido', { E: c.de }) : t('color.libre')) + '</small></button>';
+      }).join('') + '</div><p><button type="button" class="ins-boton secundario" data-color-ver>' + esc(t('color.actualizar')) + '</button></p>';
+    d.innerHTML = h;
+  }
+  raiz.addEventListener('click', function (e) {
+    var b = e.target.closest('[data-color], [data-color-ver]'), p = parametros();
+    if (!b || p.f !== 'color' || eligiendo) return;
+    if (b.hasAttribute('data-color-ver')) { pintarColor(p); return; }
+    var nombre = b.getAttribute('data-nombre');
+    eligiendo = true; b.querySelector('small').textContent = t('color.guardando'); [].forEach.call(raiz.querySelectorAll('[data-color]'), function (x) { x.disabled = true; });
+    llamar('inscripcionesElegirColor', [{ e: p.e, k: p.k, color: b.getAttribute('data-color') }])
+      .then(function (r) { eligiendo = false; colorDe = r; pintarColor2(p, t('color.hecho', { C: nombre })); })
+      // Si otro equipo lo ha cogido antes, se vuelve a mirar cómo está la liga y se dice por qué.
+      .catch(function (x) { eligiendo = false; var m = errorColor(x); llamar('inscripcionesColor', [p.e, p.k]).then(function (r) { colorDe = r; pintarColor2(p, '', m); }, function () { pintarColor2(p, '', m); }); });
+  });
+
+  /* ---------- enviar y avisar ---------- */
+
+  function avisar(m) { var e = document.getElementById('ins-error'); if (e) e.innerHTML = m ? '<p class="ins-error" role="alert">' + esc(m) + '</p>' : ''; }
+  /** T0848 · El aviso de un campo al salir de él: en rojo y con su texto debajo (m), o limpio si ya vale (m vacío). */
+  function notaAlSalir(f, k, m) {
+    var c = f.querySelector('[data-campo="' + k + '"]');
+    if (!c) return;
+    quitarMal(c.querySelector('input,select,textarea') || c);
+    if (m) { c.classList.add('mal'); c.insertAdjacentHTML('beforeend', '<p class="ins-nota-campo">' + esc(m) + '</p>'); }
+  }
+  function quitarMal(el) {
+    var c = el && el.closest && el.closest('[data-campo]');
+    if (!c) return;
+    c.classList.remove('mal');
+    var n = c.querySelector(':scope > .ins-nota-campo'); if (n) n.remove();
+  }
+  /**
+   * Marca en rojo lo que falta o está mal, cada campo con su texto debajo (revisión, 13: nada en rojo sin decir qué pasa;
+   * notas: { CAMPO: 'texto' }, si no, «Falta este dato»), avisa abajo y baja hasta el primero que se ve (14).
+   */
+  function marcarMal(f, mal, m, notas) {
+    f.querySelectorAll('.mal').forEach(function (x) { x.classList.remove('mal'); });
+    f.querySelectorAll('.ins-nota-campo').forEach(function (x) { x.remove(); });
+    mal.forEach(function (k) {
+      var c = f.querySelector('[data-campo="' + k + '"]');
+      if (!c) return;
+      c.classList.add('mal');
+      var propia = c.querySelector('.ins-nota-mal:not([hidden])');
+      if (!propia) c.insertAdjacentHTML('beforeend', '<p class="ins-nota-campo">' + esc((notas && notas[k]) || t('general.faltaDato')) + '</p>');
+    });
+    avisar(m);
+    var primero = Array.prototype.filter.call(f.querySelectorAll('.mal'), function (x) { return x.offsetParent !== null; })[0];
+    if (primero) { primero.scrollIntoView({ behavior: 'smooth', block: 'center' }); var i = primero.querySelector('input:not([type=hidden]),select,textarea'); if (i) setTimeout(function () { i.focus({ preventScroll: true }); }, 300); }
+  }
+  /** Envía y, mientras tanto (Apps Script tarda unos segundos), lo dice en el botón con su indicador: que no le den dos veces. */
+  function enviar(f, texto, promesa, b) {
+    if (enviando) return;
+    enviando = true;
+    if (b) b.parar(true);
+    // T0816: el botón, con su nombre (en la de T0335 pisaba al borrador y, al fallar, el aviso no salía).
+    var bt = f.querySelector('#ins-enviar'), antes = bt.textContent;
+    bt.disabled = true; bt.innerHTML = '<span class="ins-punto"></span> ' + esc(texto); avisar('');
+    promesa.catch(function (e) {
+      if (b) b.parar(false);
+      if (e && (e.hint === 'entrar' || (e.hint === 'sesion' && f.id === 'ins-form-salir'))) { pintarEntrar(f, e); return; }
+      avisar(mensaje(e));
+      if (f.id === 'ins-form-salir' && sesionLeer() && document.getElementById('ins-error')) document.getElementById('ins-error').insertAdjacentHTML('beforeend', '<button type="button" class="ins-enl" data-entrar="otroCorreo">' + esc(t('entrar.otroCorreo')) + '</button>');
+      var caja = document.getElementById('ins-error');
+      if (e && (e.hint === 'cerrada' || e.hint === 'sinConfirmar') && TT.WHATSAPP && caja) caja.insertAdjacentHTML('beforeend', '<a class="ins-boton secundario" href="' + esc(wa(TT.WHATSAPP, '')) + '" target="_blank" rel="noopener">' + esc(t('avisos.escribir')) + '</a>');
+      if (caja && caja.scrollIntoView) caja.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }).then(function () { enviando = false; if (document.body.contains(bt)) { bt.disabled = false; bt.textContent = antes; } });
+  }
+
+  /* ----- T0944 · la que ya está en Konamigas entra con un código a su correo y el formulario se vuelve a enviar ----- */
+  /*
+   * La base no deja seguir sin su sesión a una jugadora (o capitana) que ya está y tiene correo: responde la pista «entrar» con su
+   * correo tapado (y salir del banco, «sesion»). Aquí, en el sitio del aviso, su correo (el del formulario) y el código de Supabase
+   * Auth (pedirCodigo/entrarCodigo, como la capitana de «Sí, ya jugamos»); al entrar, el mismo formulario se vuelve a enviar, ya
+   * con la sesión (llamar la usa si la hay). Lo rellenado no se toca.
+   */
+  var ENT = { f: null, correo: '', tapado: '', enviado: false };
+  function pintarEntrar(f, e) {
+    var caja = document.getElementById('ins-error');
+    if (!caja) return;
+    var banco = f.id === 'ins-form-salir', cap = !banco && parametros().f === 'equipo';
+    if (ENT.f !== f) { ENT.enviado = false; ENT.correo = banco ? '' : valor(f, 'EMAIL').toLowerCase(); }
+    ENT.f = f; ENT.tapado = (e && e.extra && e.extra.correo) || ENT.tapado;
+    var titulo = banco ? 'entrar.tituloBanco' : cap ? 'entrar.tituloCap' : 'entrar.titulo', txt = cap ? 'entrar.textoCap' : 'entrar.texto';
+    // En el banco, sin el párrafo: lo dice ya el texto de «Salir del banco», justo encima.
+    caja.innerHTML = '<div class="ins-aviso" role="alert"><p><b>' + esc(t(titulo)) + '</b></p>' + (banco ? '' : '<p>' + esc(t(txt, { C: ENT.tapado })) + '</p>') + '</div>' +
+      '<div class="ins-cod">' + campo('ins-ent-email', t(cap ? 'entrar.correoCap' : 'entrar.correo'), '<input id="ins-ent-email" type="email" autocomplete="email" inputmode="email" autocapitalize="none" value="' + esc(ENT.correo) + '">') +
+      '<div id="ins-ent-paso1"' + (ENT.enviado ? ' hidden' : '') + '><button type="button" class="ins-boton" data-entrar="pedir">' + esc(t('codigo.pedir')) + '</button></div>' +
+      '<div id="ins-ent-paso2"' + (ENT.enviado ? '' : ' hidden') + '>' +
+        campo('ins-ent-num', t('codigo.codigo'), '<input id="ins-ent-num" class="ins-cod-num" inputmode="numeric" autocomplete="one-time-code" maxlength="10" pattern="[0-9]*">', t('codigo.llega')) +
+        '<button type="button" class="ins-boton" data-entrar="entrar">' + esc(t(banco ? 'entrar.salir' : 'entrar.enviar')) + '</button>' +
+        '<button type="button" class="ins-enl" data-entrar="pedir">' + esc(t('codigo.otro')) + '</button>' +
+        (ENTORNO !== 'prod' ? ' <button type="button" class="ins-enl" data-entrar="buzon">' + esc(t('codigo.buzon')) + '</button><div id="ins-ent-buzon"></div>' : '') +
+        '<p class="ins-ayuda">' + esc(t('entrar.noLlega')) + '</p>' +
+      '</div><div id="ins-ent-aviso"></div>' +
+      (!banco && TT.WHATSAPP ? '<p class="ins-ayuda"><a href="' + esc(wa(TT.WHATSAPP, '')) + '" target="_blank" rel="noopener">' + esc(t('entrar.cambiado')) + '</a></p>' : '') + '</div>';
+    if (caja.scrollIntoView) caja.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }
+  function avisoEntrar(m, ok) { var a = document.getElementById('ins-ent-aviso'); if (a) a.innerHTML = m ? '<p class="' + (ok ? 'ins-aviso' : 'ins-error') + '" role="alert">' + esc(m) + '</p>' : ''; }
+  function entrarAccion(que, b) {
+    var f = ENT.f, email = document.getElementById('ins-ent-email'), num = document.getElementById('ins-ent-num');
+    if (que === 'otroCorreo') { sesionGuardar(null); ENT.f = null; var fs = document.getElementById('ins-form-salir'); if (fs) pintarEntrar(fs, null); return; }
+    if (!f || !document.body.contains(f)) return;
+    if (que === 'pedir') {
+      ENT.correo = String((email && email.value) || '').trim().toLowerCase();
+      avisoEntrar(''); ocupado(b, true, t('codigo.enviando'));
+      pedirCodigo(ENT.correo).then(function () {
+        ocupado(b, false); ENT.enviado = true;
+        document.getElementById('ins-ent-paso1').hidden = true; document.getElementById('ins-ent-paso2').hidden = false;
+        avisoEntrar(t('codigo.enviado', { C: ENT.correo }), true);
+        if (num && num.focus) num.focus();
+      }, function (x) { ocupado(b, false); avisoEntrar(mensaje(x)); });
+      return;
+    }
+    if (que === 'buzon') {
+      buzon(ENT.correo).then(function (ms) {
+        var caja = document.getElementById('ins-ent-buzon');
+        if (caja) caja.innerHTML = !ms ? '<p class="ins-ayuda">' + esc(t('codigo.sinBuzon')) + '</p>' : !ms.length ? '<p class="ins-ayuda">' + esc(t('codigo.buzonVacio')) + '</p>' :
+          '<p class="ins-ayuda"><b>' + esc(ms[0].asunto) + '</b><br>' + esc(ms[0].texto).replace(/\n/g, '<br>') + '</p>';
+      });
+      return;
+    }
+    if (que === 'entrar') {
+      avisoEntrar(''); ocupado(b, true, t('codigo.entrando'));
+      entrarCodigo(ENT.correo, num && num.value).then(function () {
+        ENT.f = null; ENT.enviado = false;
+        avisar('');
+        if (f.requestSubmit) f.requestSubmit(); else f.dispatchEvent(new Event('submit', { cancelable: true }));
+      }, function (x) { ocupado(b, false); avisoEntrar(mensaje(x)); });
+    }
+  }
+  raiz.addEventListener('click', function (ev) {
+    var b = ev.target.closest && ev.target.closest('[data-entrar]');
+    if (!b) return;
+    if (ev.preventDefault) ev.preventDefault();
+    entrarAccion(b.getAttribute('data-entrar'), b);
+  });
+
+  /* ---------- arrancar ---------- */
+
+  document.addEventListener('click', function (ev) {
+    var lg = ev.target.closest && ev.target.closest('[data-lang]');
+    if (lg) { LANG = lg.getAttribute('data-lang'); guardado('ins_lang', LANG); if (datos) pintar(); else cabecera(); return; }
+    var ct = ev.target.closest && ev.target.closest('[data-copiar]');
+    if (ct) { var tel = ct.getAttribute('data-copiar'); (navigator.clipboard ? navigator.clipboard.writeText(tel) : Promise.reject()).catch(function () {}); ct.textContent = t('general.copiado') + ': ' + tel; return; }
+    var cp = ev.target.closest && ev.target.closest('#ins-copiar');
+    if (cp) {
+      var i = document.getElementById('ins-url'); i.select();
+      (navigator.clipboard ? navigator.clipboard.writeText(i.value) : Promise.reject()).catch(function () { document.execCommand('copy'); });
+      cp.textContent = t('general.copiado');
+      return;
+    }
+    var mi = ev.target.closest && ev.target.closest('[data-interes]');
+    if (mi) { // «Me interesa» del banco: marca o desmarca, sin salir (Javi: varios equipos, un solo formulario)
+      var x = elegidos(), id = mi.getAttribute('data-interes'), c = mi.getAttribute('data-comp'), aviso = document.getElementById('ins-otra-comp');
+      avisoOtraComp = !!(x.c && x.c !== c && x.ids.length);
+      if (avisoOtraComp) x = { c: c, ids: [] };
+      x.c = c;
+      x.ids = x.ids.indexOf(id) >= 0 ? x.ids.filter(function (y) { return y !== id; }) : x.ids.concat(id);
+      elegidos(x.ids.length ? x : null);
+      pintarBanco2(parametros());
+      return;
+    }
+    var rc = ev.target.closest && ev.target.closest('[data-a-campo]');
+    if (rc) { irACampo(rc.getAttribute('data-a-campo')); return; }
+    var a = ev.target.closest && ev.target.closest('[data-ir]');
+    if (!a || ev.metaKey || ev.ctrlKey) return;
+    ev.preventDefault();
+    ir(a.getAttribute('data-ir'));
+  });
+  window.addEventListener('popstate', pintar);
+
+  cabecera();
+  llamar('inscripcionesDatos').then(function (d) { datos = d; if (Number(d && d.edad_minima) > 0) EDAD_MIN = Number(d.edad_minima); pintar(); }).catch(function (e) {
+    var m = String((e && e.message) || '');
+    raiz.innerHTML = '<p class="ins-aviso">' + esc(/^PUBLICO: esta página todavía no está abierta/.test(m) ? t('general.noAbierta') : mensaje(e)) + '</p>' +
+      '<button class="ins-boton secundario" type="button" data-recargar>' + esc(t('general.reintentar')) + '</button>';
+    var r = raiz.querySelector('[data-recargar]'); // T0948: sin onclick en línea (la CSP de la página no lo deja)
+    if (r) r.addEventListener('click', function () { location.reload(); });
+  });
+})();
