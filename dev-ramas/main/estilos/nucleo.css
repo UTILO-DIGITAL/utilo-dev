@@ -905,3 +905,46 @@ body.sx-otra > *:not(.sx):not(#sx-panel):not(script):not(style):not(link):not(.v
 .u .pd-r { margin-top: var(--e2); padding: var(--e2) var(--e3); border-radius: var(--radio); background: var(--color-bloque); font-size: var(--letra);
   white-space: pre-wrap; overflow-wrap: anywhere; }
 .u .pd-r b { display: block; font-size: var(--letra-p); color: var(--color-principal-oscuro); text-transform: uppercase; letter-spacing: .02em; }
+
+/* ---------- T1086 · La fila común de una lista (UN.fila, nucleo.js) ----------
+ * Igual en Konamigas, Telas y Utilo: imagen, nombre, una línea y un dato a la derecha. El nombre y la cifra que manda, en
+ * peso medio (500, que las tres marcas cargan) y lo demás en normal: así la pantalla no pesa toda igual; el rojo, solo en lo atrasado. Las listas (.u-fs) van en una superficie con
+ * una línea fina entre filas. En el ordenador, las tablas siguen siendo tablas, con la misma jerarquía. */
+.u .u-f { display: flex; align-items: center; gap: var(--e3); width: 100%; min-width: 0; text-align: left; font: 400 var(--letra-m) / 1.35 var(--fuente-texto); color: var(--color-texto); }
+.u .u-f-i { flex: none; display: grid; place-items: center; width: 40px; height: 40px; }
+.u .u-f-i > img, .u .li-fila .u-f-i > .li-t-img, .u .li-fila .u-f-i > .li-nofoto { position: static; margin: 0; width: 40px; height: 40px; border: 0; border-radius: var(--radio-peq); object-fit: cover; box-shadow: 0 0 0 1px color-mix(in srgb, var(--color-texto) 10%, transparent); }
+.u .u-f-sin { border-radius: var(--radio-peq); background: var(--color-fondo); box-shadow: inset 0 0 0 1px var(--color-linea); }
+.u .u-f-t { flex: 1 1 auto; min-width: 0; display: block; }
+.u .u-f-n { font-weight: 500; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.u .u-f-l { display: block; font-size: var(--letra); color: var(--color-suave); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.u .u-f-l > span:not(:last-child) { margin-right: 10px; }
+.u .u-f-d { flex: none; max-width: 45%; display: inline-flex; flex-direction: column-reverse; align-items: flex-end; text-align: right; white-space: nowrap; font-weight: 500; font-variant-numeric: tabular-nums; }
+.u .u-f-d small { font-size: var(--letra-p); font-weight: 400; color: var(--color-suave); }
+.u .u-f-d.u-f-tarde, .u .u-f-d.u-f-tarde small { color: var(--color-error); }
+.u .u-f-d.u-f-suave { color: var(--color-suave); font-weight: 400; }
+.u .u-tabla tbody td.u-tabla-t, .u .u-tabla .u-f-n { font-weight: 500; }
+.u .u-tabla .u-f { font-size: inherit; }
+.u .u-tabla .u-f-d { max-width: none; }
+.u .u-tabla .u-f-l { font-size: var(--letra-p); }
+/* Listado en el móvil: la fila es un botón; el estado va en la línea, con su punto y sin píldora. */
+.u .li-fila { display: block; width: 100%; min-height: 64px; padding: 10px var(--e4); border: 0; background: none; color: inherit; cursor: pointer; text-align: left; }
+.u .li-fila:focus-visible { outline: 2px solid var(--color-accion); outline-offset: -2px; }
+.u .li-fila .u-f-l .u-chip { height: auto; min-height: 0; padding: 0; background: none; border: 0; font: inherit; line-height: inherit; vertical-align: baseline; }
+.u .li-fila .u-f-l .u-chip { display: inline; }
+.u .li-fila .u-f-l .u-chip::before { display: inline-block; margin-right: 6px; vertical-align: .1em; }
+.u .li-fila .u-f-l .li-cuando-1, .u .li-fila .u-f-l .li-fecha-d { display: inline; margin: 0; font-size: inherit; }
+.u .li-fila .u-f-l .li-cuando-1 + .li-fecha-d::before { content: ", "; }
+.u .li-fila .li-fecha { font-weight: 400; }
+.u .li-fila .u-f-l .li-marcas { display: inline; margin: 0; }
+.u .li-fila .u-f-l { white-space: normal; } /* en Telas, nada cortado con «…»: si no cabe, baja de renglón (T-05) */
+.u .li-fila .u-f-l .li-aviso { font-weight: 400; font-size: inherit; margin-right: 10px; }
+.u .li-fila .u-f-l .li-aviso + .li-aviso::before { content: none; }
+.u .li-fila .li-sub { font-size: var(--letra-p); }
+.u .li-t-pa .li-fila .u-f-n { padding-right: 92px; -webkit-line-clamp: 3; }
+.u li.li-t-ctx .li-fila { padding-bottom: 40px; }
+@media (max-width: 639px) {
+  /* El círculo de «hecha» es la imagen de la tarea: centrado en su sitio, a la altura del nombre. */
+  .u .li-grupo li.li-t-rap.li-t-ci > .li-circ { left: calc(var(--e4) + 8px); }
+  .u .li-grupo li.li-t-rap.li-t-ctx > .li-ctx-b { left: var(--e4); }
+  .u .li-grupo li.li-t-rap.li-t-ci.li-t-ctx > .li-ctx-b { left: calc(var(--e4) + 40px + var(--e3)); }
+}

@@ -872,6 +872,11 @@
         var c = e && e.COLOR_HEX;
         return '<span class="eq5-sw' + (c ? '' : ' sin') + (c && /^#?f{3,6}$/i.test(String(c).replace('#', '')) ? ' blanco' : '') + '"' + (c ? ' style="--eq:' + texto(c.charAt(0) === '#' ? c : '#' + c) + '"' : '') + '></span>';
       }
+      /** T1086 · La imagen de un equipo en su fila: la camiseta con su color; sin color, solo el contorno. */
+      function camiseta(e) {
+        var c = String((e && e.COLOR_HEX) || '').replace('#', '');
+        return '<svg class="eq5-cam' + (c ? '' : ' sin') + '" viewBox="0 0 40 40" aria-hidden="true"' + (c ? ' style="--eq:#' + texto(c) + '"' : '') + '><path d="M14 6L4 11l3.5 8 4.5-2v17h16V17l4.5 2L36 11 26 6c-2 4-10 4-12 0z"/></svg>';
+      }
       function wa(tel, msg, etq) {
         var u = whatsapp(tel, msg);
         return u ? '<a class="eq5-wa" href="' + texto(u) + '" target="_blank" rel="noopener">' + ICO.msj + texto(etq || telefono(tel)) + '</a>' : '';
@@ -955,16 +960,23 @@
           var f = pocas ? faltan(e) : 0, baja = esBaja(e);
           var segunda = porLiga ? (e.COLOR || 'Sin color') : (e.LIGA || 'Sin liga') + (baja ? ' ' + pill('Baja', 'x') : '');
           return '<tr tabindex="0" data-sel="' + texto(e.ID) + '"' + (S.sel === e.ID ? ' aria-current="true"' : '') + (baja ? ' class="aj5-baja"' : '') + '>' +
-            '<td class="u-tabla-t"><span class="eq5-eq">' + sw(e) + '<span>' + texto(e.NOMBRE) + '<small class="aj5-movil">' + texto(lineaEquipo(e)) + '</small>' + (motivoEquipo(e, M.act) ? '<small class="eq5-motivo">' + texto(motivoEquipo(e, M.act)) + '</small>' : '') + '</span></span></td>' +
+            '<td class="u-tabla-t">' + window.UN.fila({ imagen: camiseta(e), nombre: texto(e.NOMBRE), linea: '<span class="aj5-movil">' + texto(lineaEquipo(e)) + '</span>',
+              mas: motivoEquipo(e, M.act) ? '<small class="eq5-motivo">' + texto(motivoEquipo(e, M.act)) + '</small>' : '' }) + '</td>' +
             '<td class="eq5-pc">' + (porLiga ? texto(segunda) : segunda.replace(/^([^<]*)/, function (x) { return texto(x); })) + '</td>' +
             '<td class="num eq5-pc' + (f ? ' eq5-pr' : '') + '">' + texto(jugadorasTxt(e, pocas)) + '</td>' +
-            '<td class="num ' + (num(e.DEBE) > 0 ? 'aj5-debe' : f && window.innerWidth < 900 ? 'eq5-pr' : 'aj5-suave') + '">' + texto(num(e.DEBE) > 0 ? debeTxt(e) : f && window.innerWidth < 900 ? 'Falta' + (f > 1 ? 'n ' : ' ') + f : 'Al día') + '</td>' +
+            '<td class="num">' + datoEquipo(e, window.innerWidth < 900 ? f : 0) + '</td>' +
             (conCasilla ? '<td class="num"><input type="checkbox" class="eq5-ck" aria-label="' + texto(S.F.sinGrupo ? 'En el grupo de WhatsApp' : 'En Xporty') + '" data-casilla="' + (S.F.sinGrupo ? 'GRUPO_CREADO' : 'EN_XPORTY') +
               '" data-ie="' + texto(e.ID) + '" data-ij=""' + (si(S.F.sinGrupo ? e.GRUPO_CREADO : e.EN_XPORTY) ? ' checked' : '') + '></td>' : '') + '</tr>';
         }, nada2);
         var cabLiga = porLiga ? cabeceraLiga(M.ixLiga[S.F.liga]) : '';
         var e2 = M.ixEq[S.sel];
         return cabLiga + marco('<div class="eq5-izq">' + l + (S.F.que === 'todos' && !S.busca ? tambien() : '') + '</div>', e2 ? fichaEquipo(e2) : '');
+      }
+      /** T1086 · El dato de un equipo, a la derecha: lo que debe (en rojo solo si ya ha vencido), las que le faltan o «Al día». */
+      function datoEquipo(e, faltan) {
+        var debe = num(e.DEBE) > 0;
+        return window.UN.filaDato(debe ? { dato: texto(euros(e.DEBE)), bajo: 'Debe', tono: num(e.VENCIDO === undefined ? e.DEBE : e.VENCIDO) > 0 ? 'tarde' : '' }
+          : faltan ? { dato: String(faltan), bajo: 'Falta' + (faltan > 1 ? 'n' : '') } : { dato: 'Al día', tono: 'suave' });
       }
       function cabeceraLiga(l) {
         if (!l) return '';

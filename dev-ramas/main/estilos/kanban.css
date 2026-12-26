@@ -881,6 +881,41 @@ html.fv-abierta, html.fv-abierta body { overflow: hidden; }
 }
 @media (max-width: 640px) { .u .tb .tablero.kb-arrastre .col { min-height: 0; } }
 
+/* T1086 · Tareas de la plataforma con la fila común (UN.fila). La imagen es su estado: un círculo de su color, relleno a medias
+   en curso y con su marca si está cerrada; con el dedo, tocarlo cambia el estado. En el móvil, filas en una superficie; en el
+   ordenador, tarjetas en sus columnas (el estado lo dice la columna: sin círculo) con la misma jerarquía. */
+.u .tb .card { position: relative; }
+.u .tb .card .id { font: inherit; color: inherit; }
+.u .tb .card .x { font-size: var(--letra); }
+.u .tb .card .x b, .u .tb .card .x.tb-cambios, .u .tb .card .x.tb-vuelve { font-weight: 400; }
+.u .tb .card .x b { color: inherit; }
+.u .tb-aro { width: 26px; height: 26px; display: grid; place-items: center; border-radius: 50%; border: 2px solid var(--estado, var(--color-borde-campo)); }
+.u .s-ec-b .tb-aro { border-width: 7px; }
+.u .s-co-b .tb-aro { background: var(--estado); color: var(--color-superficie); }
+.u .tb-mover { position: absolute; left: 0; top: 0; width: 64px; height: 100%; opacity: 0; cursor: pointer; font-size: var(--letra-m); }
+.u .tb .card:has(.tb-mover:focus-visible) .tb-aro { outline: 2px solid var(--color-principal-oscuro); outline-offset: 2px; }
+@media (max-width: 640px) {
+  .u .tb .tb-ancho { display: none; }
+  .u .tb .col h2 { border-bottom: 0; padding-left: 0; padding-right: 0; }
+  .u .tb .lista { padding: 0; gap: 0; background: var(--color-superficie); border: 1px solid var(--color-linea); border-radius: var(--radio-caja, var(--radio)); overflow: hidden; }
+  .u .tb .card { border: 0; border-radius: 0; padding: 10px var(--e4); min-height: 64px; display: flex; align-items: center; }
+  .u .tb .card + .card { border-top: 1px solid var(--color-linea); }
+  .u .tb .card .card-link { flex: 1 1 auto; min-width: 0; }
+  .u .tb .lista > .vacio { padding: var(--e4); }
+}
+@media (min-width: 641px) {
+  .u .tb .card { border-left: 1px solid var(--color-linea); }
+  .u .tb .card .u-f { flex-wrap: wrap; gap: var(--e1) var(--e2); font-size: var(--letra); }
+  .u .tb .card .u-f-t { flex-basis: 100%; }
+  .u .tb .card .u-f-n { -webkit-line-clamp: 4; font-size: var(--letra-m); }
+  .u .tb .card .u-f-l { white-space: normal; }
+  .u .tb .card .u-f-l > span { display: inline-block; max-width: 100%; margin: 0 8px 0 0; overflow-wrap: break-word; }
+  .u .tb .card .u-f-d { flex-direction: row; gap: 5px; max-width: none; }
+  .u .tb .card .u-f-d small { font-size: inherit; }
+  .u .tb .card .x { overflow-wrap: anywhere; }
+}
+@media (min-width: 641px) and (hover: hover) { .u .tb .card .u-f-i { display: none; } }
+
 /* ===================== Mapa (T0415, plataforma sobre Supabase: utilo/secciones/mapa.js) =====================
  * Un lienzo que se desliza de lado (.mp-marco): meses de fondo, un carril por iniciativa con su nombre siempre a la vista
  * (.mp-titulos, sticky), las cajas de las entregas colocadas por el JS, la línea Hoy y las flechas en un SVG encima.

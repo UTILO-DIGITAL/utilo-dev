@@ -217,6 +217,15 @@
   /* ---------- FIN DE LA HOJA DE FILTROS ---------- */
   /** 'aaaa-mm-dd' (o con hora) → 'dd/mm/aaaa' */
   function fechaEs(s) { var m = /^(\d{4})-(\d\d)-(\d\d)(?:T(\d\d:\d\d))?/.exec(String(s || '')); return m ? m[3] + '/' + m[2] + '/' + m[1] + (m[4] ? ' ' + m[4] : '') : String(s || ''); }
+  /** T1086 · La fecha en una fila: «19 dic»; con el año, si no es de los próximos o los últimos 6 meses («2 mar 2028»). */
+  function fechaFila(s) {
+    var m = /^(\d{4})-(\d\d)-(\d\d)/.exec(String(s || '')), d = dias(s);
+    return m ? +m[3] + ' ' + ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'][+m[2] - 1] + (Math.abs(d) > 183 ? ' ' + m[1] : '') : '';
+  }
+  /** T1086 · La épica en una fila, sin gritar: «ADMINISTRACIÓN Y FINANZAS» → «Administración y finanzas». */
+  function epicaFila(s) { s = String(s || ''); return s && s === s.toUpperCase() ? s.charAt(0) + s.slice(1).toLowerCase() : s; }
+  /** T1086 · Quién la tiene, sin lo que lleva entre paréntesis. */
+  function nombreFila(s) { return String(s || '').replace(/\s*\([^()]*\)\s*$/, '') || String(s || ''); }
   /** Días de hoy a esa fecha ('aaaa-mm-dd'); null si no hay. */
   function dias(s) {
     var m = /^(\d{4})-(\d\d)-(\d\d)/.exec(String(s || ''));
@@ -804,10 +813,12 @@
       function tarjeta(t, col) {
         var id = String(t.ID), m = [], x = [], varias = variasIniciativas();
         var manos = enManos(t);
-        if (manos) m.push(manos);
-        if (t.EPICA) m.push(t.EPICA);
-        if (t.P) m.push(t.P);
-        if (varias) m.push(iniciativa(t.INICIATIVA));
+        if (manos) m.push({ t: nombreFila(manos) });
+        if (varias) m.push({ t: iniciativa(t.INICIATIVA) });
+        // T1086: la entrega, la épica y la prioridad, solo en el ordenador (en el móvil, en la ficha: la fila tiene una línea).
+        if (t.ENTREGA_CORTA) m.push({ t: t.ENTREGA_CORTA, ancho: 1 });
+        if (t.EPICA) m.push({ t: epicaFila(t.EPICA), ancho: 1 });
+        if (t.P) m.push({ t: t.P, ancho: 1 });
         if (col.estados.length > 1) x.push('<div class="x"><b>' + texto(nom(t.ESTADO)) + '</b></div>');
         if (t.ESTADO === 'Necesita tu respuesta' && t.PREGUNTA) x.push('<div class="x">Pregunta: ' + texto(t.PREGUNTA) + '</div>');
         if (t.ESTADO === 'Aplazada' && t.REVISAR_EL) x.push(dias(t.REVISAR_EL) <= 0 ? '<div class="x tb-vuelve">Toca volver a mirarla</div>'   // T0924
@@ -817,21 +828,19 @@
         else if (t.ESTADO === 'Para revisar' && dias(t.REVISAR_LUEGO) === 0) x.push('<div class="x tb-vuelve">Vuelve hoy</div>');
         // T0449: con cambios pedidos que nadie ha cogido todavía.
         if (t.CAMBIOS_PEDIDOS && (t.ESTADO === 'En cola' || t.ESTADO === 'Esperando')) x.push('<div class="x tb-cambios">Cambios pedidos</div>');
-        if (CERRADOS.indexOf(t.ESTADO) >= 0) { if (t.FECHA_CIERRE) x.push('<div class="x">Cerrada el ' + fechaEs(t.FECHA_CIERRE) + '</div>'); }
-        else {
-          var d = dias(t.DEADLINE);
-          if (d !== null) x.push('<div class="x' + (d < 0 ? ' venc' : '') + '">' + (d < 0 ? 'Vencida: ' : d === 0 ? 'Vence hoy: ' : 'Vence el ') + fechaEs(t.DEADLINE) + '</div>');
-        }
+        // T1086: la fecha es el dato de la derecha («19 dic», vencida); en rojo, solo lo atrasado.
+        var cerrada = CERRADOS.indexOf(t.ESTADO) >= 0, d = cerrada ? null : dias(t.DEADLINE), fecha = cerrada ? t.FECHA_CIERRE : d === null ? '' : t.DEADLINE;
         if (t._nueva) id = '';
         var pasos = PASOS[t.ESTADO] || [], puede = id && !SOLO_LEE && !t._pendiente && pasos.length;
-        var mover = TACTIL && puede ? '<div class="mover"><span>Estado</span><select data-mover="' + texto(id) + '" aria-label="Estado de ' + texto(id) + '">' +
-          [t.ESTADO].concat(pasos).map(function (e) { return '<option value="' + texto(e) + '"' + (e === t.ESTADO ? ' selected' : '') + '>' + texto(nom(e)) + '</option>'; }).join('') + '</select></div>' : '';
+        // T1086: con el dedo, el estado se cambia tocando su círculo (el desplegable va encima, transparente).
+        var mover = TACTIL && puede ? '<select class="tb-mover" data-mover="' + texto(id) + '" aria-label="Estado de ' + texto(id) + '">' +
+          [t.ESTADO].concat(pasos).map(function (e) { return '<option value="' + texto(e) + '"' + (e === t.ESTADO ? ' selected' : '') + '>' + texto(nom(e)) + '</option>'; }).join('') + '</select>' : '';
+        var linea = '<span class="id">' + (id ? texto(id) : 'Creando…') + (t.AUTONOMA ? ICO_AUTO : '') /* también en las cerradas: si no, con el filtro de autónomas no se ve en ninguna (Javi) */ + '</span>' +
+          (t._pendiente ? '<span>Guardando</span>' : '') + m.map(function (y) { return '<span' + (y.ancho ? ' class="tb-ancho"' : '') + '>' + texto(y.t) + '</span>'; }).join('');
         return '<div class="card ' + cls(t.ESTADO) + '-b' + (t._pendiente ? ' guardando' : '') + (esLuego(t) ? ' tb-tarde' : '') + '"' + (puede && !TACTIL ? ' draggable="true"' : '') + ' data-id="' + texto(id) + '">' +
           '<a class="card-link" href="?s=' + texto(ctx.id.toLowerCase()) + '&amp;t=' + encodeURIComponent(id) + '" data-abrir="' + texto(id) + '">' +
-          '<div class="top"><span class="id">' + (id ? texto(id) : 'Creando…') + (t.AUTONOMA ? ICO_AUTO : '') /* también en las cerradas: si no, con el filtro de autónomas no se ve en ninguna (Javi) */ + '</span>' +
-          (t.ENTREGA_CORTA ? '<span class="u-chip" title="Entrega">' + texto(t.ENTREGA_CORTA) + '</span>' : '') + (t._pendiente ? '<span class="u-chip">Guardando</span>' : '') + '</div>' +
-          '<div class="t">' + texto(t.TITULO) + '</div>' +
-          (m.length ? '<div class="m">' + texto(m.join(' · ')) + '</div>' : '') + x.join('') + '</a>' + mover + '</div>';
+          UN.fila({ imagen: '<span class="tb-aro">' + (cerrada ? UN.icono(t.ESTADO === 'Descartada' ? 'x' : 'ok') : '') + '</span>', nombre: texto(t.TITULO), linea: linea, mas: x.join(''),
+            dato: fecha ? texto(fechaFila(fecha)) : '', bajo: cerrada ? 'Cerrada' : d < 0 ? 'Vencida' : d === 0 ? 'Vence hoy' : 'Vence', tono: !cerrada && d < 0 ? 'tarde' : '' }) + '</a>' + mover + '</div>';
       }
       function pintarTablero() {
         var todas = tareas();

@@ -1,23 +1,49 @@
-      function tarjeta(a, f, det, cli, hoy, arrastrar, tituloGrupo, foto, plazo, rap, vista, sub) {
-        var avs = cli ? [] : avisosDe(a, f, hoy, vista), mar = sinMarcas(vista) ? [] : sinRepetir(avs, tituloGrupo, plazo);
+      /** Una tarjeta del tablero (en la lista del móvil, filaMovil, abajo). */
+      function tarjeta(a, f, det, cli, hoy, arrastrar, vista) {
+        var avs = cli ? [] : avisosDe(a, f, hoy, vista), mar = sinMarcas(vista) ? [] : sinRepetir(avs);
         // T0652: con quién es, debajo de la tarjeta y aparte, para abrir su resumen (en el tablero, no: ahí se arrastra).
         var cx = !cli && !arrastrar && a.contexto && contextoCol(a, f.__crudo) ? a.contexto.campo : '';
         if (cx) det = det.filter(function (x) { return x !== cx; });
         // T0601: en la tarjeta, lo vacío no sale (una prospección sin estado ni nota no enseña «— —»).
-        var dets = det.filter(function (x) { return x !== foto; }).map(function (x) { return fechaAviso(a, x, celda(a, x, f, false, cli), avs); }).filter(function (h) { return h.indexOf('class="li-nada"') < 0 && h.indexOf('class="li-sinvalor"') < 0; }) // T0731: «Sin nada pendiente», tampoco
+        var dets = det.map(function (x) { return fechaAviso(a, x, celda(a, x, f, false, cli), avs); }).filter(function (h) { return h.indexOf('class="li-nada"') < 0 && h.indexOf('class="li-sinvalor"') < 0; }) // T0731: «Sin nada pendiente», tampoco
           // T0677: lo que ya dice un aviso de la tarjeta no sale dos veces («Esperando respuesta» y «Esperando respuesta hace días»).
           .filter(function (h) { return !loDiceUnAviso(h.replace(/<[^>]*>/g, ''), mar); });
-        // T0633: con foto, a la izquierda (sin foto, un hueco igual, para que los nombres caigan en línea).
-        var src = foto && !prohibido(f[foto], PROHIB).length ? imagen(f[foto], true) : '';
-        var img = !foto ? '' : (src ? '<img class="li-mini li-t-img" src="' + texto(src) + '" alt="" referrerpolicy="no-referrer" loading="lazy" data-li-foto>' : '<span class="li-t-img li-t-vacia" aria-hidden="true"></span>');
-        var cuerpo = '<strong>' + titulo2(a, f, cli) + '</strong>' + (cli ? '' : htmlMuestras(a, f)) + (sub || '') +
+        var cuerpo = '<strong>' + titulo2(a, f, cli) + '</strong>' + (cli ? '' : htmlMuestras(a, f)) +
           (dets.length ? '<span class="li-det">' + dets.map(function (h) { return '<span>' + h + '</span>'; }).join('') + '</span>' : '') +
           (mar.length ? '<span class="li-marcas">' + marcas(mar) + '</span>' : '');
-        // T0643: con lo de un toque, el círculo a la izquierda y «Pasar» a la derecha, encima de la tarjeta (no dentro: un botón no va dentro de otro).
+        var bc = cx ? botonCtx(a, f, celda(a, cx, f, false, cli)) : '';
+        return '<li' + (bc ? ' class="li-t-rap li-t-ctx"' : '') + '><button type="button" class="li-tarjeta' + (franja(avs) ? ' li-f-' + texto(franja(avs)) : '') + '" data-id="' + texto(f[a.clave]) + '"' + (arrastrar ? ' data-mover' : '') + '>' +
+          cuerpo + '</button>' + bc + '</li>';
+      }
+      /**
+       * T1086 · La fila de la lista en el móvil, con la forma común (UN.fila): la foto (o el círculo de «hecha»), el nombre, una
+       * línea con el detalle y, a la derecha, el dato que se compara: el primer importe o número del detalle y, si no hay, la
+       * primera fecha. Con «Pasar» a la derecha no hay dato: se queda en la línea.
+       */
+      function filaMovil(a, f, det, cli, hoy, tituloGrupo, foto, plazo, rap, vista, sub) {
+        var avs = cli ? [] : avisosDe(a, f, hoy, vista), mar = sinMarcas(vista) ? [] : sinRepetir(avs, tituloGrupo, plazo);
+        var cx = !cli && a.contexto && contextoCol(a, f.__crudo) ? a.contexto.campo : '';
         var r = rap && rapidaEn(a, f, hoy), ci = r ? circulo(a, f) : '', pa = r ? botonPasar(a, f) : '';
         var bc = cx ? botonCtx(a, f, celda(a, cx, f, false, cli)) : '';
-        return '<li' + (ci || pa || bc ? ' class="li-t-rap' + (ci ? ' li-t-ci' : '') + (pa ? ' li-t-pa' : '') + (bc ? ' li-t-ctx' : '') + '"' : '') + '>' + ci + '<button type="button" class="li-tarjeta' + (foto ? ' li-con-foto' : '') + (franja(avs) ? ' li-f-' + texto(franja(avs)) : '') + '" data-id="' + texto(f[a.clave]) + '"' + (arrastrar ? ' data-mover' : '') + '>' +
-          (foto ? img + '<span class="li-t-txt">' + cuerpo + '</span>' : cuerpo) + '</button>' + pa + bc + '</li>';
+        var cs = det.filter(function (x) { return x !== cx && x !== foto; });
+        var hay = function (h) { return h && !/class="li-(nada|sinvalor)/.test(h); };
+        var de = pa ? '' : cs.filter(function (c) { return /importe|numero|porcentaje/.test(campo(a, c).tipo); })[0] || cs.filter(function (c) { return campo(a, c).tipo === 'fecha'; })[0] || '';
+        var dato = de ? celda(a, de, f, false, cli) : '', niv = de && campo(a, de).tipo === 'fecha' ? nivelDeCampo(avs, de) : '';
+        if (!hay(dato)) dato = '';
+        /* Un periodo («Del 14 al 17 de enero de 2027») no cabe a la derecha: se queda en la línea. */
+        if (dato && campo(a, de).tipo === 'fecha' && /(^|>)\s*Del /.test(dato)) { dato = ''; de = ''; }
+        var linea = cs.filter(function (c) { return c !== de; }).map(function (c) { return fechaAviso(a, c, celda(a, c, f, false, cli), avs); })
+          .filter(function (h) { return hay(h) && !loDiceUnAviso(h.replace(/<[^>]*>/g, ''), mar); });
+        // T0633: la foto, a la izquierda; sin foto, un hueco igual, para que los nombres caigan en línea.
+        var src = foto && !prohibido(f[foto], PROHIB).length ? imagen(f[foto], true) : '';
+        // T0643: con lo de un toque, el círculo a la izquierda y «Pasar» a la derecha, encima de la fila (no dentro: un botón no va dentro de otro).
+        var img = ci ? ' ' : !foto ? null : src ? '<img class="li-mini li-t-img" src="' + texto(src) + '" alt="" referrerpolicy="no-referrer" loading="lazy" data-li-foto>' : '';
+        return '<li' + (ci || pa || bc ? ' class="li-t-rap' + (ci ? ' li-t-ci' : '') + (pa ? ' li-t-pa' : '') + (bc ? ' li-t-ctx' : '') + '"' : '') + '>' + ci +
+          '<button type="button" class="li-fila" data-id="' + texto(f[a.clave]) + '">' + window.UN.fila({
+            imagen: img, nombre: titulo2(a, f, cli), linea: linea.concat(mar.length ? ['<span class="li-marcas">' + marcas(mar) + '</span>'] : []).map(function (h) { return '<span>' + h + '</span>'; }).join(''),
+            mas: (sub || '') + (cli ? '' : htmlMuestras(a, f)),
+            dato: dato, tono: niv === 'alto' ? 'tarde' : ''
+          }) + '</button>' + pa + bc + '</li>';
       }
       /** T1017 · Las muestras de una fila (MUESTRAS) debajo de su nombre: hasta «max» fotos pequeñas y «+N»; sin foto, el
        *  cuadro en gris liso. Sin ninguna, nada. */
@@ -91,7 +117,7 @@
         }).join('') + '</table></div>';
         var foto = fotoDeTarjeta(a, cols);
         var tarjetas = '<div class="u-solo-movil">' + gs.map(function (g, i) {
-          var tz = trozos[i], lis = function (xs) { return xs.map(function (f) { return tarjeta(a, f, det, cli, hoy, false, g.titulo, foto, plazo, rap, vista, subSuelto(a, vista, g, f)); }).join(''); };
+          var tz = trozos[i], lis = function (xs) { return xs.map(function (f) { return filaMovil(a, f, det, cli, hoy, g.titulo, foto, plazo, rap, vista, subSuelto(a, vista, g, f)); }).join(''); };
           var li = function (h) { return h ? '<li class="li-mas-f">' + h + '</li>' : ''; };
           return '<section class="li-grupo' + (plazo && g.id === 'pasado' ? ' li-g-tarde' : '') + '">' + (g.titulo ? cabG(g) : '') + '<ul class="li-tarjetas">' +
             lis(tz.abiertas) + li(tz.masA) + li(tz.plegar) + lis(tz.hechas) + li(tz.masH) + li(tz.antes) + '</ul></section>';
@@ -183,7 +209,7 @@
           var p = primeras(vista.id + '|' + (col.id || col.titulo) + '|c', col.filas, vista.tablero.max || POR_COLUMNA);
           return '<section class="li-col' + (color ? ' li-' + texto(color) : '') + '" data-valor="' + texto(col.id) + '"' + (mueve ? ' data-soltar' : '') + '>' +
             '<h2 class="li-col-t">' + texto(col.titulo) + ' <span class="u-cifra">' + col.filas.length + '</span></h2>' +
-            (col.filas.length ? '<ul class="li-tarjetas li-col-l">' + p.filas.map(function (f) { return tarjeta(a, f, det, cli, hoy, mueve, undefined, undefined, undefined, undefined, vista); }).join('') + (p.mas ? '<li class="li-mas-f">' + p.mas + '</li>' : '') + '</ul>' : '<p class="u-nota li-col-vacia">Nada todavía</p>') + '</section>';
+            (col.filas.length ? '<ul class="li-tarjetas li-col-l">' + p.filas.map(function (f) { return tarjeta(a, f, det, cli, hoy, mueve, vista); }).join('') + (p.mas ? '<li class="li-mas-f">' + p.mas + '</li>' : '') + '</ul>' : '<p class="u-nota li-col-vacia">Nada todavía</p>') + '</section>';
         }).join('') + '</div>' + (mueve ? '<p class="u-nota li-col-ayuda">En el ordenador, arrastra una tarjeta a otra columna para cambiar su ' + texto(cp.titulo.toLowerCase()) + '. En el móvil, ábrela y cámbialo en su ficha.</p>' : '');
       }
 

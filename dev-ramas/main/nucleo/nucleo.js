@@ -159,6 +159,22 @@
     for (i = 0; i < n; i++) h += '<div class="u-esq-fila">' + fila + '</div>';
     return '<div class="u-esq u-esq-lista" aria-hidden="true">' + h + '</div>' + dice;
   }
+  /**
+   * T1086 · La fila común de una lista, igual en las tres apps: la imagen de su oficio (la camiseta, la muestra, el estado), el
+   * nombre, una línea de detalle y un dato a la derecha. Devuelve lo de dentro (.u-f); quien la usa pone el botón, el enlace o
+   * la celda. Todo es HTML ya escapado; lo que falta no deja hueco, salvo imagen: '' (una lista con imágenes, esta sin la suya).
+   * o: { imagen, nombre, linea, mas (debajo de la línea: avisos, muestras), dato, bajo (la palabra del dato: «debe», «vence»),
+   *      tono: 'tarde' (lo atrasado, en rojo) | 'suave' (lo que está bien: «Al día») }
+   */
+  function fila(o) {
+    return '<span class="u-f">' + (o.imagen === undefined || o.imagen === null ? '' : '<span class="u-f-i' + (o.imagen ? '' : ' u-f-sin') + '"' + (o.imagen ? '' : ' aria-hidden="true"') + '>' + o.imagen + '</span>') +
+      '<span class="u-f-t"><span class="u-f-n">' + o.nombre + '</span>' + (o.linea ? '<span class="u-f-l">' + o.linea + '</span>' : '') + (o.mas || '') + '</span>' + filaDato(o) + '</span>';
+  }
+  /** T1086 · El dato de la derecha, solo (la última celda de una tabla): la palabra va antes en el texto («Debe 30 €»: así se
+   *  lee y se ordena) y debajo en la pantalla. */
+  function filaDato(o) {
+    return o.dato ? '<span class="u-f-d' + (o.tono ? ' u-f-' + o.tono : '') + '">' + (o.bajo ? '<small>' + o.bajo + '</small> ' : '') + '<span>' + o.dato + '</span></span>' : '';
+  }
   /** T1011 · El nombre de quien entra, en la cabecera y el menú: sin lo que lleva entre paréntesis al final («Marta Canela
    *  (cuenta personal)» → «Marta Canela»), que en el móvil se cortaba. En su Perfil sale entero. */
   function nombreCorto(p) { var s = String(p == null ? '' : p).replace(/\s*\([^()]*\)\s*$/, '').trim(); return s || String(p == null ? '' : p); }
@@ -254,7 +270,7 @@
     return '<svg class="u-ic" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (ICONOS[n] || '') + '</svg>';
   }
 
-  if (typeof window === 'undefined') { if (typeof module !== 'undefined') module.exports = { icono: icono, ICONOS: ICONOS, plano: plano, trozos: trozos, casaCodigo: casaCodigo, nombreCorto: nombreCorto, esqueleto: esqueleto, cumpleCifra: cumpleCifra, nombreCifra: nombreCifra, fallo: fallo, miaCifra: miaCifra, versionesSinVer: versionesSinVer, novedadesCortas: novedadesCortas, repartoNovedades: repartoNovedades, escucharTodo: escucharTodo, valorOrden: valorOrden, tipoColumna: tipoColumna, siguienteSentido: siguienteSentido, ordenFilas: ordenFilas }; return; }
+  if (typeof window === 'undefined') { if (typeof module !== 'undefined') module.exports = { fila: fila, filaDato: filaDato, icono: icono, ICONOS: ICONOS, plano: plano, trozos: trozos, casaCodigo: casaCodigo, nombreCorto: nombreCorto, esqueleto: esqueleto, cumpleCifra: cumpleCifra, nombreCifra: nombreCifra, fallo: fallo, miaCifra: miaCifra, versionesSinVer: versionesSinVer, novedadesCortas: novedadesCortas, repartoNovedades: repartoNovedades, escucharTodo: escucharTodo, valorOrden: valorOrden, tipoColumna: tipoColumna, siguienteSentido: siguienteSentido, ordenFilas: ordenFilas }; return; }
   var C = window.KANBAN || {};
   var CLAVE = 'nucleo_' + (C.clave || 'negocio');
   // Raíz de utilo-web (…/utilo-web/): de aquí cuelgan nucleo/, kanban4/, estilos/ y la carpeta de cada negocio.
@@ -612,6 +628,9 @@
     trozos: trozos,
     /** T0229 · El esqueleto de una vista mientras carga (ver esqueleto, arriba): UN.esqueleto('lista' | 'tablero' | 'ficha' | 'bloques', n, aviso). */
     esqueleto: esqueleto,
+    /** T1086 · La fila común de una lista (ver fila, arriba): UN.fila({ imagen, nombre, linea, mas, dato, bajo, tono }); filaDato, solo el dato. */
+    fila: fila,
+    filaDato: filaDato,
     /** T1084 · Un icono del juego de la app, del tamaño de la letra (ver ICONOS, arriba): UN.icono('ok' | 'x' | 'aviso' | 'fuera'…). */
     icono: icono,
     /** T1009 · La ventana para confirmar lo que no tiene vuelta atrás (ver confirmar, abajo): UN.confirmar({ titulo, texto, accion, hacer, hecho }). */

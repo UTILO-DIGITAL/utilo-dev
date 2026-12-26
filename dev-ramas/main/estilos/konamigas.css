@@ -1349,6 +1349,7 @@ html.gs-sin-scroll, html.gs-sin-scroll body { overflow: hidden !important; }
 .u .aj5-lista .u-tabla th { top: 0; }
 .u .aj5-t td small, .u .aj5-t th small { display: block; font-size: var(--letra-p); font-weight: 400; color: var(--color-suave); }
 .u .aj5-t tr[aria-current="true"] td { background: color-mix(in srgb, var(--color-accion) 10%, var(--color-superficie)); }
+.u .aj5-t thead th, .u .aj5-t thead th button { font-weight: 400; } /* T1086: Poppins trae ya el 500 y las cabeceras ensanchaban la tabla en el móvil (A-06) */
 .u .aj5-t .aj5-grp td { background: var(--color-bloque); font: 700 var(--letra-p)/1.3 var(--fuente-texto); color: var(--color-suave); padding-block: var(--e1); }
 .u .aj5-t .aj5-baja td { color: var(--color-suave); }
 .u .aj5-debe { color: var(--color-error); font-weight: 700; }
@@ -1479,6 +1480,14 @@ html.gs-sin-scroll, html.gs-sin-scroll body { overflow: hidden !important; }
 .u .eq5-sw { flex: none; width: 6px; height: 28px; border-radius: 3px; background: var(--eq, transparent); }
 .u .eq5-sw.sin { box-shadow: inset 0 0 0 1.5px var(--color-borde-campo); }
 .u .eq5-sw.blanco { box-shadow: inset 0 0 0 1px var(--color-borde-campo); }
+/* T1086 · La camiseta de cada equipo en su fila (UN.fila) */
+.u .eq5-cam { width: 38px; height: 38px; fill: var(--eq, none); stroke: color-mix(in srgb, var(--color-texto) 22%, transparent); stroke-width: 1; stroke-linejoin: round; }
+.u .eq5-cam.sin { stroke: var(--color-borde-campo); stroke-width: 1.4; stroke-dasharray: 3 2.5; }
+.u .eq5-t .aj5-grp td { background: none; }
+.u .eq5-t td.eq5-pr, .u .eq5-t .eq5-motivo { font-weight: 400; }
+@media (max-width: 899px) { .u .eq5-t td.u-tabla-t:has(.u-f) { width: 100%; max-width: 0; } } /* la línea larga se corta con «…» en vez de ensanchar la tabla */
+.u .eq5-t .aj5-baja .u-f { color: var(--color-suave); }
+@media (min-width: 900px) { .u .eq5-t .u-f-i, .u .eq5-t .eq5-cam { width: 24px; height: 24px; } .u .eq5-t .u-f-d { flex-direction: row; align-items: baseline; gap: 5px; } .u .eq5-t .u-f { gap: var(--e2); } }
 .u .eq5-pr { color: var(--estado-pr); font-weight: 600; }
 .u .eq5-nw { white-space: nowrap; } /* T0299: el importe del descuento y «Quitar», en una línea */
 @media (max-width: 639px) { .u .eq5-pie .u-btn { flex: 1 1 calc(50% - var(--e2)); min-width: 0; padding-left: var(--e2); padding-right: var(--e2); } } /* T0299: los botones de la ficha de cobros, de dos en dos en el móvil */
