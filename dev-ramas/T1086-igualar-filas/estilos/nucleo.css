@@ -936,7 +936,7 @@ body.sx-otra > *:not(.sx):not(#sx-panel):not(script):not(style):not(link):not(.v
 .u .li-fila .u-f-l .li-cuando-1 + .li-fecha-d::before { content: ", "; }
 .u .li-fila .li-fecha { font-weight: 400; }
 .u .li-fila .u-f-l .li-marcas { display: inline; margin: 0; }
-.u .li-fila .u-f-l:has(.li-marcas) { white-space: normal; } /* un aviso nunca se corta */
+.u .li-fila .u-f-l { white-space: normal; } /* en Telas, nada cortado con «…»: si no cabe, baja de renglón (T-05) */
 .u .li-fila .u-f-l .li-aviso { font-weight: 400; font-size: inherit; margin-right: 10px; }
 .u .li-fila .u-f-l .li-aviso + .li-aviso::before { content: none; }
 .u .li-fila .li-sub { font-size: var(--letra-p); }

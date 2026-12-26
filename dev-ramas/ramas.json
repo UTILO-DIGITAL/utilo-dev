@@ -3825,10 +3825,10 @@
    "tarea": "T1086",
    "titulo": "Igualar las filas en las tres apps",
    "pr": 753,
-   "commit": "05167e71",
-   "ultimo": "T1086: la fila común con sus pruebas y casos de pantalla",
+   "commit": "6aa2d1fb",
+   "ultimo": "T1086: en Telas la línea de la fila no se corta y las cabeceras de Ajustes caben en el móvil",
    "quien": "Javi Canela",
-   "fecha": "2026-12-26T19:20:21.056Z",
+   "fecha": "2026-12-26T19:37:43.062Z",
    "toca": [
     "konamigas",
     "utilo"
