@@ -2,7 +2,7 @@
  * Ajustes de Telas · la pantalla de entrada (T0729, con el visto bueno de Javi a la maqueta de T0702)
  *
  * Solo Marta (quien administra). Arriba, lo que usa la app para calcular lo que le cuesta cada tela: las rupias por 1 € y
- * el arancel (la fila AJUSTES; T0783: en vez del envío fijo por metro, que se cotiza en cada pedido), que se guardan al cambiarlos. Debajo, «Tus listas»: las opciones de los
+ * el arancel (la fila AJUSTES; T0783: en vez del envío fijo por metro, que se cotiza en cada pedido) y, desde T0796, con qué ganancia de menos avisa «Hacer oferta»; se guardan al cambiarlos. Debajo, «Tus listas»: las opciones de los
  * desplegables que ella amplía (las tablas del bloque «Tus listas»), como etiquetas; tocar una abre su ficha (cambiarle el
  * nombre o quitarla, si nada la usa) y «+ Añadir» apunta otra sin salir. Lee y escribe con lo que ya tiene Ajustes
  * (ctx.ajustes), con sus comprobaciones y su LOG. La sección va sin la pestaña «Todas las tablas» (TODAS: false).
@@ -26,13 +26,18 @@
    * Lo que se guarda de un ajuste escrito, o { mal } con el texto para la pantalla.
    * RUPIAS_POR_EURO: un número mayor que 0 (sin él no hay coste en euros). ARANCEL (T0783): Marta escribe el % («8», «8 %»,
    * «8,5») y se guarda en tanto por uno (0,08), como lo usan los cálculos; vacío o 0 se deja (la app dice «Falta el
-   * arancel», como hacía con el envío, T0678), pero no un número negativo ni 100 % o más.
+   * arancel», como hacía con el envío, T0678), pero no un número negativo ni 100 % o más. GANANCIA_MINIMA (T0796): euros;
+   * vacío o 0, no avisa.
    */
   function valorAjuste(campo, s) {
     var n = leerNumero(s);
     if (campo === 'RUPIAS_POR_EURO') {
       if (n === '' || isNaN(n) || n <= 0) return { mal: 'Escribe cuántas rupias dan por 1 €: un número mayor que 0, como 110.' };
       return { valor: n };
+    }
+    if (campo === 'GANANCIA_MINIMA') { // T0796: vacío o 0, no avisa
+      if (n === '' || n === 0) return { valor: '' };
+      return isNaN(n) || n < 0 ? { mal: 'Escribe un importe en euros, como 100, o déjalo vacío para que no avise.' } : { valor: Math.round(n * 100) / 100 };
     }
     if (campo === 'ARANCEL') n = leerNumero(String(s == null ? '' : s).replace(/%/g, ''));
     if (n === '') return { valor: '' };
@@ -121,7 +126,8 @@
   var VISTOS = { VIAS: { IG: 'Instagram' } };
   var CAMPOS = [
     { c: 'RUPIAS_POR_EURO', t: 'Rupias por 1 €', tras: '₹' },
-    { c: 'ARANCEL', t: 'Arancel', tras: '%' }
+    { c: 'ARANCEL', t: 'Arancel', tras: '%' },
+    { c: 'GANANCIA_MINIMA', t: 'Avisarme si en un pedido gano menos de', tras: '€', nota: 'Vacío, no avisa.' } // T0796
   ];
   var ESTILO = '.ta-aj{display:flex;flex-direction:column;gap:var(--e4);max-width:640px}' +
     '.ta-aj-caja{border:1px solid var(--color-linea);border-radius:8px;background:var(--color-superficie);padding:var(--e4);display:flex;flex-direction:column;gap:var(--e3)}' +
@@ -150,10 +156,10 @@
       var A = ctx.ajustes, T = ctx.tablas, cfg = ctx.config || {};
       if (!document.getElementById('ta-aj-estilo')) { var st = document.createElement('style'); st.id = 'ta-aj-estilo'; st.textContent = ESTILO; document.head.appendChild(st); }
       // Las listas: las tablas del bloque «Tus listas», con su título.
-      var listas = [], prods = null;
+      var listas = [], prods = null, editar = [];
       (cfg.BLOQUES || []).forEach(function (b) {
         if (b.titulo === 'Tus listas') listas = b.tablas;
-        (b.tablas || []).forEach(function (t) { if (t.tabla === 'PRODUCTOS') prods = t; }); // T0786
+        (b.tablas || []).forEach(function (t) { if (t.tabla === 'PRODUCTOS') prods = t; else if (t.tabla === 'AJUSTES') editar = t.editar || []; }); // T0786
       });
       var estado = {}, abierta = '', aviso = {};
       function conOrden(t) { var e = (cfg._tablas || {})[t]; return !!(e && e.columnas.some(function (c) { return c.n === 'ORDEN'; })); }
@@ -167,15 +173,15 @@
           '<p class="u-nota">Solo tú. Lo que usa la app para calcular lo que te cuesta cada tela.</p>' +
           // La fila AJUSTES viene de la copia (T0716); sin ella no hay dónde guardar: que se vea, no que falle al escribir.
           (f ? '' : '<p class="u-aviso">No encuentro la fila de tus ajustes. Avisa a Javi para que la ponga.</p>') +
-          '<section class="ta-aj-caja">' + CAMPOS.map(function (x) {
+          '<section class="ta-aj-caja">' + CAMPOS.filter(function (x) { return editar.indexOf(x.c) >= 0; }).map(function (x) { // T0796: solo los de esta app (la del Excel no tiene el límite)
             var v = f ? verAjuste(x.c, f[x.c]) : '';
             return '<label class="u-campo"><span class="u-etiqueta">' + texto(x.t) + '</span><span class="ta-aj-cifra">' +
               '<input id="ta-' + x.c + '" data-ajuste="' + x.c + '" inputmode="decimal" autocomplete="off" value="' + texto(v) + '"' + (ctx.soloLeer || !f ? ' disabled' : '') + '>' +
               '<span>' + texto(x.tras) + '</span><span class="u-nota" role="status">' + texto(estado[x.c] || '') + '</span></span>' +
-              (aviso[x.c] ? '<span class="u-mal">' + texto(aviso[x.c]) + '</span>' : '') + '</label>';
+              (x.nota ? '<span class="u-nota">' + texto(x.nota) + '</span>' : '') + (aviso[x.c] ? '<span class="u-mal">' + texto(aviso[x.c]) + '</span>' : '') + '</label>';
           }).join('') +
-          (f && !(ara > 0) ? '<p class="u-aviso">Sin el arancel, Mis telas, la Comparativa y Calcular precio dicen «Falta el arancel».</p>' : '') +
-          '<p class="u-nota">El arancel va sobre lo que pagas al proveedor. El envío lo pones en cada pedido, en Calcular precio.</p></section>' +
+          (f && !(ara > 0) ? '<p class="u-aviso">Sin el arancel, Mis telas, la Comparativa y Hacer oferta dicen «Falta el arancel».</p>' : '') +
+          '<p class="u-nota">El arancel va sobre lo que pagas al proveedor. El envío lo pones en cada pedido, en Hacer oferta.</p></section>' +
           (prods ? cajaProductos() : '') +
           (listas.length ? '<section class="ta-aj-caja"><h2>Tus listas</h2><p class="u-nota">Lo que te ofrece la app al elegir. Toca una para cambiarle el nombre o quitarla.</p>' +
             listas.map(function (sp) {

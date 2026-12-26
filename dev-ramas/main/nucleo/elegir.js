@@ -15,7 +15,7 @@
  * - T0775 · Una opción puede llevar su muestra y dos líneas: data-foto (la dirección de una imagen pequeña: en la lista y en
  *   el botón, a la izquierda; con data-foto="" el hueco va vacío, para que las filas casen), data-sub (la segunda línea, en
  *   pequeño; también se busca por ella) y data-cifra (a la derecha, en la lista: «te cuesta 22,73 €/m»). El texto de la
- *   opción es la primera línea, en negrita. Así se ve la tela que eliges, no solo su código (Calcular precio de Telas).
+ *   opción es la primera línea, en negrita. Así se ve la tela que eliges, no solo su código (Hacer oferta de Telas).
  * - Sin este archivo (otra app), el <select> se queda como siempre: nada se rompe.
  * Se engancha solo: mira la página y mejora cada select[data-elegir] que aparece (window.UElegir.mejorar, a mano).
  * - T0791 · data-anadir="<nombre de la lista>" (la «Región»): la lista que se amplía desde aquí. Siempre con buscador; si lo
