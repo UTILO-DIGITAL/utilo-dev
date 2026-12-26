@@ -5766,9 +5766,9 @@
    ]
   },
   "telas": {
-   "rama": "T0789-fichas-bp",
-   "commit": "e21e0340",
-   "fecha": "2026-12-26T17:09:55.133Z",
+   "rama": "T0796-hacer-oferta",
+   "commit": "ed07808d",
+   "fecha": "2026-12-26T18:13:03.308Z",
    "migraciones": [
     "20261105150000_latido.sql",
     "20261105170000_acceso.sql",
@@ -5812,7 +5812,9 @@
     "20261226154700_catalogo_portada.sql",
     "20261226164749_bases_bp.sql",
     "20261226164800_bases_bp_reglas.sql",
-    "20261226170000_gestoria.sql"
+    "20261226170000_gestoria.sql",
+    "20261226170310_oferta_metros.sql",
+    "20261226171500_oferta_minimo.sql"
    ]
   }
  },
