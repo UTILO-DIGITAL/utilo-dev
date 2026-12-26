@@ -86,3 +86,13 @@ a.ca-boton { display: inline-block; text-decoration: none; }
 .ca-amb-todos { margin-top: 10px; width: 100%; min-height: 44px; border-radius: var(--radio); }
 /* «Guardar imagen» de la vista grande: aquí no está el núcleo, que da .u-btn. */
 .amb-velo .u-btn { font: inherit; font-size: 15px; min-height: 44px; padding: 10px 18px; border: 1px solid var(--color-accion); border-radius: var(--radio); background: var(--color-accion); color: var(--color-sobre-accion); cursor: pointer; }
+/* T0789 · Las telas base de una block print: nombre, ancho y peso en una línea; debajo, de qué es y para qué sirve. */
+.ca-bases { margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--color-bloque); }
+.ca-bases h4 { font-size: 15px; font-weight: 600; margin: 0 0 2px; }
+.ca-bases p { font-size: 13px; color: #5A564E; margin: 0; }
+.ca-bases ul { list-style: none; margin: 6px 0 0; padding: 0; }
+.ca-bases li { display: grid; grid-template-columns: minmax(0, 1fr) 88px 96px; gap: 0 6px; align-items: baseline; padding: 10px 0; }
+.ca-bases li + li { border-top: 1px solid var(--color-bloque); }
+.ca-bases b { font-weight: 500; }
+.ca-bases span { font-size: 14px; text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.ca-bases li p { grid-column: 1 / -1; }

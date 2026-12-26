@@ -5352,6 +5352,37 @@ window.NUCLEO_MONTAJE = {
       "titulo": "Tus listas",
       "tablas": [
        {
+        "tabla": "BASES",
+        "titulo": "Telas base del block print",
+        "nombre": "NOMBRE",
+        "editar": [
+         "NOMBRE",
+         "COMPOSICION",
+         "ANCHO",
+         "GSM_DESDE",
+         "GSM_HASTA"
+        ],
+        "ver": [
+         "NOMBRE",
+         "COMPOSICION",
+         "ANCHO",
+         "GSM_DESDE",
+         "GSM_HASTA"
+        ],
+        "crear": true,
+        "baja": {
+         "borrar": true
+        },
+        "titulos": {
+         "NOMBRE": "Tela base",
+         "COMPOSICION": "Composición",
+         "ANCHO": "Ancho (cm)",
+         "GSM_DESDE": "Peso (g/m²)",
+         "GSM_HASTA": "Hasta (g/m²), si varía"
+        },
+        "orden": "ORDEN"
+       },
+       {
         "tabla": "FIBRAS",
         "titulo": "Fibras",
         "nombre": "NOMBRE",
@@ -5521,6 +5552,10 @@ window.NUCLEO_MONTAJE = {
       "producto",
       "productos"
      ],
+     "BASES": [
+      "tela base",
+      "telas base"
+     ],
      "COMPOSICION": [
       "tela con esa fibra",
       "telas con esa fibra",
@@ -5609,6 +5644,48 @@ window.NUCLEO_MONTAJE = {
         "n": "GSM_HASTA",
         "tipo": "numero",
         "ob": true
+       },
+       {
+        "n": "ORDEN",
+        "tipo": "numero"
+       }
+      ]
+     },
+     "BASES": {
+      "clave": "ID",
+      "prefijo": "BAS",
+      "nombre": "NOMBRE",
+      "unicas": [
+       [
+        "NOMBRE"
+       ]
+      ],
+      "columnas": [
+       {
+        "n": "ID",
+        "tipo": "texto",
+        "ob": true
+       },
+       {
+        "n": "NOMBRE",
+        "tipo": "texto",
+        "ob": true
+       },
+       {
+        "n": "COMPOSICION",
+        "tipo": "texto"
+       },
+       {
+        "n": "ANCHO",
+        "tipo": "texto"
+       },
+       {
+        "n": "GSM_DESDE",
+        "tipo": "numero"
+       },
+       {
+        "n": "GSM_HASTA",
+        "tipo": "numero"
        },
        {
         "n": "ORDEN",
@@ -5867,7 +5944,8 @@ window.NUCLEO_MONTAJE = {
   "documentos": "DOCUMENTOS",
   "referentes": "REFERENTES",
   "ajustes": "AJUSTES",
-  "productos": "PRODUCTOS"
+  "productos": "PRODUCTOS",
+  "bases": "BASES"
  },
  "buscar": {
   "grupos": [
@@ -8771,6 +8849,54 @@ window.NUCLEO_MONTAJE = {
       "ID"
      ],
      "productos_nombre_key": [
+      "NOMBRE"
+     ]
+    }
+   },
+   "BASES": {
+    "db": "bases",
+    "clave": "ID",
+    "prefijo": "BAS",
+    "columnas": [
+     {
+      "nombre": "ID",
+      "tipo": "id",
+      "obligatoria": true
+     },
+     {
+      "nombre": "NOMBRE",
+      "tipo": "texto",
+      "obligatoria": true
+     },
+     {
+      "nombre": "COMPOSICION",
+      "tipo": "texto"
+     },
+     {
+      "nombre": "ANCHO",
+      "tipo": "texto"
+     },
+     {
+      "nombre": "GSM_DESDE",
+      "tipo": "numero"
+     },
+     {
+      "nombre": "GSM_HASTA",
+      "tipo": "numero"
+     },
+     {
+      "nombre": "ORDEN",
+      "tipo": "numero"
+     }
+    ],
+    "restricciones": {
+     "bases_pkey": [
+      "ID"
+     ],
+     "bases_id_formato": [
+      "ID"
+     ],
+     "bases_nombre_key": [
       "NOMBRE"
      ]
     }

@@ -23,9 +23,12 @@
  *   Lo que se cuenta a la reunión (la técnica que filtra) va siempre en castellano: lo lee Marta.
  * - T0788 · Una foto por diseño (no por color): la portada que elige Marta en la ficha de Mis telas (../portada/portada.js)
  *   o, si no ha elegido, el primer color con foto. Al buscar un color que no es la portada sale la foto de ese color, con su
- *   nombre. El título es el nombre del diseño o, sin él, su código. En la ficha, todos sus colores bajo el nombre. Los
+ *   nombre. En la ficha, todos sus colores bajo el nombre. Los
  *   avisos a la reunión siguen siendo por color: abrir un diseño es abrir el color que enseña su tarjeta.
- * Las funciones de cálculo (filtrar, agrupar, grupos, filasFicha, enAmbientes) se exportan para las pruebas en node (probar-catalogo.js).
+ * - T0789 · El título es el nombre del diseño; sin él, su color (un código no le dice nada a una marca). Una block print sin
+ *   composición propia se estampa sobre la tela que elija la marca: su ficha dice entre qué anchos y pesos va y, debajo, «Sobre
+ *   qué tela se estampa», con cada tela base (Ajustes › «Telas base del block print»), su ancho, su peso y para qué aguanta.
+ * Las funciones de cálculo (filtrar, agrupar, grupos, basesDe, filasFicha, enAmbientes) se exportan para las pruebas en node (probar-catalogo.js).
  */
 (function () {
   'use strict';
@@ -86,8 +89,8 @@
       return { tela: esta ? c : cara(por[k]), colores: todos.length, otro: !esta };
     });
   }
-  /** T0788 · El título de un diseño: su nombre o su código; una tela sin diseño, su color. */
-  function titulo(t) { return t.diseno ? t.nombre || t.diseno : I.color(t.color) || t.id; }
+  /** El título de una tela: el nombre de su diseño (T0788); sin él, su color (T0789) y, si tampoco tiene, su código. */
+  function titulo(t) { return (t.diseno && t.nombre) || I.color(t.color) || t.diseno || t.id; }
 
   /** Las telas agrupadas por técnica, en el orden de sus técnicas; las que no tienen técnica, al final en «Otras». */
   function grupos(tecnicas, telas) {
@@ -104,15 +107,72 @@
     return m ? t_('{n} cm de ' + m[2], { n: I.numero(m[1]) }) : I.numero(r || '');
   }
 
-  /** Las filas de la ficha: [[título, valor]], solo las que tienen algo. */
-  function filasFicha(t) {
+  /* ---------- T0789 · Las telas base del block print ---------- */
+
+  function unir(l, enlace) { return l.length < 2 ? l.join('') : l.slice(0, -1).join(', ') + ' ' + enlace + ' ' + l[l.length - 1]; }
+  function minus(s) { return s.charAt(0).toLowerCase() + s.slice(1); }
+  function mayus(s) { return s.charAt(0).toUpperCase() + s.slice(1); }
+  /** Los números de un texto: «112 o 127» → [112, 127]; «200–360» → [200, 360]. */
+  function numeros(s) { return (String(s == null ? '' : s).match(/\d+(?:[.,]\d+)?/g) || []).map(function (x) { return parseFloat(x.replace(',', '.')); }); }
+  /** «147» o «De 112 a 147», entre el menor y el mayor; '' si no hay ninguno. */
+  function entre(ns, unidad) {
+    if (!ns.length) return '';
+    var a = Math.min.apply(null, ns), b = Math.max.apply(null, ns), v = function (n) { return miles(String(n).replace('.', ',')); };
+    return a === b ? v(a) + ' ' + unidad : t_('De {a} a {b} ' + unidad + ', según la base', { a: v(a), b: v(b) });
+  }
+  // Lo que escribe Marta en «Para» y con qué productos de su tabla de gramajes se mide.
+  var USOS = [[/^cojin/, /cojin/], [/^pantalla/, /pantalla/], [/^(cortina|estor)/, /cortina/], [/^mantel/, /mesa|mantel/], [/^colcha|^ropa de cama/, /colcha/],
+    [/^cabecero/, /cabecero/], [/^butaca/, /butaca/], [/^puf/, /puf/], [/^tapiceria/, /cabecero|butaca|puf/]];
+  /** Los productos que miden un uso; [] si ninguno. */
+  function medidas(uso, productos) {
+    var u = sinAcentos(uso), x = USOS.filter(function (y) { return y[0].test(u); })[0];
+    return x ? productos.filter(function (p) { return x[1].test(sinAcentos(p.nombre)); }) : [];
+  }
+  /** Para qué sirve una base, por su peso: de los usos del diseño, los que aguanta (uno que no se mide con la tabla, sale); si
+   *  no aguanta ninguno, por qué; sin usos escritos, los productos de la tabla que admiten ese peso. */
+  function paraBase(uso, base, productos) {
+    var cabe = function (p) { return base.hasta >= p.desde && base.desde <= p.hasta; };
+    var usos = String(uso || '').split(/\s*[,;·]\s*|\s+y\s+/).map(function (x) { return x.trim(); }).filter(Boolean);
+    var lista = usos.length ? usos.filter(function (u) { var m = medidas(u, productos); return !m.length || m.some(cabe); })
+      : productos.filter(cabe).map(function (p) { return p.nombre; });
+    if (lista.length) return I.cosas(mayus(unir(lista.map(minus), 'y')));
+    if (!usos.length) return '';
+    var falta = usos.every(function (u) { return medidas(u, productos).every(function (p) { return base.hasta < p.desde; }); });
+    return t_(falta ? 'Poco peso para {uso}' : 'Demasiado peso para {uso}', { uso: minus(I.cosas(unir(usos.map(minus), 'y'))) });
+  }
+  /** Las telas base sobre las que se puede estampar una block print: [{ nombre, composicion, ancho, peso, para }]. Ninguna si es de
+   *  otra técnica o si el diseño ya dice su composición o un solo peso (es esa tela y no se elige). El ancho propio manda. */
+  function basesDe(t, bases) {
+    if (!bases || !bases.tecnica || t.tecnica !== bases.tecnica || t.composicion || numeros(t.gsm).length === 1) return [];
+    return (bases.lista || []).map(function (b) {
+      return { nombre: I.cosas(b.nombre), composicion: /^\d/.test(b.composicion || '') ? I.composicion(b.composicion) : I.cosas(b.composicion || ''),
+        ancho: t.ancho ? ancho(t) : b.ancho ? ancho(b).replace(/ o /, ' ' + t_('o') + ' ') : '',
+        peso: b.desde === b.hasta ? miles(b.desde) + ' g/m²' : miles(b.desde) + '–' + miles(b.hasta) + ' g/m²',
+        para: paraBase(t.uso, b, bases.productos || []) };
+    });
+  }
+  /** «A elegir: lino, algodón o viscolino»: de qué son las bases, sin repetir («Lona de algodón», algodón; «Lino grueso», lino). */
+  function aElegir(lista) {
+    var ms = [];
+    lista.forEach(function (b) {
+      var n = String(b.nombre).trim(), m = minus(I.cosas(/ de /.test(n) ? n.split(' de ').pop() : n.split(' ')[0]));
+      if (ms.indexOf(m) < 0) ms.push(m);
+    });
+    return ms.length > 1 ? t_('A elegir: {lista}', { lista: unir(ms, t_('o')) }) : mayus(ms[0] || '');
+  }
+
+  /** Las filas de la ficha: [[título, valor]], solo las que tienen algo. Con telas base (bases, lo que manda la base), la
+   *  composición a elegir, entre qué ancho y peso va y el rapport aunque falte. */
+  function filasFicha(t, bases) {
+    var conBases = basesDe(t, bases).length > 0, lista = conBases ? bases.lista : [];
+    var de = function (f) { return lista.reduce(function (l, b) { return l.concat(f(b)); }, []); };
     var peso = [t.gsm ? miles(t.gsm) + ' g/m²' : '', t.glm ? t_('{n} g por metro', { n: miles(t.glm) }) : ''].filter(Boolean).join(' · ');
     return [
-      [t_('Composición'), I.composicion(t.composicion)],
+      [t_('Composición'), conBases ? aElegir(lista) : I.composicion(t.composicion)],
       [t_('Hilo del bordado'), I.cosas(t.hilo)],
-      [t_('Ancho'), ancho(t)],
-      [t_('Peso'), peso],
-      [t_('Rapport'), rapport(t.rapport)],
+      [t_('Ancho'), ancho(t) || entre(de(function (b) { return numeros(b.ancho); }), 'cm')],
+      [t_('Peso'), conBases ? entre(t.gsm ? numeros(t.gsm) : de(function (b) { return [b.desde, b.hasta]; }), 'g/m²') : peso],
+      [t_('Rapport'), rapport(t.rapport) || (conBases ? '—' : '')],
       [t_('Resistencia'), t.martindale ? t_('{n} ciclos Martindale', { n: miles(t.martindale) }) : ''],
       [t_('Para'), I.cosas(t.uso)],
       [t_('Cuidado'), t_(t.cuidado || '')],
@@ -142,7 +202,7 @@
     return { cm: isFinite(n) && n > 0 ? n : 0, simular: String(t.simular || '') };
   }
 
-  var CAT = { filtrar: filtrar, agrupar: agrupar, cara: cara, titulo: titulo, grupos: grupos, filasFicha: filasFicha, lineaTarjeta: lineaTarjeta, mini: mini, enAmbientes: enAmbientes };
+  var CAT = { filtrar: filtrar, agrupar: agrupar, cara: cara, titulo: titulo, grupos: grupos, basesDe: basesDe, filasFicha: filasFicha, lineaTarjeta: lineaTarjeta, mini: mini, enAmbientes: enAmbientes };
   if (typeof window === 'undefined' || typeof document === 'undefined') { if (typeof module !== 'undefined') module.exports = CAT; return; }
 
   /* ======================= la página ======================= */
@@ -170,7 +230,7 @@
   function nColores(n) { return n === 1 ? t_('1 color') : t_('{n} colores', { n: n }); }
   /** T0788 · La tarjeta de un diseño: x, de agrupar(). */
   function tarjeta(x) {
-    var t = x.tela, tit = titulo(t), color = t.diseno && x.otro ? I.color(t.color) : '', codigo = t.diseno || t.id;
+    var t = x.tela, tit = titulo(t), color = t.diseno && t.nombre && x.otro ? I.color(t.color) : '', codigo = t.diseno || t.id;
     return '<button class="ca-tarjeta" type="button" data-id="' + texto(t.id) + '" aria-label="' + texto([tit, color, t.diseno ? nColores(x.colores) : t.id].filter(Boolean).join(', ')) + '">' +
       '<div class="ca-foto">' + foto(t, '', true) + '</div><div>' +
       '<p class="ca-color">' + texto(tit) + '</p>' +
@@ -209,16 +269,26 @@
     var f = $('ca-ficha');
     f.innerHTML = '<div class="ca-arriba"><span class="ca-tecnica">' + texto(I.tecnica(t.tecnica)) + '</span><button class="ca-boton" type="button" data-cerrar>' + texto(t_('Cerrar')) + '</button></div>' +
       '<div class="ca-foto">' + foto(t, I.color(t.color)) + '</div>' +
-      '<h3 id="ca-ficha-titulo">' + texto(tit) + '</h3>' + (t.diseno && col ? '<p class="ca-del-color">' + texto(col) + '</p>' : '') + '<div class="ca-codigo">' + texto(t.id) + '</div>' +
+      '<h3 id="ca-ficha-titulo">' + texto(tit) + '</h3>' + (col && col !== tit ? '<p class="ca-del-color">' + texto(col) + '</p>' : '') + '<div class="ca-codigo">' + texto(t.id) + '</div>' +
       (extra ? extra(t, via || '') || '' : '') +
       (hermanas.length > 1 ? '<div class="ca-colores"><p>' + texto(nColores(hermanas.length)) + '</p><div class="ca-muestras">' + hermanas.map(function (h) {
         return '<button class="ca-muestra" type="button" data-id="' + texto(h.id) + '" aria-current="' + (h.id === t.id) + '"><span class="ca-m-foto">' +
           (h.foto ? '<img src="' + texto(mini(h.foto)) + '" alt="" referrerpolicy="no-referrer">' : texto(t_('Sin foto'))) + '</span><span>' + texto(I.color(h.color) || h.id) + '</span></button>';
       }).join('') + '</div></div>' : '') + bloqueAmbientes(t) +
-      '<dl class="ca-tecnico">' + filasFicha(t).map(function (x) { return '<dt>' + texto(x[0]) + '</dt><dd>' + texto(x[1]) + '</dd>'; }).join('') + '</dl>';
+      '<dl class="ca-tecnico">' + filasFicha(t, datos.bases).map(function (x) { return '<dt>' + texto(x[0]) + '</dt><dd>' + texto(x[1]) + '</dd>'; }).join('') + '</dl>' + bloqueBases(t);
     f.hidden = false; $('ca-velo').hidden = false;
     f.querySelector('[data-cerrar]').focus();
     pintarMiniaturas(t);
+  }
+
+  /** T0789 · «Sobre qué tela se estampa»: cada base con su ancho, su peso, de qué es y para qué sirve. */
+  function bloqueBases(t) {
+    var bs = basesDe(t, datos.bases);
+    return bs.length ? '<section class="ca-bases"><h4>' + texto(t_('Sobre qué tela se estampa')) + '</h4><p>' + texto(t_('El mismo diseño, en la base que elijas.')) + '</p><ul>' +
+      bs.map(function (b) {
+        return '<li><b>' + texto(b.nombre) + '</b><span>' + texto(b.ancho) + '</span><span>' + texto(b.peso) + '</span>' +
+          (b.composicion ? '<p>' + texto(b.composicion) + '</p>' : '') + (b.para ? '<p>' + texto(b.para) + '</p>' : '') + '</li>';
+      }).join('') + '</ul></section>' : '';
   }
 
   /* T0805 · «En ambientes»: 4 miniaturas y la vista con los 15 productos (../ambientes/ambientes.js, la de Mis telas). */
@@ -264,7 +334,7 @@
   }
   /** T0793 · Pinta un catálogo que llega de otro sitio (el iPad de la reunión). */
   function poner(r) {
-    datos = { tecnicas: (r && r.tecnicas) || [], telas: (r && r.telas) || [] };
+    datos = { tecnicas: (r && r.tecnicas) || [], telas: (r && r.telas) || [], bases: (r && r.bases) || null };
     $('ca-barra').hidden = !datos.telas.length;
     pintarFiltros(); pintar();
   }

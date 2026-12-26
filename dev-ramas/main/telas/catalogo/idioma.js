@@ -30,6 +30,11 @@
     'Resistencia': 'Abrasion resistance', 'Para': 'Suitable for', 'Cuidado': 'Care', 'Certificado': 'Certification',
     '{n} g por metro': '{n} g per linear metre', '{n} ciclos Martindale': '{n} Martindale rubs', '{n} cm de ancho': '{n} cm wide', '{n} cm de largo': '{n} cm long',
     'Lavable': 'Washable', 'Limpieza en seco': 'Dry clean', 'Lavable y limpieza en seco': 'Washable or dry clean',
+    // Las telas base del block print (T0789)
+    'A elegir: {lista}': 'Your choice of {lista}', 'De {a} a {b} cm, según la base': '{a} to {b} cm, depending on the base fabric',
+    'De {a} a {b} g/m², según la base': '{a} to {b} g/m², depending on the base fabric', 'o': 'or',
+    'Sobre qué tela se estampa': 'Base fabrics', 'El mismo diseño, en la base que elijas.': 'The same design, printed on the base you choose.',
+    'Poco peso para {uso}': 'Too light for {uso}', 'Demasiado peso para {uso}': 'Too heavy for {uso}',
     // En ambientes (también ../ambientes/ambientes.js en modo marca)
     'En ambientes': 'In room settings', 'Verla en los {n} productos': 'See it on all {n} products', '{nombre} en sus ambientes': '{nombre} in room settings',
     'La tela en el ambiente': 'The fabric in the room', 'Pintando…': 'Rendering…', 'Para lo que se ha pensado': 'Designed for',
@@ -80,9 +85,9 @@
     'lunares=polka dots; mariposas=butterflies; medallon=medallion; medallones=medallions; motivos=motifs; motivos ikat=ikat motifs; mosaico=mosaic; ondas=waves; pajaros=birds; palmeras=palm trees; ' +
     'pata de gallo=houndstooth; patchwork=patchwork; patchwork patola=patola patchwork; puntos=dots; ramas=branches; ramitas=sprigs; raya=stripe; rayas=stripes; rayas de telar=loom-woven stripes; rombos=diamonds; ' +
     'serigrafia=screen print; block print=block print; tartan=tartan; tejido a cuadros=woven checks; tejido a rayas=woven stripes; terciopelo=velvet; tigres=tigers; triangulos=triangles; zigzag=zigzag; ' +
-    'chenilla=chenille; seda=silk; lana=wool; viscosa=viscose; poliester=polyester; acrilico=acrylic; yute=jute; otra=other; ' +
+    'lona=canvas; lona de algodon=cotton canvas; viscolino=viscose linen; chenilla=chenille; seda=silk; lana=wool; viscosa=viscose; poliester=polyester; acrilico=acrylic; yute=jute; otra=other; ' +
     // Para qué sirve
-    'cabecero=headboard; cabeceros=headboards; butacas=armchairs; cojin=cushion; cojines=cushions; colchas=bedspreads; cortina=curtain; cortinas=curtains; estor=blind; estores=blinds; ' +
+    'funda de cojin=cushion cover; pantalla de lampara=lampshade; butaca=armchair; colcha=bedspread; mesa=table linen; cabecero=headboard; cabeceros=headboards; butacas=armchairs; cojin=cushion; cojines=cushions; colchas=bedspreads; cortina=curtain; cortinas=curtains; estor=blind; estores=blinds; ' +
     'manteleria=table linen; manteles=tablecloths; mantas=throws; pantallas=lampshades; pantallas de lampara=lampshades; puff=pouffe; puffs=pouffes; pufs=pouffes; ropa de cama=bed linen; ' +
     'sillas=chairs; sofas=sofas; bancos=benches; tapiceria=upholstery; toldos=awnings; panelado=wall panelling; papel pintado=wallpaper; ropa=clothing; bolsos=bags; hoteles=hotels; exterior=outdoor use');
   // Detrás de un motivo y, en inglés, delante del color: «rayas finas teja» → «fine brick stripes».

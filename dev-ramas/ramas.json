@@ -4,10 +4,10 @@
    "tarea": "",
    "titulo": "Lo fusionado (aún no publicado)",
    "pr": null,
-   "commit": "ccbd4a53",
-   "ultimo": "Registro de instalaciones y CHANGELOG · supabase-utilo-20261226-1800 (acción Publicar)",
+   "commit": "688929b6",
+   "ultimo": "Merge pull request #747 from UTILO-DIGITAL/T0789-fichas-bp",
    "quien": "",
-   "fecha": "2026-12-26T17:15:10.058Z",
+   "fecha": "2026-12-26T17:28:10.896Z",
    "toca": [],
    "comun": false,
    "paginas": [
@@ -484,6 +484,8 @@
      "20261226133000_reunion_apuntes.sql",
      "20261226154613_portada_disenos.sql",
      "20261226154700_catalogo_portada.sql",
+     "20261226164749_bases_bp.sql",
+     "20261226164800_bases_bp_reglas.sql",
      "20261226170000_gestoria.sql"
     ],
     "utilo": [
