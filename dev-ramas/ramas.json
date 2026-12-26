@@ -4917,9 +4917,9 @@
  },
  "bases": {
   "konamigas": {
-   "rama": "T1089-equipos-produccion",
-   "commit": "cc4555b5",
-   "fecha": "2026-12-25T13:52:44.834Z",
+   "rama": "main y las ramas abiertas",
+   "commit": "a876abc9",
+   "fecha": "2026-12-26T10:40:11.034Z",
    "migraciones": [
     "20261105150000_latido.sql",
     "20261105170000_acceso.sql",
