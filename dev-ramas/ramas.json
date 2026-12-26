@@ -3825,10 +3825,10 @@
    "tarea": "T0797",
    "titulo": "Guardar ofertas con varias telas",
    "pr": 754,
-   "commit": "1a460a78",
-   "ultimo": "T0797: lo que solo está en la base, fuera también en el modo local",
+   "commit": "064eb6ef",
+   "ultimo": "Merge main (T1086) en T0797",
    "quien": "Javi Canela",
-   "fecha": "2026-12-26T19:32:17.907Z",
+   "fecha": "2026-12-26T20:04:23.086Z",
    "toca": [
     "telas"
    ],

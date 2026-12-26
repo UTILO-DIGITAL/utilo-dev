@@ -4,7 +4,7 @@
  * Es el único sitio con los colores de Utilo: las vistas solo usan var(--…). Cambiar aquí cambia todas.
  * Orden de carga: marca.css → ../estilos/nucleo.css y nucleo-2.css (T0744; antes base.css) → ../estilos/kanban.css
  */
-@import url('https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Nunito:wght@400;600;700;800&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Nunito:wght@400;500;600;700;800&display=swap');
 
 :root {
   /* Paleta del brand book */
