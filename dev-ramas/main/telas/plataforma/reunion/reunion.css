@@ -2,7 +2,10 @@
  * La reunión con el iPad · T0793 · la pantalla del código en el iPad y el panel de Marta en el Mac. Encima de catalogo.css y
  * marca.css (colores, letras, radio 6). Plataforma: limpia, con la marca contenida.
  */
-.ru-cab { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.ru-cab .ru-con { order: 1; } /* la cabecera, en catalogo.css; «ES | EN», al final */
+.ru-cab .ca-idioma { order: 2; }
+.ru-cab .ca-boton { order: 3; }
+@media (max-width: 440px) { .ru-cab .ca-idioma { order: 1; } .ru-cab .ru-con { order: 2; } } /* en el móvil, junto a la marca; la etiqueta, debajo */
 .ru-con { margin: 0; font-size: 13px; color: var(--color-principal-oscuro); background: var(--color-bloque); border-radius: 999px; padding: 4px 12px; }
 
 /* ---------- el iPad: el código ---------- */

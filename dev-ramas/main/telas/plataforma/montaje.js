@@ -2946,7 +2946,7 @@ window.NUCLEO_MONTAJE = {
        }
       ],
       "falta": "Pon una foto de la tela para verla en ambientes.",
-      "version": "b23b64f341"
+      "version": "a24e1fe5bf"
      },
      {
       "titulo": "Confirmar dibujo y color",

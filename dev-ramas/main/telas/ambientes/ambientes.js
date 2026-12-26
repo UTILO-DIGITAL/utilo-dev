@@ -264,21 +264,23 @@
    *  T0805 · Desde el catálogo de las marcas, además o.marca (sin «− / +» ni lo de Marta) y o.ambiente (el que se abre). */
   function abrir(o) {
     estilos();
+    // T0801 · Los textos que ve una marca, en su idioma (o.t, de telas/catalogo/idioma.js); en Mis telas, en castellano.
+    var t = o.t || function (es, h) { return es.replace(/\{(\w+)\}/g, function (m, k) { return h[k]; }); };
     var foto = o.imagen(o.dato('ENLACE_FOTO')), nombre = o.valor('COLOR') || o.codigo, codigo = o.codigo || '';
     var rapport = cmDe(o.dato('ID_DISENO.RAPPORT_ANCHO')), partes = ordenar(productoDe(o.valor('ID_SIMULACION'))), marca = !!o.marca;
     var factor = 1, actual = null, turno = 0, antes = document.activeElement;
     var cm = function () { return (rapport || CM_SIN_RAPPORT) * factor; };
     var velo = document.createElement('div');
     velo.className = 'amb-velo'; velo.setAttribute('role', 'dialog'); velo.setAttribute('aria-modal', 'true'); velo.setAttribute('aria-labelledby', 'amb-tit');
-    var lista = function (as) { return as.map(function (a) { return '<button type="button" data-amb="' + a.id + '" aria-pressed="false"><canvas></canvas><span><b>' + esc(a.mueble) + '</b><small>' + esc(a.nombre) + '</small></span></button>'; }).join(''); };
+    var lista = function (as) { return as.map(function (a) { return '<button type="button" data-amb="' + a.id + '" aria-pressed="false"><canvas></canvas><span><b>' + esc(t(a.mueble)) + '</b><small>' + esc(t(a.nombre)) + '</small></span></button>'; }).join(''); };
     velo.innerHTML = '<div class="amb-cab">' + (foto ? '<img src="' + esc(foto) + '" alt="" referrerpolicy="no-referrer">' : '') +
-      '<div><b id="amb-tit">' + esc(nombre) + ' en sus ambientes</b><small>' + esc(codigo) + '</small></div><button type="button" class="amb-x" data-cerrar aria-label="Cerrar">×</button></div>' +
-      '<div class="amb-escena"><div class="amb-lienzo"><canvas data-grande aria-label="La tela en el ambiente"></canvas><span class="amb-pinta" data-pinta hidden>Pintando…</span><p class="amb-msg" data-msg hidden></p></div>' +
-      '<aside class="amb-lado">' + (partes[0].length ? '<div><h4>' + (marca ? 'Para lo que se ha pensado' : 'Con su «Simular con»') + '</h4><div class="amb-lista">' + lista(partes[0]) + '</div></div>' : '') +
-      '<div><h4>' + (partes[0].length ? 'Otros productos' : 'Los ' + PRODUCTOS + ' productos') + '</h4><div class="amb-lista">' + lista(partes[1]) + '</div></div>' +
+      '<div><b id="amb-tit">' + esc(t('{nombre} en sus ambientes', { nombre: nombre })) + '</b><small>' + esc(codigo) + '</small></div><button type="button" class="amb-x" data-cerrar aria-label="' + esc(t('Cerrar')) + '">×</button></div>' +
+      '<div class="amb-escena"><div class="amb-lienzo"><canvas data-grande aria-label="' + esc(t('La tela en el ambiente')) + '"></canvas><span class="amb-pinta" data-pinta hidden>' + esc(t('Pintando…')) + '</span><p class="amb-msg" data-msg hidden></p></div>' +
+      '<aside class="amb-lado">' + (partes[0].length ? '<div><h4>' + (marca ? esc(t('Para lo que se ha pensado')) : 'Con su «Simular con»') + '</h4><div class="amb-lista">' + lista(partes[0]) + '</div></div>' : '') +
+      '<div><h4>' + esc(partes[0].length ? t('Otros productos') : t('Los {n} productos', { n: PRODUCTOS })) + '</h4><div class="amb-lista">' + lista(partes[1]) + '</div></div>' +
       (marca ? '' : '<div><h4>Tamaño del dibujo</h4><div class="amb-tam"><button type="button" data-menos aria-label="Dibujo más pequeño">−</button><output data-tam></output><button type="button" data-mas aria-label="Dibujo más grande">+</button></div><p class="amb-nota amb-tam-nota" data-tam-nota></p></div>') +
       '</aside></div>' +
-      '<div class="amb-pie"><p class="amb-nota" data-pie>Simulación orientativa' + (marca ? '.' : ', pintada en tu dispositivo sin IA ni coste.') + '</p><button type="button" class="u-btn" data-guardar>Guardar imagen</button></div>';
+      '<div class="amb-pie"><p class="amb-nota" data-pie>' + esc(t('Simulación orientativa')) + (marca ? '.' : ', pintada en tu dispositivo sin IA ni coste.') + '</p><button type="button" class="u-btn" data-guardar>' + esc(t('Guardar imagen')) + '</button></div>';
     document.body.appendChild(velo);
     document.body.style.overflow = 'hidden';
     var $ = function (s) { return velo.querySelector(s); }, grande = $('[data-grande]');
@@ -294,6 +296,7 @@
     function tecla(e) { if (e.key === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); cerrar(); } }
     function mensaje(t) { var m = $('[data-msg]'); m.textContent = t; m.hidden = !t; grande.hidden = !!t; $('[data-guardar]').disabled = !!t; }
     function fallo(e) {
+      if (marca) return mensaje(t('No se ha podido pintar esta tela.')); // a una marca, sin el detalle
       // Drive no deja leer los píxeles de sus fotos (ni la carga con permiso): solo se pintan las del almacén de la app (T0773).
       mensaje(/google\.com|googleusercontent\.com/i.test(foto) || (e && e.name === 'SecurityError') ? DRIVE : 'No se ha podido pintar: ' + ((e && e.message) || e) + '.');
     }
@@ -317,7 +320,8 @@
       return pintarEn(grande, actual).then(function () {
         if (yo !== turno) return;
         pinta.hidden = true; mensaje('');
-        $('[data-pie]').textContent = 'Simulación orientativa: ' + actual.mueble.toLowerCase() + ' ' + actual.del + (marca ? '.' : ', pintada en tu dispositivo sin IA ni coste.');
+        $('[data-pie]').textContent = marca ? t('Simulación orientativa: {mueble} {del}.', { mueble: t(actual.mueble).toLowerCase(), del: actual.del, nombre: t(actual.nombre).toLowerCase() })
+          : 'Simulación orientativa: ' + actual.mueble.toLowerCase() + ' ' + actual.del + ', pintada en tu dispositivo sin IA ni coste.';
         miniaturas(yo);
       }, function (e) { if (yo === turno) { pinta.hidden = true; fallo(e); } });
     }
@@ -338,7 +342,7 @@
       x.fillStyle = '#FFFFFF'; x.fillRect(0, 0, c.width, c.height);
       x.drawImage(grande, 0, 0);
       x.fillStyle = '#5F594F'; x.font = Math.round(alto * 0.5) + 'px system-ui, sans-serif'; x.textBaseline = 'middle';
-      x.fillText('Simulación orientativa' + (codigo ? ' · ' + codigo : ''), Math.round(alto * 0.5), grande.height + alto / 2);
+      x.fillText(t('Simulación orientativa') + (codigo ? ' · ' + codigo : ''), Math.round(alto * 0.5), grande.height + alto / 2);
       var nom = (codigo || 'tela') + '-' + actual.id + '.jpg';
       c.toBlob(function (blob) {
         if (!blob) { o.aviso('No se ha podido guardar la imagen.'); return; }
