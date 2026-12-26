@@ -1077,7 +1077,7 @@ html.fv-abierta, html.fv-abierta body { overflow: hidden; }
 .u .tb-op { min-height: 52px; padding: var(--e2) var(--e4); text-align: left; border: 1px solid var(--color-linea); border-radius: var(--radio);
   background: var(--color-superficie); color: var(--color-texto); font: 600 var(--letra-m)/1.3 var(--fuente-texto); cursor: pointer; }
 .u .tb-op.es { border: 2px solid var(--color-principal-oscuro); background: var(--color-bloque); }
-.u .tb-op.es::after { content: ' ✓'; color: var(--color-principal-oscuro); }
+.u .tb-op.es::after { content: ''; display: inline-block; width: 1em; height: 1em; vertical-align: -.125em; background: currentColor; -webkit-mask: var(--ico-ok) center / contain no-repeat; mask: var(--ico-ok) center / contain no-repeat; margin-left: 6px; color: var(--color-principal-oscuro); }
 
 /* T0422 · Entregas: la vista y «Filtros» en una línea; los filtros, en una hoja que sube desde abajo con botones; crear, con
    el botón flotante (en el móvil, un + redondo). */
@@ -1127,7 +1127,7 @@ html.fv-abierta, html.fv-abierta body { overflow: hidden; }
 .u #alta-velo.en-hoja .en-hoja-cab { position: sticky; top: calc(-1 * var(--e4)); margin-top: calc(-1 * var(--e4)); padding-top: var(--e4); background: var(--color-fondo); z-index: 1; }
 /* T0423 · La hoja de filtros: en los grupos de «varias», lo elegido lleva ✓ (se ve que se pueden marcar más); un grupo largo, con
    su buscador y «Ver las otras N». */
-.u .en-chips.varias .en-chip[aria-pressed=true]:not([data-v=""])::before { content: '✓'; margin-right: 6px; }
+.u .en-chips.varias .en-chip[aria-pressed=true]:not([data-v=""])::before { content: ''; display: inline-block; width: 1em; height: 1em; vertical-align: -.125em; background: currentColor; -webkit-mask: var(--ico-ok) center / contain no-repeat; mask: var(--ico-ok) center / contain no-repeat; margin-right: 6px; }
 .u .en-chip[hidden], .u .en-hoja-mas[hidden], .u .en-hoja-nada[hidden] { display: none; }
 .u .en-hoja-cu { margin-left: var(--e1); font-weight: 600; text-transform: none; color: var(--color-suave); }
 .u .en-hoja-busca { width: 100%; max-width: 420px; margin: 0 0 var(--e2); font-size: var(--letra-m); }

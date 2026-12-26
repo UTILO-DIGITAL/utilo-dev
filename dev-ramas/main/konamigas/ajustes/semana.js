@@ -113,7 +113,7 @@
       /** Lo básico de una liga para ver si está lista: cada cosa con ✓ o lo que falta. */
       function detalle(x) {
         var l = x.l, e = x.e, p = partidos[l.ID];
-        var fila = function (ok, t, v) { return '<li class="' + (ok ? 'aj-se-ok' : 'aj-se-mal') + '"><span>' + (ok ? '✓' : '!') + '</span><b>' + t + '</b> ' + v + '</li>'; };
+        var fila = function (ok, t, v) { return '<li class="' + (ok ? 'aj-se-ok' : 'aj-se-mal') + '"><span>' + (ok ? window.UN.icono('ok') : '!') + '</span><b>' + t + '</b> ' + v + '</li>'; };
         var nc = e.campos.filter(function (c) { return c.estado !== 'Contratado'; });
         return '<div class="aj-se-det"><ul>' +
           fila(!!l.ID_GESTOR, 'Gestor:', l.ID_GESTOR ? texto(A.nombre('STAFF', l.ID_GESTOR)) : 'sin poner') +
@@ -138,10 +138,10 @@
         }).join('') + '</select></label></div>';
         if (!s.dias.length && !s.sinDia.length) { el.innerHTML = html + '<p class="u-vacio">Esta temporada todavía no tiene ligas.</p>'; oir(); return; }
         var pend = s.dias.concat([{ ligas: s.sinDia }]).reduce(function (n, x) { return n + x.ligas.filter(function (y) { return !y.e.parada && y.e.faltan.length; }).length; }, 0);
-        if (s.paradas.length) html += '<section class="aj-cu-alertas" role="alert"><h3 class="n-grupo">⚠ ' + pl(s.paradas.length, 'liga sin arrancar', 'ligas sin arrancar') + '</h3><p>Sin equipos ni horarios: ' +
+        if (s.paradas.length) html += '<section class="aj-cu-alertas" role="alert"><h3 class="n-grupo">' + window.UN.icono('aviso') + ' ' + pl(s.paradas.length, 'liga sin arrancar', 'ligas sin arrancar') + '</h3><p>Sin equipos ni horarios: ' +
           s.paradas.map(function (y) { return '<button type="button" class="u-btn u-btn-texto" data-liga="' + texto(y.l.ID) + '">' + texto(y.l.NOMBRE) + '</button>' + (y.l.DIA_SEMANA ? ' (' + texto(y.l.DIA_SEMANA.toLowerCase()) + ')' : ''); }).join(', ') + '.</p></section>';
         if (pend) html += '<p class="aj-se-pend">' + pl(pend, 'liga con cosas pendientes', 'ligas con cosas pendientes') + ' (en naranja). Toca una liga para ver qué le falta.</p>';
-        else if (!s.paradas.length) html += '<p class="aj-cu-ok">✓ Todas las ligas tienen gestor, equipos, horarios y campos.</p>';
+        else if (!s.paradas.length) html += '<p class="aj-cu-ok">' + window.UN.icono('ok') + ' Todas las ligas tienen gestor, equipos, horarios y campos.</p>';
         var dia = function (titulo, x) {
           return '<section class="aj-se-dia"><h3 class="n-grupo">' + texto(titulo) + ' <span class="u-cifra">' + x.ligas.length + '</span></h3>' + x.comps.map(function (g) {
             return '<div class="aj-se-comp"><h4>' + texto(g.comp.NOMBRE) + '</h4>' + g.ligas.map(caja).join('') + '</div>';

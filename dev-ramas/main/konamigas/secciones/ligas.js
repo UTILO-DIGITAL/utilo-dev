@@ -876,7 +876,7 @@
         var mov = programa && S.jornada !== null && jornadaMovible(partidosLiga(actual.liga.ID), S.jornada, hoy()).ok;
         h += '<div class="lg-jcab"><h2 class="n-grupo' + (dia.jr ? ' lg-jr-t' : '') + '">' + texto(titu) + '</h2>' +
           (sub || mov ? '<p class="lg-jfecha">' + (sub ? '<span>' + texto(sub) + '</span>' : '') +
-            (mov ? '<button type="button" class="lg-jcambiar" data-accion="jornadas" title="Intercambiar la fecha con otra jornada"><span aria-hidden="true">⇄</span> Cambiar de fecha</button>' : '') + '</p>' : '') + '</div>';
+            (mov ? '<button type="button" class="lg-jcambiar" data-accion="jornadas" title="Intercambiar la fecha con otra jornada">' + window.UN.icono('cambiar') + ' Cambiar de fecha</button>' : '') + '</p>' : '') + '</div>';
         // Un día marcado como festivo o descanso en CALENDARIO no debería tener partidos: se avisa para corregirlo.
         var ch = choqueCalendario(d.cal, dia.fecha, dia.ps);
         h += ch ? '<p class="lg-pav lg-pav-ficha lg-av-no" role="alert">Ojo: este día está marcado como ' + texto(ch.motivo) + ' en el calendario y tiene ' + ch.n + (ch.n === 1 ? ' partido' : ' partidos') +
@@ -1450,7 +1450,7 @@
           s.FECHA_PAGO ? (s.FECHA_COMPENSACION ? '' : '<button type="button" class="u-btn u-btn-texto" data-despagar="multa">Deshacer el pago</button>')
             : '<button type="button" class="u-btn" data-pago="multa">La ha pagado</button>');
         if (r > 0 && s.FECHA_PAGO) h += linea(euros(r) + ' para ' + (rival || 'el rival') + (s.FECHA_COMPENSACION ? ': dados el ' + fecha(s.FECHA_COMPENSACION) : ': se los debemos'), !s.FECHA_COMPENSACION,
-          s.FECHA_COMPENSACION ? (justificantes[s.ID] ? '<a class="u-btn u-btn-texto" href="' + texto(justificantes[s.ID]) + '" target="_blank" rel="noopener">Ver el justificante ↗</a>' : '') +
+          s.FECHA_COMPENSACION ? (justificantes[s.ID] ? '<a class="u-btn u-btn-texto" href="' + texto(justificantes[s.ID]) + '" target="_blank" rel="noopener">Ver el justificante ' + window.UN.icono('fuera') + '</a>' : '') +
             '<button type="button" class="u-btn u-btn-texto" data-despagar="rival">Deshacer el pago</button>' : '<button type="button" class="u-btn" data-pago="rival">Ya se los hemos dado</button>');
         if (num(s.PARA_ARBITRO) > 0 && p && (p.ID_ARBITRO_REAL || p.ID_ARBITRO)) h += linea(euros(s.PARA_ARBITRO) + ' para ' + persona(p.ID_ARBITRO_REAL || p.ID_ARBITRO) + ', el árbitro: ' +
           (s.FECHA_PAGO ? 'en sus cobros, con su arbitraje' : 'cuando se pague la multa'), false, '');

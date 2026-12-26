@@ -973,7 +973,7 @@
         var fs = filasRecuento(M.stock, S.modelo, c.id);
         var todos = cs.reduce(function (l, x) { return l.concat(filasRecuento(M.stock, S.modelo, x.id)); }, []);
         var difs = diferencias(todos, b.contado), hechos = cs.filter(function (x) { return b.revisado[x.id]; }).length;
-        return '<div class="cm6-mandos">' + selModelo('cm-modelo') + '<label class="aj5-temp"><span class="u-oculto">Color</span><select id="cm-color">' + opciones(cs.map(function (x) { return [x.id, x.nombre + (b.revisado[x.id] ? ' ✓' : '')]; }), c.id) + '</select></label></div>' +
+        return '<div class="cm6-mandos">' + selModelo('cm-modelo') + '<label class="aj5-temp"><span class="u-oculto">Color</span><select id="cm-color">' + opciones(cs.map(function (x) { return [x.id, x.nombre + (b.revisado[x.id] ? ' · revisado' : '')]; }), c.id) + '</select></label></div>' +
           '<div class="cm6-recuento"><div class="cm6-barra-color" style="--m:' + texto(c.hex || 'transparent') + '"></div><h2>' + texto(c.nombre) + '</h2><p class="aj5-suave">' + hechos + ' de ' + plural(cs.length, 'color contado', 'colores contados') + '</p>' +
           fs.map(function (f) {
             var v = f.clave in b.contado ? n0(b.contado[f.clave]) : f.empieza, d = v - f.dice;

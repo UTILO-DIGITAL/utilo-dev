@@ -1049,7 +1049,7 @@
    */
   function htmlDocsPedido(p) {
     var url = function (u) { return /^https?:\/\//.test(String(u || '')); };
-    var a = function (u, t) { return '<a href="' + texto(u) + '" target="_blank" rel="noopener">' + t + ' ↗</a>'; };
+    var a = function (u, t) { return '<a href="' + texto(u) + '" target="_blank" rel="noopener">' + t + ' ' + window.UN.icono('fuera') + '</a>'; };
     var f = p.ID_FACTURA ? S.T.fila('FACTURAS', p.ID_FACTURA) : null, l = [];
     if (f) l.push(url(f.ARCHIVO_URL) ? a(f.ARCHIVO_URL, 'Factura ' + texto(f.NUMERO || f.ID)) : '<span class="u-nota">Factura ' + texto(f.NUMERO || f.ID) + ' (sin PDF en Economía)</span>');
     else l.push('<button type="button" data-cm-p="' + texto(p.ID) + '" data-cm-acc="factura">Enlazar factura</button>');

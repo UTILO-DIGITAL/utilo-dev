@@ -210,7 +210,7 @@
             var k = 'P' + f.ID;
             return '<div class="ta-aj-prod">' + inp(f, 'NOMBRE', 'Producto') + inp(f, 'GSM_DESDE', 'De, en g/m², ' + f.NOMBRE) + '<span>–</span>' +
               inp(f, 'GSM_HASTA', 'A, en g/m², ' + f.NOMBRE) + '<span class="ta-aj-u u-nota">g/m²</span>' +
-              (ctx.soloLeer ? '<span></span>' : '<button type="button" class="ta-aj-quitar" data-quitar-prod="' + texto(f.ID) + '" aria-label="Quitar ' + texto(f.NOMBRE) + '">✕</button>') +
+              (ctx.soloLeer ? '<span></span>' : '<button type="button" class="ta-aj-quitar" data-quitar-prod="' + texto(f.ID) + '" aria-label="Quitar ' + texto(f.NOMBRE) + '">' + window.UN.icono('x') + '</button>') +
               '<div class="ta-aj-pista" aria-hidden="true"><div class="ta-aj-rango" style="left:' + pc(f.GSM_DESDE) + ';right:calc(100% - ' + pc(f.GSM_HASTA) + ')"></div></div>' +
               (estado[k] ? '<span class="u-nota" role="status" style="grid-column:1/-1">' + texto(estado[k]) + '</span>' : '') +
               (aviso[k] ? '<span class="u-mal" style="grid-column:1/-1">' + texto(aviso[k]) + '</span>' : '') + '</div>';

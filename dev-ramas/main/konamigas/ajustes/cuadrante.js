@@ -405,7 +405,7 @@
           var rp = rep(x), q = cuenta(c, rp, x);
           var n = reparte ? alertas(c, rp, x).filter(function (a) { return a.tipo !== 'sinUsar'; }).length : (q.huecos < q.partidos ? 1 : 0);
           return '<button type="button" role="tab" data-dia="' + texto(x) + '" aria-selected="' + (x === S.dia) + '">' + texto(x) +
-            (!reparte ? ' <span class="u-cifra">' + q.huecos + '</span>' : '') + (n ? ' <span class="u-chip aj-cu-n">⚠' + (reparte ? ' ' + n : '') + '</span>' : '') + '</button>';
+            (!reparte ? ' <span class="u-cifra">' + q.huecos + '</span>' : '') + (n ? ' <span class="u-chip aj-cu-n">' + window.UN.icono('aviso') + (reparte ? ' ' + n : '<span class="u-oculto">Faltan huecos</span>') + '</span>' : '') + '</button>';
         }).join('') + '</div>';
         // Los campos de ese día (con franjas o partidos); con «Todos los campos», también los demás de la temporada.
         var cs = c.campos.filter(function (k) { var x = c.de(k.id, S.dia); return S.todos || x.franjas.length || (reparte && x.partidos.length); });
@@ -423,7 +423,7 @@
           }).join('') +
           '<div class="aj-cu-horas" style="height:' + alto + 'px">' + horas + '</div>' + cs.map(function (k) { return reparte ? columna(k, R, alto) : columnaAlq(k, alto); }).join('') +
           '</div></div>' +
-          (reparte ? '<p class="aj-cu-ley"><span class="aj-cu-alq">Alquilado</span><span class="aj-cu-no">Sin alquilar</span><span class="aj-cu-choque">⚠ Dos partidos a la vez</span><span class="aj-cu-fuera">Fuera de lo alquilado</span></p>' +
+          (reparte ? '<p class="aj-cu-ley"><span class="aj-cu-alq">Alquilado</span><span class="aj-cu-no">Sin alquilar</span><span class="aj-cu-choque">' + window.UN.icono('aviso') + ' Dos partidos a la vez</span><span class="aj-cu-fuera">Fuera de lo alquilado</span></p>' +
             '<p class="u-nota">Lo que no tiene franja alquilada sale en gris: un partido ahí no tiene campo reservado.</p>' + bandeja(d, per) :
             (puedeAlq ? '<p><button type="button" class="u-btn" data-alq-nueva>Añadir una franja el ' + texto(S.dia.toLowerCase()) + '</button></p>' : ''));
         el.innerHTML = html;
@@ -431,7 +431,7 @@
       }
       /** Las alertas del día, arriba del cuadrante: cada una se toca para ir a lo que la causa. */
       function avisos(as) {
-        if (!as.length) return '<p class="aj-cu-ok">✓ Este día cuadra: ningún partido a la vez, todos dentro de lo alquilado y cada liga con sus partidos.</p>';
+        if (!as.length) return '<p class="aj-cu-ok">' + window.UN.icono('ok') + ' Este día cuadra: ningún partido a la vez, todos dentro de lo alquilado y cada liga con sus partidos.</p>';
         var campo = function (k) { return texto((k.inst ? k.inst + ' · ' : '') + k.nombre); }, liga = function (id) { return texto(A.nombre('LIGAS', id)); };
         var graves = as.filter(function (a) { return a.tipo !== 'sinUsar'; }), leves = as.filter(function (a) { return a.tipo === 'sinUsar'; });
         var li = function (a) {
@@ -444,7 +444,7 @@
           if (a.tipo === 'sobran') return '<li><button type="button" class="u-btn u-btn-texto" data-liga-ficha="' + texto(a.liga.ID) + '">' + liga(a.liga.ID) + '</button>: ' + (a.n === 1 ? 'sobra 1 sitio' : 'sobran ' + a.n + ' sitios') + ' (tiene más horarios que partidos).</li>';
           return '<li>Alquilado sin usar: ' + campo(a.campo) + ', ' + a.libres.length + (a.libres.length === 1 ? ' sitio' : ' sitios') + ' (' + a.libres.map(function (r) { return hhmm(r[0]); }).join(', ') + ').</li>';
         };
-        return (graves.length ? '<section class="aj-cu-alertas" role="alert"><h3 class="n-grupo">⚠ Revisa <span class="u-cifra">' + graves.length + '</span></h3><ul>' + graves.map(li).join('') + '</ul></section>' : '') +
+        return (graves.length ? '<section class="aj-cu-alertas" role="alert"><h3 class="n-grupo">' + window.UN.icono('aviso') + ' Revisa <span class="u-cifra">' + graves.length + '</span></h3><ul>' + graves.map(li).join('') + '</ul></section>' : '') +
           (leves.length ? '<section class="aj-cu-alertas aj-cu-leve"><h3 class="n-grupo">Campos alquilados de más <span class="u-cifra">' + leves.length + '</span></h3><ul>' + leves.map(li).join('') + '</ul></section>' : '');
       }
       /**
@@ -535,9 +535,9 @@
         var pl = function (n, a, b) { return n + ' ' + (n === 1 ? a : b); };
         var txt = pl(q.huecos, 'hueco alquilado', 'huecos alquilados') + ' en ' + pl(q.campos, 'campo', 'campos') + '. Las ligas de este día necesitan ' +
           pl(q.partidos, 'partido', 'partidos') + ' por semana' + (q.sinEquipos ? ' (y ' + pl(q.sinEquipos, 'liga todavía sin equipos', 'ligas todavía sin equipos') + ')' : '') + '.';
-        if (q.huecos < q.partidos) return '<section class="aj-cu-alertas" role="alert"><h3 class="n-grupo">⚠ Faltan ' + pl(q.partidos - q.huecos, 'hueco', 'huecos') + ': alquila más</h3><p>' + texto(txt) + '</p></section>';
+        if (q.huecos < q.partidos) return '<section class="aj-cu-alertas" role="alert"><h3 class="n-grupo">' + window.UN.icono('aviso') + ' Faltan ' + pl(q.partidos - q.huecos, 'hueco', 'huecos') + ': alquila más</h3><p>' + texto(txt) + '</p></section>';
         if (q.huecos > q.partidos) return '<section class="aj-cu-alertas aj-cu-leve"><h3 class="n-grupo">Sobran ' + pl(q.huecos - q.partidos, 'hueco', 'huecos') + ' (alquilados de más)</h3><p>' + texto(txt) + '</p></section>';
-        return '<p class="aj-cu-ok">✓ ' + texto(txt) + ' Justo.</p>';
+        return '<p class="aj-cu-ok">' + window.UN.icono('ok') + ' ' + texto(txt) + ' Justo.</p>';
       }
       /** Una columna de la vista Lo alquilado: lo alquilado de fondo y sus huecos, vacíos. */
       function columnaAlq(k, alto) {
@@ -563,7 +563,7 @@
           h += '<button type="button" class="aj-cu-liga' + aviso + '" data-hueco="' + texto(p.h.ID) + '"' + (mueve ? ' data-arr="hueco"' : '') +
             ' style="top:' + (y(p.a) + 1) + 'px;height:' + (y(p.b) - y(p.a) - 2) + 'px;left:calc(' + (p.carril * w) + '% + 2px);width:calc(' + w + '% - 4px)"' +
             (p.choque ? ' title="Dos partidos a la vez en este campo"' : p.fuera ? ' title="Fuera de lo alquilado"' : '') + '>' +
-            '<span class="aj-cu-hora">' + hhmm(p.a) + '–' + hhmm(p.b) + '</span>' + (p.choque ? '⚠ ' : '') + texto(A.nombre('LIGAS', p.h.ID_LIGA)) +
+            '<span class="aj-cu-hora">' + hhmm(p.a) + '–' + hhmm(p.b) + '</span>' + (p.choque ? window.UN.icono('aviso') + ' ' : '') + texto(A.nombre('LIGAS', p.h.ID_LIGA)) +
             (p.h.ID_ARBITRO ? '<small>' + texto(A.nombre('STAFF', p.h.ID_ARBITRO)) + '</small>' : '') + '</button>';
         });
         return '<div class="aj-cu-col aj-cu-no" data-col="' + texto(k.id) + '" style="height:' + alto + 'px">' + h + '</div>';
@@ -581,7 +581,7 @@
             }
             var estado = r.partidos === null ? 'sin equipos todavía' : r.equipos + (r.equipos === 1 ? ' equipo' : ' equipos') + ' · ' + r.partidos + (r.partidos === 1 ? ' partido' : ' partidos');
             var cuenta = r.partidos === null ? r.puestos + ' puestos' : r.faltan ? '<strong>faltan ' + r.faltan + '</strong>' :
-              r.sobran ? '<span class="aj-cu-sobra">sobran ' + r.sobran + (r.sobran === 1 ? ' sitio' : ' sitios') + '</span>' : '✓ todos puestos';
+              r.sobran ? '<span class="aj-cu-sobra">sobran ' + r.sobran + (r.sobran === 1 ? ' sitio' : ' sitios') + '</span>' : window.UN.icono('ok') + ' todos puestos';
             var comp = (T.fila('COMPETICIONES', l.ID_COMPETICION) || {}).NOMBRE;
             return '<div class="aj-cu-rep"><div class="aj-cu-rep-n"><button type="button" class="u-btn u-btn-texto" data-liga-ficha="' + texto(l.ID) + '">' + nom + '</button>' +
               (comp ? '<small>' + texto(comp) + '</small>' : '') +

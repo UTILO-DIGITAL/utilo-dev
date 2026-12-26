@@ -239,7 +239,22 @@
       return dir * cmp(a, b) || i - j;
     });
   }
-  if (typeof window === 'undefined') { if (typeof module !== 'undefined') module.exports = { plano: plano, trozos: trozos, casaCodigo: casaCodigo, nombreCorto: nombreCorto, esqueleto: esqueleto, cumpleCifra: cumpleCifra, nombreCifra: nombreCifra, fallo: fallo, miaCifra: miaCifra, versionesSinVer: versionesSinVer, novedadesCortas: novedadesCortas, repartoNovedades: repartoNovedades, escucharTodo: escucharTodo, valorOrden: valorOrden, tipoColumna: tipoColumna, siguienteSentido: siguienteSentido, ordenFilas: ordenFilas }; return; }
+  /**
+   * T1084 · El juego de iconos que van con texto (flechas, avisos, hecho…): SVG de la app en vez de un carácter, que el móvil
+   * puede dibujar como emoji. Mide lo que la letra que lleva al lado y toma su color; no se lee en voz alta (lo dice el texto
+   * o el aria-label). La prueba probar-simbolos.js no deja entrar ninguno de esos caracteres en web/.
+   */
+  var ICONOS = {
+    ordenar: '<path d="M7 5v14M4 16l3 3 3-3M17 19V5M14 8l3-3 3 3"/>', sube: '<path d="M12 19V5M6 11l6-6 6 6"/>', baja: '<path d="M12 5v14M6 13l6 6 6-6"/>',
+    fuera: '<path d="M7 17L17 7M9 7h8v8"/>', cambiar: '<path d="M4 8h16M16 4l4 4-4 4M20 16H4M8 12l-4 4 4 4"/>', intro: '<path d="M19 5v8H5M9 9l-4 4 4 4"/>',
+    ok: '<path d="M5 12.5l4.5 4.5L19 7"/>', x: '<path d="M6 6l12 12M18 6L6 18"/>', marcha: '<circle cx="12" cy="12" r="8" stroke-dasharray="3.5 4.9"/>',
+    aviso: '<path d="M12 4l9 16H3z"/><path d="M12 10v4.5M12 17.3v.2"/>', candado: '<rect x="5" y="10.5" width="14" height="10" rx="2"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/>'
+  };
+  function icono(n) {
+    return '<svg class="u-ic" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (ICONOS[n] || '') + '</svg>';
+  }
+
+  if (typeof window === 'undefined') { if (typeof module !== 'undefined') module.exports = { icono: icono, ICONOS: ICONOS, plano: plano, trozos: trozos, casaCodigo: casaCodigo, nombreCorto: nombreCorto, esqueleto: esqueleto, cumpleCifra: cumpleCifra, nombreCifra: nombreCifra, fallo: fallo, miaCifra: miaCifra, versionesSinVer: versionesSinVer, novedadesCortas: novedadesCortas, repartoNovedades: repartoNovedades, escucharTodo: escucharTodo, valorOrden: valorOrden, tipoColumna: tipoColumna, siguienteSentido: siguienteSentido, ordenFilas: ordenFilas }; return; }
   var C = window.KANBAN || {};
   var CLAVE = 'nucleo_' + (C.clave || 'negocio');
   // Raíz de utilo-web (…/utilo-web/): de aquí cuelgan nucleo/, kanban4/, estilos/ y la carpeta de cada negocio.
@@ -595,6 +610,8 @@
     trozos: trozos,
     /** T0229 · El esqueleto de una vista mientras carga (ver esqueleto, arriba): UN.esqueleto('lista' | 'tablero' | 'ficha' | 'bloques', n, aviso). */
     esqueleto: esqueleto,
+    /** T1084 · Un icono del juego de la app, del tamaño de la letra (ver ICONOS, arriba): UN.icono('ok' | 'x' | 'aviso' | 'fuera'…). */
+    icono: icono,
     /** T1009 · La ventana para confirmar lo que no tiene vuelta atrás (ver confirmar, abajo): UN.confirmar({ titulo, texto, accion, hacer, hecho }). */
     confirmar: function (o) { return confirmar(o); },
     /** T1006 · Un fallo dicho para quien usa la app (ver fallo, arriba): lo técnico no se enseña, se dice qué hacer. */
@@ -1822,7 +1839,7 @@
       var o = dir && b._col === col ? (dir > 0 ? 'ascending' : 'descending') : '';
       if (o) th.setAttribute('aria-sort', o); else th.removeAttribute('aria-sort');
       b.classList.toggle('u-ord-on', !!o);
-      b.lastChild.textContent = o === 'ascending' ? '↑' : (o === 'descending' ? '↓' : '↕');
+      b.lastChild.innerHTML = icono(o === 'ascending' ? 'sube' : (o === 'descending' ? 'baja' : 'ordenar'));
     });
   }
   /** Las filas de la tabla, por trozos, en el orden de la sección; y el orden guardado, otra vez. Si en ningún grupo hay tres
@@ -1857,7 +1874,7 @@
       var th = x[0], b = document.createElement('button');
       b.type = 'button'; b.className = 'u-ord'; b._col = x[1]; b.title = 'Ordenar por ' + x[2].toLowerCase();
       while (th.firstChild) b.appendChild(th.firstChild);
-      var f = document.createElement('span'); f.className = 'u-ord-f'; f.setAttribute('aria-hidden', 'true'); f.textContent = '↕';
+      var f = document.createElement('span'); f.className = 'u-ord-f'; f.setAttribute('aria-hidden', 'true'); f.innerHTML = icono('ordenar');
       b.appendChild(f); th.appendChild(b);
     });
     filasDe(tb);

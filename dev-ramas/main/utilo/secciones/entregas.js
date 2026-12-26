@@ -628,7 +628,7 @@
           '<button type="button" class="' + cls + '" data-e="' + texto(c.id) + '" style="left:' + c.x + 'px;top:' + c.y + 'px;width:' + c.w + 'px;height:' + c.h + 'px" aria-label="' + texto(aria) + '" aria-pressed="' + (c.id === sel) + '">' +
           '<span class="mp-cn"><b>' + texto(c.corto) + '</b> ' + texto(e.NOMBRE) + '</span>' +
           '<span class="mp-sub">' + texto(e.QUE_INCLUYE || '') + '</span>' + barra(p) +
-          (lista ? '<span class="mp-pie"><span class="mp-num mp-verde mp-todo">✓ Todo hecho</span><span class="mp-fe">' + p.hechas + ' de ' + p.total + '</span></span>' :
+          (lista ? '<span class="mp-pie"><span class="mp-num mp-verde mp-todo">' + window.UN.icono('ok') + ' Todo hecho</span><span class="mp-fe">' + p.hechas + ' de ' + p.total + '</span></span>' :
             '<span class="mp-pie"><span class="mp-num">' + (p.total ? p.hechas + ' de ' + p.total + ' hechas · ' + p.pct + ' %' : 'Sin tareas') + '</span><span class="mp-fe">' + texto(estado) + '</span></span>') +
           (av.length ? '<span class="mp-avs">' + av.map(function (a) { return '<span class="' + a.cls + '">' + texto(a.txt) + '</span>'; }).join('') + '</span>' : '') +
           '</button>';
@@ -847,7 +847,7 @@
       function bandaLista(e, p) {
         if (!todoHecho(e, p)) return '';
         var puede = puedeEntregar(e, p);
-        return '<div class="en-lista-banda"><span class="en-lista-ico" aria-hidden="true">✓</span><div class="en-lista-t"><b>Todo hecho</b>' +
+        return '<div class="en-lista-banda"><span class="en-lista-ico" aria-hidden="true">' + window.UN.icono('ok') + '</span><div class="en-lista-t"><b>Todo hecho</b>' +
           '<span>' + (p.total === 1 ? 'Su tarea está publicada' : 'Sus ' + p.total + ' tareas están publicadas') + '. ' +
           (puede ? 'Márcala entregada cuando se cumpla su criterio.' : 'Falta que la marque entregada quien la lleva.') + '</span></div>' +
           (puede ? '<button type="button" class="u-btn" data-entregar="' + texto(e.ID) + '">Marcar entregada</button>' : '') + '</div>';

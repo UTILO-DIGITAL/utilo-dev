@@ -380,7 +380,7 @@
         var n = entero(l.NIVEL);
         return '<section class="rp-liga' + (l.cerrada ? ' rp-liga-cerrada' : '') + (n ? ' rp-n' + Math.min(n, 5) : '') + '" data-rp-zona="' + texto(l.ID) + '"' + (l.cerrada ? ' data-rp-fija' : '') + ' aria-label="' + texto('Liga ' + l.NOMBRE) + '">' +
           '<header><div>' + (n || ctx.soloLeer ? '<span class="rp-nivel">' + texto(n ? 'Nivel ' + n : 'Sin nivel') + '</span>' :
-            '<button type="button" class="rp-nivel rp-nivel-falta" data-rp-liga-ficha="' + texto(l.ID) + '" title="Poner el nivel de la liga">Sin nivel ›</button>') + '<h3>' + (l.cerrada ? '🔒 ' : '') + texto(l.NOMBRE) + '</h3><small>' + texto(pl(l.horarios, 'horario', 'horarios')) + '</small></div>' + pz + '</header>' +
+            '<button type="button" class="rp-nivel rp-nivel-falta" data-rp-liga-ficha="' + texto(l.ID) + '" title="Poner el nivel de la liga">Sin nivel ›</button>') + '<h3>' + (l.cerrada ? window.UN.icono('candado') + ' ' : '') + texto(l.NOMBRE) + '</h3><small>' + texto(pl(l.horarios, 'horario', 'horarios')) + '</small></div>' + pz + '</header>' +
           (l.avisos.length && !l.cerrada ? '<ul class="rp-avisos">' + l.avisos.map(function (a) { return '<li>' + texto(a) + '</li>'; }).join('') + '</ul>' : '') +
           '<ul class="rp-eqs">' + (l.equipos.length ? l.equipos.map(function (e) { return tarjeta(e, l); }).join('') : '<li class="rp-vacia">' + (l.cerrada ? 'Sin equipos' : ctx.soloLeer ? 'Sin equipos todavía' : 'Arrastra aquí sus equipos') + '</li>') + '</ul>' + pie + '</section>';
       }
@@ -454,7 +454,7 @@
           if (B.porDia.length > 1) h += '<div class="rp-dias" role="tablist" aria-label="Días">' + B.porDia.map(function (g) {
             var t = [g.candidatos ? pl(g.candidatos, 'por poner', 'por poner') : '', g.sinSitio ? pl(g.sinSitio, 'sin sitio', 'sin sitio') : '', g.libres === null || !g.abiertas ? '' : pl(g.libres, 'libre', 'libres')].filter(String).join(' · ');
             return '<button type="button" role="tab" class="rp-diab' + (g.dia === dia ? ' rp-diab-sel' : '') + (!g.abiertas ? ' rp-diab-cerrado' : '') + '" aria-selected="' + (g.dia === dia) + '" data-rp-dia="' + texto(g.dia) + '">' +
-              '<b>' + texto(g.dia || 'Sin día') + (g.abiertas ? '' : ' 🔒') + '</b><small>' + texto((!g.abiertas ? 'cerrado' + (t ? ' · ' : '') : '') + (t || (g.abiertas ? 'nada por poner' : ''))) + '</small></button>';
+              '<b>' + texto(g.dia || 'Sin día') + (g.abiertas ? '' : ' ' + window.UN.icono('candado')) + '</b><small>' + texto((!g.abiertas ? 'cerrado' + (t ? ' · ' : '') : '') + (t || (g.abiertas ? 'nada por poner' : ''))) + '</small></button>';
           }).join('') + '<button type="button" role="tab" class="rp-diab' + (dia === '*' ? ' rp-diab-sel' : '') + '" aria-selected="' + (dia === '*') + '" data-rp-dia="*"><b>Todos</b><small>' +
             texto(pl(B.sinLiga.length, 'sin liga', 'sin liga')) + '</small></button></div>';
           h += '<p class="rp-leyenda"><span><span class="rp-fz rp-f3">3</span> nivel del equipo (1 a 5)</span><span>· <b>3 / 9</b> equipos de la liga / los que caben</span><span>· borde naranja: le falta la señal</span></p>';

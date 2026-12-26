@@ -99,6 +99,8 @@
 
   /* ---------- utilidades ---------- */
 
+  // T1084: el «hecho» del juego de iconos (nucleo.js, UN.icono): esta página no carga el núcleo.
+  var ICO_OK = '<svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-.125em" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7"/></svg>';
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
 
   /** T0848 · Sin datos encadenados con «·» (protocolo 1.5): cada detalle en su línea, pequeño (pequenas) o con un salto (lineas). */
@@ -1496,7 +1498,7 @@
       alDia();
     });
     var bTodo = document.getElementById('ins-aceptar-todo');
-    function estadoTodo() { var todo = oblig.every(function (k) { return f.elements[k] && f.elements[k].checked; }); bTodo.classList.toggle('hecho', todo); bTodo.textContent = todo ? '✓ ' + t('jugadora.aceptado') : t('jugadora.aceptarTodo'); }
+    function estadoTodo() { var todo = oblig.every(function (k) { return f.elements[k] && f.elements[k].checked; }); bTodo.classList.toggle('hecho', todo); bTodo.innerHTML = todo ? ICO_OK + ' ' + esc(t('jugadora.aceptado')) : esc(t('jugadora.aceptarTodo')); }
     bTodo.addEventListener('click', function () {
       oblig.forEach(function (k) { if (f.elements[k]) { f.elements[k].checked = true; quitarMal(f.elements[k]); } });
       estadoTodo(); alDia();
@@ -1689,7 +1691,7 @@
             return '<article class="ins-banco-c' + (marcado ? ' marcado' : '') + '"><h3>' + esc(e.nombre) + '</h3><p class="ins-banco-n">' + esc(e.buscan ? t(B + 'buscan', { N: e.buscan }) : t(B + 'buscanAlgunas')) + '</p>' +
               '<p class="ins-comp-d">' + lineas([nomC(e.competicion), opcionTxt(e.liga), e.liga && dia(String(e.liga).split(' · ')[0]) === diasTxt(e.dias) ? '' : diasTxt(e.dias), e.nivel ? t(B + 'nivel', { N: e.nivel }) : '', t(B + 'inscritas', { N: e.inscritas })]) + '</p>' +
               '<button type="button" class="ins-boton' + (marcado ? ' secundario' : '') + '" data-interes="' + esc(e.id) + '" data-comp="' + esc(e.competicion) + '" aria-pressed="' + marcado + '">' +
-              esc(marcado ? '✓ ' + t(B + 'marcado') : t(B + 'meInteresa')) + '</button></article>';
+              (marcado ? ICO_OK + ' ' + esc(t(B + 'marcado')) : esc(t(B + 'meInteresa'))) + '</button></article>';
           }).join('') + '</div>' : '<p class="ins-aviso">' + esc(t(B + 'sinEquipos')) + '</p>') +
           '<div class="ins-bloque"><h3>' + esc(t(B + 'equipoBusca')) + '</h3><p>' + esc(t(B + 'equipoBuscaTexto')) + '</p></div>'
         : (jus.length ? '<div class="ins-banco">' + jus.map(function (j) {

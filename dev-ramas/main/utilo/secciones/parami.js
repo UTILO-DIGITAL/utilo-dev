@@ -532,7 +532,7 @@
       var GH = {}, ghClave = '', ghCuando = 0, ghMirando = false, ghReloj = null;
       function chipGithub(t) {
         var e = etiquetaGithub(GH[t.ID], Date.now());
-        return e ? '<span class="pm-gh pm-gh-' + e.tono + '"><span aria-hidden="true">' + (e.tono === 'mal' ? '✕' : '◌') + '</span>' + texto(e.texto) + '</span>' : '';
+        return e ? '<span class="pm-gh pm-gh-' + e.tono + '"><span aria-hidden="true">' + window.UN.icono(e.tono === 'mal' ? 'x' : 'marcha') + '</span>' + texto(e.texto) + '</span>' : '';
       }
       function mirarGithub(ids) {
         var clave = ids.join(','), enMarcha = ids.some(function (id) { var e = etiquetaGithub(GH[id], Date.now()); return e && e.tono === 'va'; });

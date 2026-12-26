@@ -1483,9 +1483,9 @@
       }
       function lineaPr(p) {
         var como = p.estado === 'fusionada' ? 'ya fusionada' : p.estado === 'cerrada' ? 'cerrada sin fusionar' :
-          (p.pruebas === 'bien' ? '«Pruebas» ✅' : p.pruebas === 'mal' ? '«Pruebas» ❌' : p.pruebas === 'en marcha' ? '«Pruebas» sin acabar' : 'sin «Pruebas»') +
+          (p.pruebas === 'bien' ? window.UN.icono('ok') + ' «Pruebas» en verde' : p.pruebas === 'mal' ? window.UN.icono('x') + ' «Pruebas» en rojo' : p.pruebas === 'en marcha' ? '«Pruebas» sin acabar' : 'sin «Pruebas»') +
           ' · ' + (p.conflictos === false ? 'sin conflictos' : p.conflictos ? 'con conflictos' : 'conflictos sin mirar');
-        return '<li><a href="' + texto(p.url) + '" target="_blank" rel="noopener">PR ' + texto(p.repo + ' #' + p.numero) + '</a> · ' + texto(como) + '</li>';
+        return '<li><a href="' + texto(p.url) + '" target="_blank" rel="noopener">PR ' + texto(p.repo + ' #' + p.numero) + '</a> · ' + como + '</li>';
       }
       function htmlAprobar(t) {
         var id = String(t.ID), a = aprob[id] || {}, r = a.r || {}, prs = r.prs || [];
@@ -1707,7 +1707,7 @@
         if (!g || !conGithub(t)) return '';
         var ahora = Date.now(), L = lineasGithub(g.a, ahora, t.VER_EN_DEV || t.COMPROBAR === 'DEV' ? enlaceDev(id, t.VER_EN_DEV) : '');
         if (!L.length && !g.error) return g.mirando && !g.mirado ? '<div class="bloque fgh"><h3>En GitHub</h3><p class="u-nota">Mirando…</p></div>' : '';
-        var ico = { bien: '✓', mal: '✕', va: '◌', nada: '–' };
+        var ico = { bien: window.UN.icono('ok'), mal: window.UN.icono('x'), va: window.UN.icono('marcha'), nada: '–' };
         var cuando = g.mirando ? 'Mirando…' : g.mirado ? 'Mirado ' + haceGh(new Date(g.mirado).toISOString(), ahora) + (ghEnMarcha(g.a) ? ' · se pone al día solo' : '') : '';
         return '<div class="bloque fgh"><h3>En GitHub' + (cuando ? ' <small>' + texto(cuando) + '</small>' : '') + '</h3>' +
           (L.length ? '<ul class="fgh-l">' + L.map(function (l) {

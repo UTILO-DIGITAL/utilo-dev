@@ -4,10 +4,10 @@
    "tarea": "",
    "titulo": "Lo fusionado (aún no publicado)",
    "pr": null,
-   "commit": "ad3fcf95",
-   "ultimo": "Merge pull request #745 from UTILO-DIGITAL/T0788-portada-diseno",
+   "commit": "e21e0340",
+   "ultimo": "Merge pull request #746 from UTILO-DIGITAL/T1078-trimestre-gestoria",
    "quien": "",
-   "fecha": "2026-12-26T16:46:11.997Z",
+   "fecha": "2026-12-26T16:48:46.186Z",
    "toca": [],
    "comun": false,
    "paginas": [
@@ -483,7 +483,8 @@
      "20261226132738_intereses_metros.sql",
      "20261226133000_reunion_apuntes.sql",
      "20261226154613_portada_disenos.sql",
-     "20261226154700_catalogo_portada.sql"
+     "20261226154700_catalogo_portada.sql",
+     "20261226170000_gestoria.sql"
     ],
     "utilo": [
      "20261105150000_latido.sql",

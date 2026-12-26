@@ -923,7 +923,7 @@
             (r.deMas ? '<span class="eq5-chip eq5-cifra">De más, por decidir <b>' + texto(euros(r.deMas)) + '</b></span>' : '') +
             (r.enCajas ? '<span class="eq5-chip eq5-cifra">En cajas de gestores <b>' + texto(euros(r.enCajas)) + '</b></span>' : '');
           if (S.FC.que !== 'todo') l.push(['fc-que', QUE_C.filter(function (x) { return x[0] === S.FC.que; })[0][1]]);
-          return c + l.map(function (x) { return '<button type="button" class="eq5-chip" data-quitar="' + x[0] + '">' + texto(x[1]) + ' <span aria-hidden="true">✕</span><span class="u-oculto">Quitar</span></button>'; }).join('');
+          return c + l.map(function (x) { return '<button type="button" class="eq5-chip" data-quitar="' + x[0] + '">' + texto(x[1]) + ' <span aria-hidden="true">' + window.UN.icono('x') + '</span><span class="u-oculto">Quitar</span></button>'; }).join('');
         }
         if (S.vista === 'jugadoras') {
           if (S.FJ.que !== 'todas') l.push(['fj-que', QUE_J.filter(function (x) { return x[0] === S.FJ.que; })[0][1]]);
@@ -934,7 +934,7 @@
           if (S.F.sinGrupo) l.push(['f-grupo', 'Sin grupo de WhatsApp']);
           if (S.F.sinXporty) l.push(['f-xporty', 'Sin Xporty']);
         }
-        return l.map(function (c) { return '<button type="button" class="eq5-chip" data-quitar="' + c[0] + '">' + texto(c[1]) + ' <span aria-hidden="true">✕</span><span class="u-oculto">Quitar</span></button>'; }).join('');
+        return l.map(function (c) { return '<button type="button" class="eq5-chip" data-quitar="' + c[0] + '">' + texto(c[1]) + ' <span aria-hidden="true">' + window.UN.icono('x') + '</span><span class="u-oculto">Quitar</span></button>'; }).join('');
       }
 
       /* ---------- Equipos ---------- */

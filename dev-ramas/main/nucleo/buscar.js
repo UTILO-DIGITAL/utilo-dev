@@ -207,7 +207,7 @@
       'placeholder="' + texto(o.placeholder || 'Busca un nombre, una persona o un código') + '" aria-label="Buscar en toda la app" aria-controls="bu-res">' +
       '<button type="button" class="bu-cerrar" id="bu-cerrar"><span class="bu-movil">Cancelar</span><span class="bu-ancho">Cerrar</span></button></div>' +
       '<div class="bu-res" id="bu-res" aria-live="polite"></div>' +
-      '<div class="bu-pie" aria-hidden="true"><span><kbd>↑</kbd><kbd>↓</kbd> para moverte</span><span><kbd>↵</kbd> para abrir</span><span><kbd>Esc</kbd> para cerrar</span></div></div>';
+      '<div class="bu-pie" aria-hidden="true"><span><kbd>' + window.UN.icono('sube') + '</kbd><kbd>' + window.UN.icono('baja') + '</kbd> para moverte</span><span><kbd>' + window.UN.icono('intro') + '</kbd> para abrir</span><span><kbd>Esc</kbd> para cerrar</span></div></div>';
     document.body.appendChild(velo);
     A = { o: o, velo: velo, q: velo.querySelector('#bu-q'), res: velo.querySelector('#bu-res'), indices: null, cargando: true, abiertos: {}, activa: 0,
       antes: document.activeElement, bloqueo: document.body.style.overflow };

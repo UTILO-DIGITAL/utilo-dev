@@ -463,7 +463,7 @@
           var num = col && (col.tipo === 'numero' || col.tipo === 'importe');
           var enlace = col && col.tipo === 'texto' && /^https?:\/\//.test(String(v));
           return '<td' + (num ? ' class="num"' : i === 0 ? ' class="u-tabla-t"' : '') + '>' + (col && col.tipo !== 'ref' ? muestra(f[c]) : '') +
-            (enlace ? '<a href="' + texto(v) + '" target="_blank" rel="noopener" data-enlace>Abrir ↗</a>' : texto(v)) +
+            (enlace ? '<a href="' + texto(v) + '" target="_blank" rel="noopener" data-enlace>Abrir ' + window.UN.icono('fuera') + '</a>' : texto(v)) +
             (i === 0 && deBaja(spec, f) ? ' <span class="u-chip">De baja</span>' : '') + (i === 0 && f._pendiente ? ' <span class="u-nota">Guardando…</span>' : '') +
             (i === 0 ? notasHtml(t, spec, f) : '') + '</td>';
         }).join('');
@@ -494,7 +494,7 @@
         var fs = ordenar(t, spec, filtrar(todas.filter(function (f) { return !vacio(f[E[t].clave]); }), { spec: spec, q: S.q, bajas: S.bajas, per: conPer && S.per !== '-' ? S.per : '', periodo: perDe, textos: function (f) { return textosFila(t, spec, f); } }));
         cont.innerHTML = '<p><button type="button" class="u-btn u-btn-texto" data-vista="">‹ ' + texto(ctx.titulo) + '</button></p>' +
           (spec.texto ? '<p class="u-nota n-ayuda">' + texto(spec.texto) + '</p>' : '') + pestanasModo(spec) +
-          (sinId.length ? '<p class="u-aviso">⚠ ' + sinId.length + (sinId.length === 1 ? ' fila no tiene ' : ' filas no tienen ') + texto(etiqueta(spec, E[t].clave).toLowerCase()) + ' en el Excel (' +
+          (sinId.length ? '<p class="u-aviso">' + window.UN.icono('aviso') + ' ' + sinId.length + (sinId.length === 1 ? ' fila no tiene ' : ' filas no tienen ') + texto(etiqueta(spec, E[t].clave).toLowerCase()) + ' en el Excel (' +
             texto(sinId.slice(0, 3).map(function (f) { return nombreFila(t, f); }).join(', ')) + (sinId.length > 3 ? '…' : '') + '): no se pueden usar y lo que apunta a ellas no las encuentra. Hay que ponérselo en el Excel.</p>' : '') +
           '<div class="u-filtros">' +
           '<label class="u-campo"><span class="u-etiqueta">Buscar</span><input type="search" id="aj-q" value="' + texto(S.q) + '" placeholder="Escribe para buscar"></label>' +
@@ -616,7 +616,7 @@
       function atras() { pila.pop(); var x = pila.pop(); if (x) ficha(x.spec, x.id, x.madre, x.pre, x.op); else cerrar(); }
       function confirmar(b, t, f) { if (b.getAttribute('data-ok')) { f(); return; } b.setAttribute('data-ok', '1'); b.textContent = t; }
       function verError(mal) { var e = vent.querySelector('.u-error'); e.textContent = mal.join(' '); e.hidden = !mal.length; }
-      function dato(et, v) { return '<div class="eco-df"><span>' + texto(et) + '</span><span>' + (v === '' ? '—' : /^https?:\/\//.test(String(v)) ? '<a href="' + texto(v) + '" target="_blank" rel="noopener">Abrir ↗</a>' : muestra(v) + texto(v)) + '</span></div>'; }
+      function dato(et, v) { return '<div class="eco-df"><span>' + texto(et) + '</span><span>' + (v === '' ? '—' : /^https?:\/\//.test(String(v)) ? '<a href="' + texto(v) + '" target="_blank" rel="noopener">Abrir ' + window.UN.icono('fuera') + '</a>' : muestra(v) + texto(v)) + '</span></div>'; }
 
       /** El campo de una columna para editarla. */
       function entrada(t, spec, c, v, nueva) {
@@ -637,7 +637,7 @@
           // T0292: el enlace de un archivo (el diseño de un modelo): se pega, se sube a su carpeta o se elige de Drive.
           var ar = spec.archivos[c.n], hay = /^https?:\/\//.test(String(v || ''));
           html = '<input type="url" id="' + id + '" value="' + texto(v) + '" placeholder="Enlace del archivo">' +
-            '<span class="aj-archivo">' + (hay ? '<a href="' + texto(v) + '" target="_blank" rel="noopener">Abrir ↗</a>' : '') +
+            '<span class="aj-archivo">' + (hay ? '<a href="' + texto(v) + '" target="_blank" rel="noopener">Abrir ' + window.UN.icono('fuera') + '</a>' : '') +
             (puede && ar.carpeta ? '<label class="u-btn u-btn-texto"><input type="file" accept="application/pdf,image/jpeg,image/png,image/webp" hidden data-aj-subir="' + texto(c.n) + '">Subir PDF o imagen</label>' +
               '<button type="button" class="u-btn u-btn-texto" data-aj-elegir="' + texto(c.n) + '">Elegir de Drive</button>' :
               puede ? '<span class="u-nota">Para subirlo desde aquí falta la carpeta' + (ar.nombreCarpeta ? ' ' + texto(ar.nombreCarpeta) : '') + ' en Drive; mientras, pega el enlace.</span>' : '') +
@@ -696,7 +696,7 @@
           '<h2 id="aj-vt">' + (nueva ? 'Añadir · ' + texto(tituloTabla(spec)) : texto(nombreFila(t, f))) + '</h2>' +
           (madre && pila.length < 2 ? '<p class="u-nota">' + texto(tituloTabla(spec)) + ' de ' + texto(nomMadre) + '</p>' : '') +
           // T0294 (Javi): recién añadida, se queda abierta para añadir sus hijas; que se vea que ya está guardada.
-          (op.recien && !nueva ? '<p class="aj-recien" role="status">✓ Guardada' + EXCEL + '. Ahora puedes añadir ' + texto((spec.hijas || []).map(function (h) { return tituloTabla(h).toLowerCase(); })
+          (op.recien && !nueva ? '<p class="aj-recien" role="status">' + window.UN.icono('ok') + ' Guardada' + EXCEL + '. Ahora puedes añadir ' + texto((spec.hijas || []).map(function (h) { return tituloTabla(h).toLowerCase(); })
             .reduce(function (a, x, i, l) { return a + (i ? (i === l.length - 1 ? ' y ' : ', ') : '') + x; }, '')) + ', o cerrarla.</p>' : '') +
           (baja ? '<p><span class="u-chip">De baja</span></p>' : '') +
           (f && f._pendiente ? '<p class="u-nota">Guardando' + EXCEL + '…</p>' : '') +

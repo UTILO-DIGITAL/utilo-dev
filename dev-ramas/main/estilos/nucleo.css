@@ -99,6 +99,10 @@ body.u { margin: 0; background: var(--color-fondo); color: var(--color-texto);
 .u .u-btn-claro { background: var(--color-fondo); color: var(--color-principal-oscuro); border-color: var(--color-fondo); }
 .u .u-btn-texto { border-color: transparent; padding: 0 var(--e2); text-decoration: underline; }
 .u .u-btn-icono { width: 44px; padding: 0; }
+/* T1084 · Los iconos que van con el texto (nucleo.js, UN.icono): del tamaño de su letra, también dentro de un botón. El «hecho»
+   de los ::before y ::after, con --ico-ok de máscara: toma el color de la letra. */
+.u { --ico-ok: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7'/%3E%3C/svg%3E"); }
+.u .u-ic { width: 1em; height: 1em; flex: none; vertical-align: -.125em; }
 .u .u-btn svg, .u .u-icono { width: 20px; height: 20px; flex: none; stroke: currentColor; fill: none;
   stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
 
@@ -634,7 +638,7 @@ body.sx-otra > *:not(.sx):not(#sx-panel):not(script):not(style):not(link):not(.v
 .u .eco-pasos { list-style: none; margin: 0 0 var(--e4); padding: 0; }
 .u .eco-pasos li { display: flex; justify-content: space-between; gap: var(--e2); padding: var(--e2) 0; border-bottom: 1px solid var(--color-linea); }
 .u .eco-pasos li::before { content: "·"; width: 18px; flex: none; }
-.u .eco-pasos li.eco-ya::before { content: "✓"; color: var(--color-principal); font-weight: 700; }
+.u .eco-pasos li.eco-ya::before { content: ''; display: inline-block; width: 1em; height: 1em; vertical-align: -.125em; background: currentColor; -webkit-mask: var(--ico-ok) center / contain no-repeat; mask: var(--ico-ok) center / contain no-repeat; width: 14px; height: 14px; margin: 3px 4px 0 0; color: var(--color-principal); }
 .u .eco-pasos li:not(.eco-ya) { color: var(--color-suave); }
 .u .eco-pasos li > span:first-of-type { flex: 1; }
 /* T0739 · Lo que lleva un pedido: cada tela con sus metros y su taller, y a la derecha cómo va su envío. */
@@ -716,6 +720,24 @@ body.sx-otra > *:not(.sx):not(#sx-panel):not(script):not(style):not(link):not(.v
 .u .eco-trim-ano { flex: 0 0 120px; }
 .u .eco-gest-ret { margin: 0 0 var(--e2); font-size: var(--letra-m); }
 .u .eco-gest-bot { margin: var(--e2) 0 var(--e1); }
+/* T1078 · Mandar el trimestre a la gestoría: la caja con lo mandado y lo que ha cambiado, lo que falta y su ventana */
+.u .eco-envio { margin: 0 0 var(--e3); padding: var(--e3); border: 1px solid var(--color-linea); border-radius: var(--radio); background: var(--color-superficie); }
+.u .eco-envio h2 { margin: 0; font: 700 var(--letra-m) / 1.3 var(--fuente-texto); }
+.u .eco-envio > .u-nota { margin: var(--e1) 0 0; overflow-wrap: anywhere; }
+.u .eco-envio-cab { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--e1) var(--e2); }
+.u .eco-envio-est { padding: 1px var(--e2); border: 1px solid currentColor; border-radius: 99px; color: var(--color-bien); font-size: var(--letra); font-weight: 700; }
+.u .eco-envio-est.eco-cambia { color: var(--estado-pr); }
+.u .eco-envio-cam { margin: var(--e2) 0 0; padding: var(--e2) 0 0; border-top: 1px solid var(--color-linea); font-size: var(--letra); }
+.u .eco-envio-cam ul { margin: var(--e1) 0 0; padding-left: 1.2em; }
+.u .eco-envio .eco-rf:first-of-type { border-top: 0; }
+.u .eco-envio .eco-rf > span:last-child { text-align: right; }
+.u .eco-envio .eco-envio-ir { padding-left: 0; }
+.u .eco-envio-a { margin: 0; overflow-wrap: anywhere; }
+.u .eco-envio-arch { display: grid; gap: var(--e1); padding: var(--e2) 0; border: 1px solid var(--color-linea); border-width: 1px 0; font-size: var(--letra); }
+.u .eco-envio-arch > div { display: flex; justify-content: space-between; gap: var(--e2); }
+.u .eco-envio-arch b { min-width: 0; overflow-wrap: anywhere; }
+.u .eco-envio-arch span { flex: none; color: var(--color-suave); }
+.u .eco-envio-avi { margin: 0; padding: var(--e2) var(--e3); border-left: 4px solid var(--estado-pr); background: var(--color-bloque); font-size: var(--letra); }
 .u .u-campo input.eco-imp { font-size: var(--letra-g); font-weight: 700; text-align: right; font-variant-numeric: tabular-nums; }
 .u .eco-opc { font-weight: 400; text-transform: none; letter-spacing: 0; color: var(--color-suave); }
 /* T0689 · Con o sin IVA: un botón de texto debajo del importe (la casilla va escondida) */

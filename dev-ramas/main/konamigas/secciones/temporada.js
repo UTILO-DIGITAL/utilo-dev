@@ -1572,8 +1572,8 @@
         var huecos = '<section class="tp-huecos"><h3>Horarios, por preferencia</h3>' + (g.huecos.length ? g.huecos.map(function (h, i) {
           return (i === usa && usa < g.huecos.length ? '<div class="tp-corte">' + pl(usa, 'partido', 'partidos') + ' por jornada; los demás, para recuperar</div>' : '') +
             '<div class="tp-hu' + (h.USA ? '' : ' tp-hu-lib') + '"><span class="tp-hu-n">' + (i + 1) + '</span><span class="tp-hu-t">' + texto(h.HORA + ', ' + nomCampo(h.ID_CAMPO)) + '</span>' +
-            '<button type="button" class="u-btn u-btn-texto" data-cal-mover="' + i + '|-1"' + (i ? '' : ' disabled') + ' aria-label="Subir">↑</button>' +
-            '<button type="button" class="u-btn u-btn-texto" data-cal-mover="' + i + '|1"' + (i < g.huecos.length - 1 ? '' : ' disabled') + ' aria-label="Bajar">↓</button></div>';
+            '<button type="button" class="u-btn u-btn-texto" data-cal-mover="' + i + '|-1"' + (i ? '' : ' disabled') + ' aria-label="Subir">' + window.UN.icono('sube') + '</button>' +
+            '<button type="button" class="u-btn u-btn-texto" data-cal-mover="' + i + '|1"' + (i < g.huecos.length - 1 ? '' : ' disabled') + ' aria-label="Bajar">' + window.UN.icono('baja') + '</button></div>';
         }).join('') : '<p class="aj5-nota">Sin horarios.</p>') + '<button type="button" class="u-btn-texto tp-link" data-ir-cu="' + texto(l.DIA_SEMANA) + '" data-cu-liga="' + texto(l.ID) + '">Cambiar los horarios</button></section>';
         var jors = '<section class="tp-jors"><h3>' + pl(g.jornadas.length, 'jornada', 'jornadas') + (g.jornadas.length ? ', desde el ' + texto(fecha(g.jornadas[0].fecha)) : '') + '</h3>' +
           jornadasConSaltos(g) + (g.fase && g.fase.semanas.length ? '<div class="tp-salto">Fase final: semifinales y, la semana siguiente, final y tercer puesto, por los puestos de la clasificación' +

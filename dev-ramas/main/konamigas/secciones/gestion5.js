@@ -788,7 +788,7 @@
         return '<button type="button" class="gs-chip gs-fbtn" id="gs-fbtn" aria-expanded="' + !!S.filAb + '" aria-controls="gs-mas">Filtros' +
           (p.length ? '<span class="gs-fn">' + p.length + '</span>' : '') + '</button>' +
           (p.length && !S.filAb ? '<div class="gs-puestos">' + p.map(function (x) {
-            return '<button type="button" class="gs-puesto" data-quitar="' + x[0] + '" aria-label="Quitar ' + texto(x[1]) + '"><span>' + texto(x[1]) + '</span><i aria-hidden="true">✕</i></button>';
+            return '<button type="button" class="gs-puesto" data-quitar="' + x[0] + '" aria-label="Quitar ' + texto(x[1]) + '"><span>' + texto(x[1]) + '</span><i aria-hidden="true">' + window.UN.icono('x') + '</i></button>';
           }).join('') + '</div>' : '') +
           '<div class="gs-mas' + (S.filAb ? '' : ' gs-cerr') + '" id="gs-mas">' + htmlFiltros(soloTem) + (extra || '') + '</div>';
       }
@@ -1913,7 +1913,7 @@
             var mal = problemas();
             if (mal.length) return error(mal);
             error([]);
-            var b = this, bien = function () { b.textContent = 'Copiado ✓'; setTimeout(function () { if (b.isConnected) b.textContent = 'Copiar mensaje'; }, 2000); };
+            var b = this, bien = function () { b.innerHTML = 'Copiado ' + window.UN.icono('ok'); setTimeout(function () { if (b.isConnected) b.textContent = 'Copiar mensaje'; }, 2000); };
             if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(msg.value).then(bien, function () { msg.select(); document.execCommand('copy'); bien(); });
             else { msg.select(); document.execCommand('copy'); bien(); }
           });
@@ -1952,7 +1952,7 @@
           });
           vent.querySelector('#co-copiar').addEventListener('click', function () {
             if (msg.value.indexOf(PEND) >= 0) return;
-            var b = this, bien = function () { b.textContent = 'Copiado ✓'; setTimeout(function () { if (b.isConnected) b.textContent = 'Copiar mensaje'; }, 2000); };
+            var b = this, bien = function () { b.innerHTML = 'Copiado ' + window.UN.icono('ok'); setTimeout(function () { if (b.isConnected) b.textContent = 'Copiar mensaje'; }, 2000); };
             if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(msg.value).then(bien, function () { msg.select(); document.execCommand('copy'); bien(); });
             else { msg.select(); document.execCommand('copy'); bien(); }
           });
@@ -2001,7 +2001,7 @@
           ok.addEventListener('click', function () { enlace(); enviado('WhatsApp'); });
           vent.querySelector('#lg-hecho').addEventListener('click', function () { enviado('Copiado'); });
           vent.querySelector('#lg-copiar').addEventListener('click', function () {
-            var b = this, bien = function () { b.textContent = 'Copiado ✓'; setTimeout(function () { if (b.isConnected) b.textContent = 'Copiar mensaje'; }, 2000); };
+            var b = this, bien = function () { b.innerHTML = 'Copiado ' + window.UN.icono('ok'); setTimeout(function () { if (b.isConnected) b.textContent = 'Copiar mensaje'; }, 2000); };
             if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(msg.value).then(bien, function () { msg.select(); document.execCommand('copy'); bien(); });
             else { msg.select(); document.execCommand('copy'); bien(); }
           });
@@ -2310,7 +2310,7 @@
         visorEl = document.createElement('div');
         visorEl.className = 'gs-velo gs-velo-foto';
         visorEl.innerHTML = '<div class="gs-hoja gs-hoja-foto" role="dialog" aria-modal="true" aria-label="Foto"><div class="gs-grande">' + hueco(f, 0, 'gs-foto-g') + '</div>' +
-          '<div class="gs-acc">' + (f.ARCHIVO_URL ? '<a class="gs-b2" href="' + texto(f.ARCHIVO_URL) + '" target="_blank" rel="noopener">Abrir en Drive ↗</a>' : '') +
+          '<div class="gs-acc">' + (f.ARCHIVO_URL ? '<a class="gs-b2" href="' + texto(f.ARCHIVO_URL) + '" target="_blank" rel="noopener">Abrir en Drive ' + window.UN.icono('fuera') + '</a>' : '') +
           '<button type="button" class="gs-b2" data-cerrar-foto>Cerrar</button></div></div>';
         raiz.appendChild(visorEl);
         visorEl.addEventListener('click', function (e) { if (e.target === visorEl || e.target.closest('[data-cerrar-foto]')) cerrarVisor(); });
@@ -2382,7 +2382,7 @@
           '<div class="gs-grande">' + hueco(f, 0, 'gs-foto-g') + '</div>' +
           '<div class="gs-btns gs-as-nav"><button type="button" class="gs-b2" data-as-ir="-1"' + (A.i ? '' : ' disabled') + '>‹ Anterior</button>' +
           '<button type="button" class="gs-b2" data-as-ir="1"' + (A.i < A.ids.length - 1 ? '' : ' disabled') + '>Saltar ›</button>' +
-          (f.ARCHIVO_URL ? '<a class="gs-b2" href="' + texto(f.ARCHIVO_URL) + '" target="_blank" rel="noopener">Abrir en Drive ↗</a>' : '') + '</div>';
+          (f.ARCHIVO_URL ? '<a class="gs-b2" href="' + texto(f.ARCHIVO_URL) + '" target="_blank" rel="noopener">Abrir en Drive ' + window.UN.icono('fuera') + '</a>' : '') + '</div>';
         pintarFotos(c);
       }
       function pintarAsRes() {

@@ -232,7 +232,7 @@ body.u { box-sizing: border-box; min-height: 100vh; min-height: 100dvh; }
 .u .li-guardado { display: block; min-height: 1em; margin-top: 2px; font-size: var(--letra-p); color: var(--color-suave); }
 .u .li-guardado:empty { display: none; }
 .u .li-guardado-ok { color: var(--color-bien); }
-.u .li-guardado-ok::before { content: '✓ '; }
+.u .li-guardado-ok::before { content: ''; display: inline-block; width: 1em; height: 1em; vertical-align: -.125em; background: currentColor; -webkit-mask: var(--ico-ok) center / contain no-repeat; mask: var(--ico-ok) center / contain no-repeat; margin-right: 4px; }
 .u .li-guardado-mal { color: var(--color-error); }
 .u .li-mas-acc { display: flex; flex-wrap: wrap; align-items: center; gap: var(--e1) var(--e3); padding: var(--e1) 0 var(--e2); }
 .u .li-mas-acc .u-btn { min-height: 36px; font-size: var(--letra); padding: 0 var(--e3); }
@@ -1194,7 +1194,7 @@ body.u-con-barra .u-cab h1 { color: var(--color-texto); }
 .u .u-elegir-op { padding: 7px var(--e2); border-radius: var(--radio-peq); cursor: pointer; overflow-wrap: anywhere; }
 .u .u-elegir-op.u-elegir-activa { background: var(--fondo-sel); }
 .u .u-elegir-op[aria-selected=true] { font-weight: 600; color: var(--color-principal-oscuro); }
-.u .u-elegir-op[aria-selected=true]::after { content: "✓"; float: right; margin-left: var(--e2); color: var(--color-accion); }
+.u .u-elegir-op[aria-selected=true]::after { content: ''; display: inline-block; width: 1em; height: 1em; vertical-align: -.125em; background: currentColor; -webkit-mask: var(--ico-ok) center / contain no-repeat; mask: var(--ico-ok) center / contain no-repeat; float: right; margin: .15em 0 0 var(--e2); color: var(--color-accion); }
 .u .u-elegir-op[aria-disabled=true] { opacity: .45; cursor: default; }
 .u .u-elegir-op mark { background: none; color: inherit; font-weight: 700; text-decoration: underline; text-decoration-color: var(--color-destacado, var(--color-accion)); text-decoration-thickness: 2px; text-underline-offset: 2px; }
 .u .u-elegir-nada { color: var(--color-suave); }
