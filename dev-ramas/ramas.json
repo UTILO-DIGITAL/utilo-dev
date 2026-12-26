@@ -5193,9 +5193,9 @@
    ]
   },
   "telas": {
-   "rama": "T0800-recomendar-telas",
-   "commit": "ed07808d",
-   "fecha": "2026-12-26T18:17:17.374Z",
+   "rama": "T0797-ofertas-varias-telas",
+   "commit": "c5380217",
+   "fecha": "2026-12-26T19:33:07.343Z",
    "migraciones": [
     "20261105150000_latido.sql",
     "20261105170000_acceso.sql",
@@ -5243,7 +5243,9 @@
     "20261226170310_oferta_metros.sql",
     "20261226171500_oferta_minimo.sql",
     "20261226190000_recomendar.sql",
-    "20261226191500_reunion_sin_cobertura.sql"
+    "20261226191500_reunion_sin_cobertura.sql",
+    "20261226191501_ofertas.sql",
+    "20261226193000_ofertas_reglas.sql"
    ]
   }
  },
