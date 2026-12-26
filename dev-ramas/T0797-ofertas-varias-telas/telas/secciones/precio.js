@@ -1119,7 +1119,7 @@
         });
       }
       /** Quita una oferta con sus telas, en la base y aquí. */
-      function quitar(id) { return Promise.resolve(ctx.llamar('oferta_quitar', [{ oferta: id }])).then(function () { return T.refrescar(['OFERTAS', 'PROPUESTAS'], true); }); }
+      function quitar(id) { return Promise.resolve(T.borrar('OFERTAS', id, { fn: 'oferta_quitar', args: [{ oferta: id }], con: [{ tabla: 'PROPUESTAS', campo: 'ID_OFERTA' }], callado: true })); }
       function ver(id) { S.vista = 'guardadas'; S.q = ''; S.ver = id; S.dentro = true; S.copiada = ''; pintar(); el.scrollIntoView({ block: 'start' }); }
       function foco(id) { var n = $(id); if (!n) return; (n._elegir || n).focus({ preventScroll: true }); }
 

@@ -505,6 +505,7 @@
        * (entonces vuelve, con ESTADO Eliminada) o la borra del Excel. Si dice que no, vuelve a su sitio.
        * T0722 · op.con: [{ tabla, campo }], lo que se va con ella (las personas de contacto de una marca), en la misma llamada:
        * el motor comprueba antes todos los usos y, si algo bloquea, no borra nada. Lo que se ha ido sale de su tabla al momento.
+       * T0797 · op.fn, op.args y op.callado, como en crear: la borra esa función (con lo de op.con) y no tablasBorrar.
        */
       borrar: function (n, id, op) {
         var con = (op && op.con) || [];
@@ -516,8 +517,13 @@
         pendientes++;
         emitir('cambio', n, { id: id, optimista: true, borrada: true });
         var kq = n + '|' + id;
-        var p = (colas[kq] || Promise.resolve()).catch(function () {}).then(function () { return llamar('tablasBorrar', con.length ? [n, id, { con: con }] : [n, id]); }).then(function (r) {
+        var p = (colas[kq] || Promise.resolve()).catch(function () {}).then(function () { return op && op.fn ? llamar(op.fn, op.args || [id]) : llamar('tablasBorrar', con.length ? [n, id, { con: con }] : [n, id]); }).then(function (r) {
           pendientes--;
+          r = r || {};
+          if (op && op.fn && con.length) {
+            r.con = {};
+            con.forEach(function (x) { var mt = mem[x.tabla]; r.con[x.tabla] = !mt ? [] : mt.filas.filter(function (y) { return String(y[x.campo]) === id; }).map(function (y) { return String(y[mt.clave]); }); });
+          }
           Object.keys((r && r.con) || {}).forEach(function (t) {
             var mt = mem[t]; if (!mt || !r.con[t].length) return;
             r.con[t].forEach(function (x) { var fx = mt.ids[String(x)]; if (fx) { mt.filas.splice(mt.filas.indexOf(fx), 1); delete mt.ids[String(x)]; } });
@@ -535,7 +541,7 @@
           if (!mm.ids[id]) { mm.filas.splice(Math.min(i, mm.filas.length), 0, f); mm.ids[id] = f; }
           emitir('cambio', n, { id: id, deshecho: true });
           emitir('error', e, { tabla: n, id: id });
-          avisar('No se ha borrado: ' + limpio(e.message));
+          if (!(op && op.callado)) avisar('No se ha borrado: ' + limpio(e.message));
           throw e;
         });
         colas[kq] = p;

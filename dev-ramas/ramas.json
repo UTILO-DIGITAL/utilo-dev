@@ -3825,10 +3825,10 @@
    "tarea": "T0797",
    "titulo": "Guardar ofertas con varias telas",
    "pr": 754,
-   "commit": "064eb6ef",
-   "ultimo": "Merge main (T1086) en T0797",
+   "commit": "038b3502",
+   "ultimo": "T0797: al deshacer o borrar una oferta, se va también de la pantalla",
    "quien": "Javi Canela",
-   "fecha": "2026-12-26T20:04:23.086Z",
+   "fecha": "2026-12-26T20:29:10.191Z",
    "toca": [
     "telas"
    ],
@@ -3878,7 +3878,7 @@
       "google",
       "codigo"
      ],
-     "cambia": false
+     "cambia": true
     },
     {
      "ruta": "dev/plataforma/",
@@ -3978,7 +3978,7 @@
       "codigo",
       "google"
      ],
-     "cambia": false
+     "cambia": true
     },
     {
      "ruta": "dev/konamigas/competiciones/",
@@ -4004,7 +4004,7 @@
       "nombre": "konamigas-dev"
      },
      "publica": true,
-     "cambia": false
+     "cambia": true
     },
     {
      "ruta": "dev/konamigas/inscribir/",
