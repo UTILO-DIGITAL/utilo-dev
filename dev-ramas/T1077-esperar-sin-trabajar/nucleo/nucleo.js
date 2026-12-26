@@ -116,6 +116,15 @@
     var x = sv[0], p = Array.isArray(x.principal) && x.principal.length ? x.principal : (x.novedades || []).slice(0, 5);
     return { version: x, lineas: p, total: total };
   }
+  /** T1083 · Qué va arriba en la ventana de novedades y qué va plegado en «Versiones anteriores». Arriba, las que no se han
+   *  visto (sv); si no hay ninguna (desde Perfil), la última que trae novedades (o la última, si ninguna trae). Plegadas, las
+   *  demás de vs, en su orden. { arriba, plegadas } con los mismos objetos de vs. */
+  function repartoNovedades(vs, sv) {
+    vs = vs || []; sv = sv || [];
+    var con = vs.filter(function (x) { return (x.novedades || []).length; });
+    var arriba = sv.length ? sv : (con.length ? [con[0]] : vs.slice(0, 1));
+    return { arriba: arriba, plegadas: vs.filter(function (x) { return arriba.indexOf(x) < 0; }) };
+  }
   /**
    * T0229 · El esqueleto de una vista mientras carga: bloques con la forma de lo que va a salir (estilos u-esq de
    * nucleo-2.css), para la primera carga o cuando no hay nada guardado. tipo: 'lista' (n filas, 6 por defecto), 'tablero'
@@ -230,7 +239,7 @@
       return dir * cmp(a, b) || i - j;
     });
   }
-  if (typeof window === 'undefined') { if (typeof module !== 'undefined') module.exports = { plano: plano, trozos: trozos, casaCodigo: casaCodigo, nombreCorto: nombreCorto, esqueleto: esqueleto, cumpleCifra: cumpleCifra, nombreCifra: nombreCifra, fallo: fallo, miaCifra: miaCifra, versionesSinVer: versionesSinVer, novedadesCortas: novedadesCortas, escucharTodo: escucharTodo, valorOrden: valorOrden, tipoColumna: tipoColumna, siguienteSentido: siguienteSentido, ordenFilas: ordenFilas }; return; }
+  if (typeof window === 'undefined') { if (typeof module !== 'undefined') module.exports = { plano: plano, trozos: trozos, casaCodigo: casaCodigo, nombreCorto: nombreCorto, esqueleto: esqueleto, cumpleCifra: cumpleCifra, nombreCifra: nombreCifra, fallo: fallo, miaCifra: miaCifra, versionesSinVer: versionesSinVer, novedadesCortas: novedadesCortas, repartoNovedades: repartoNovedades, escucharTodo: escucharTodo, valorOrden: valorOrden, tipoColumna: tipoColumna, siguienteSentido: siguienteSentido, ordenFilas: ordenFilas }; return; }
   var C = window.KANBAN || {};
   var CLAVE = 'nucleo_' + (C.clave || 'negocio');
   // Raíz de utilo-web (…/utilo-web/): de aquí cuelgan nucleo/, kanban4/, estilos/ y la carpeta de cada negocio.
@@ -935,37 +944,43 @@
         (nuevas ? ' <span class="n-nuevo">' + (nuevas === 1 ? 'nueva' : nuevas + ' nuevas') + '</span>' : '') + '</button></div>' : '') + '</section>';
   }
 
-  /** La ventana con las versiones publicadas y sus novedades, la más reciente arriba. Las no vistas, marcadas «Nueva».
-   *  T0751 · Al entrar (corta: true), si lo nuevo pasa de NOVEDADES_CORTA líneas, solo lo principal de la última y «Ver todas
-   *  las novedades», que abre la lista entera en la misma ventana. */
-  function verVersiones(corta) {
+  /** La ventana de novedades, igual al entrar y desde Perfil (T1083). Arriba, lo que no se ha visto aquí, marcado «Nueva»
+   *  (desde Perfil, sin nada nuevo, la última que trae novedades); las demás, plegadas en «Versiones anteriores». Si lo de
+   *  arriba pasa de NOVEDADES_CORTA líneas (T0751), solo lo principal y «Ver el resto de lo nuevo». Solo se mueve la lista:
+   *  la X arriba y «Entendido» abajo se ven siempre. */
+  function verVersiones() {
     if (!cred || !(cred.versiones || []).length || $('n-ver-velo')) return;
     var sv = sinVer(), nuevas = sv.map(function (x) { return x.v; }), antes = document.activeElement;
-    var resumen = corta ? novedadesCortas(sv) : null;
+    var reparto = repartoNovedades(cred.versiones, sv), resumen = novedadesCortas(reparto.arriba);
+    var ultima = cred.versiones[cred.versiones.length - 1];
     var velo = document.createElement('div');
-    velo.className = 'u-velo abierto'; velo.id = 'n-ver-velo';
-    function todas() {
-      return '<ol class="n-versiones">' + cred.versiones.map(function (x, k) {
-        var ns = x.novedades || [], primera = k === cred.versiones.length - 1;
-        return '<li><h3>Versión ' + texto(x.v) + (nuevas.indexOf(x.v) >= 0 ? ' <span class="n-nuevo">Nueva</span>' : '') +
-          (x.fecha ? ' <small>' + texto(x.fecha) + '</small>' : '') + '</h3>' +
-          (ns.length ? '<ul>' + ns.map(function (n) { return '<li>' + texto(n) + '</li>'; }).join('') + '</ul>'
-            : '<p class="u-nota">' + (primera ? 'Primera versión.' : 'Arreglos y mejoras por dentro: nada cambia en cómo se usa.') + '</p>') + '</li>';
+    velo.className = 'u-velo abierto n-nov-velo'; velo.id = 'n-ver-velo';
+    function lineas(ns) { return '<ul>' + ns.map(function (n) { return '<li>' + texto(n) + '</li>'; }).join('') + '</ul>'; }
+    function cabeza(x) {
+      return '<h3>Versión ' + texto(x.v) + (nuevas.indexOf(x.v) >= 0 ? ' <span class="n-nuevo">Nueva</span>' : '') +
+        (x.fecha ? ' <small>' + texto(x.fecha) + '</small>' : '') + '</h3>';
+    }
+    function lista(xs) {
+      return '<ol class="n-versiones">' + xs.map(function (x) {
+        var ns = x.novedades || [];
+        return '<li>' + cabeza(x) + (ns.length ? lineas(ns)
+          : '<p class="u-nota">' + (x === ultima ? 'Primera versión.' : 'Arreglos y mejoras por dentro: nada cambia en cómo se usa.') + '</p>') + '</li>';
       }).join('') + '</ol>';
     }
     function corto() {
-      var x = resumen.version;
-      return '<ol class="n-versiones"><li><h3>Versión ' + texto(x.v) + ' <span class="n-nuevo">Nueva</span>' + (x.fecha ? ' <small>' + texto(x.fecha) + '</small>' : '') + '</h3>' +
-        '<p class="u-nota">Lo principal:</p><ul>' + resumen.lineas.map(function (n) { return '<li>' + texto(n) + '</li>'; }).join('') + '</ul></li></ol>';
+      return '<ol class="n-versiones"><li>' + cabeza(resumen.version) + '<p class="u-nota">Lo principal:</p>' + lineas(resumen.lineas) + '</li></ol>';
     }
-    velo.innerHTML = '<div class="u-ventana" role="dialog" aria-modal="true" aria-labelledby="n-ver-t"><div class="n-ventana">' +
-      '<h2 id="n-ver-t">' + (nuevas.length ? 'Novedades' : 'Versiones') + '</h2>' +
-      '<div id="n-ver-lista">' + (resumen ? corto() : todas()) + '</div>' +
-      '<div class="n-botones">' + (resumen ? '<button type="button" class="u-btn" id="n-ver-todas">Ver todas las novedades (' + resumen.total + ')</button>' : '') +
-      '<button type="button" class="u-btn u-btn-accion" id="n-ver-cerrar">Entendido</button></div></div></div>';
+    var resto = resumen ? resumen.total - resumen.lineas.length : 0;
+    velo.innerHTML = '<div class="u-ventana n-nov" role="dialog" aria-modal="true" aria-labelledby="n-ver-t">' +
+      '<div class="n-nov-cab"><h2 id="n-ver-t">Novedades</h2><button type="button" class="n-perfil-x" id="n-ver-x" aria-label="Cerrar" title="Cerrar">' +
+      '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>' +
+      '<div class="n-nov-cuerpo"><div id="n-ver-lista">' + (resumen ? corto() : lista(reparto.arriba)) + '</div>' +
+      (resumen && resto > 0 ? '<button type="button" class="u-btn n-nov-resto" id="n-ver-todas">Ver el resto de lo nuevo (' + resto + ' más)</button>' : '') +
+      (reparto.plegadas.length ? '<details class="n-nov-antes"><summary>Versiones anteriores</summary>' + lista(reparto.plegadas) + '</details>' : '') +
+      '</div><div class="n-nov-pie"><button type="button" class="u-btn u-btn-accion" id="n-ver-cerrar">Entendido</button></div></div>';
     document.body.appendChild(velo);
-    if (resumen) $('n-ver-todas').onclick = function () {
-      $('n-ver-lista').innerHTML = todas();
+    if ($('n-ver-todas')) $('n-ver-todas').onclick = function () {
+      $('n-ver-lista').innerHTML = lista(reparto.arriba);
       this.parentNode.removeChild(this);
       $('n-ver-cerrar').focus();
     };
@@ -982,7 +997,7 @@
     function tecla(e) { if (e.key === 'Escape') { e.stopPropagation(); e.preventDefault(); cerrar(); } }
     document.addEventListener('keydown', tecla, true);
     cerrarVersiones = cerrar;
-    velo.addEventListener('click', function (e) { if (e.target === velo || e.target.id === 'n-ver-cerrar') cerrar(); });
+    velo.addEventListener('click', function (e) { if (e.target === velo || e.target.closest('#n-ver-cerrar, #n-ver-x')) cerrar(); });
     $('n-ver-cerrar').focus();
   }
 
@@ -1073,7 +1088,7 @@
 
   /** Al entrar: si hay novedades sin ver, la ventana se abre sola (una vez; viendo como otra persona, no). */
   function avisarVersiones() {
-    if (cred && !cred.como && sinVer().length) verVersiones(true);
+    if (cred && !cred.como && sinVer().length) verVersiones();
   }
 
   /* ---------- T0273 · entrar como otra persona ---------- */
