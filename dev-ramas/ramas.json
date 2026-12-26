@@ -3822,10 +3822,10 @@
    "tarea": "T1085",
    "titulo": "Guardar el sitio al cambiar de sección",
    "pr": 749,
-   "commit": "a28c4d6b",
-   "ultimo": "Merge remote-tracking branch 'origin/main' into T1085-guardar-sitio-seccion",
+   "commit": "04c877e7",
+   "ultimo": "T1085: la prueba de lo buscado no cuenta los espacios de la tabla",
    "quien": "Javi Canela",
-   "fecha": "2026-12-26T18:07:53.439Z",
+   "fecha": "2026-12-26T18:25:44.767Z",
    "toca": [
     "konamigas",
     "utilo"
