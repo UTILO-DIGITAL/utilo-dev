@@ -5748,7 +5748,7 @@
   "telas": {
    "rama": "T1078-trimestre-gestoria",
    "commit": "0007aa1e",
-   "fecha": "2026-12-26T16:05:08.626Z",
+   "fecha": "2026-12-26T16:14:03.330Z",
    "migraciones": [
     "20261105150000_latido.sql",
     "20261105170000_acceso.sql",
