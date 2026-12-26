@@ -4,10 +4,10 @@
    "tarea": "",
    "titulo": "Lo fusionado (aún no publicado)",
    "pr": null,
-   "commit": "ed07808d",
-   "ultimo": "Merge pull request #748 from UTILO-DIGITAL/T1096-correo-de-marta",
+   "commit": "57c1c1be",
+   "ultimo": "Merge pull request #752 from UTILO-DIGITAL/T0802-reunion-sin-cobertura",
    "quien": "",
-   "fecha": "2026-12-26T18:11:53.825Z",
+   "fecha": "2026-12-26T18:24:30.761Z",
    "toca": [],
    "comun": false,
    "paginas": [
@@ -486,7 +486,8 @@
      "20261226154700_catalogo_portada.sql",
      "20261226164749_bases_bp.sql",
      "20261226164800_bases_bp_reglas.sql",
-     "20261226170000_gestoria.sql"
+     "20261226170000_gestoria.sql",
+     "20261226191500_reunion_sin_cobertura.sql"
     ],
     "utilo": [
      "20261105150000_latido.sql",
