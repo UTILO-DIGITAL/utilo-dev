@@ -1367,14 +1367,13 @@
    * Las tres hojas del Excel de la gestoría (como Konamigas, T1051): «Movimientos» (cada ingreso y gasto con el número y el
    * archivo de su factura; arriba y en amarillo, los gastos con IVA sin factura y las facturas sin archivo), «Facturas» (el libro
    * del trimestre, también sin movimiento) e «IVA del trimestre» (como el 303, y las retenciones del 111).
-   * dentro: { ID de factura: su nombre en el ZIP } (lo que se ha podido bajar); marca: el nombre de la empresa; prefijo (T1078):
-   * la carpeta del ZIP descomprimido, cuando el Excel va aparte (en el correo).
+   * dentro: { ID de factura: su nombre en el ZIP } (lo que se ha podido bajar); marca: el nombre de la empresa.
    */
-  function hojasGestoria(d, L, dentro, marca, prefijo) {
+  function hojasGestoria(d, L, dentro, marca) {
     var ctr = indice(d.ctr), cat = indice(d.cat), fac = indice(d.fac), q = L.q, nq = q.t + 'T ' + q.ano;
     function e(c) { return Math.round(c) / 100; }
     function archivo(f, est) {
-      if (dentro[f.ID]) return { v: dentro[f.ID], estilo: 'enlace', enlace: (prefijo || '') + dentro[f.ID] };
+      if (dentro[f.ID]) return { v: dentro[f.ID], estilo: 'enlace', enlace: dentro[f.ID] };
       if (f.ESTADO === 'Anulada') return est ? { v: 'Anulada', estilo: est } : 'Anulada';
       var t = /^https?:/i.test(String(f.ARCHIVO_URL || '')) ? 'En Drive (enlace)' : 'Sin archivo';
       return /^https?:/i.test(String(f.ARCHIVO_URL || '')) ? { v: t, estilo: 'enlace', enlace: String(f.ARCHIVO_URL) } : { v: t, estilo: 'falta' };
@@ -1401,7 +1400,7 @@
     if (sinArch) aviso.push(sinArch === 1 ? '1 factura no tiene su archivo' : sinArch + ' facturas no tienen su archivo');
     var N = 11, filasMov = [
       [{ v: (marca ? marca + ' · ' : '') + 'movimientos del ' + nq + ' (del ' + fecha(L.desde) + ' al ' + fecha(L.hasta) + ')', estilo: 'titulo', une: N }],
-      [{ v: 'Cada ingreso y gasto con el número de su factura o ticket; el enlace abre su archivo' + (prefijo ? ' si descomprimes el ZIP junto a este Excel' : ', que está en la carpeta de al lado') + '. Importes en euros.', estilo: 'nota', une: N }],
+      [{ v: 'Cada ingreso y gasto con el número de su factura o ticket; el enlace abre su archivo, que está en la carpeta de al lado. Importes en euros.', estilo: 'nota', une: N }],
       aviso.length ? [{ v: aviso.join('; ') + ': ' + (faltan.length === 1 ? 'es la fila en amarillo, la primera.' : 'son las filas en amarillo, las primeras.'), estilo: 'aviso', une: N }]
         : [{ v: 'No falta ninguna factura ni ningún archivo.', estilo: 'nota', une: N }],
       [],
@@ -1460,16 +1459,11 @@
    * El ZIP entero: los archivos bajados en su carpeta (bajados: { ID de factura: bytes }; los que falten no van) y el Excel
    * dentro, en la raíz («Telas Ejemplo 2026 T4.xlsx»). → { bytes, nombre (.zip), excel (su nombre), dentro, faltan (cuántas facturas sin archivo) }
    */
-  function paqueteGestoria(d, L, plan, bajados, marca, aparte) {
+  function paqueteGestoria(d, L, plan, bajados, marca) {
     var dentro = {}, archivos = [];
     plan.bajar.forEach(function (p) { var b = bajados[p.f.ID]; if (b && b.length) { dentro[p.f.ID] = p.nombre; archivos.push({ nombre: p.nombre, bytes: b }); } });
     // El Excel de dentro, sin tildes (unzip y algún Windows viejo no las leen en un nombre de dentro del ZIP), como en Konamigas.
     var excel = limpioArchivo((sinTildes(marca).replace(/[^\x20-\x7e]/g, '') + ' ' + L.q.ano + ' T' + L.q.t).trim()) + '.xlsx';
-    // T1078 · Para el correo (aparte): el Excel suelto y el ZIP solo con los archivos (sin ninguno, sin ZIP).
-    if (aparte) {
-      var carpeta = excel.replace(/\.xlsx$/, '') + ' facturas';
-      return { excel: excel, excelBytes: xlsxBytes(hojasGestoria(d, L, dentro, marca, carpeta + '/')), nombre: carpeta + '.zip', bytes: archivos.length ? zipBytes(archivos) : null, archivos: archivos.length, dentro: dentro };
-    }
     archivos.push({ nombre: excel, bytes: xlsxBytes(hojasGestoria(d, L, dentro, marca)) });
     var faltan = (L.filas || []).filter(function (x) { return !x.anulada && !dentro[x.f.ID] && !/^https?:/i.test(String(x.f.ARCHIVO_URL || '')); }).length;
     return { bytes: zipBytes(archivos), nombre: nombrePaquete(L.q, marca) + '.zip', excel: excel, dentro: dentro, faltan: faltan };
@@ -1549,6 +1543,28 @@
     if (antes && ahora.resultado !== antes.resultado) r.push('El IVA pasa de ' + ivaDicho(antes.resultado) + ' a ' + ivaDicho(ahora.resultado) + '.');
     if (antes && ahora.ret !== antes.ret) r.push('Las retenciones pasan de ' + eur(antes.ret) + ' a ' + eur(ahora.ret) + '.');
     return r;
+  }
+  /**
+   * T1096 · El correo a la gestoría, que sale del de quien lo manda: { asunto, texto }. v: lo de gestoria_ver (envios, ultimo, nombre,
+   * marca); r: { resultado, ret (céntimos), faltan (faltaTrimestre), cambios (cambiosEnvio), archivos (cuántos van en el ZIP) };
+   * corto: sin el detalle de lo que falta y con menos cambios. El 303 del cuarto trimestre, hasta el 30 de enero; el 111, el 20.
+   */
+  function cartaEnvio(q, v, r, corto) {
+    var M = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+    var t = Number(q.t), nom = ['', '1.er', '2.º', '3.er', '4.º'][t] + ' trimestre de ' + q.ano, mes = M[(t * 3) % 12], otra = Number(v.envios) > 0, B = ['Hola:'];
+    function lista(xs) { return xs.map(function (x) { return '- ' + x; }).join('\n'); }
+    if (otra) {
+      B.push('Te mando otra vez el ' + nom + ', entero. Quédate con este.' + (r.cambios.length ? ' Desde el último envío:\n' + lista(conTope(r.cambios, corto ? 5 : 12)) : ''));
+    } else B.push('Te mando el ' + nom + ', de ' + M[t * 3 - 3] + ' a ' + M[t * 3 - 1] + '.');
+    B.push(lista(['IVA (303, hasta el ' + (t === 4 ? 30 : 20) + ' de ' + mes + '): ' + ivaDicho(r.resultado)].concat(r.ret ? ['Retenciones (111, hasta el 20 de ' + mes + '): ' + eur(r.ret)] : [])));
+    B.push('En el ZIP adjunto está el Excel, con cada ingreso y gasto y su factura' + (r.archivos ? ', y los archivos en tres carpetas: emitidas, recibidas y tickets.' : '.'));
+    if (r.faltan.length) B.push('Falta por completar (en el Excel, en amarillo lo que no tiene factura o archivo):\n' + lista(r.faltan.map(function (x) { return faltaDicho(corto ? { que: x.que, cts: x.cts, nota: x.nota } : x); })));
+    B.push(['Un saludo,', v.nombre, v.marca].filter(function (x, i, a) { return x && a.indexOf(x) === i; }).join('\n'));
+    return { asunto: (v.marca ? v.marca + ', ' : '') + nom + (otra ? ' (' + (Number(v.envios) + 1) + '.º envío)' : ''), texto: B.join('\n\n') };
+  }
+  /** El enlace que abre el correo ya escrito. Algunos programas cortan los de más de unos 2.000 caracteres. */
+  function enlaceCorreo(para, c) {
+    return 'mailto:' + encodeURIComponent(para).replace(/%40/g, '@') + '?subject=' + encodeURIComponent(c.asunto) + '&body=' + encodeURIComponent(c.texto.replace(/\n/g, '\r\n'));
   }
   /** Una lista de frases con un tope: las que no caben, «y N cambios más». */
   function conTope(xs, n) { return xs.length <= n ? xs : xs.slice(0, n - 1).concat('Y ' + (xs.length - n + 1) + ' cambios más.'); }
@@ -1683,7 +1699,7 @@
     trimestreDe: trimestreDe, trimestreNombre: trimestreNombre, trimestreFechas: trimestreFechas, trimestrePorDefecto: trimestrePorDefecto, trimestresDe: trimestresDe,
     libroTrimestre: libroTrimestre, csvLibro: csvLibro, fechasFactura: fechasFactura,
     zipBytes: zipBytes, xlsxBytes: xlsxBytes, nombreEnZip: nombreEnZip, archivosTrimestre: archivosTrimestre, hojasGestoria: hojasGestoria, nombrePaquete: nombrePaquete, paqueteGestoria: paqueteGestoria,
-    correoEn: correoEn, ponerCorreo: ponerCorreo, faltaTrimestre: faltaTrimestre, faltaDicho: faltaDicho, contenidoEnvio: contenidoEnvio, cambiosEnvio: cambiosEnvio, conTope: conTope, cuandoDicho: cuandoDicho,
+    correoEn: correoEn, ponerCorreo: ponerCorreo, faltaTrimestre: faltaTrimestre, faltaDicho: faltaDicho, contenidoEnvio: contenidoEnvio, cambiosEnvio: cambiosEnvio, conTope: conTope, cartaEnvio: cartaEnvio, enlaceCorreo: enlaceCorreo, cuandoDicho: cuandoDicho,
     sinExcel: sinExcel, enAlmacen: enAlmacen, nombreArchivo: nombreArchivo, rutaTicket: rutaTicket, yaExiste: yaExiste, altaEmitida: altaEmitida, puente: puente };
   if (typeof window === 'undefined' || !window.UN) { if (typeof module !== 'undefined') module.exports = CALC; return; }
 
@@ -2288,6 +2304,11 @@
           }, function () { return null; });
         })).then(function () { return bajados; });
       }
+      function bajarZip(P) {
+        var a = document.createElement('a'), url = URL.createObjectURL(new Blob([P.bytes], { type: 'application/zip' }));
+        a.href = url; a.download = P.nombre; document.body.appendChild(a); a.click();
+        setTimeout(function () { a.remove(); URL.revokeObjectURL(url); }, 1000);
+      }
       /** T0790 · El ZIP del trimestre: los archivos del almacén y el Excel dentro. Lo que no se ha podido bajar va en el Excel
        *  como «Sin archivo», en amarillo. */
       function bajarPaquete(btn) {
@@ -2295,17 +2316,27 @@
         if (btn) { btn.disabled = true; btn.textContent = 'Preparando el ZIP…'; }
         return bajarArchivos(plan).then(function (bajados) {
           var P = paqueteGestoria(d, L, plan, bajados, marcaEmpresa());
-          var a = document.createElement('a'), url = URL.createObjectURL(new Blob([P.bytes], { type: 'application/zip' }));
-          a.href = url; a.download = P.nombre; document.body.appendChild(a); a.click();
-          setTimeout(function () { a.remove(); URL.revokeObjectURL(url); }, 1000);
+          bajarZip(P);
           if (ctx.abierta()) ctx.aviso(P.faltan ? 'Bajado. ' + (P.faltan === 1 ? '1 factura va sin su archivo' : P.faltan + ' facturas van sin su archivo') + ': salen en amarillo en el Excel.' : 'Bajado: ' + P.nombre + '.');
         }).catch(function () { ctx.aviso('No se ha podido hacer el ZIP: vuelve a intentarlo.'); })
           .then(function () { if (btn) { btn.disabled = false; btn.textContent = antes; } });
       }
 
-      /* ----- T1078 · Mandar el trimestre a la gestoría por correo (función del servidor «gestoria») ----- */
+      /* ----- T1078 y T1096 · Mandar el trimestre a la gestoría, desde el correo de quien lo manda ----- */
 
       function errorDicho(e) { return String((e && e.message) || e).replace(/^[A-Z]+: /, ''); }
+      /**
+       * T1096 · El correo preparado y aún sin apuntar de un trimestre: { para, contraparte, contenido (lo que llevaba el ZIP) } o null.
+       * En la sesión del navegador: al volver del correo, el móvil puede haber recargado la app.
+       */
+      function preparado(clave, v) {
+        var k = CLAVE + 'gestoria.' + clave;
+        try {
+          if (v === undefined) return JSON.parse(sessionStorage.getItem(k) || 'null');
+          if (v) sessionStorage.setItem(k, JSON.stringify(v)); else sessionStorage.removeItem(k);
+        } catch (e) { /* sin sitio donde guardarlo: solo mientras la ventana siga abierta */ }
+        return v || null;
+      }
       /** Lo mandado de un trimestre (gestoria_ver), pedido una vez: { mirando }, { mal } o { r }. */
       function envioDe(q) {
         var k = trimestreFechas(q).desde, x = S.gest.env[k];
@@ -2317,7 +2348,7 @@
       }
       /** «Mandárselo a tu gestoría»: sin mandar, mandado y al día, o mandado y qué ha cambiado desde entonces. */
       function cajaEnvio(q, L, hayAlgo) {
-        var x = envioDe(q), r = x.r, u = r && r.ultimo, mal = S.gest.mal[L.desde], h = '<section class="eco-envio">';
+        var x = envioDe(q), r = x.r, u = r && r.ultimo, mal = S.gest.mal[L.desde], pre = r && hayAlgo ? preparado(L.desde) : null, h = '<section class="eco-envio">';
         var cambios = u ? cambiosEnvio(u.contenido, contenidoEnvio(d, L)) : [];
         var bajar = '<button type="button" class="u-btn" data-accion="gestzip"' + (hayAlgo ? '' : ' disabled') + '>Bajar el ZIP y el Excel</button>';
         function mandar(t, fuerte) { return '<button type="button" class="u-btn' + (fuerte ? ' u-btn-accion' : '') + '" data-accion="gestmandar"' + (hayAlgo && r ? '' : ' disabled') + '>' + t + '</button>'; }
@@ -2328,9 +2359,11 @@
         } else {
           h += '<h2>Mandárselo a tu gestoría</h2><p class="u-nota">' + (!hayAlgo ? 'No hay facturas ni gastos en este trimestre: no hay nada que mandar.' :
             x.mal ? 'No se ha podido mirar si ya se lo mandaste. Mientras, puedes bajar el ZIP. <button type="button" class="u-btn u-btn-texto" data-accion="gestmirar">Volver a mirar</button>' :
-            'Un correo con el Excel del trimestre y un ZIP con las facturas y los tickets.') + '</p>';
+            pre ? '' : 'Se abre tu correo con el mensaje escrito. Tú adjuntas el ZIP y lo envías.') + '</p>';
         }
+        if (pre) h += '<p class="eco-envio-pre">Tienes el correo preparado, para ' + texto(pre.para) + '. ¿Ya lo has enviado?</p>';
         if (mal) h += '<p class="u-error" role="alert">' + texto(mal) + '</p>';
+        if (pre) return h + '<div class="n-botones eco-gest-bot"><button type="button" class="u-btn u-btn-accion" data-accion="gestya">Ya lo he mandado</button>' + mandar('Prepararlo otra vez') + '</div></section>';
         return h + '<div class="n-botones eco-gest-bot">' + (u ? mandar('Mandar otra vez', cambios.length > 0) : mandar('Mandar a la gestoría', true)) + bajar + '</div></section>';
       }
       /** Lo que falta por completar: antes de mandarlo o, si ya se mandó, lo que sigue faltando. */
@@ -2344,33 +2377,32 @@
       /** A quién y qué, antes de mandarlo. El correo de la gestoría se pone aquí la primera vez y se guarda en su contacto. */
       function ventanaEnvio() {
         var q = trimestreVisto(), nq = trimestreNombre(q), x = envioDe(q); if (!x.r) return;
-        var L = libroTrimestre(d, q), otra = !!x.r.ultimo, plan = archivosTrimestre(d, L), nMov = movsTrimestre(d, L).length, nArch = plan.bajar.length + porSacar(L).length;
+        var L = libroTrimestre(d, q), otra = !!x.r.ultimo, plan = archivosTrimestre(d, L), nArch = plan.bajar.length + porSacar(L).length;
         var gs = d.ctr.filter(function (c) { return c.TIPO === 'Gestoría'; });
         var g = gs.filter(function (c) { return c.ID === x.r.contraparte; })[0] || gs.filter(function (c) { return correoEn(c.CONTACTO); })[0] || gs[0] || null;
-        var editar = !correoEn(g && g.CONTACTO), nom = limpioArchivo((marcaEmpresa() + ' ' + q.ano + ' T' + q.t).trim());
+        var editar = !correoEn(g && g.CONTACTO);
         function pinta(escrito) {
           var correo = correoEn(g && g.CONTACTO);
           ventana('<h2 id="eco-vt">' + (otra ? '¿Mandar otra vez el ' : '¿Mandar el ') + texto(nq) + (otra ? '?' : ' a tu gestoría?') + '</h2>' +
             (gs.length > 1 ? campo('A quién', '<select id="ge-ctr">' + opciones(gs.map(function (c) { return [c.ID, c.NOMBRE]; }), g.ID) + '</select>') : g && !editar ? '<p class="eco-envio-a"><b>' + texto(g.NOMBRE) + '</b></p>' : '') +
             (editar ? campo('Correo de tu gestoría', '<input id="ge-correo" type="email" autocomplete="off" value="' + texto(escrito == null ? correo : escrito) + '">') + '<p class="u-nota">Se guarda para las próximas veces.</p>'
               : '<p class="eco-envio-a">' + texto(correo) + ' <button type="button" class="u-btn u-btn-texto" id="ge-cambiar">Cambiar</button></p>') +
-            '<div class="eco-envio-arch"><div><b>' + texto(nom) + '.xlsx</b><span>' + deMas(nMov, 'movimiento', 'movimientos') + '</span></div>' +
-              (nArch ? '<div><b>' + texto(nom) + ' facturas.zip</b><span>' + deMas(nArch, 'archivo', 'archivos') + '</span></div>' : '') + '</div>' +
+            '<div class="eco-envio-arch"><div><b>' + texto(nombrePaquete(q, marcaEmpresa())) + '.zip</b><span>' + (nArch ? 'Excel y ' + deMas(nArch, 'archivo', 'archivos') : 'Solo el Excel') + '</span></div></div>' +
             (faltaTrimestre(L).length ? '<p class="eco-envio-avi">Va con cosas por completar. Tu gestoría las verá en el correo y en el Excel.</p>' : '') +
-            '<p class="u-nota">Te llega una copia a ti' + (x.r.correo ? ', a ' + texto(x.r.correo) : '') + '.</p><p class="u-error" role="alert" hidden></p>' +
-            '<div class="n-botones"><button type="button" class="u-btn u-btn-accion" id="ge-si"' + (editar ? '' : ' data-foco') + '>' + (otra ? 'Mandar otra vez' : 'Mandar a la gestoría') + '</button><button type="button" class="u-btn u-btn-texto" data-cerrar>Cancelar</button></div>', function () {
+            '<p class="u-error" role="alert" hidden></p>' +
+            '<div class="n-botones"><button type="button" class="u-btn u-btn-accion" id="ge-si"' + (editar ? '' : ' data-foco') + '>Preparar el correo</button><button type="button" class="u-btn u-btn-texto" data-cerrar>Cancelar</button></div>', function () {
             var sel = vent.querySelector('#ge-ctr'), bc = vent.querySelector('#ge-cambiar');
             if (sel) sel.onchange = function () { g = gs.filter(function (c) { return c.ID === sel.value; })[0]; editar = !correoEn(g.CONTACTO); pinta(); };
             if (bc) bc.onclick = function () { editar = true; pinta(); };
             vent.querySelector('#ge-si').onclick = function () {
               var b = this, para = (editar ? val('ge-correo') : correo).toLowerCase();
               if (!/^[^@\s<>,;]+@[^@\s<>,;]+\.[^@\s<>,;]+$/.test(para)) { verError(['Escribe el correo entero, como nombre@dominio.com.']); var i = vent.querySelector('#ge-correo'); if (i) i.focus(); return; }
-              verError([]); b.disabled = true; b.textContent = 'Mandando…';
-              mandarTrimestre(q, g, para).then(function (r) {
-                if (velo.classList.contains('abierto') && vent.contains(b)) cerrar();
+              verError([]); b.disabled = true; b.textContent = 'Preparando…';
+              prepararTrimestre(q, g, para).then(function (r) {
                 if (!ctx.abierta()) return;
-                pintar();
-                ctx.aviso(!r.apuntado ? 'Mandado a ' + para + ', pero no ha quedado apuntado aquí: no hace falta que lo mandes otra vez.' : r.buzon ? 'De prueba: el correo se ha quedado en el buzón de pruebas.' : 'Mandado a ' + para + '.');
+                bajarZip(r.zip); pintar();
+                // Si la han cerrado mientras, no se vuelve a abrir: la pestaña ya pregunta si lo ha enviado.
+                if (velo.classList.contains('abierto') && vent.contains(b)) ventanaPasos(q, r);
               }, function (e) {
                 S.gest.mal[L.desde] = errorDicho(e);
                 if (velo.classList.contains('abierto') && vent.contains(b)) cerrar();
@@ -2389,8 +2421,44 @@
           return x.f.TIPO === 'Emitida' && !x.anulada && !String(x.f.ARCHIVO_URL || '').trim() && String(c.NIF || '').trim() && String(c.DIRECCION || '').trim();
         }).map(function (x) { return x.f; }) : [];
       }
-      /** Guarda el correo, saca los PDF que faltan, hace el Excel y el ZIP, los sube y pide a la función que los mande. */
-      function mandarTrimestre(q, g, para) {
+      /** T1096 · Con el ZIP ya bajado: abrir el correo, adjuntarlo y decir que se ha mandado. r: lo de prepararTrimestre. */
+      function ventanaPasos(q, r) {
+        ventana('<h2 id="eco-vt">Ya lo tienes: ahora envíalo</h2><ol class="eco-pasos">' +
+          '<li><div><b>' + texto(r.zip.nombre) + '</b><p class="u-nota">Bajado. Está en tus descargas.</p><button type="button" class="u-btn u-btn-texto" id="ge-bajar">Bajarlo otra vez</button></div></li>' +
+          '<li><div><b>Abre el correo y adjunta el ZIP</b><p class="u-nota">Ya va escrito, para ' + texto(r.para) + '.</p><div class="n-botones"><a class="u-btn u-btn-accion" id="ge-abrir" data-foco href="' + texto(r.enlace) + '">Abrir el correo</a>' +
+            '<button type="button" class="u-btn u-btn-texto" id="ge-copiar">Copiar el texto</button></div></div></li>' +
+          '<li><div><b>Cuando lo hayas enviado</b><p class="u-nota">Queda la fecha y, si luego cambia algo, te lo digo.</p><button type="button" class="u-btn" id="ge-ya">Ya lo he mandado</button></div></li></ol>' +
+          '<p class="u-error" role="alert" hidden></p><div class="n-botones"><button type="button" class="u-btn u-btn-texto" data-cerrar>Todavía no</button></div>', function () {
+          var ab = vent.querySelector('#ge-abrir'), ya = vent.querySelector('#ge-ya'), co = vent.querySelector('#ge-copiar');
+          vent.querySelector('#ge-bajar').onclick = function () { bajarZip(r.zip); };
+          ab.addEventListener('click', function () { ab.classList.remove('u-btn-accion'); ya.classList.add('u-btn-accion'); }); // lo siguiente es el paso 3
+          co.onclick = function () {
+            function mal() { co.textContent = 'No se ha podido copiar'; }
+            try { navigator.clipboard.writeText(r.texto).then(function () { co.textContent = 'Copiado'; }, mal); } catch (e) { mal(); }
+          };
+          ya.onclick = function () {
+            ya.disabled = true; verError([]);
+            apuntarTrimestre(trimestreFechas(q).desde, r).then(function () { if (velo.classList.contains('abierto') && vent.contains(ya)) cerrar(); },
+              function () { if (vent.contains(ya)) { ya.disabled = false; verError([NO_APUNTADO]); } });
+          };
+        });
+      }
+      var NO_APUNTADO = 'No ha quedado apuntado. Vuelve a tocar «Ya lo he mandado»; el correo no hace falta mandarlo otra vez.';
+      /** T1096 · «Ya lo he mandado»: queda apuntado con lo que llevaba el ZIP. */
+      function apuntarTrimestre(clave, r) {
+        return ctx.llamar('gestoria_mandada', [{ inicio: clave, para: r.para, contraparte: r.contraparte || null, contenido: r.contenido, asunto: '', texto: '' }]).then(function () {
+          preparado(clave, null); delete S.gest.env[clave]; delete S.gest.mal[clave];
+          if (ctx.abierta()) { pintar(); ctx.aviso('Apuntado: mandado a ' + r.para + '.'); }
+        });
+      }
+      /** «Ya lo he mandado» desde la pestaña, tras cerrar la ventana. */
+      function yaMandado(btn) {
+        var clave = trimestreFechas(trimestreVisto()).desde, r = preparado(clave); if (!r) { pintar(); return; }
+        btn.disabled = true;
+        apuntarTrimestre(clave, r).catch(function () { S.gest.mal[clave] = NO_APUNTADO; if (ctx.abierta()) pintar(); });
+      }
+      /** Guarda el correo, saca los PDF que faltan y hace el ZIP y el texto: { para, contraparte, contenido, zip, asunto, texto, enlace }. */
+      function prepararTrimestre(q, g, para) {
         var clave = trimestreFechas(q).desde, idCtr = g ? g.ID : '';
         delete S.gest.mal[clave];
         var guardado = !g ? T.crear('CONTRAPARTES', { NOMBRE: 'Mi gestoría', TIPO: 'Gestoría', CONTACTO: para }).then(function (r) { idCtr = (r && r.id) || (r && r.fila && r.fila.ID) || ''; })
@@ -2404,18 +2472,14 @@
         }).then(function () {
           var L = libroTrimestre(d, q), plan = archivosTrimestre(d, L), env = envioDe(q).r || {};
           return bajarArchivos(plan).then(function (bajados) {
-            var P = paqueteGestoria(d, L, plan, bajados, marcaEmpresa(), true), cont = contenidoEnvio(d, L, P.dentro);
-            var carpeta = q.ano + '-T' + q.t + '/' + (Date.now().toString(36) + Math.random().toString(36).slice(2) + '00000000').slice(0, 20);
-            function sube(n, bytes, tipo) { return ctx.llamar('archivo_subir', [{ cubo: 'gestoria', ruta: carpeta + '/' + n, archivo: new Blob([bytes], { type: tipo }), tipo: tipo }]); }
-            return sube('trimestre.xlsx', P.excelBytes, 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')
-              .then(function () { return P.bytes ? sube('facturas.zip', P.bytes, 'application/zip') : null; })
-              .catch(function () { throw new Error('No se han podido preparar los archivos. No se ha mandado nada: vuelve a intentarlo o baja el ZIP y mándalo tú.'); })
-              .then(function () {
-                return ctx.llamar('gestoria', [{ inicio: clave, para: para, contraparte: idCtr, carpeta: carpeta, excel: P.excel, zip: P.bytes ? P.nombre : '', contenido: cont,
-                  resumen: { resultado: L.resultado, ret: L.ret, faltan: faltaTrimestre(L, P.dentro).map(faltaDicho), cambios: env.ultimo ? conTope(cambiosEnvio(env.ultimo.contenido, cont), 12) : [] } }]);
-              });
+            var P = paqueteGestoria(d, L, plan, bajados, marcaEmpresa()), cont = contenidoEnvio(d, L, P.dentro), n = Object.keys(P.dentro).length;
+            var r = { resultado: L.resultado, ret: L.ret, archivos: n, faltan: faltaTrimestre(L, P.dentro), cambios: env.ultimo ? cambiosEnvio(env.ultimo.contenido, cont) : [] };
+            var c = cartaEnvio(q, env, r), enlace = enlaceCorreo(para, c);
+            if (enlace.length > 1900) enlace = enlaceCorreo(para, cartaEnvio(q, env, r, true));
+            preparado(clave, { para: para, contraparte: idCtr, contenido: cont });
+            return { para: para, contraparte: idCtr, contenido: cont, zip: P, asunto: c.asunto, texto: c.texto, enlace: enlace };
           });
-        }).then(function (r) { delete S.gest.env[clave]; return r; });
+        });
       }
       function copiarGestoria() {
         var tsv = csvLibro(libroAhora(), '\t'), n = libroAhora().filas.length;
@@ -4207,6 +4271,7 @@
           else if (ac === 'cerrardes') { S.ven.des = ''; pintar(); }
           else if (ac === 'gestzip') bajarPaquete(a); // T0790
           else if (ac === 'gestmandar') ventanaEnvio(); // T1078
+          else if (ac === 'gestya') yaMandado(a); // T1096
           else if (ac === 'gestmirar') { delete S.gest.env[trimestreFechas(trimestreVisto()).desde]; pintar(); }
           else if (ac === 'gestcsv') descargarGestoria(); // T0733
           else if (ac === 'gestcopiar') copiarGestoria();
