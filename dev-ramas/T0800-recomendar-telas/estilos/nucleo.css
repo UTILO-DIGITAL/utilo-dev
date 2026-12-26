@@ -738,6 +738,14 @@ body.sx-otra > *:not(.sx):not(#sx-panel):not(script):not(style):not(link):not(.v
 .u .eco-envio-arch b { min-width: 0; overflow-wrap: anywhere; }
 .u .eco-envio-arch span { flex: none; color: var(--color-suave); }
 .u .eco-envio-avi { margin: 0; padding: var(--e2) var(--e3); border-left: 4px solid var(--estado-pr); background: var(--color-bloque); font-size: var(--letra); }
+.u .eco-envio-pre { margin: var(--e1) 0 0; overflow-wrap: anywhere; }
+/* T1096 · Los tres pasos para enviarlo desde su correo */
+.u .eco-pasos { margin: 0; padding: 0; list-style: none; counter-reset: paso; }
+.u .eco-pasos > li { display: grid; grid-template-columns: 1.25rem minmax(0, 1fr); gap: var(--e2); padding: var(--e3) 0; border: solid var(--color-linea); border-width: 1px 0 0; counter-increment: paso; }
+.u .eco-pasos > li::before { content: counter(paso); color: var(--color-suave); font-weight: 700; }
+.u .eco-pasos b, .u .eco-pasos p { overflow-wrap: anywhere; }
+.u .eco-pasos p { margin: 0 0 var(--e2); }
+.u .eco-pasos .u-btn-texto:not(.n-botones *), .u .eco-pasos + .u-error + .n-botones .u-btn-texto { padding-left: 0; }
 .u .u-campo input.eco-imp { font-size: var(--letra-g); font-weight: 700; text-align: right; font-variant-numeric: tabular-nums; }
 .u .eco-opc { font-weight: 400; text-transform: none; letter-spacing: 0; color: var(--color-suave); }
 /* T0689 · Con o sin IVA: un botón de texto debajo del importe (la casilla va escondida) */

@@ -142,6 +142,7 @@
       (o.tareas.length ? '<h3>Tareas para Hoy</h3>' + o.tareas.map(function (t) {
         return '<label class="ap-ch"><input type="checkbox" data-tarea="' + texto(t.id) + '"' + (o.fuera[t.id] ? '' : ' checked') + '><span>' + texto(t.frase) + '</span></label>';
       }).join('') : '') +
+      '<p class="ap-sube" id="ap-sin-red"' + (o.sinRed ? '' : ' hidden') + '>Sin conexión: se guarda en este Mac y se sube sola cuando vuelva. No cierres sesión hasta entonces.</p>' +
       '<p class="ru-error" id="ap-error" role="alert" hidden></p>' +
       '<div class="ru-botones"><button class="ap-b ap-te" type="button" data-copiar>Copiar resumen</button>' +
       '<button class="ap-b ap-te" type="button" data-acabar-ya>' + (o.perder ? '¿Seguro? Se pierde lo apuntado' : 'Acabar sin guardar') + '</button><span class="ru-hueco"></span>' +

@@ -4393,10 +4393,10 @@
    "tarea": "T0800",
    "titulo": "Recomendar telas según lo que le gusta",
    "pr": 750,
-   "commit": "4f94dcdf",
-   "ultimo": "Merge remote-tracking branch 'origin/main' into T0800-recomendar-telas",
+   "commit": "94652b2c",
+   "ultimo": "Merge main (T0802, T1096) into T0800-recomendar-telas",
    "quien": "Javi Canela",
-   "fecha": "2026-12-26T18:11:23.524Z",
+   "fecha": "2026-12-26T18:33:14.095Z",
    "toca": [
     "telas"
    ],
@@ -4878,7 +4878,8 @@
      "20261226164749_bases_bp.sql",
      "20261226164800_bases_bp_reglas.sql",
      "20261226170000_gestoria.sql",
-     "20261226190000_recomendar.sql"
+     "20261226190000_recomendar.sql",
+     "20261226191500_reunion_sin_cobertura.sql"
     ],
     "utilo": [
      "20261105150000_latido.sql",

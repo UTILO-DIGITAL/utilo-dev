@@ -36,6 +36,7 @@ body.ru-en-reunion .ca-velo { right: min(400px, 40vw); }
 .ap-int { display: flex; align-items: center; gap: 6px; flex: none; }
 .ap-int .ap-b { font-size: 14px; }
 .ap-sube { background: #F6E9D2; color: #5C3D0C; border-radius: var(--radio); padding: 10px 12px; margin: 12px 0 0; font-size: 14px; }
+.ap-sube b { display: block; }
 
 /* Lo apuntado, en su tarjeta del catálogo de Marta. */
 .ca-tarjeta[data-apunte]::after { content: attr(data-apunte); font-size: 13px; font-weight: 600; color: var(--color-principal-oscuro); margin-top: -4px; }
@@ -57,3 +58,8 @@ body.ru-en-reunion .ca-velo { right: min(400px, 40vw); }
 
 @media (max-width: 900px) { body.ru-en-reunion .ca-velo { right: 0; } }
 @media (max-width: 560px) { .ru-caja .ru-hueco { display: none; } .ru-caja .ru-botones { justify-content: stretch; } .ru-caja .ru-botones .ap-b { flex: 1 1 auto; } }
+
+/* T0802 · Bajo la cabecera del catálogo: lo que espera a subir y si está listo para usarlo sin conexión. */
+.ca-cab .sr-cola, .ca-cab .sr-estado { flex-basis: 100%; order: 5; margin: 4px 0 0; overflow-wrap: anywhere; }
+.ca-cab .sr-cola { background: #F6E9D2; color: #5C3D0C; border-radius: var(--radio); padding: 10px 14px; font-size: 14px; }
+body.ru-en-reunion .sr-estado { display: none; }
