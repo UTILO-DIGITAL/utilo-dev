@@ -11,9 +11,11 @@
   window.UN.registrar('CATALOGO', {
     abrir: function (el) {
       // La página está junto a la app (telas/index.html → telas/catalogo/), también en DEV y en local.
-      var url = new URL('catalogo/', location.href.replace(/[?#].*$/, '').replace(/[^/]*$/, '')).href;
+      var aqui = location.href.replace(/[?#].*$/, '').replace(/[^/]*$/, ''), url = new URL('catalogo/', aqui).href;
+      // T0807: los QR del catálogo impreso, solo en la app sobre Supabase (la base da las letras de cada enlace).
+      var qr = (window.UG || {}).supabase ? ' <a class="u-btn" href="' + new URL('qr/', aqui).href + '">QR para imprimir</a>' : '';
       el.innerHTML = '<p class="u-nota n-ayuda">Tus telas para enseñar a una marca: foto, composición, ancho y peso. Sin costes, proveedores, precios ni otras marcas, y sin el menú de la app.</p>' +
-        '<p><a class="u-btn" href="' + url + '" target="_blank" rel="noopener">Abrir el catálogo</a></p>' +
+        '<p><a class="u-btn" href="' + url + '" target="_blank" rel="noopener">Abrir el catálogo</a>' + qr + '</p>' +
         '<p class="u-nota">Para tenerlo a mano en una reunión, ábrelo en el móvil o la tablet y guárdalo en la pantalla de inicio.</p>';
     },
     cerrar: function () {}

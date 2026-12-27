@@ -1020,17 +1020,26 @@
    * T0739 · Las líneas de la factura de una venta: con sus líneas (VENTA_LINEAS), una por tela con sus metros (el precio,
    * el recomendado de cada tela; con una sola línea con metros y lo que paga la marca, lo que sale por metro, como
    * lineaDeVenta). Sin líneas, la que sale de su nombre (lineaDeVenta). → [{ articulo, concepto, cantidad, unidad, precio }]
+   * T0798 · Si el pedido viene de una oferta, sus líneas traen el PRECIO por metro y VENTAS.ENVIO lo que paga aparte por el
+   * envío: la factura sale con ellos. Solo si entre todo suman lo que paga la marca (al céntimo por línea): si después se
+   * cambió el importe o los metros, como sin precios.
    */
   function lineasFacturaVenta(v, lineas, arts) {
     var ls = lineasVenta(lineas, v && v.ID);
     if (!ls.length) return [lineaDeVenta(v, arts)];
     var imp = v && v.IMPORTE !== '' && v.IMPORTE != null ? cts(v.IMPORTE) : 0;
+    var env = v.ENVIO ? cts(v.ENVIO) : 0, suma = env, con = imp > 0 && ls.every(function (l) {
+      var p = l.PRECIO ? cts(l.PRECIO) : 0, m = l.CANTIDAD ? cantidad(l.CANTIDAD) : 0;
+      suma += Math.round(p * m);
+      return p > 0 && m > 0;
+    }) && Math.abs(suma - imp) <= ls.length;
     return ls.map(function (l) {
       var cod = String(l.ARTICULO || '').trim(), a = (arts || []).filter(function (x) { return x.codigo === cod; })[0] || null;
       var n = l.CANTIDAD === '' || l.CANTIDAD == null ? 0 : cantidad(l.CANTIDAD), r = { articulo: a ? cod : '', concepto: a ? '' : cod, cantidad: n > 0 ? n : '', unidad: a ? a.unidad : 'm', precio: NaN };
-      if (ls.length === 1 && imp > 0 && n > 0) r.precio = Math.round(imp / n * 100) / 10000;
+      if (con) r.precio = cts(l.PRECIO) / 100;
+      else if (ls.length === 1 && imp > 0 && n > 0) r.precio = Math.round(imp / n * 100) / 10000;
       return r;
-    });
+    }).concat(con && env > 0 ? [{ articulo: '', concepto: 'Envío', cantidad: 1, unidad: '', precio: env / 100 }] : []);
   }
   /**
    * T0739 · El anticipo que propone la ficha de una marca (ANTICIPO_MARCA), como fracción (0,5 = 50 %), o 0. fila: su fila
@@ -4035,7 +4044,10 @@
         h += '<h2 class="n-grupo">Sus movimientos</h2>' + (x.movs.length ? '<table class="u-tabla eco-tabla"><thead><tr><th>Movimiento</th><th class="num u-solo-ancho">Cuenta</th><th class="num">Importe</th></tr></thead><tbody>' +
           x.movs.slice().reverse().map(function (mv) { return filaMov(mv); }).join('') + '</tbody></table>' :
           '<p class="u-vacio">' + V('Todavía no hay pagos ni cobros de {esta} {venta}. Al apuntarlos, elige {esta} {venta}.') + '</p>');
-        if (v.NOTAS) h += '<div class="eco-dl">' + dato('Notas', texto(v.NOTAS)) + '</div>';
+        // T0798 · La oferta de la que viene (VIENE_DE), con su enlace.
+        var vd = cfg.VIENE_DE && v[cfg.VIENE_DE.campo] ? String(v[cfg.VIENE_DE.campo]) : '';
+        if (v.NOTAS || vd) h += '<div class="eco-dl">' + (v.NOTAS ? dato('Notas', texto(v.NOTAS).replace(/\n/g, '<br>')) : '') +
+          (vd ? dato(cfg.VIENE_DE.titulo, '<a href="' + texto('?s=' + encodeURIComponent(cfg.VIENE_DE.seccion) + '&ficha=' + encodeURIComponent(vd)) + '" data-sx="' + texto(String(cfg.VIENE_DE.seccion).toUpperCase()) + '">' + texto(vd) + '</a>') : '') + '</div>';
         // T0689 · Sin factura, «Hacer la factura» es lo primero (aquí, o en la sección que las hace: FACTURAR); con ella, su PDF.
         var hacer = facPorVenta() && !fv && (LINEAS || FACTURAR) && !v._nueva;
         // T0747: sin la del anticipo (y con precio cerrado), «Factura del anticipo» es lo primero; «Hacer la factura» (la final), al lado.

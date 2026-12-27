@@ -3895,11 +3895,11 @@
   "T0808-me-interesa": {
    "tarea": "T0808",
    "titulo": "«Me interesa» en la ficha del QR, y le llega a Marta a Hoy",
-   "pr": null,
-   "commit": "2bb4d876",
-   "ultimo": "T0808: lo que se deshace en seguida se va de la pantalla",
+   "pr": 761,
+   "commit": "9e4cb8e1",
+   "ultimo": "T0808: Al día con main (T0798, T0807)",
    "quien": "Javi Canela",
-   "fecha": "2026-12-26T23:38:59.817Z",
+   "fecha": "2026-12-27T06:44:31.184Z",
    "toca": [
     "telas"
    ],
@@ -4010,8 +4010,46 @@
       "web/nucleo/secciones/listado.js",
       "web/nucleo/supabase.js",
       "web/telas/ajustes/inicio.js",
+      "web/telas/catalogo/idioma.js",
       "web/telas/marca.css",
       "web/telas/plataforma/montaje.js",
+      "web/telas/secciones/catalogo.js",
+      "web/telas/secciones/precio.js"
+     ],
+     "clave": "dev-telas-plataforma",
+     "supabase": {
+      "url": "https://kwrbgqozivazacbnipnp.supabase.co",
+      "clave": "sb_publishable_J4f3mRq_JWYif1GitUVs2A_61LZ0Fcx",
+      "nombre": "telas-dev"
+     },
+     "perfiles": [
+      "admin",
+      "equipo",
+      "ayuda"
+     ],
+     "entrar": [
+      "codigo"
+     ],
+     "cambia": true
+    },
+    {
+     "ruta": "dev/telas/plataforma/qr/",
+     "nombre": "QR para imprimir · Telas",
+     "iniciativa": "telas",
+     "proyecto": "telas/plataforma",
+     "carga": [
+      "web/nucleo/acceso-supabase.js",
+      "web/nucleo/secciones/ajustes.js",
+      "web/nucleo/secciones/economia.js",
+      "web/nucleo/secciones/listado.js",
+      "web/nucleo/supabase.js",
+      "web/telas/ajustes/inicio.js",
+      "web/telas/catalogo/idioma.js",
+      "web/telas/marca.css",
+      "web/telas/plataforma/montaje.js",
+      "web/telas/plataforma/qr/qr-telas.css",
+      "web/telas/plataforma/qr/qr-telas.js",
+      "web/telas/plataforma/reunion/qr.js",
       "web/telas/secciones/catalogo.js",
       "web/telas/secciones/precio.js"
      ],
@@ -4417,7 +4455,9 @@
      "20261226193000_ofertas_reglas.sql",
      "20261226225000_ficha_publica.sql",
      "20261226225001_interesados.sql",
-     "20261226225100_interesados_reglas.sql"
+     "20261226225100_interesados_reglas.sql",
+     "20261227001701_oferta_a_pedido.sql",
+     "20261227001702_oferta_a_pedido_reglas.sql"
     ],
     "utilo": [
      "20261105150000_latido.sql",

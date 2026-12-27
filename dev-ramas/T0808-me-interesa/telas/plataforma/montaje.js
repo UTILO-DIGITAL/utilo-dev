@@ -3313,19 +3313,25 @@ window.NUCLEO_MONTAJE = {
    "titulo": "Hacer oferta",
    "icono": "<rect x=\"5\" y=\"3\" width=\"14\" height=\"18\" rx=\"2\"/><path d=\"M8 7h8\"/><path d=\"M8 11h.01M12 11h.01M16 11h.01M8 15h.01M12 15h.01M16 15h.01M8 18h.01M12 18h4\"/>",
    "web": "telas/secciones/precio.js",
-   "version": "fca9d010f9",
+   "version": "fdcd04de3d",
    "perfiles": [
     "equipo"
    ],
    "config": {
     "_hay": {
      "oferta_guardar": true,
-     "oferta_quitar": true
+     "oferta_quitar": true,
+     "oferta_idioma": true,
+     "oferta_pedido": true,
+     "oferta_pedido_quitar": true
     }
    },
    "api": [
     "oferta_guardar",
-    "oferta_quitar"
+    "oferta_quitar",
+    "oferta_idioma",
+    "oferta_pedido",
+    "oferta_pedido_quitar"
    ]
   },
   {
@@ -5066,7 +5072,7 @@ window.NUCLEO_MONTAJE = {
    "titulo": "Pedidos",
    "icono": "<path d=\"M9 4h6v3H9z\"/><path d=\"M7 5.5H5v15h14v-15h-2M8.5 11.5h7M8.5 15.5h5\"/>",
    "web": "nucleo/secciones/economia.js",
-   "version": "6513506dde",
+   "version": "daec3ef79b",
    "perfiles": [
     "equipo"
    ],
@@ -5161,6 +5167,11 @@ window.NUCLEO_MONTAJE = {
      "porcentaje": 50
     },
     "FACTURAR": "economia",
+    "VIENE_DE": {
+     "campo": "ID_OFERTA",
+     "titulo": "Viene de la oferta",
+     "seccion": "precio"
+    },
     "MONEDAS": {},
     "FACTURA_CARPETA": "",
     "_refs": {
@@ -5186,7 +5197,7 @@ window.NUCLEO_MONTAJE = {
    "titulo": "Economía",
    "icono": "<circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M15.5 8.6a4 4 0 1 0 0 6.8M7.5 10.5h6M7.5 13.5h6\"/>",
    "web": "nucleo/secciones/economia.js",
-   "version": "6513506dde",
+   "version": "daec3ef79b",
    "perfiles": [
     "equipo"
    ],
@@ -5351,6 +5362,7 @@ window.NUCLEO_MONTAJE = {
     "LINEAS_VENTA": "Sí",
     "ANTICIPO_MARCA": {},
     "FACTURAR": "",
+    "VIENE_DE": {},
     "MONEDAS": {
      "₹": {
       "nombre": "rupias",
@@ -5385,7 +5397,7 @@ window.NUCLEO_MONTAJE = {
    "titulo": "Catálogo para marcas",
    "icono": "<rect x=\"3\" y=\"3\" width=\"7\" height=\"7\" rx=\"1\"/><rect x=\"14\" y=\"3\" width=\"7\" height=\"7\" rx=\"1\"/><rect x=\"3\" y=\"14\" width=\"7\" height=\"7\" rx=\"1\"/><rect x=\"14\" y=\"14\" width=\"7\" height=\"7\" rx=\"1\"/>",
    "web": "telas/secciones/catalogo.js",
-   "version": "7f38e88a68",
+   "version": "1142690357",
    "perfiles": [
     "equipo"
    ],
@@ -5400,7 +5412,8 @@ window.NUCLEO_MONTAJE = {
     "reunion_apuntar",
     "reunion_guardar",
     "reunion_pendiente",
-    "telas_recomendar"
+    "telas_recomendar",
+    "telas_enlaces"
    ],
    "enPerfil": true
   },
@@ -6756,6 +6769,15 @@ window.NUCLEO_MONTAJE = {
       "tipo": "numero"
      },
      {
+      "nombre": "ENVIO",
+      "tipo": "importe"
+     },
+     {
+      "nombre": "ID_OFERTA",
+      "tipo": "ref",
+      "ref": "OFERTAS"
+     },
+     {
       "nombre": "FECHA_ENVIO",
       "tipo": "fecha"
      },
@@ -6781,6 +6803,9 @@ window.NUCLEO_MONTAJE = {
      ],
      "ventas_id_contraparte_fkey": [
       "ID_CONTRAPARTE"
+     ],
+     "ventas_id_oferta_fkey": [
+      "ID_OFERTA"
      ]
     }
    },
@@ -6809,6 +6834,10 @@ window.NUCLEO_MONTAJE = {
      {
       "nombre": "CANTIDAD",
       "tipo": "numero"
+     },
+     {
+      "nombre": "PRECIO",
+      "tipo": "importe"
      },
      {
       "nombre": "ID_PROVEEDOR",
@@ -9282,6 +9311,35 @@ window.NUCLEO_MONTAJE = {
       ]
      },
      {
+      "nombre": "IDIOMA",
+      "tipo": "lista",
+      "valores": [
+       "Español",
+       "Inglés"
+      ]
+     },
+     {
+      "nombre": "ANTICIPO",
+      "tipo": "numero"
+     },
+     {
+      "nombre": "RESTO",
+      "tipo": "lista",
+      "valores": [
+       "Al recibir las telas",
+       "Antes del envío",
+       "A 30 días de la entrega"
+      ]
+     },
+     {
+      "nombre": "SEMANAS",
+      "tipo": "numero"
+     },
+     {
+      "nombre": "VALIDEZ",
+      "tipo": "numero"
+     },
+     {
       "nombre": "NOTAS",
       "tipo": "texto"
      },
@@ -9302,6 +9360,12 @@ window.NUCLEO_MONTAJE = {
      ],
      "ofertas_cobro_envio_valores": [
       "COBRO_ENVIO"
+     ],
+     "ofertas_idioma_valores": [
+      "IDIOMA"
+     ],
+     "ofertas_resto_valores": [
+      "RESTO"
      ]
     }
    },
