@@ -6235,6 +6235,17 @@ window.NUCLEO_MONTAJE = {
    "nombre": "telas-dev"
   }
  },
+ "uso": {
+  "app": "telas",
+  "prod": {
+   "url": "https://vguojgqeoaaowktbagbm.supabase.co",
+   "clave": "sb_publishable_It-DNlk9IELXRCEEjH3DOg_PaQ9r0J4"
+  },
+  "dev": {
+   "url": "https://wpjcdszlkzxbmqkqyjsn.supabase.co",
+   "clave": "sb_publishable_bKp5qCd6Gk5NaToFOz0Wig_dKxkLaKV"
+  }
+ },
  "directo": {
   "movimientos": "MOVIMIENTOS",
   "ventas": "VENTAS",

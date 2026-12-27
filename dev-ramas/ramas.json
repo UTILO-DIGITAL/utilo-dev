@@ -4563,10 +4563,10 @@
    "tarea": "T1124",
    "titulo": "Enlazar inscripción y portal en la plataforma",
    "pr": 788,
-   "commit": "163df013",
+   "commit": "8b85a63a",
    "ultimo": "Merge remote-tracking branch 'origin/main' into T1124-la-web",
    "quien": "Javi Canela",
-   "fecha": "2026-12-27T22:21:49.519Z",
+   "fecha": "2026-12-27T22:46:32.779Z",
    "toca": [
     "konamigas",
     "utilo"
