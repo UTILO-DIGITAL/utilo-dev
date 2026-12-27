@@ -4552,9 +4552,9 @@
  },
  "bases": {
   "konamigas": {
-   "rama": "T1114-lo-que-se-debe-al-staff",
-   "commit": "f09607d4",
-   "fecha": "2026-12-27T15:06:00.121Z",
+   "rama": "T1115-ordenar-movimientos-y-pendientes",
+   "commit": "aa849511",
+   "fecha": "2026-12-27T15:53:53.614Z",
    "migraciones": [
     "20261105150000_latido.sql",
     "20261105170000_acceso.sql",
@@ -4707,7 +4707,9 @@
     "20261225160000_equipos_plan_guardado.sql",
     "20261226143056_compensar_baja.sql",
     "20261227131108_staff_partida_tablas.sql",
-    "20261227131109_staff_partida.sql"
+    "20261227131109_staff_partida.sql",
+    "20261227152324_sin_factura.sql",
+    "20261227152325_pendientes_ordenados.sql"
    ]
   },
   "utilo": {
