@@ -901,12 +901,15 @@
         // T1086: con el dedo, el estado se cambia tocando su círculo (el desplegable va encima, transparente).
         var mover = TACTIL && puede ? '<select class="tb-mover" data-mover="' + texto(id) + '" aria-label="Estado de ' + texto(id) + '">' +
           [t.ESTADO].concat(pasos).map(function (e) { return '<option value="' + texto(e) + '"' + (e === t.ESTADO ? ' selected' : '') + '>' + texto(nom(e)) + '</option>'; }).join('') + '</select>' : '';
+        // T1103 · Con el diseño nuevo, una por revisar se deja para mañana en un toque; deslizar la fila lo pulsa.
+        var man = NUEVO && id && puedeLuego(t) && !esLuego(t);
         var linea = '<span class="id">' + (id ? texto(id) : 'Creando…') + (t.AUTONOMA ? ICO_AUTO : '') /* también en las cerradas: si no, con el filtro de autónomas no se ve en ninguna (Javi) */ + '</span>' +
           (t._pendiente ? '<span>Guardando</span>' : '') + m.map(function (y) { return '<span' + (y.ancho ? ' class="tb-ancho"' : '') + '>' + texto(y.t) + '</span>'; }).join('');
-        return '<div class="card ' + cls(t.ESTADO) + '-b' + (t._pendiente ? ' guardando' : '') + (esLuego(t) ? ' tb-tarde' : '') + (NUEVO ? ' tb-a-' + aroDe(t.ESTADO) : '') + '"' + (puede && !TACTIL ? ' draggable="true"' : '') + ' data-id="' + texto(id) + '">' +
+        return '<div class="card ' + cls(t.ESTADO) + '-b' + (t._pendiente ? ' guardando' : '') + (esLuego(t) ? ' tb-tarde' : '') + (NUEVO ? ' tb-a-' + aroDe(t.ESTADO) : '') + '"' + (puede && !TACTIL ? ' draggable="true"' : '') + (man ? ' data-desliza="Mañana"' : '') + ' data-id="' + texto(id) + '">' +
           '<a class="card-link" href="?s=' + texto(ctx.id.toLowerCase()) + '&amp;t=' + encodeURIComponent(id) + '" data-abrir="' + texto(id) + '">' +
           UN.fila({ imagen: '<span class="tb-aro">' + (cerrada ? UN.icono(t.ESTADO === 'Descartada' ? 'x' : 'ok') : '') + '</span>', nombre: texto(t.TITULO), linea: linea, mas: x.join(''),
-            dato: fecha ? texto(fechaFila(fecha)) : '', bajo: cerrada ? 'Cerrada' : d < 0 ? 'Vencida' : d === 0 ? 'Vence hoy' : 'Vence', tono: !cerrada && d < 0 ? 'tarde' : '' }) + '</a>' + mover + '</div>';
+            dato: fecha ? texto(fechaFila(fecha)) : '', bajo: cerrada ? 'Cerrada' : d < 0 ? 'Vencida' : d === 0 ? 'Vence hoy' : 'Vence', tono: !cerrada && d < 0 ? 'tarde' : '' }) + '</a>' + mover +
+          (man ? '<button type="button" class="tb-manana" data-desliza-boton data-manana="' + texto(t.ID) + '"' + (MANANA[t.ID] ? ' disabled' : '') + ' aria-label="Dejar ' + texto(t.ID) + ' para mañana">Mañana</button>' : '') + '</div>';
       }
       function pintarTablero() {
         var todas = tareas();
@@ -978,6 +981,7 @@
       var LUEGO_VER = false;   // T0933: «Más tarde» de Para revisar, plegado al abrir
       tab.addEventListener('click', function (e) {
         if (e.target.closest('[data-luego-col]')) { LUEGO_VER = !LUEGO_VER; pintarTablero(); return; }
+        var man = e.target.closest('[data-manana]'); if (man) { manana(man.getAttribute('data-manana')); return; } // T1103
         if (e.target.closest('[data-cerradas]')) { cerradasTodas = true; pintarTablero(); return; } // T1102
         var h = e.target.closest('[data-plegar]');
         if (h) { plegar(h.getAttribute('data-plegar')); return; }
@@ -1664,6 +1668,21 @@
           '<p class="u-nota">Va a la bitácora y sale el día que vuelve.</p>' +
           '<div class="fcl-b">' + bot(l.enviando ? 'Guardando…' : el ? 'Dejarla para el ' + diaSemana(el) : 'Elige el día', 'data-luego-si' + (el ? '' : ' disabled')) +
             bot('Cancelar', 'data-luego-no', 'u-btn-texto') + '</div></div>';
+      }
+      /** T1103 · «Mañana» desde la fila, con «Deshacer», que la devuelve ya. Si falla, la fila sigue y se dice. */
+      var MANANA = {};
+      function manana(id) {
+        if (MANANA[id]) return;
+        var luegoEl = function (el) { return ctx.llamar('revisar_luego', [{ tarea: id, el: el, por: null }]).then(function () { return alDia(id); }); };
+        MANANA[id] = 1;
+        luegoEl(enDias(1)).then(function () {
+          delete MANANA[id];
+          if (!ctx.abierta()) return;
+          pintarTablero();
+          ctx.aviso(id + ', para mañana.', function () {
+            luegoEl(null).then(function () { if (ctx.abierta()) { pintarTablero(); ctx.aviso('Deshecho: ' + id + ' vuelve a esperarte.'); } }, function (e) { ctx.aviso('No se ha deshecho: ' + sinPrefijo(e)); });
+          });
+        }, function (e) { delete MANANA[id]; if (ctx.abierta()) { ctx.aviso('No se ha dejado para mañana: ' + sinPrefijo(e)); pintarTablero(); } });
       }
       function dejarLuego(id, el) {
         var l = luego[id] = Object.assign(luego[id] || {}, { enviando: true });

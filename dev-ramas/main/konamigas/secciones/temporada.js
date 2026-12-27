@@ -2014,7 +2014,7 @@
       function clicDespues(t) {
         var b;
         if ((b = t.closest('[data-tp-dia]'))) { S.dia = b.getAttribute('data-tp-dia'); pintar(); return true; }
-        if ((b = t.closest('[data-tp-liga]'))) { S.liga = b.getAttribute('data-tp-liga'); pintar(); if (window.innerWidth < 900) window.scrollTo(0, 0); return true; }
+        if ((b = t.closest('[data-tp-liga]'))) { S.liga = b.getAttribute('data-tp-liga'); pintar(); if (window.innerWidth < 900 && !(ctx.disenoNuevo && window.innerWidth < 700)) window.scrollTo(0, 0); return true; }
         if ((b = t.closest('[data-ver-todos]'))) { S.verTodos = b.getAttribute('data-ver-todos'); pintar(); return true; }
         if ((b = t.closest('[data-eq-ver]'))) { verEquipo(b.getAttribute('data-eq-ver')); return true; }
         if (t.closest('[data-rp-proponer]')) {
@@ -2348,7 +2348,7 @@
         if (t.closest('[data-temp-editar]')) { formTemporada(false); return; }
         if (t.closest('[data-comp-nueva]')) { formCompeticion(null); return; }
         if ((b = t.closest('[data-comp-editar]'))) { formCompeticion(M.ixComp[b.getAttribute('data-comp-editar')]); return; }
-        if ((b = t.closest('[data-liga]'))) { S.liga = b.getAttribute('data-liga'); pintar(); if (window.innerWidth < 900) window.scrollTo(0, 0); return; }
+        if ((b = t.closest('[data-liga]'))) { S.liga = b.getAttribute('data-liga'); pintar(); if (window.innerWidth < 900 && !(ctx.disenoNuevo && window.innerWidth < 700)) window.scrollTo(0, 0); return; }
         if (t.closest('[data-liga-cerrar]')) { S.liga = ''; pintar(); return; }
         if (t.closest('[data-liga-nueva]')) { formLiga(null); return; }
         var l = M.ligas.filter(function (x) { return x.ID === S.liga; })[0];

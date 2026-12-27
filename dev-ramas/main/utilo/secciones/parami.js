@@ -526,7 +526,7 @@
         // T1102: lo que te espera y además va tarde, lo dice en rojo.
         var tarde = NUEVO && clase === 's-pr' && t.ESTADO !== 'Aplazada' ? vencio(t.DEADLINE, hoyIso()) : '';
         if (tarde) dentro += '<span class="pm-meta"><span class="pm-dl vencida">' + tarde + '</span></span>';
-        return '<li class="pm-c ' + clase + (ses ? ' con-ses' : '') + '" data-tarjeta="' + texto(t.ID) + '">' +
+        return '<li class="pm-c ' + clase + (ses ? ' con-ses' : '') + '" data-tarjeta="' + texto(t.ID) + '"' + (/data-desliza-boton/.test(despues || '') ? ' data-desliza="Mañana"' : '') + '>' +
           (ses ? '<a class="pm-ses" href="' + texto(ses) + '" title="Abrir su sesión en Claude" aria-label="Abrir la sesión de ' + texto(t.ID) + ' en Claude">' + ICO_SESION + '</a>' : '') +
           '<a class="pm-t" href="' + ficha(t) + '" data-sx="TABLERO">' +
           '<span class="pm-top"><span class="pm-id">' + texto(t.ID) + '</span>' +
@@ -690,7 +690,9 @@
               '<textarea id="pm-r-' + texto(t.ID) + '" rows="1" placeholder="Tu respuesta…"' + (enviando[t.ID] ? ' disabled' : '') + '>' + texto(borrador[t.ID] || '') + '</textarea>' +
               '<button class="u-btn" type="submit"' + (enviando[t.ID] ? ' disabled' : '') + '>' + (enviando[t.ID] ? 'Enviando…' : 'Responder') + '</button></form>'
             : '<div class="pm-enl">' + (pr ? '<a href="' + texto(pr.url) + '" target="_blank" rel="noopener">Ver la PR #' + pr.numero + ICO_FUERA + '</a>' : '') +
-              '<a href="' + ficha(t) + '" data-sx="TABLERO">Abrir la ficha</a></div>' +
+              '<a href="' + ficha(t) + '" data-sx="TABLERO">Abrir la ficha</a>' +
+              // T1103 · Dejarla para mañana en un toque; deslizar la tarjeta lo pulsa.
+              (NUEVO ? '<button type="button" class="pm-manana" data-desliza-boton data-manana="' + texto(t.ID) + '"' + (enviando[t.ID] ? ' disabled' : '') + ' aria-label="Dejar ' + texto(t.ID) + ' para mañana">Mañana</button>' : '') + '</div>' +
               // T1040 · Una caja y un botón: vacía, aprueba (dos toques: fusiona y no se deshace); con texto, pide cambios.
               decidir(t, 'revisar', '¿Algo que cambiar?', aprobarTxt(t), 'Pedir cambios');
           return tarjeta(t, 's-pr', dentro, despues, varias);
@@ -845,6 +847,8 @@
         // T1040 · «Vale la tuya»: responde con la propuesta de Claude, en un toque.
         var tuya = e.target.closest('[data-tuya]');
         if (tuya) { var tid = tuya.getAttribute('data-tuya'), tt = ctx.tablas.fila(T, tid); responde(tid, null, 'Vale la tuya: ' + propuestaDe(tt && tt.PREGUNTA)); return; }
+        var man = e.target.closest('[data-manana]');
+        if (man) { manana(man.getAttribute('data-manana')); return; }
         // T0924 · Una Aplazada que toca mirar: a la cola en un toque; otra fecha y descartar abren su caja.
         var amo = e.target.closest('[data-apl-motivo]');
         if (amo) { var mid = amo.getAttribute('data-id'), ta = cont.querySelector('#pm-r-' + mid.replace(/[^\w-]/g, '')); borrador[mid] = amo.getAttribute('data-apl-motivo'); if (ta) { ta.value = borrador[mid]; ta.focus(); } return; }
@@ -906,6 +910,20 @@
         }, function (e) {
           if (ctx.abierta()) ctx.aviso('No se ha enviado la respuesta: ' + String(e.message).replace(/^\w+:\s*/, ''));
         }).then(function () { delete enviando[id]; if (ctx.abierta()) pintar(); }, function () { delete enviando[id]; if (ctx.abierta()) pintar(); });
+      }
+
+      /** T1103 · «Mañana»: deja de esperarte hasta mañana (revisar_luego), con «Deshacer», que la devuelve ya. */
+      function manana(id) {
+        if (enviando[id]) return;
+        var d = new Date(); d.setDate(d.getDate() + 1);
+        var luego = function (el) { return ctx.llamar('revisar_luego', [{ tarea: id, el: el, por: null }]).then(function () { return ctx.tablas.refrescar([T], true); }); };
+        var mal = function (que) { return function (e) { if (ctx.abierta()) ctx.aviso(que + String((e && e.message) || e).replace(/^\w+:\s*/, '')); }; };
+        enviando[id] = true;
+        luego(hoyIso(d)).then(function () {
+          if (ctx.abierta()) ctx.aviso(id + ', para mañana.', function () {
+            luego(null).then(function () { if (ctx.abierta()) { pintar(); ctx.aviso('Deshecho: ' + id + ' vuelve a esperarte.'); } }, mal('No se ha deshecho: '));
+          });
+        }, mal('No se ha dejado para mañana: ')).then(function () { delete enviando[id]; if (ctx.abierta()) pintar(); });
       }
 
       /**

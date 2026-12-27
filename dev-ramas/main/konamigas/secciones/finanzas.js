@@ -496,6 +496,7 @@
   var ICO_MAS = '<svg class="u-icono" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>';
   var ICO_SUBIR = '<svg class="u-icono" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4M7 9l5-5 5 5M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg>';
   var ICO_BANCO = '<svg class="u-icono" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10l9-6 9 6M5 10v8M9.5 10v8M14.5 10v8M19 10v8M3 21h18"/></svg>';
+  var ICO_FILTRO = '<svg class="u-icono" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6.5h16M7 12h10M10 17.5h4"/></svg>';
   var ICO_ATRAS = '<svg class="u-icono" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>';
   var CLAVE = 'konamigas-economia';
   function nada() {}
@@ -513,8 +514,9 @@
       el.classList.add('aj5', 'ec5');
       el.innerHTML = '<div class="aj5-barra"><div class="u-pestanas" role="tablist">' + Object.keys(PESTANAS).map(function (p) {
           return '<button type="button" role="tab" data-tab="' + p + '">' + PESTANAS[p] + (p === 'pendientes' ? ' <span class="ec5-n" id="ec-npend"></span>' : '') + '</button>'; }).join('') + '</div>' +
-        '<label class="aj5-temp"><span class="u-oculto">Temporada</span><select id="ec-temp"></select></label>' +
-        '<button type="button" class="u-btn u-btn-accion aj5-fab" data-barra-mas id="ec-mas">' + ICO_MAS + '<span>Apuntar un movimiento</span></button></div>' +
+        '<label class="aj5-temp" id="ec-temp-l"' + (ctx.disenoNuevo ? ' hidden' : '') + '><span class="u-oculto">Temporada</span><select id="ec-temp"></select></label>' +
+        '<button type="button" class="u-btn" id="ec-filtros" data-cab-filtrar hidden>' + ICO_FILTRO + '<span id="ec-filtros-t">Filtros</span></button>' +
+        '<button type="button" class="u-btn u-btn-accion aj5-fab" data-barra-mas id="ec-mas">' + ICO_MAS + '<span>Apuntar un movimiento</span></button></div><div class="eq5-chips" id="ec-chips"></div>' +
         '<div class="aj5-cuerpo" id="ec-cuerpo">' + window.UN.esqueleto('bloques', [62, 't', 52, 52, 52, 52], 'Buscando las cuentas…') + '</div>' +
         '<div class="u-velo" id="ec-velo"><div class="u-ventana" role="dialog" aria-modal="true" aria-labelledby="ec-vt"><div class="n-ventana" id="ec-vent"></div></div></div>';
       var $ = function (id) { return el.querySelector('#' + id); };
@@ -565,6 +567,11 @@
         [].forEach.call(el.querySelectorAll('[data-tab]'), function (b) { b.setAttribute('aria-selected', b.getAttribute('data-tab') === S.tab ? 'true' : 'false'); });
         var np = $('ec-npend'), npend = pendientes(M.pend, '', cajasPiden()).total; np.textContent = npend ? String(npend) : '';
         $('ec-temp').innerHTML = opciones(M.temps.map(function (t) { return [t.ID, 'Temporada ' + t.NOMBRE]; }), S.temp);
+        // T1103 · En el diseño nuevo, la temporada va dentro de Filtros (como Equipos); si no es la de ahora, cuenta y se ve su nombre.
+        var deOtra = !!ctx.disenoNuevo && !!M.temp && M.temp.ID !== (temporadaDe(M.temps, hoy()) || {}).ID;
+        $('ec-filtros').hidden = !ctx.disenoNuevo || M.temps.length < 2;
+        $('ec-filtros-t').textContent = 'Filtros' + (deOtra ? ' (1)' : '');
+        $('ec-chips').innerHTML = deOtra ? '<button type="button" class="eq5-chip" data-quitar-temp>' + texto('Temporada ' + M.temp.NOMBRE) + ' <span aria-hidden="true">' + window.UN.icono('x') + '</span></button>' : '';
         if (!M.temp) { cuerpo.innerHTML = vacio('Todavía no hay temporadas', 'Créala en Temporada: la Economía va por temporadas.'); return; }
         var h = { resumen: htmlResumen, movimientos: htmlMovimientos, caja: htmlCaja, pendientes: htmlPendientes, presupuesto: htmlPresupuesto, ligas: htmlLigas }[S.tab]();
         var vs = VISTAS[S.tab];
@@ -1113,6 +1120,13 @@
           if (alAbrir) alAbrir();
         });
       }
+      /** Cambiar de temporada: lo elegido era de la otra. '' = la de ahora. */
+      function ponerTemp(id) { S.temp = id || (temporadaDe(M.temps, hoy()) || {}).ID || ''; S.sel = ''; S.comp = ''; return leerMovimientos().then(pintar, sinMovimientos); }
+      function formFiltros() {
+        formulario('Filtros', '', campo('Temporada', sel('f-temp', M.temps.map(function (t) { return [t.ID, t.NOMBRE]; }), S.temp)), 'Ver la temporada', function () {
+          var id = val('f-temp'); return id && id !== S.temp ? ponerTemp(id) : null;
+        });
+      }
       function importeIn(id, v) { return inp(id, v, 'number', ' step="0.01" min="0" inputmode="decimal"'); }
       function opcCuentas() { return M.cuentas.map(function (c) { return [c.ID, c.NOMBRE]; }); }
       function banco() { var b = M.cuentas.filter(function (c) { return c.TIPO === 'Banco'; })[0]; return b ? b.ID : ''; }
@@ -1497,6 +1511,8 @@
         if (velo.contains(t)) return;
         if ((b = t.closest('[data-tab]'))) { ir(b.getAttribute('data-tab')); return; }
         if ((b = t.closest('[data-vista]'))) { S.vista[S.tab] = b.getAttribute('data-vista'); S.sel = ''; pintar(); return; }
+        if (t.closest('#ec-filtros')) { formFiltros(); return; }
+        if (t.closest('[data-quitar-temp]')) { ponerTemp(''); return; }
         if (t.closest('#ec-mas')) { leerMovimientos().then(function () { formMovimiento(null); }); return; }
         if ((b = t.closest('[data-ir]'))) { var p = b.getAttribute('data-ir').split('|'); ir(p[0], p[1]); return; }
         // T1052 · El extracto del banco.
@@ -1543,7 +1559,7 @@
             var cc = vent.querySelector('#f-ctr'); if (cc) cc.value = fp.ID_CONTRAPARTE; var co = vent.querySelector('#f-concepto'); if (co) co.value = (fp.TIPO === 'Ticket' ? 'Ticket ' : 'Factura ') + fp.NUMERO; } });
           return;
         }
-        if ((b = t.closest('[data-sel]'))) { S.sel = b.getAttribute('data-sel'); pintar(); if (window.innerWidth < 900) window.scrollTo(0, 0); return; }
+        if ((b = t.closest('[data-sel]'))) { S.sel = b.getAttribute('data-sel'); pintar(); if (window.innerWidth < 900 && !(ctx.disenoNuevo && window.innerWidth < 700)) window.scrollTo(0, 0); return; }
         if (t.closest('[data-volver]')) { S.sel = ''; pintar(); return; }
         if (t.closest('[data-repartir]')) { formRepartir(); return; }
         if ((b = t.closest('[data-preparar]'))) {
@@ -1578,7 +1594,7 @@
       el.addEventListener('input', function (e) { if (e.target.id === 'ec-busca') { S.busca = e.target.value; var pos = e.target.selectionStart; pintar(); var b = $('ec-busca'); if (b) { b.focus(); try { b.setSelectionRange(pos, pos); } catch (x) {} } } });
       el.addEventListener('change', function (e) {
         var id = e.target.id;
-        if (id === 'ec-temp') { S.temp = e.target.value; S.sel = ''; S.comp = ''; leerMovimientos().then(pintar, sinMovimientos); return; }
+        if (id === 'ec-temp') { ponerTemp(e.target.value); return; }
         if (id === 'ec-comp') { S.comp = e.target.value; pintar(); return; }
         if (id === 'ec-f-cuenta') { S.f.cuenta = e.target.value; pintar(); return; }
         if (id === 'ec-f-cat') { S.f.categoria = e.target.value; delete S.f.categorias; pintar(); return; }

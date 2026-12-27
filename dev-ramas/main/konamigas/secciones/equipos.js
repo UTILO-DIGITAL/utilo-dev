@@ -2339,7 +2339,7 @@
         if ((b = t.closest('[data-quitar-descuento]'))) { formQuitarDescuento(b.getAttribute('data-quitar-descuento')); return; }
         if ((b = t.closest('[data-mensaje]'))) { verMensaje(b.getAttribute('data-ie'), b.getAttribute('data-mensaje')); return; }
         var f = t.closest('[data-sel]');
-        if (f) { S.sel = f.getAttribute('data-sel'); S.todas = false; S.verDoc = false; pintar(); if (window.innerWidth < 900) window.scrollTo(0, 0); return; }
+        if (f) { S.sel = f.getAttribute('data-sel'); S.todas = false; S.verDoc = false; pintar(); if (window.innerWidth < 900 && !(ctx.disenoNuevo && window.innerWidth < 700)) window.scrollTo(0, 0); return; }
         if (t.closest('[data-volver]')) { S.sel = ''; pintar(); return; }
         if (t.closest('[data-todas]')) { S.todas = !S.todas; pintar(); return; }
         if (t.closest('[data-doc]')) { S.verDoc = !S.verDoc; pintar(); return; }

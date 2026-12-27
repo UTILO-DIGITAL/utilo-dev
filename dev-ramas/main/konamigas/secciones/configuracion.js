@@ -979,7 +979,7 @@
         if (t === velo) { cerrar(); return; }
         if (velo.contains(t)) return;
         var f = t.closest('[data-sel]');
-        if (f) { S.sel = f.getAttribute('data-sel'); pintar(); var a = cuerpo.querySelector('.aj5-ficha'); if (a && window.innerWidth < 900) window.scrollTo(0, 0); return; }
+        if (f) { S.sel = f.getAttribute('data-sel'); pintar(); var a = cuerpo.querySelector('.aj5-ficha'); if (a && window.innerWidth < 900 && !(ctx.disenoNuevo && window.innerWidth < 700)) window.scrollTo(0, 0); return; }
         if (t.closest('[data-volver]')) { S.sel = ''; pintar(); return; }
         // T0863: «Ver lo que ve» lo abre el marco (a[data-sx]); antes, esta dirección guarda la ficha para volver a ella.
         var vc = t.closest('[data-aj-como]');

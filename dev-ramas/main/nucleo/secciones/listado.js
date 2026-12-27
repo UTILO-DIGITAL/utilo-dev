@@ -3077,7 +3077,7 @@
       function circulo(a, f) {
         var r = a.rapidas, id = f[a.clave], cod = quien(a, f); // T0677: lo que dice el lector de pantalla, el texto de la tarea
         if (!r.hecha || editables(a).indexOf(r.hecha.campo) < 0) return '';
-        return '<button type="button" class="li-circ" data-hecha="' + texto(id) + '" aria-label="Marcar como ' + texto(String(r.hecha.valor).toLowerCase()) + ': ' + texto(cod) + '" title="Marcar como ' + texto(String(r.hecha.valor).toLowerCase()) + '">' + ICONO_OK + '</button>';
+        return '<button type="button" class="li-circ" data-desliza-boton data-hecha="' + texto(id) + '" aria-label="Marcar como ' + texto(String(r.hecha.valor).toLowerCase()) + ': ' + texto(cod) + '" title="Marcar como ' + texto(String(r.hecha.valor).toLowerCase()) + '">' + ICONO_OK + '</button>';
       }
       function botonPasar(a, f) {
         if (!a.rapidas.pasar || editables(a).indexOf(a.rapidas.pasar) < 0) return '';
@@ -3216,7 +3216,7 @@
         var src = foto && !prohibido(f[foto], PROHIB).length ? imagen(f[foto], true) : '';
         // T0643: con lo de un toque, el círculo a la izquierda y «Pasar» a la derecha, encima de la fila (no dentro: un botón no va dentro de otro).
         var img = ci ? ' ' : !foto ? null : src ? '<img class="li-mini li-t-img" src="' + texto(src) + '" alt="" referrerpolicy="no-referrer" loading="lazy" data-li-foto>' : '';
-        return '<li' + (ci || pa || bc ? ' class="li-t-rap' + (ci ? ' li-t-ci' : '') + (pa ? ' li-t-pa' : '') + (bc ? ' li-t-ctx' : '') + '"' : '') + '>' + ci +
+        return '<li' + (ci || pa || bc ? ' class="li-t-rap' + (ci ? ' li-t-ci' : '') + (pa ? ' li-t-pa' : '') + (bc ? ' li-t-ctx' : '') + '"' : '') + (ci ? ' data-desliza="' + texto(a.rapidas.hecha.valor) + '"' : '') + '>' + ci +
           '<button type="button" class="li-fila" data-id="' + texto(f[a.clave]) + '">' + window.UN.fila({
             imagen: img, nombre: titulo2(a, f, cli), linea: linea.concat(mar.length ? ['<span class="li-marcas">' + marcas(mar) + '</span>'] : []).map(function (h) { return '<span>' + h + '</span>'; }).join(''),
             mas: (sub || '') + (cli ? '' : htmlMuestras(a, f)),
@@ -3416,7 +3416,7 @@
       }
       function abrirVentana(html, corta) {
         partir(null);
-        velo.classList.toggle('li-v-corta', !!corta); // T0679: una ventana corta, en el móvil, sale desde abajo (no a pantalla completa)
+        velo.classList.remove('li-es-ficha'); velo.classList.toggle('li-v-corta', !!corta); // T0679: una ventana corta, en el móvil, sale desde abajo (no a pantalla completa)
         alCerrar = null; escDato = null; S.menu = ''; fichaVent = '';
         opcionNueva = null; // T0791
         vent.innerHTML = html;
@@ -3904,6 +3904,7 @@
         if (!nueva && !cli && (a.codigo || masAcc || masBorrar)) h += '<details class="li-mas"><summary>Más</summary>' + masAcc + (a.codigo ? '<div class="li-claude"><button type="button" class="u-btn" data-claude>' + ICONO_COPIAR + 'Copiar para Claude</button><span class="u-nota">Pégalo al empezar una sesión de Claude para trabajar ' + texto(vacio(f[a.codigo]) ? 'esta fila' : f[a.codigo]) + '.</span></div>' : '') + masBorrar + '</details>';
         h += pie;
         abrirVentana(h);
+        velo.classList.toggle('li-es-ficha', !nueva); // T1103: con el diseño nuevo, se abre a media altura
         partir(nueva ? '' : id);
         fichaVent = nueva ? '+' : String(id);
         if (!llegada) apuntarFicha(fichaVent); // T0732 (R50)

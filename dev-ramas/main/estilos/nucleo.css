@@ -148,6 +148,7 @@ body.u { margin: 0; background: var(--color-fondo); color: var(--color-texto);
 .u .u-aviso { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(var(--e5) + env(safe-area-inset-bottom, 0px));
   z-index: 70; max-width: calc(100% - var(--e6)); padding: var(--e3) var(--e4); border-radius: var(--radio);
   background: var(--color-texto); color: var(--color-fondo); font: 600 var(--letra-m) / 1.4 var(--fuente-texto); box-shadow: var(--sombra-flota); }
+.u .u-aviso > button { min-height: 44px; margin: calc(-1 * var(--e2)) calc(-1 * var(--e2)) calc(-1 * var(--e2)) var(--e2); padding: 0 var(--e2); border: 0; background: none; color: inherit; font: inherit; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 
 /* ---------- Ventanas (lo único que flota lleva sombra) ---------- */
 .u .u-velo { position: fixed; inset: var(--tope, 0px) 0 0; z-index: 60; background: var(--color-velo); display: none;

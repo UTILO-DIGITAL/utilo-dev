@@ -1721,3 +1721,36 @@ body.u-con-barra .u-cab h1 { color: var(--color-texto); }
   body.u-nuevo.u-mini .sx.u-sx .sx-in > a > span:not(.bj-n), body.u-nuevo.u-mini .sx.u-sx .sx-mas > span:not(.bj-n) { max-height: 0; opacity: 0; }
   body.u-nuevo.u-mini #n-sec [data-barra-mas]:not([hidden]) { width: 50px; height: 50px; right: calc(50% - (var(--ancho-mini) + 58px) / 2); }
 }
+
+/* T1103 · «Mañana» en una tarea por revisar (Utilo): un botón de texto, el mismo que pulsa el gesto. */
+body.u-nuevo .pm-manana, body.u-nuevo .tb-manana { min-height: 44px; padding: 0; border: 0; background: none; color: var(--color-enlace, var(--color-accion)); font: 600 var(--letra) / 1.2 var(--fuente-texto); cursor: pointer; }
+body.u-nuevo .tb-manana { flex: none; padding: 0 0 0 var(--e3); }
+
+/* T1103 · Deslizar una fila: ella se aparta y asoma lo que va a pasar; al llegar, la tira se llena de color. */
+@media (max-width: 699px) {
+  body.u-nuevo [data-desliza] { touch-action: pan-y; }
+  body.u-nuevo .n-tira { position: fixed; z-index: 57; overflow: hidden; display: flex; align-items: center; padding-left: var(--e4); box-sizing: border-box; background: var(--color-bloque); color: var(--color-texto);
+    font: 700 var(--letra) / 1.2 var(--fuente-texto); white-space: nowrap; }
+  body.u-nuevo .n-tira.n-ya { background: var(--color-principal); color: var(--color-sobre-principal); }
+
+  /* T1103 · Las hojas: abajo, con su tirador; una ficha, a media altura hasta que se sube (nucleo/diseno.js). */
+  body.u-nuevo #n-sec .u-velo,
+  body.u-nuevo #n-sec .fv-velo:has(> .kb-ficha),
+  body.u-nuevo #n-sec #alta-velo { align-items: flex-end; padding: 0; overflow: hidden; }
+  body.u-nuevo #n-sec .u-velo > .u-ventana,
+  body.u-nuevo #n-sec .fv-velo > .kb-ficha,
+  body.u-nuevo #n-sec #alta-velo > #alta-form,
+  body.u-nuevo #n-sec .aj5-con > .aj5-ficha:has(> .aj5-volver) { position: relative; box-sizing: border-box; width: 100%; max-width: none; height: auto; min-height: 0; max-height: calc(100% - 12px);
+    margin: 0; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; border-radius: 18px 18px 0 0; }
+  body.u-nuevo #n-sec .u-velo > .u-ventana,
+  body.u-nuevo #n-sec .fv-velo > .kb-ficha { padding-bottom: env(safe-area-inset-bottom, 0px); }
+  body.u-nuevo #n-sec .fv-velo > .kb-ficha { padding-top: 14px; }
+  body.u-nuevo .u-aviso, body.u-nuevo .cm6-deshacer { bottom: calc(86px + env(safe-area-inset-bottom, 0px)); width: max-content; max-width: calc(100vw - 2 * var(--e4)); box-sizing: border-box; } /* encima de la barra: con «Deshacer» dura 8 segundos */
+  body.u-nuevo #n-sec .u-velo > .u-ventana::before,
+  body.u-nuevo #n-sec .fv-velo > .kb-ficha::before,
+  body.u-nuevo #n-sec #alta-velo > #alta-form::before,
+  body.u-nuevo #n-sec .aj5-con > .aj5-ficha:has(> .aj5-volver)::before { content: ""; position: absolute; z-index: 4; top: 6px; left: calc(50% - 20px); width: 40px; height: 5px; margin: 0; border-radius: 3px; background: var(--linea-caja, var(--color-linea)); }
+  body.u-nuevo #n-sec .u-velo > .u-ventana.n-media:not(.n-llena),
+  body.u-nuevo #n-sec .fv-velo > .kb-ficha.n-media:not(.n-llena),
+  body.u-nuevo #n-sec .aj5-con > .aj5-ficha.n-media:not(.n-llena):has(> .aj5-volver) { max-height: 68vh; max-height: 68dvh; }
+}

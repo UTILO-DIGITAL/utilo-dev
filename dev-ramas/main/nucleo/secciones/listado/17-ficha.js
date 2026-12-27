@@ -349,6 +349,7 @@
         if (!nueva && !cli && (a.codigo || masAcc || masBorrar)) h += '<details class="li-mas"><summary>Más</summary>' + masAcc + (a.codigo ? '<div class="li-claude"><button type="button" class="u-btn" data-claude>' + ICONO_COPIAR + 'Copiar para Claude</button><span class="u-nota">Pégalo al empezar una sesión de Claude para trabajar ' + texto(vacio(f[a.codigo]) ? 'esta fila' : f[a.codigo]) + '.</span></div>' : '') + masBorrar + '</details>';
         h += pie;
         abrirVentana(h);
+        velo.classList.toggle('li-es-ficha', !nueva); // T1103: con el diseño nuevo, se abre a media altura
         partir(nueva ? '' : id);
         fichaVent = nueva ? '+' : String(id);
         if (!llegada) apuntarFicha(fichaVent); // T0732 (R50)

@@ -500,7 +500,8 @@
 
       el.classList.add('aj5', 'cm6');
       el.innerHTML = (SOCIO ? '<div class="aj5-barra cm6-barra"><div class="u-pestanas" role="tablist">' + PESTANAS.map(function (p) { return '<button type="button" role="tab" data-tab="' + p[0] + '">' + p[1] + '</button>'; }).join('') + '</div>' +
-          '<label class="aj5-temp" id="cm-temp-l"><span class="u-oculto">Temporada</span><select id="cm-temp"></select></label></div>' : '') +
+          '<label class="aj5-temp" id="cm-temp-l"><span class="u-oculto">Temporada</span><select id="cm-temp"></select></label>' +
+          '<button type="button" class="u-btn" id="cm-filtros" data-filtros data-cab-filtrar hidden>' + ICO.filtro + '<span id="cm-filtros-t">Filtros</span></button></div><div class="eq5-chips" id="cm-chips"></div>' : '') +
         '<div class="aj5-cuerpo" id="cm-cuerpo">' + window.UN.esqueleto('lista', 8, 'Buscando las camisetas…') + '</div>' +
         '<div class="cm6-deshacer" id="cm-deshacer" role="status" hidden></div>' +
         '<div class="u-velo" id="cm-velo"><div class="u-ventana" role="dialog" aria-modal="true" aria-labelledby="cm-vt"><div class="n-ventana" id="cm-vent"></div></div></div>';
@@ -557,7 +558,12 @@
         [].forEach.call(el.querySelectorAll('[data-tab]'), function (b) { b.setAttribute('aria-selected', b.getAttribute('data-tab') === S.tab ? 'true' : 'false'); });
         var ts = $('cm-temp');
         ts.innerHTML = opciones(M.temps.slice().sort(function (a, b) { return String(b.FECHA_INICIO).localeCompare(String(a.FECHA_INICIO)); }).map(function (t) { return [t.ID, 'Temporada ' + t.NOMBRE]; }), S.temp);
-        $('cm-temp-l').hidden = M.temps.length < 2 || ['stock', 'recuento'].indexOf(S.tab) >= 0;
+        // T1103 · En el diseño nuevo, dentro de Filtros (como Equipos): Entregas ya tiene ese botón; Pedidos y Modelos llevan el de la barra.
+        var conTemp = M.temps.length > 1 && ['stock', 'recuento'].indexOf(S.tab) < 0, deOtra = conTemp && otraTemp();
+        $('cm-temp-l').hidden = !!ctx.disenoNuevo || !conTemp;
+        $('cm-filtros').hidden = !ctx.disenoNuevo || !conTemp || S.tab === 'entregas';
+        $('cm-filtros-t').textContent = 'Filtros' + (deOtra && S.tab !== 'entregas' ? ' (1)' : '');
+        $('cm-chips').innerHTML = deOtra ? '<button type="button" class="eq5-chip" data-quitar-temp>' + texto('Temporada ' + M.temp.NOMBRE) + ' <span aria-hidden="true">' + window.UN.icono('x') + '</span></button>' : '';
         var html = S.tab === 'stock' ? htmlStock() : S.tab === 'pedidos' ? htmlPedidos() : S.tab === 'recuento' ? htmlRecuento() : S.tab === 'modelos' ? htmlModelos() : htmlEntregas();
         cuerpo.innerHTML = html;
         if (S.tab === 'pedidos' && S.pedido) registro(S.pedido);
@@ -598,7 +604,10 @@
         var e = S.sel && M.ixEq[S.sel];
         return cab + mandos + marco(tabla, e ? fichaEquipo(e) : '');
       }
-      function nFiltros() { return !!S.F.juegan + !!S.F.comp; }
+      function nFiltros() { return !!S.F.juegan + !!S.F.comp + otraTemp(); }
+      /** T1103 · En el diseño nuevo, si la temporada elegida no es la de ahora: cuenta como un filtro y se ve su nombre. */
+      function otraTemp() { return !!ctx.disenoNuevo && !!M.temp && M.temp.ID !== (temporadaDe(M.temps, hoy()) || {}).ID; }
+      function ponerTemp(id) { S.temp = id; S.sel = ''; S.pedido = ''; S.F.comp = ''; }
       function fichaEquipo(e) {
         var h = M.h, cams = (M.camsEq[e.ID] || []).slice().sort(ordenDorsal), ll = lleva(e, h);
         var act = cams.filter(function (c) { return c.QUE !== 'sin'; }), hechas = act.filter(function (c) { return c.QUE === 'hecha'; });
@@ -614,9 +623,9 @@
           avs.filter(function (a) { return a.TIPO !== 'hoy'; }).map(function (a) { return '<div class="aj5-toca"><div><b>' + texto(a.TITULO.replace(e.NOMBRE + ': ', '')) + '</b>' + texto(a.DETALLE) + '</div></div>'; }).join('') +
           ap('Jugadoras', String(act.length), (ver.length ? ver.map(function (c) {
             var b = botonFila(c);
-            return '<div class="aj5-per cm6-jug" data-cam="' + texto(c.ID) + '" role="button" tabindex="0">' + camiseta(c.COLOR_HEX, c.DORSAL, true) + '<span><b>' + texto(c.NOMBRE) + '</b><small>' + (c.DORSAL != null && c.DORSAL !== '' ? 'Dorsal ' + texto(c.DORSAL) + ', talla ' : 'Talla ') + texto(c.TALLA) +
+            return '<div class="aj5-per cm6-jug" data-cam="' + texto(c.ID) + '" role="button" tabindex="0"' + (b ? ' data-desliza="' + b.t + '"' : '') + '>' + camiseta(c.COLOR_HEX, c.DORSAL, true) + '<span><b>' + texto(c.NOMBRE) + '</b><small>' + (c.DORSAL != null && c.DORSAL !== '' ? 'Dorsal ' + texto(c.DORSAL) + ', talla ' : 'Talla ') + texto(c.TALLA) +
               (si(c.PERSONALIZADA) && c.PRECIO ? ', personalizada' : '') + '</small></span><span class="aj5-fin">' +
-              (b ? '<button type="button" class="u-btn cm6-marca" data-marcar="' + texto(c.ID) + '" data-estado="' + b.estado + '" data-visto="' + texto(c.ESTADO) + '" style="--c:var(--estado-' + COLOR_ESTADO[b.estado] + ')">' + b.t + '</button>'
+              (b ? '<button type="button" class="u-btn cm6-marca" data-desliza-boton data-marcar="' + texto(c.ID) + '" data-estado="' + b.estado + '" data-visto="' + texto(c.ESTADO) + '" style="--c:var(--estado-' + COLOR_ESTADO[b.estado] + ')">' + b.t + '</button>'
                 : '<span class="cm6-est cm6-e-' + texto(c.QUE) + '">' + texto(estadoTxt(c)) + (c.QUE === 'hecha' && c.FECHA_ENTREGA ? '<small>' + fecha(c.FECHA_ENTREGA, true) + '</small>' : c.QUE === 'pedida' ? '<small>' + (si(c.PEDIDO_LLEGADO) ? 'Pendiente con el proveedor' : c.PEDIDO_LLEGA ? 'Llega el ' + fecha(c.PEDIDO_LLEGA, true) : 'Pedida') + '</small>' : '') + '</span>') +
               '</span></div>';
           }).join('') : '<p class="aj5-nota">' + (act.length ? 'Todas tienen su camiseta.' : 'Aún no tiene camisetas: salen al elegir su color.') + '</p>') +
@@ -1192,8 +1201,8 @@
           p.equipos.map(function (e) {
             return ap('Para ' + e.nombre, e.hechas + ' de ' + e.cams.length, e.cams.map(function (c) {
               var hecha = c.ESTADO === 'Entregada';
-              return '<div class="aj5-per cm6-jug">' + camiseta(c.COLOR_HEX, c.DORSAL, true) + '<span><b>' + texto(c.NOMBRE) + '</b><small>Talla ' + texto(c.TALLA) + (hecha ? ', entregada' + (c.FECHA_ENTREGA === M.h ? ' ahora' : ' el ' + fecha(c.FECHA_ENTREGA, true)) : '') + '</small></span>' +
-                '<span class="aj5-fin">' + (p.puede ? '<button type="button" class="cm6-ck' + (hecha ? ' on' : '') + '" data-entregar="' + texto(c.ID_CAMISETA) + '" data-nombre="' + texto(c.NOMBRE) + '" data-visto="' + texto(c.ESTADO) + '" aria-pressed="' + hecha + '" aria-label="' + (hecha ? 'Entregada' : 'Entregar') + ' a ' + texto(c.NOMBRE) + '">' + ICO.check + '</button>' : '') + '</span></div>';
+              return '<div class="aj5-per cm6-jug"' + (p.puede && !hecha ? ' data-desliza="Entregar"' : '') + '>' + camiseta(c.COLOR_HEX, c.DORSAL, true) + '<span><b>' + texto(c.NOMBRE) + '</b><small>Talla ' + texto(c.TALLA) + (hecha ? ', entregada' + (c.FECHA_ENTREGA === M.h ? ' ahora' : ' el ' + fecha(c.FECHA_ENTREGA, true)) : '') + '</small></span>' +
+                '<span class="aj5-fin">' + (p.puede ? '<button type="button" class="cm6-ck' + (hecha ? ' on' : '') + '"' + (hecha ? '' : ' data-desliza-boton') + ' data-entregar="' + texto(c.ID_CAMISETA) + '" data-nombre="' + texto(c.NOMBRE) + '" data-visto="' + texto(c.ESTADO) + '" aria-pressed="' + hecha + '" aria-label="' + (hecha ? 'Entregada' : 'Entregar') + ' a ' + texto(c.NOMBRE) + '">' + ICO.check + '</button>' : '') + '</span></div>';
             }).join(''));
           }).join('') + '<p class="aj5-nota">Lo que no entregues vuelve al local y sale al árbitro de su próximo partido.</p>';
       }
@@ -1232,9 +1241,12 @@
       }
       function formFiltros() {
         var cs = M.compsCon || [];
-        formulario('Filtros', '', campo('Juegan', radios('f-juegan', JUEGAN, S.F.juegan)) +
+        var temp = !ctx.disenoNuevo || M.temps.length < 2 ? '' : campo('Temporada', sel('f-temp', M.temps.slice().sort(function (a, b) { return String(b.FECHA_INICIO).localeCompare(String(a.FECHA_INICIO)); }).map(function (t) { return [t.ID, t.NOMBRE]; }), S.temp)); // T1103
+        function guardarTemp() { var id = val('f-temp'); if (id && id !== S.temp) ponerTemp(id); }
+        if (S.tab !== 'entregas') { formulario('Filtros', '', temp, 'Ver la temporada', function () { guardarTemp(); return ''; }); return; }
+        formulario('Filtros', '', temp + campo('Juegan', radios('f-juegan', JUEGAN, S.F.juegan)) +
           (cs.length > 1 ? campo('Competición', radios('f-comp', [['', 'Todas']].concat(cs.map(function (c) { return [c.ID, c.NOMBRE]; })), S.F.comp)) : ''), 'Ver los equipos', function () {
-          S.F.juegan = marcado('f-juegan') || ''; S.F.comp = marcado('f-comp') || ''; return '';
+          S.F.juegan = marcado('f-juegan') || ''; S.F.comp = marcado('f-comp') || ''; guardarTemp(); return '';
         });
       }
 
@@ -1263,12 +1275,13 @@
           return;
         }
         if ((b = t.closest('[data-cam]'))) { fichaCamiseta(b.getAttribute('data-cam')); return; }
-        if ((b = t.closest('[data-sel]'))) { S.sel = b.getAttribute('data-sel'); S.todas = false; pintar(); if (window.innerWidth < 900) window.scrollTo(0, 0); return; }
-        if ((b = t.closest('[data-pedido]'))) { S.pedido = b.getAttribute('data-pedido'); pintar(); if (window.innerWidth < 900) window.scrollTo(0, 0); return; }
+        if ((b = t.closest('[data-sel]'))) { S.sel = b.getAttribute('data-sel'); S.todas = false; pintar(); if (window.innerWidth < 900 && !(ctx.disenoNuevo && window.innerWidth < 700)) window.scrollTo(0, 0); return; }
+        if ((b = t.closest('[data-pedido]'))) { S.pedido = b.getAttribute('data-pedido'); pintar(); if (window.innerWidth < 900 && !(ctx.disenoNuevo && window.innerWidth < 700)) window.scrollTo(0, 0); return; }
         if (t.closest('[data-volver]')) { S.sel = ''; S.pedido = ''; pintar(); return; }
         if (t.closest('[data-todas]')) { S.todas = !S.todas; pintar(); return; }
         if ((b = t.closest('[data-que]'))) { S.F.que = b.getAttribute('data-que'); pintar(); return; }
         if (t.closest('[data-filtros]')) { formFiltros(); return; }
+        if (t.closest('[data-quitar-temp]')) { ponerTemp(''); pintar(); return; }
         if ((b = t.closest('[data-todo]'))) { var e1 = M.ixEq[b.getAttribute('data-todo')]; if (e1) formTodo(e1); return; }
         if ((b = t.closest('[data-mensaje]'))) { var e2 = M.ixEq[b.getAttribute('data-mensaje')]; if (e2) verMensaje(e2); return; }
         if ((b = t.closest('[data-recuperar-msg]'))) { var e4 = M.ixEq[b.getAttribute('data-recuperar-msg')]; if (e4) verMensaje(e4, true); return; }

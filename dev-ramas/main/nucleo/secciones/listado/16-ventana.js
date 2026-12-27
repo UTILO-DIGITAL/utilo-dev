@@ -1,6 +1,6 @@
       function abrirVentana(html, corta) {
         partir(null);
-        velo.classList.toggle('li-v-corta', !!corta); // T0679: una ventana corta, en el móvil, sale desde abajo (no a pantalla completa)
+        velo.classList.remove('li-es-ficha'); velo.classList.toggle('li-v-corta', !!corta); // T0679: una ventana corta, en el móvil, sale desde abajo (no a pantalla completa)
         alCerrar = null; escDato = null; S.menu = ''; fichaVent = '';
         opcionNueva = null; // T0791
         vent.innerHTML = html;

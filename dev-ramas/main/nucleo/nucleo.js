@@ -797,7 +797,7 @@
     if (window.UDiseno) { window.UDiseno.marco(); return; }
     if ($('n-diseno')) return; // ya se está cargando: al llegar, coge el marco que haya
     var sc = document.createElement('script');
-    sc.id = 'n-diseno'; sc.src = RAIZ + 'nucleo/diseno.js?v=1';
+    sc.id = 'n-diseno'; sc.src = RAIZ + 'nucleo/diseno.js?v=2';
     sc.onload = function () { if (cred && window.UDiseno) window.UDiseno.marco(); };
     sc.onerror = function () { sc.remove(); }; // sin él, buscar y filtrar siguen en su sitio de siempre
     document.head.appendChild(sc);
@@ -1516,12 +1516,19 @@
   }
 
   var tAviso = 0;
-  function aviso(t) {
+  /** deshacer (T1103): una función; el aviso lleva entonces su botón «Deshacer» y se queda 8 segundos. */
+  function aviso(t, deshacer) {
     var a = $('n-aviso');
     if (!a) return;
     a.textContent = t; a.hidden = false;
+    if (typeof deshacer === 'function') {
+      var b = document.createElement('button');
+      b.type = 'button'; b.textContent = 'Deshacer';
+      b.onclick = function () { a.hidden = true; deshacer(); };
+      a.appendChild(b);
+    }
     clearTimeout(tAviso);
-    tAviso = setTimeout(function () { a.hidden = true; }, 5000);
+    tAviso = setTimeout(function () { a.hidden = true; }, typeof deshacer === 'function' ? 8000 : 5000);
   }
 
   /** T0644 · Si quien ha entrado personaliza esta sección (Listado: quien administra o su perfil en PERSONALIZAN). Lo usan el

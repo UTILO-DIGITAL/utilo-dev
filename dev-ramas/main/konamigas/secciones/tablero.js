@@ -454,12 +454,17 @@
           (pri || f ? '<span class="tk-fe">' + (pri ? '<span class="tk-pri">' + texto(pri) + '</span>' + (f ? ' ' : '') : '') +
             (f ? '<span class="' + (f.clase ? 'tk-' + f.clase : '') + '">' + texto(pri ? f.texto.charAt(0).toLowerCase() + f.texto.slice(1) : f.texto) + '</span>' : '') + '</span>' : '');
         if (movil) {
-          return '<button type="button" class="tk-fila' + (S.sel === t.ID ? ' sel' : '') + '" data-t="' + texto(t.ID) + '"><span class="tk-marca" style="--c:var(--estado-' + CLASE[t.ESTADO] + ')"></span>' +
-            '<span class="tk-tx"><b>' + texto(t.TITULO) + '</b><span>' + texto(quien) + '</span>' + lineas + '</span></button>';
+          // T1103 · Con el diseño nuevo, el círculo la completa, y deslizar la fila lo pulsa.
+          var ci = completable(t);
+          return (ci ? '<div class="tk-f" data-desliza="Completada"><button type="button" class="tk-hecha" data-desliza-boton data-completar="' + texto(t.ID) + '"' + (COMPLETANDO[t.ID] ? ' disabled' : '') + ' aria-label="Completar: ' + texto(t.TITULO) + '">' + UN.icono('ok') + '</button>' : '') +
+            '<button type="button" class="tk-fila' + (S.sel === t.ID ? ' sel' : '') + '" data-t="' + texto(t.ID) + '"><span class="tk-marca" style="--c:var(--estado-' + CLASE[t.ESTADO] + ')"></span>' +
+            '<span class="tk-tx"><b>' + texto(t.TITULO) + '</b><span>' + texto(quien) + '</span>' + lineas + '</span></button>' + (ci ? '</div>' : '');
         }
         return '<div class="tk-card' + (programada(t, M.h) ? ' prog' : '') + (S.sel === t.ID ? ' sel' : '') + (t.ESTADO === 'Eliminada' ? ' elim' : '') + '" data-t="' + texto(t.ID) + '"' + (t.ESTADO !== 'Eliminada' ? ' draggable="true"' : '') + ' tabindex="0" role="button" aria-label="' + texto(t.ID + ' ' + t.TITULO) + '">' +
           '<span class="tk-cod">' + texto(t.ID) + (t.ESTADO === 'Eliminada' ? ' · Eliminada' : '') + '</span><b>' + texto(t.TITULO) + '</b><span class="tk-quien">' + texto(quien) + '</span>' + lineas + '</div>';
       }
+      /** Una bloqueada o programada no se completa de un toque: su ficha dice a qué espera. */
+      function completable(t) { return !!ctx.disenoNuevo && abierta(t) && t.ESTADO !== 'Bloqueada' && !programada(t, M.h); }
       function epicaBonita(e) { e = String(e || '').toLowerCase(); return e.charAt(0).toUpperCase() + e.slice(1); }
       function htmlTablero() {
         var ts = visibles();
@@ -565,7 +570,7 @@
       function abrirFicha(id) {
         S.sel = id; S.verHistorial = false; pintar();
         var a = cuerpo.querySelector('.tk-ficha h2'); if (a) { a.setAttribute('tabindex', '-1'); try { a.focus({ preventScroll: !esMovil() }); } catch (e) { a.focus(); } }
-        if (esMovil()) window.scrollTo(0, 0);
+        if (esMovil() && !(ctx.disenoNuevo && window.innerWidth < 700)) window.scrollTo(0, 0);
       }
       function cerrarFicha() { var id = S.sel; S.sel = ''; pintar(); var c = id && cuerpo.querySelector('[data-t="' + id + '"]'); if (c) c.focus(); }
 
@@ -578,6 +583,22 @@
           var n = M.ix[id];
           if (ctx.abierta()) ctx.aviso(n && n.ESTADO === 'Bloqueada' && estado === 'No iniciada' ? id + ' sigue esperando a otra tarea: queda en Bloqueada' : id + ' pasa a ' + estado);
         }, function (e) { ctx.aviso(limpio(e)); pintar(); });
+      }
+
+      /** T1103 · Completa la tarea y lo dice con «Deshacer», que la devuelve a como estaba. Si falla, la fila sigue y se dice. */
+      var COMPLETANDO = {};
+      function completar(id) {
+        var t = M.ix[id], antes = t && t.ESTADO;
+        if (!t || !completable(t) || COMPLETANDO[id]) return;
+        COMPLETANDO[id] = 1;
+        llamar('tareas_mover', { id: id, estado: 'Completada' }).then(function () {
+          delete COMPLETANDO[id];
+          if (!ctx.abierta()) return;
+          pintar();
+          ctx.aviso('Completada: ' + t.TITULO, function () {
+            llamar('tareas_mover', { id: id, estado: antes }).then(function () { if (ctx.abierta()) { pintar(); ctx.aviso('Deshecho.'); } }, function (e) { ctx.aviso('No se ha deshecho: ' + limpio(e)); });
+          });
+        }, function (e) { delete COMPLETANDO[id]; if (ctx.abierta()) { ctx.aviso('No se ha completado: ' + limpio(e)); pintar(); } });
       }
 
       /* ---------- ventanas y formularios ---------- */
@@ -760,6 +781,7 @@
         if (velo.contains(t) || altaVelo.contains(t)) return;
         var b = t.closest('[data-vista]'); if (b) { S.vista = b.getAttribute('data-vista'); guardarLocal(CLAVE + '_vista', S.vista); pintar(); return; }
         if (t.closest('[data-volver]')) { cerrarFicha(); return; }
+        b = t.closest('[data-completar]'); if (b) { completar(b.getAttribute('data-completar')); return; }
         if (t.closest('[data-quitar]')) { F.busca = ''; busca.value = ''; quitarFiltros(); return; }
         b = t.closest('[data-plegar]'); if (b) { var c = b.getAttribute('data-plegar'); if (S.plegadas[c]) delete S.plegadas[c]; else S.plegadas[c] = 1; guardarLocal(CLAVE + '_pl', S.plegadas); pintar(); return; }
         b = t.closest('[data-sem]'); if (b) { var s = Number(b.getAttribute('data-sem')); S.semanas = s === 0 ? 0 : S.semanas + s; pintar(); return; }

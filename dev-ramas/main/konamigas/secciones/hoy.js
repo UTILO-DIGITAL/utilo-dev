@@ -413,12 +413,15 @@
     return q;
   }
   function htmlFila(f, ves) {
+    // T1103 · f.completar: el código de su tarea; el círculo la completa, y deslizar la fila lo pulsa.
+    var ci = f.completar ? '<button type="button" class="tk-hecha" data-desliza-boton data-hy-completar="' + texto(f.completar) + '" data-antes="' + texto(f.antes) + '" data-titulo="' + texto(f.titulo) + '" aria-label="Completar: ' + texto(f.titulo) + '">' + window.UN.icono('ok') + '</button>' : '';
+    var li = ci ? '<li class="hy-f" data-desliza="Completada">' + ci : '<li>';
     var dentro = (f.rojo ? '<span class="hy-marca" aria-hidden="true"></span>' : '') +
       '<span class="hy-tx"><b>' + texto(f.titulo) + '</b>' + (f.detalle ? '<span>' + texto(f.detalle) + '</span>' : '') + '</span>' +
       (f.der ? '<span class="hy-der' + (f.rojo ? ' hy-rojo' : '') + '">' + texto(f.der) + '</span>' : '');
     var sec = f.ir && f.ir.seccion;
-    if (sec && ves(sec)) return '<li><a class="hy-fila" href="' + texto(href(f.ir)) + '" data-sx="' + texto(sec) + '">' + dentro + ICO_IR + '</a></li>';
-    return '<li><div class="hy-fila">' + dentro + '</div></li>';
+    if (sec && ves(sec)) return li + '<a class="hy-fila" href="' + texto(href(f.ir)) + '" data-sx="' + texto(sec) + '">' + dentro + ICO_IR + '</a></li>';
+    return li + '<div class="hy-fila">' + dentro + '</div></li>';
   }
   function htmlGrupo(g, ves) {
     var cab = '<span>' + texto(g.titulo) + '</span>' + (g.cifra && !g.plegado ? '<span class="hy-cifra">' + texto(g.cifra) + '</span>' : '');
@@ -450,7 +453,7 @@
   }
 
   /** Hoy de una persona (d), en el. ves(id): si quien mira ve esa sección (para el enlace). */
-  function htmlHoy(d, ves, ctx, accion) {
+  function htmlHoy(d, ves, ctx, accion, como) {
     var h = d.hoy, gs = grupos(d, h), p = d.persona || {}, html = '', izq = '';
     // El árbitro que no pita esta semana: lo dice y le da el siguiente (o que aún no tiene).
     var pita = (d.semana || []).some(function (x) { return x.tipo === 'pitas'; });
@@ -496,7 +499,8 @@
     if (sig.length) {
       html += '<section class="hy-grupo"><h2 class="hy-grupo-t"><span>Tus tareas</span></h2><ul class="hy-lista">' +
         sig.map(function (t) {
-          return htmlFila({ titulo: t.titulo, detalle: t.estado + (t.deadline ? ', para el ' + diaCorto(t.deadline) : ''), ir: { seccion: 'TAREAS', t: t.id } }, ves);
+          return htmlFila({ titulo: t.titulo, detalle: t.estado + (t.deadline ? ', para el ' + diaCorto(t.deadline) : ''), ir: { seccion: 'TAREAS', t: t.id },
+            completar: ctx.disenoNuevo && !como && t.estado !== 'Bloqueada' ? t.id : '', antes: t.estado }, ves);
         }).join('') + '</ul>' + (ves('TAREAS') ? '<p class="hy-ver"><a href="?s=tareas" data-sx="TAREAS">Ver todas en Tareas' + (Number(ta.total) > sig.length ? ' (' + ta.total + ')' : '') + '</a></p>' : '') + '</section>';
     }
     var adelante = gs.filter(function (g) { return g.id === 'adelante'; })[0];
@@ -688,7 +692,7 @@
         S.d = d;
         $('hy-franja').innerHTML = S.como ? '<div class="hy-franja" role="status"><span>Estás viendo lo que ve <b>' + texto((d.persona || {}).nombre) + '</b>. No puedes cambiar nada.</span>' +
           '<button type="button" class="u-btn" data-hy-volver>' + (S.desde ? 'Volver a ' + texto(S.desde.titulo) : 'Volver a lo tuyo') + '</button></div>' : '';
-        $('hy-cuerpo').innerHTML = htmlCompromiso(d.compromiso, !!S.como) + htmlHoy(d, ves, ctx, !(d.compromiso && d.compromiso.texto && !S.como)) +
+        $('hy-cuerpo').innerHTML = htmlCompromiso(d.compromiso, !!S.como) + htmlHoy(d, ves, ctx, !(d.compromiso && d.compromiso.texto && !S.como), !!S.como) +
           (S.como && (d.persona || {}).staff ? '<section class="hy-grupo hy-suyo"><h2 class="hy-grupo-t"><span>Su perfil</span></h2><div class="hy-perfil">' + htmlPerfil(d, { como: true }) + '</div></section>' : '');
       }
       function cargar() {
@@ -703,11 +707,24 @@
         });
       }
 
+      /** T1103 · Completa una de sus tareas, con «Deshacer». Si falla, la fila sigue ahí y se dice. */
+      function completar(b) {
+        var id = b.getAttribute('data-hy-completar'), antes = b.getAttribute('data-antes'), titulo = b.getAttribute('data-titulo');
+        function otraVez() { Object.keys(ULTIMO).forEach(function (k) { delete ULTIMO[k]; }); if (ctx.abierta()) cargar(); }
+        b.disabled = true;
+        ctx.llamar('tareas_mover', [{ id: id, estado: 'Completada' }]).then(function () {
+          otraVez();
+          if (ctx.abierta()) ctx.aviso('Completada: ' + titulo, function () {
+            ctx.llamar('tareas_mover', [{ id: id, estado: antes }]).then(function () { ctx.aviso('Deshecho.'); otraVez(); }, function (x) { ctx.aviso('No se ha deshecho: ' + fallo(x)); });
+          });
+        }, function (x) { b.disabled = false; if (ctx.abierta()) ctx.aviso('No se ha completado: ' + fallo(x)); });
+      }
       el.addEventListener('click', function (e) {
         var t = e.target.closest ? e.target.closest('button, a') : null;
         if (!t) return;
         if (t.hasAttribute('data-hy-volver') && S.desde) { ctx.volver(); return; }
         if (t.hasAttribute('data-hy-volver')) { S.como = ''; S.d = null; $('hy-cuerpo').innerHTML = esqueleto(); cargar(); return; }
+        if (t.hasAttribute('data-hy-completar') && !S.como) { completar(t); return; }
         // T0950 · Aceptar el compromiso de confidencialidad (con la versión que ha leído).
         if (t.hasAttribute('data-hy-aceptar') && !S.como) {
           var caja = t.closest('.hy-compromiso'), err = caja.querySelector('.hy-error');
