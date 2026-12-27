@@ -2525,6 +2525,78 @@ body.va-mirando .sx:not(.va-sx) { display: none; }
 .u .gu-ojo { margin: 0 0 var(--e5); padding: var(--e3); background: var(--color-bloque); border-radius: var(--radio); }
 .u .gu-ir { display: flex; justify-content: center; }
 
+/* T1123 · Ligas de un socio: la semana, con cada liga debajo de su día (y su día y lo pendiente, dentro) */
+.u .lg-viendo:empty { display: none; }
+.u .lg-cuerpo > .u-pestanas[hidden], .u .lg-cuerpo .u-pestanas [hidden] { display: none; }
+.u .lg-volver { display: inline-flex; align-items: center; gap: var(--e1); min-height: 44px; padding: 0; border: 0; background: none; color: var(--color-principal-oscuro); font: 600 var(--letra)/1.3 var(--fuente-texto); cursor: pointer; }
+.u .lg-scab { display: flex; flex-wrap: wrap; align-items: center; gap: var(--e2) var(--e3); }
+.u .lg-scab > div { min-width: 250px; }
+.u .lg-scab .n-grupo { margin: 0; font: var(--peso-titulos) var(--letra-g)/1.2 var(--fuente-titulos); }
+.u .lg-scab small, .u .lg-sliga small, .u .lg-sdia-cab small { display: block; font-size: var(--letra-p); color: var(--color-suave); }
+.u .lg-scab .u-btn-icono { flex: none; font-size: var(--letra-g); }
+.u .lg-sres { display: flex; flex-wrap: wrap; align-items: center; gap: var(--e3) var(--e5); margin: var(--e3) 0 var(--e4); }
+.u .lg-sjug { flex: 0 1 260px; }
+.u .lg-sjug b { font: var(--peso-titulos) var(--letra-g)/1.2 var(--fuente-titulos); }
+.u .lg-sbarra { display: flex; gap: 1px; height: 6px; margin-top: 6px; border-radius: 3px; overflow: hidden; background: color-mix(in srgb, var(--color-principal) 15%, var(--color-superficie)); }
+.u .lg-sbarra i { display: block; }
+.u .lg-s-falta { background: var(--estado-pr); }
+.u .lg-spend { display: flex; flex-wrap: wrap; gap: var(--e2); }
+.u .lg-spend button { min-height: 44px; padding: 0 var(--e3); border: 0; border-radius: var(--radio); cursor: pointer; color: var(--estado-pr); background: color-mix(in srgb, var(--estado-pr) 12%, var(--color-superficie)); font: 600 var(--letra)/1.3 var(--fuente-texto); }
+.u .lg-svuelve { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--e3); margin: var(--e3) 0 var(--e4); padding: var(--e3) var(--e4); border-radius: var(--radio); background: var(--color-bloque); }
+.u .lg-svuelve b, .u .lg-svuelve span { display: block; }
+.u .lg-svuelve b { font-size: var(--letra-m); }
+.u .lg-svuelve + .lg-spend { margin-bottom: var(--e4); }
+.u .lg-scal { display: grid; grid-template-columns: var(--cols); gap: var(--e2); align-items: start; }
+.u .lg-sdia { min-width: 0; }
+.u .lg-sdia-cab { display: block; width: 100%; min-height: 68px; padding: var(--e2); border: 1px solid transparent; border-radius: var(--radio); background: var(--color-tarjeta-cab); color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.u .lg-sdia-cab > span:first-child { display: flex; align-items: baseline; justify-content: space-between; gap: var(--e1); }
+.u .lg-sdia-cab b { font-size: var(--letra-m); font-weight: 700; }
+.u .lg-sdia-cab em { font: 700 var(--letra-p)/1.2 var(--fuente-texto); }
+.u .lg-sdia-cab .lg-sfest, .u .lg-sliga .lg-sav { color: var(--estado-pr); font-weight: 600; }
+.u .lg-slargo { display: none; }
+.u .lg-hoy > .lg-sdia-cab { background: var(--color-principal); color: var(--color-sobre-principal); }
+.u .lg-hoy > .lg-sdia-cab small { color: inherit; }
+.u .lg-hoy > .lg-sdia-cab em { color: var(--color-destacado); }
+.u .lg-sdia-cab:disabled { cursor: default; opacity: 1; background: none; color: var(--color-suave); border: 1px dashed var(--color-linea); }
+.u .lg-sdia-cab:disabled b { font-size: var(--letra); font-weight: 500; }
+.u .lg-hoy > .lg-sdia-cab:disabled { color: var(--color-texto); border: 2px solid var(--color-principal); }
+.u .lg-hoy > .lg-sdia-cab:disabled em { color: var(--color-accion-texto); }
+.u .lg-sliga { display: block; width: 100%; padding: var(--e2); border: 0; border-bottom: 1px solid var(--color-linea); background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.u .lg-sliga b { display: block; font-size: var(--letra-m); font-weight: 700; line-height: 1.3; overflow-wrap: anywhere; color: var(--color-principal-oscuro); }
+@media (hover: hover) { .u .lg-sliga:hover, .u .lg-sdia-cab:not(:disabled):hover, .u .lg-stira button:not(:disabled):not([aria-pressed=true]):hover { background: var(--color-bloque); color: var(--color-texto); } .u .lg-hoy > .lg-sdia-cab:not(:disabled):hover em { color: inherit; } }
+.u .lg-sya-t, .u .lg-svacios { display: none; }
+.u .lg-svacios ~ .lg-sub, .u .lg-scal ~ .lg-sub { margin-top: var(--e5); }
+.u .lg-sfuera { display: flex; flex-wrap: wrap; gap: var(--e2); }
+.u .lg-stira { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: var(--e2); margin: var(--e1) 0 var(--e4); }
+.u .lg-stira button { min-height: 72px; padding: var(--e1); border: 1px solid var(--color-borde-campo); border-radius: var(--radio); background: var(--color-superficie); color: inherit; font: inherit; text-align: center; cursor: pointer; }
+.u .lg-stira b, .u .lg-stira small { display: block; }
+.u .lg-stira b { font-size: var(--letra-m); }
+.u .lg-stira small { font-size: var(--letra-p); color: var(--color-suave); }
+.u .lg-stira .lg-sbarra { margin: 4px 4px 0; }
+.u .lg-stira .lg-hoy { box-shadow: inset 0 -3px 0 var(--color-accion); }
+.u .lg-stira button:disabled { cursor: default; opacity: 1; border: 1px dashed var(--color-linea); background: none; color: var(--color-suave); }
+.u .lg-stira [aria-pressed=true] { background: var(--color-principal); border-color: var(--color-principal); color: var(--color-sobre-principal); }
+.u .lg-stira [aria-pressed=true] small { color: inherit; }
+.u .lg-esq-semana { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: var(--e2); }
+@media (max-width: 899px) {
+  .u .lg-scab { flex-wrap: wrap; }
+  .u .lg-scab > div { flex: 1 1 0; min-width: 0; }
+  .u .lg-scab .u-btn-texto { flex-basis: 100%; }
+  /* Una lista de días: hoy arriba, luego lo que viene y, al final, lo ya jugado de esta semana. */
+  .u .lg-scal { display: flex; flex-direction: column; align-items: stretch; gap: var(--e4); }
+  .u .lg-svacio { display: none; }
+  .u .lg-sya-t { display: block; order: 1; margin: var(--e2) 0 calc(var(--e2) * -1); }
+  .u .lg-sya { order: 2; }
+  .u .lg-svacios { display: block; margin-top: var(--e4); }
+  .u .lg-sdia-cab { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 var(--e3); min-height: 52px; }
+  .u .lg-sdia-cab .lg-sbarra { flex: 1 0 100%; margin-top: 4px; }
+  .u .lg-sdia-cab > span:first-child { gap: var(--e2); }
+  .u .lg-sliga { min-height: 44px; }
+  .u .lg-sliga > span { display: flex; align-items: baseline; justify-content: space-between; gap: 0 var(--e3); }
+  .u .lg-sliga > span small:last-child { text-align: right; }
+  .u .lg-stira { gap: 4px; }
+}
+
 /* ---------- T1087 · El diseño nuevo en el móvil (body.u-nuevo; lo común, en nucleo-2.css) ----------
    Los filtros de cada día, en una fila que se desliza, con el puesto marcado. */
 @media (max-width: 699px) {
