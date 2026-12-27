@@ -3856,10 +3856,10 @@
    "tarea": "T1087",
    "titulo": "Barra que se encoge, cabecera corta y filtros en un icono (apagado para los clientes)",
    "pr": 758,
-   "commit": "ccd0865e",
-   "ultimo": "T1087: con el diseño nuevo, la cabecera se queda debajo de la banda de Local y DEV",
+   "commit": "d11f1310",
+   "ultimo": "T1087: T-05 no mira la etiqueta del modo local, como T-06",
    "quien": "Javi Canela",
-   "fecha": "2026-12-26T23:26:02.070Z",
+   "fecha": "2026-12-27T00:16:10.875Z",
    "toca": [
     "konamigas",
     "utilo"
