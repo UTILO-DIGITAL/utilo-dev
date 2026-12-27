@@ -3905,18 +3905,17 @@
   },
   "T1126-uso-telas": {
    "tarea": "T1126",
-   "titulo": "Registrar qué secciones de la plataforma de Konamigas usa el staff",
-   "pr": null,
-   "commit": "00671afd",
-   "ultimo": "T1126: La app nueva de Telas vuelve a apuntar su uso",
+   "titulo": "Volver a registrar el uso de la app de Telas",
+   "pr": 786,
+   "commit": "a57647de",
+   "ultimo": "T1126: las pantallas del uso, contra la app de Telas y no la base de Konamigas",
    "quien": "Javi Canela",
-   "fecha": "2026-12-27T19:45:50.589Z",
+   "fecha": "2026-12-27T21:21:22.443Z",
    "toca": [
-    "konamigas",
     "telas",
     "utilo"
    ],
-   "comun": true,
+   "comun": false,
    "paginas": [
     {
      "ruta": "dev/konamigas/",
@@ -3963,7 +3962,7 @@
       "google",
       "codigo"
      ],
-     "cambia": true
+     "cambia": false
     },
     {
      "ruta": "dev/plataforma/",
@@ -4145,7 +4144,7 @@
       "codigo",
       "google"
      ],
-     "cambia": true
+     "cambia": false
     },
     {
      "ruta": "dev/konamigas/competiciones/",
@@ -4228,7 +4227,7 @@
        "nombre": "Admin"
       }
      ],
-     "cambia": true
+     "cambia": false
     },
     {
      "ruta": "dev/telas/",
@@ -4247,7 +4246,7 @@
      ],
      "motor": true,
      "local": true,
-     "cambia": true
+     "cambia": false
     },
     {
      "ruta": "dev/telas/catalogo/",
