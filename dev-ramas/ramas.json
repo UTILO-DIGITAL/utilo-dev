@@ -5222,9 +5222,9 @@
  },
  "bases": {
   "konamigas": {
-   "rama": "T1120-avisos-equipos-en-hoy",
-   "commit": "0e481a5e",
-   "fecha": "2026-12-27T20:47:21.272Z",
+   "rama": "T1118-disenar-camiseta",
+   "commit": "c445aae4",
+   "fecha": "2026-12-27T22:54:18.841Z",
    "migraciones": [
     "20261105150000_latido.sql",
     "20261105170000_acceso.sql",
@@ -5381,7 +5381,9 @@
     "20261227152324_sin_factura.sql",
     "20261227152325_pendientes_ordenados.sql",
     "20261227210000_deuda_anterior.sql",
-    "20261227220000_hoy_avisos_equipos.sql"
+    "20261227220000_hoy_avisos_equipos.sql",
+    "20261227221711_diseno_camiseta.sql",
+    "20261227221712_disenos_camiseta.sql"
    ]
   },
   "utilo": {
