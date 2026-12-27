@@ -1,0 +1,85 @@
+/*
+ * web/konamigas/competiciones/publica.css · T1010 · La consulta pública de Ligas, con la marca entera de Konamigas
+ *
+ * Es pública (protocolo de diseño, «Lo público y lo operativo»): lleva la marca como la inscripción. Maqueta aprobada por Javi
+ * (opción B, «portada azul»): la cabecera con el logo y «Ligas» pintada en lima; debajo, una portada azul con la liga que se
+ * ve (la temporada en lima y el nombre grande), el buscador y las pestañas; el contenido, en una columna de 760 px centrada en
+ * el ordenador (la hora junto a los equipos); y un pie como el de la inscripción. La sección es la misma que en la plataforma
+ * (secciones/competicion.js): aquí solo se viste, con body.pub-k, sin tocar la plataforma. Solo var(--…) de marca.css.
+ * Orden de carga: ../marca.css → ../../estilos/base.css → esta (kanban.css y konamigas.css las pone la sección después; por eso
+ * todo va con body.pub-k y #pub delante, para pesar más).
+ */
+body.pub-k {
+  --pub-col: 728px;                                         /* el ancho del contenido en el ordenador (760 con su margen) */
+  --pub-lado: max(16px, calc((100% - var(--pub-col)) / 2)); /* el margen que lo centra */
+  display: flex; flex-direction: column; min-height: 100vh; min-height: 100dvh; margin: 0;
+  background: var(--color-fondo); font-family: var(--fuente-texto); overscroll-behavior-x: none;
+}
+
+/* La franja de DEV y del modo local (no sale en producción): con la letra de la marca */
+body.pub-k .pub-dev { position: sticky; top: 0; z-index: 99999; padding: 6px 12px; font: 600 13px/1.35 var(--fuente-texto); text-align: center;
+  color: var(--color-texto); background: #FFE08A; border-bottom: 2px solid #B88A00; overflow-wrap: anywhere; }
+
+/* Cabecera: el logo y KONAMIGAS (vuelven a la inscripción) y «Ligas» pintada en lima, alineados con la columna */
+body.pub-k .pub-cab { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0; border: 0; box-shadow: none;
+  padding: 12px var(--pub-lado); padding-top: max(12px, env(safe-area-inset-top)); background: var(--color-principal); color: var(--color-sobre-principal); }
+body.pub-k .pub-marca { display: flex; align-items: center; gap: 10px; min-width: 0; color: var(--color-sobre-principal); text-decoration: none;
+  font: var(--peso-titulos) 17px/1 var(--fuente-titulos); letter-spacing: .04em; text-transform: uppercase; opacity: 1; }
+body.pub-k .pub-marca img { flex: none; border-radius: var(--radio); }
+body.pub-k .pub-marca:focus-visible { outline: 3px solid var(--color-destacado); outline-offset: 3px; }
+body.pub-k #pub-titulo { flex: none; margin: 0; font: 400 22px/1 var(--fuente-destacar); color: var(--color-destacado); letter-spacing: 0; }
+
+/* El cuerpo: la portada (la liga, el buscador y las pestañas) en azul de lado a lado y, debajo, el contenido en su columna.
+   El buscador va en el HTML antes que la liga: con display: contents en .lg-cuerpo, el orden lo pone «order». */
+body.pub-k #pub { flex: 1 0 auto; display: flex; flex-direction: column; max-width: none; margin: 0; padding: 0; }
+body.pub-k #pub .lg-cuerpo { display: contents; }
+body.pub-k #pub > *, body.pub-k #pub .lg-cuerpo > * { order: 5; }
+body.pub-k #pub .lg-viendo { order: 1; }
+body.pub-k #pub > .filtros.tb-fil { order: 2; }
+body.pub-k #pub .lg-cuerpo > .u-pestanas { order: 3; }
+body.pub-k #pub .lg-cont { order: 4; }
+
+body.pub-k #pub .lg-viendo, body.pub-k #pub > .filtros.tb-fil, body.pub-k #pub .lg-cuerpo > .u-pestanas {
+  margin: 0; padding-left: var(--pub-lado); padding-right: var(--pub-lado); background: var(--color-principal); color: var(--color-sobre-principal); border: 0; box-shadow: none; }
+/* La liga que se ve: la temporada en lima, encima, y su nombre grande */
+body.pub-k #pub .lg-viendo { display: flex; flex-direction: column-reverse; justify-content: flex-end; padding-top: 18px; padding-bottom: 14px; min-height: 0; }
+body.pub-k #pub .lg-viendo b { display: block; font: var(--peso-titulos) 30px/1.1 var(--fuente-titulos); color: var(--color-sobre-principal); overflow-wrap: anywhere; }
+body.pub-k #pub .lg-viendo small { display: block; margin: 0 0 6px; font: 700 12px/1.3 var(--fuente-texto); letter-spacing: .1em; text-transform: uppercase; color: var(--color-destacado); }
+body.pub-k #pub .lg-viendo .lg-esq-txt { background: var(--color-menu-elegido); }
+/* El buscador y Filtros, blancos sobre el azul */
+body.pub-k #pub > .filtros.tb-fil { position: static; padding-top: 0; padding-bottom: 12px; gap: 8px; }
+body.pub-k #pub > .filtros.tb-fil .busca { max-width: none; }
+body.pub-k #pub > .filtros.tb-fil .busca input { min-height: 46px; border: 1.5px solid var(--color-superficie); border-radius: var(--radio); background: var(--color-superficie); color: var(--color-texto); font-size: 16px; }
+body.pub-k #pub > .filtros.tb-fil .busca input:focus { outline: 3px solid var(--color-destacado); outline-offset: 1px; }
+body.pub-k #pub > .filtros.tb-fil .en-filtros { min-height: 46px; margin-left: 0; border-color: var(--color-superficie); background: var(--color-superficie); color: var(--color-principal); }
+body.pub-k #pub > .filtros.tb-fil .en-filtros:focus-visible { outline: 3px solid var(--color-destacado); outline-offset: 2px; }
+/* Las pestañas, sobre el azul: la elegida en blanco con su raya lima */
+body.pub-k #pub .lg-cuerpo > .u-pestanas { display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none; }
+body.pub-k #pub .lg-cuerpo > .u-pestanas button { flex: none; min-height: 44px; margin: 0; padding: 10px 12px 12px; border: 0; border-bottom: 4px solid transparent; border-radius: 0;
+  background: none; color: var(--color-sobre-menu); font: 600 15px/1.2 var(--fuente-texto); }
+body.pub-k #pub .lg-cuerpo > .u-pestanas [aria-selected="true"] { color: var(--color-sobre-principal); border-bottom-color: var(--color-destacado); }
+body.pub-k #pub .lg-cuerpo > .u-pestanas button:focus-visible { outline: 3px solid var(--color-destacado); outline-offset: -3px; }
+
+/* El contenido, en su columna: en el ordenador la fila del partido ya no se estira a todo el ancho */
+body.pub-k #pub .lg-cont { padding: 16px var(--pub-lado) 32px; }
+/* La jornada que se ve, con su número en lima (el lima, siempre sobre el azul) */
+body.pub-k #pub .lg-dias-tira [aria-pressed=true]:not(.lg-jr) b { color: var(--color-destacado); }
+
+/* Pie, como el de la inscripción: la inscripción primero; Instagram y lo legal debajo */
+body.pub-k .pub-pie { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 18px; padding: 18px var(--pub-lado) max(22px, env(safe-area-inset-bottom));
+  background: var(--color-tarjeta); font-size: 14px; text-align: center; }
+body.pub-k .pub-pie a { color: var(--color-principal-oscuro); }
+body.pub-k .pub-pie a:first-child { flex: 0 0 100%; margin-bottom: 4px; font-weight: 700; font-size: 15px; }
+
+@media (min-width: 700px) {
+  body.pub-k .pub-cab { padding-top: 14px; padding-bottom: 14px; }
+  body.pub-k #pub .lg-viendo { padding-top: 28px; }
+  body.pub-k #pub .lg-viendo b { font-size: 40px; }
+}
+
+/* Los bloques azules empiezan en medio píxel: sin esto se ve una raya fina del fondo entre ellos */
+body.pub-k .pub-cab, body.pub-k #pub .lg-viendo, body.pub-k #pub > .filtros.tb-fil { box-shadow: 0 1px 0 0 var(--color-principal); position: relative; z-index: 1; }
+/* La hora y el campo, sin partirse en la columna estrecha del móvil */
+body.pub-k #pub .lg-pi small { overflow-wrap: normal; white-space: nowrap; }
+/* El líder de la clasificación (de cada grupo), con su puesto en lima sobre el azul */
+body.pub-k #pub .lg-clas tbody tr:first-child td:first-child { background: var(--color-principal); color: var(--color-destacado); font-family: var(--fuente-titulos); font-weight: var(--peso-titulos); text-align: center; }
