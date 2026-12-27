@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>QR para imprimir · Telas DEV</title>
+<!-- T0807: los QR del catálogo impreso (telas/plataforma/qr/) en DEV, con las telas de ejemplo: el mismo código. Se abre desde
+     Perfil › Catálogo para marcas de la app Telas DEV, con su sesión. Sus QR llevan a la ficha de DEV (dev/telas/tela/), así que
+     se pueden leer con el móvil. No la carga ninguna página de producción. -->
+<link rel="icon" href="data:,">
+<meta name="theme-color" content="#FAFAF7">
+<meta name="robots" content="noindex">
+<link rel="stylesheet" href="../../../../telas/marca.css?v=69def98ced">
+<link rel="stylesheet" href="../../../../telas/plataforma/qr/qr-telas.css?v=36c62c7223">
+<script>
+  window.KANBAN = { clave: 'dev-telas-plataforma', marca: 'telas', nombreApp: 'Telas DEV', supabase: true, ficha: '../../tela/' };
+</script>
+</head>
+<body>
+<main class="qi" id="qi"><p class="qi-nota">Cargando tus telas…</p></main>
+<div class="qi-hojas" id="qi-hojas" hidden></div>
+<script src="../../../../telas/plataforma/montaje.js?v=auto"></script>
+<script src="../../../../nucleo/supabase.js?v=88ab07419b"></script>
+<script src="../../../../nucleo/acceso-supabase.js?v=7954e9846a"></script>
+<script src="../../../../telas/catalogo/idioma.js?v=469bc8eb81"></script>
+<script src="../../../../telas/plataforma/reunion/qr.js?v=8357866ac1"></script>
+<script src="../../../../telas/plataforma/qr/qr-telas.js?v=77f04b7f3f"></script>
+</body>
+</html>
