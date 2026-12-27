@@ -23,7 +23,8 @@
  *   ACCESO: (sin sesión).
  * - Quién puede qué lo dicen las reglas por fila (RLS) y los permisos de la base, no la web: lo que no deja, aquí es un error.
  * - Leer: toda la tabla en páginas de 1000 filas (lo que da la API como mucho), en el orden de su clave. v es una huella de
- *   lo leído: si no ha cambiado desde lo que tiene la web (desde), va { igual: true } y no se vuelve a pintar.
+ *   lo leído, columnas y filas (T1106): si no ha cambiado desde lo que tiene la web (desde), va { igual: true } y no se
+ *   vuelve a pintar.
  * - En directo (T0386): US.directo({ url, clave, token, tablas, alCambiar }) avisa de cada cambio en esas tablas (Realtime).
  * - Partes (T0256): { col, valores } → col=in.(…), de 100 en 100 valores.
  * - Actualizar con antes (lo que había en la pantalla): solo cambia la fila si sigue así; si otra persona la ha cambiado,
@@ -331,7 +332,8 @@
       }
       return hecho.then(function (fs) {
         var filas = fs.map(function (f) { return lista(T, f); });
-        return { cols: T.columnas.map(function (c) { return c.nombre; }), filas: filas, v: huella(JSON.stringify(filas)), leido: Date.now() };
+        var cols = T.columnas.map(function (c) { return c.nombre; });
+        return { cols: cols, filas: filas, v: huella(JSON.stringify([cols, filas])), leido: Date.now() };
       });
     }
 

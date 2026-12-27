@@ -5839,10 +5839,10 @@
    "tarea": "T0185",
    "titulo": "Plantilla de guía de uso de una página, en el catálogo",
    "pr": 773,
-   "commit": "8ae90e02",
-   "ultimo": "T0185: PLANTILLA GUIA v1 en el catálogo de plantillas",
+   "commit": "38887a43",
+   "ultimo": "Merge main en T0185-plantilla-guia-uso: se quedan las filas de T0185 y T0186",
    "quien": "Javi Canela",
-   "fecha": "2026-12-27T09:20:32.551Z",
+   "fecha": "2026-12-27T09:23:30.119Z",
    "toca": [],
    "comun": false,
    "paginas": [
