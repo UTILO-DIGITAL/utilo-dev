@@ -3277,7 +3277,7 @@ window.NUCLEO_MONTAJE = {
    "titulo": "Hacer oferta",
    "icono": "<rect x=\"5\" y=\"3\" width=\"14\" height=\"18\" rx=\"2\"/><path d=\"M8 7h8\"/><path d=\"M8 11h.01M12 11h.01M16 11h.01M8 15h.01M12 15h.01M16 15h.01M8 18h.01M12 18h4\"/>",
    "web": "telas/secciones/precio.js",
-   "version": "e9d847d460",
+   "version": "fdcd04de3d",
    "perfiles": [
     "equipo"
    ],

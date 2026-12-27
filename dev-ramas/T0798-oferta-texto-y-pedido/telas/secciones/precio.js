@@ -1113,7 +1113,9 @@
             '<div class="pr-acciones pr-acc-det"><button type="button" class="u-btn" data-recopiar' + (puede ? '' : ' disabled') + '>' + (S.copiada === o.id + ing ? 'Copiada' : 'Copiar para WhatsApp') + '</button><button type="button" class="u-btn" data-repetir>Hacer otra a partir de esta</button></div></div>';
         }
         h += (ot.length ? '<h3 class="pr-h">' + texto(t) + ' en otras ofertas</h3><p class="u-nota u-cifra">Precio con el envío. En esta, ' + conEnvioTxt(l) + '.</p>' + lasOtras(ot) : '') +
-          (ctx.admin && !ven ? '<button type="button" class="u-btn-texto pr-quitar" data-borrar>Borrar esta oferta</button>' : '');
+          (ctx.admin && !ven ? '<button type="button" class="u-btn-texto pr-quitar" data-borrar>Borrar esta oferta</button>' : '') +
+          // Al volver otro día ya no hay «Deshacer», y en Pedidos no se borran: aquí, mientras no tenga factura (los cobros y pagos los mira la base).
+          (ven && S.recien !== o.id && !D.filas('FACTURAS').some(function (y) { return String(y.ID_VENTA) === String(ven.ID); }) ? '<button type="button" class="u-btn-texto pr-quitar" data-nopedido>Quitar el pedido</button>' : '');
         sinPerder(function () { $('pr-det').innerHTML = h; });
       }
       /** T0798 · Las telas de una guardada (también las que se descartaron después), en su orden. */
@@ -1351,11 +1353,16 @@
           S.recien = o.id; ctx.aviso('Pedido creado: ' + x.nombre + '.'); pintar();
         }, function (er) { p.yendo = false; ctx.aviso('No se ha creado el pedido: ' + porque(er)); pintar(); });
       }
+      function sinPedido(id) {
+        var v = pedidoDe(D.filas('VENTAS'), id);
+        if (!v) return Promise.reject(new Error('Ese pedido ya no está.'));
+        return Promise.resolve(T.borrar('VENTAS', v.ID, { fn: 'oferta_pedido_quitar', args: [{ oferta: id }], con: [{ tabla: 'VENTA_LINEAS', campo: 'ID_VENTA' }], callado: true }));
+      }
       function quitarPedido(b) {
-        var o = laQueSeMira(), v = o && pedidoDe(D.filas('VENTAS'), o.id);
-        if (!v) return;
+        var o = laQueSeMira();
+        if (!o) return;
         b.disabled = true;
-        Promise.resolve(T.borrar('VENTAS', v.ID, { fn: 'oferta_pedido_quitar', args: [{ oferta: o.id }], con: [{ tabla: 'VENTA_LINEAS', campo: 'ID_VENTA' }], callado: true })).then(function () {
+        sinPedido(o.id).then(function () {
           S.recien = ''; ctx.aviso('Deshecho: ' + o.id + ' ya no es un pedido.'); pintar();
         }, function (er) { b.disabled = false; ctx.aviso('No se ha deshecho: ' + porque(er)); });
       }
@@ -1403,6 +1410,11 @@
           copiar(textoGuardada(v), 'Copiada: pégala en WhatsApp.');
           apuntaIdioma(v.id, enDe(v));
           pintar(); return;
+        }
+        if (de('nopedido') && (v = laQueSeMira())) {
+          window.UN.confirmar({ titulo: '¿Quitar el pedido de ' + v.id + '?', texto: 'Se borra de Pedidos con sus telas y lo que hayas cambiado en él. La oferta se queda y puedes volver a pasarla.', accion: 'Quitar el pedido',
+            hacer: function () { return sinPedido(v.id); }, hecho: function () { ctx.aviso('Quitado: ' + v.id + ' ya no es un pedido.'); pintar(); } });
+          return;
         }
         if (de('borrar') && (v = laQueSeMira())) {
           window.UN.confirmar({ titulo: '¿Borrar la oferta ' + v.id + '?', texto: 'La de ' + nombreMarca(v.marca) + ' del ' + corta(v.fecha) + ', con ' + (v.lineas.length > 1 ? 'sus ' + v.lineas.length + ' telas' : 'su tela') + '. No se puede recuperar.', accion: 'Borrar la oferta',
