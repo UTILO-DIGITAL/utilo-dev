@@ -4781,9 +4781,9 @@
    ]
   },
   "telas": {
-   "rama": "T0798-oferta-texto-y-pedido",
-   "commit": "62196374",
-   "fecha": "2026-12-27T00:20:29.467Z",
+   "rama": "main y las ramas abiertas",
+   "commit": "cd2c78f3",
+   "fecha": "2026-12-27T10:42:46.881Z",
    "migraciones": [
     "20261105150000_latido.sql",
     "20261105170000_acceso.sql",
