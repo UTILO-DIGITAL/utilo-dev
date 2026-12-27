@@ -25,98 +25,29 @@
   'use strict';
   // T0787: COMPOSICION, FIBRAS y PRODUCTOS, para saber qué telas son equivalentes (material y el peso que pide cada uso).
   var TABLAS = ['TELAS', 'DISENOS', 'TECNICAS', 'ESTADOS_TELA', 'AJUSTES', 'MARCAS', 'COMPARATIVA', 'COMPETIDORES', 'TIPOS_PRECIO', 'PROPUESTAS', 'NECESIDADES', 'COMPOSICION', 'FIBRAS', 'PRODUCTOS', 'INTERESES', 'SI_NO'];
-  if (typeof window !== 'undefined' && window.UG && window.UG.supabase) TABLAS.push('OFERTAS'); // T0797: solo en la base
-  var PUEDEN_FALTAR = ['COMPARATIVA', 'PROPUESTAS', 'OFERTAS', 'NECESIDADES', 'COMPOSICION', 'FIBRAS', 'PRODUCTOS', 'INTERESES', 'SI_NO'];
+  if (typeof window !== 'undefined' && window.UG && window.UG.supabase) TABLAS.push('OFERTAS', 'BASES'); // T0797 y T1090: solo en la base
+  var PUEDEN_FALTAR = ['COMPARATIVA', 'PROPUESTAS', 'OFERTAS', 'NECESIDADES', 'COMPOSICION', 'FIBRAS', 'PRODUCTOS', 'INTERESES', 'SI_NO', 'BASES'];
 
   /* ======================= cálculo (también para las pruebas en node) ======================= */
 
-  /** Un número escrito como lo escribe Marta: «1.020», «1,020» (mil veinte, como su Excel), «28,50», «28.5», «25 %», «1.020 ₹». */
-  function aNum(v) {
-    if (typeof v === 'number') return v;
-    var s = String(v == null ? '' : v).trim(); if (!s) return NaN;
-    s = s.replace(/[€₹%\s]/g, '').replace(/^[\u2212\u2013]/, '-'); // T0657: «−2,27» (como lo pinta cifra) se lee como -2,27
-    if (/^-?[1-9]\d{0,2}(,\d{3})+(\.\d+)?$/.test(s)) s = s.replace(/,/g, '');
-    else if (/^-?\d{1,3}(\.\d{3})+(,\d+)?$/.test(s)) s = s.replace(/\./g, '');
-    s = s.replace(',', '.');
-    return /^-?\d+(\.\d+)?$/.test(s) ? Number(s) : NaN;
-  }
-  function r2(n) { return Math.round(n * 100) / 100; }
-  /** 1.020,50 · con d decimales (2 por defecto). */
-  function cifra(n, d) {
-    if (d == null) d = 2;
-    var s = Math.abs(n).toFixed(d).split('.');
-    s[0] = s[0].replace(/\B(?=(\d{3})+(?!\d))/g, '.');
-    return (n < 0 ? '−' : '') + s.join(',');
-  }
+  // T1090: los números, las telas con lo que cuestan y la regla de equivalencia (T0787), en su archivo: los comparten las fichas de
+  // Marcas y Mis telas. La página lo carga antes (equivalencia.js, al lado de este).
+  var Q = typeof module !== 'undefined' && module.exports ? require('./equivalencia.js') : window.EQUIVALENCIA;
+  var aNum = Q.aNum, r2 = Q.r2, cifra = Q.cifra, nombre = Q.nombre, ajustes = Q.ajustes, telas = Q.telas, fotoMini = Q.fotoMini, costeEur = Q.costeEur,
+    arancelDe = Q.arancelDe, sinEnvio = Q.sinEnvio, plano = Q.plano, equivalencia = Q.equivalencia, claseDe = Q.claseDe, partesDeTexto = Q.partesDeTexto,
+    familiaDe = Q.familiaDe, productosDe = Q.productosDe, exige = Q.exige, lista = Q.lista;
 
-  /** Las tablas en un objeto { filas(t), fila(t, id) } (el de ctx.tablas, o uno de prueba). */
-  function nombre(D, t, id) { var f = id ? D.fila(t, id) : null; return f ? String(f.NOMBRE || id) : ''; }
-  function ajustes(D) {
-    var a = D.fila('AJUSTES', 'AJUSTES') || {};
-    // T0783: el arancel en tanto por uno (0,08); vacío o 0 es que falta, como «Falta el arancel» en Mis telas.
-    var ar = aNum(a.ARANCEL), min = aNum(a.GANANCIA_MINIMA);
-    // T0796: si gana menos de esto en un pedido, avisa; vacío o 0, no avisa.
-    return { rupias: aNum(a.RUPIAS_POR_EURO), arancel: ar > 0 ? ar : NaN, minimo: min > 0 ? min : NaN };
-  }
-  /** Las telas que se pueden elegir (sin las descartadas; con ellas, las de «también»), por código: { id, nombre, tec (su técnica), diseno, inr, ancho }. */
-  function telas(D, tambien) {
-    return (D.filas('TELAS') || []).filter(function (t) { return t.ID && (nombre(D, 'ESTADOS_TELA', t.ID_ESTADO) !== 'Descartada' || (tambien || []).indexOf(String(t.ID)) >= 0); }).map(function (t) {
-      var d = D.fila('DISENOS', t.ID_DISENO) || {}, inr = aNum(t.COSTE_INR);
-      if (isNaN(inr)) inr = aNum(d.COSTE_INR); // el del color si cuesta distinto; si no, el de su diseño (como Mis telas)
-      if (!(inr > 0)) inr = NaN; // T0728: un coste de 0 o menos es que falta (como el envío a 0, T0678)
-      var tec = nombre(D, 'TECNICAS', d.ID_TECNICA);
-      // T0775: color y foto (la miniatura) para el selector, la barra del móvil y el resultado: se ve la tela, no solo su código.
-      return { id: String(t.ID), nombre: [tec, t.COLOR].filter(Boolean).join(' · ') || String(t.ID), tec: tec, color: String(t.COLOR || ''), foto: fotoMini(t.ENLACE_FOTO),
-        diseno: String(t.ID_DISENO || ''), inr: inr, ancho: aNum(d.ANCHO), gsm: aNum(d.GSM) };
-    }).sort(function (a, b) { return a.id.localeCompare(b.id, 'es'); });
-  }
-  /**
-   * T0775 · La miniatura de la foto de una tela, como la de Mis telas (imagen() de la sección Listado): un archivo de Drive, por
-   * su miniatura; una del almacén de Supabase («…/public/fotos/…-g.jpg»), la de 640 px («-m»); otra dirección, tal cual; '' si no hay.
-   */
-  function fotoMini(v) {
-    v = String(v === undefined || v === null ? '' : v).trim();
-    var d = /^https?:\/\/(?:drive|docs)\.google\.com\/(?:file\/d\/|open\?(?:[^#]*&)?id=|uc\?(?:[^#]*&)?id=)([\w-]{10,})/i.exec(v);
-    if (d) return 'https://drive.google.com/thumbnail?id=' + d[1] + '&sz=w200';
-    if (/\/storage\/v1\/object\/public\/[\w-]+\/[\w\/-]+-g\.(?:jpe?g|png|webp)$/i.test(v)) return v.replace(/-g\.(\w+)$/, '-m.$1');
-    return /^https?:/i.test(v) ? v : '';
-  }
   /** T0775 · La segunda línea de una tela en el selector: «Block print, burdeos, hojas» (técnica y color, sin «·»). */
   function detalleTela(t) {
     var c = String(t.color || '').trim();
     return [t.tec, c ? c.charAt(0).toLowerCase() + c.slice(1) : ''].filter(Boolean).join(', ');
   }
-  /**
-   * Lo que cuesta en euros, sin arancel ni envío: las rupias entre el cambio (redondeado a céntimos, como Mis telas) o los euros escritos.
-   * NaN si falta; T0728: también si es 0 o menos («falta el coste», como el envío a 0).
-   */
-  function costeEur(t, rupias) {
-    if (!t) return NaN;
-    if (!isNaN(t.eur)) return t.eur > 0 ? r2(t.eur) : NaN;
-    if (!(t.inr > 0) || !(rupias > 0)) return NaN;
-    return r2(t.inr / rupias);
-  }
   /** El envío por metro: el del pedido entero repartido entre sus metros. NaN si falta uno de los dos (también a 0: T0678). */
   function envioMetro(e) { var tot = aNum(e.total), m = aNum(e.metros); return tot > 0 && m > 0 ? tot / m : NaN; }
-  /**
-   * T0783 · El arancel de un coste en euros (sin envío), redondeado a céntimos como Mis telas: 17,73 € al 8 % → 1,42 €.
-   * NaN si falta el coste o el arancel.
-   */
-  function arancelDe(base, arancel) { return isNaN(base) || !(arancel > 0) ? NaN : r2(base * arancel); }
-  /** T0783 · Lo que le cuesta sin el envío, que es de cada pedido: el coste en euros + el arancel (lo de Mis telas). */
-  function sinEnvio(t, a) { var b = costeEur(t, a.rupias); return r2(b + arancelDe(b, a.arancel)); }
   /** Lo que gana, en euros por metro: precio = lo que le cuesta + lo que gana (12 € + 6 € = 18 €). */
   function precioDe(coste, gana) { return r2(coste + gana); }
   function ganaDe(coste, precio) { return r2(precio - coste); }
 
-  /**
-   * Lo que paga hoy la marca, de su Comparativa: { misma: [la que compara con este diseño], otras: [las demás] }, cada una
-   * { id, tela, precio, ancho, de, su (su precio por tu metro), porM2 }. Por m² cuando están los dos anchos (su precio
-   * pasado a tu ancho), como la ficha de la marca; si falta uno, por metro.
-   */
-  /** T0736 · Sin tildes ni mayúsculas: la del núcleo (UN.plano; en Node, las pruebas, la de nucleo.js). */
-  var UNT = null;
-  function plano(s) { return (UNT || (UNT = typeof module !== 'undefined' && module.exports ? require('../../nucleo/nucleo.js') : window.UN)).plano(s); }
   /**
    * T0731 (R19) · Qué es el precio de una fila de la Comparativa, como en la ficha de la marca: su objetivo, el de catálogo o
    * lo que paga hoy (su tipo, de TIPOS_PRECIO; sin tipo o con otro, «Hoy paga»). → «Su objetivo: », «En catálogo: » o «Hoy paga ».
@@ -124,166 +55,6 @@
   function quePrecio(tipo) {
     var t = plano(tipo).trim();
     return t === 'objetivo' ? 'Su objetivo: ' : t === 'catalogo' ? 'En catálogo: ' : 'Hoy paga ';
-  }
-  /* ---------- T0787 · Telas equivalentes: la regla decidida en T0935 (Javi, 17/12/2026) ---------- */
-  /*
-   * Una tela de Marta solo se compara con lo que una marca compra hoy si de verdad podría comprársela en su lugar. Tienen que
-   * cumplirse las cuatro: 1) material de la misma clase (o una mejor), 2) construcción de la misma familia, 3) el peso que pide
-   * su uso (la tabla de gramajes de Ajustes, PRODUCTOS, ±5 %; sin uso que esté en la tabla, su peso ±15 %) y 4) lo que exige
-   * la marca en «Qué buscan»: ancho mínimo y, si es para sentarse, Martindale (15.000 si no lo dice). Lo que falta apuntar no
-   * la deja fuera: sale «a confirmar», con lo que falta. Los precios de catálogo no se comparan (son de venta al público).
-   */
-  /** Las cinco clases de material, de más cara a más barata: una de rango mayor también vale. */
-  var CLASES = { lino: { nombre: 'lino', rango: 5 }, mezcla: { nombre: 'mezcla de lino', rango: 4 }, algodon: { nombre: 'algodón', rango: 3 },
-    mixto: { nombre: 'algodón con poliéster', rango: 2 }, sintetica: { nombre: 'sintética', rango: 1 } };
-  /** La fibra de un nombre (FIBRAS.NOMBRE o lo escrito): lino, algodon, viscosa, poliester, acrilico o el nombre sin tildes. */
-  function fibraDe(s) {
-    var p = plano(s).trim();
-    if (/^(lino|linen)/.test(p)) return 'lino';
-    if (/^(algodon|cotton|loneta|lona)/.test(p)) return 'algodon';
-    if (/^(viscosa|viscose|rayon)/.test(p)) return 'viscosa';
-    if (/^(poliester|polyester|poly)/.test(p)) return 'poliester';
-    if (/^(acrilico|acrylic)/.test(p)) return 'acrilico';
-    return p;
-  }
-  var FIBRAS_TEXTO = /(lino|linen|algodon|cotton|viscosa|viscose|poliester|polyester|acrilico|acrylic|yute|seda|lana)/g;
-  /**
-   * Las fibras de una composición escrita («100 % lino, bordado», «90 % algodón · 10 % poliéster», «Lino y viscosa»,
-   * «Poliéster»): { fibra: parte (0 a 1) } o null si no nombra ninguna. Sin porcentajes, a partes iguales; «viscolino», la
-   * mitad de lino; «aspecto lino», nada.
-   */
-  function partesDeTexto(txt) {
-    // «Poliéster aspecto lino» no es lino: lo que imita una fibra no cuenta como ella.
-    var p = plano(txt).replace(/(aspecto|efecto|look|tipo|imitacion|simil)\s+(de\s+|a\s+)?[a-z]+/g, ' ').replace(/viscolino/g, 'lino viscosa'), r = {}, hay = false, m;
-    var con = /(\d+(?:[.,]\d+)?)\s*%\s*(?:de\s+)?([a-z]+)/g;
-    while ((m = con.exec(p))) { var f = fibraDe(m[2]); if (FIBRAS_TEXTO.test(m[2])) { r[f] = (r[f] || 0) + aNum(m[1]) / 100; hay = true; } FIBRAS_TEXTO.lastIndex = 0; }
-    if (hay) return r;
-    var fs = (p.match(FIBRAS_TEXTO) || []).map(fibraDe).filter(function (f, i, a) { return a.indexOf(f) === i; });
-    fs.forEach(function (f) { r[f] = 1 / fs.length; });
-    return fs.length ? r : null;
-  }
-  /** Las fibras de un diseño de Mis telas (COMPOSICION; PARTE en tanto por uno o en %): { fibra: parte } o null. */
-  function partesDeDiseno(D, diseno) {
-    var r = {}, tot = 0;
-    (D.filas('COMPOSICION') || []).forEach(function (c) {
-      var n = aNum(c.PARTE);
-      if (String(c.ID_DISENO) !== String(diseno) || !(n > 0)) return;
-      var f = fibraDe(nombre(D, 'FIBRAS', c.ID_FIBRA) || c.ID_FIBRA);
-      r[f] = (r[f] || 0) + n; tot += n;
-    });
-    if (!tot) return null;
-    if (tot > 1.5) Object.keys(r).forEach(function (f) { r[f] = r[f] / 100; }); // «100», en %
-    return r;
-  }
-  /** La clase de material de unas fibras: { id, nombre, rango }; una que no es de las cinco (yute), por su fibra principal. */
-  function claseDe(pt) {
-    if (!pt) return null;
-    var de = function (f) { return pt[f] || 0; }, id = '';
-    if (de('lino') >= 0.85) id = 'lino';
-    else if (de('lino') >= 0.3) id = 'mezcla';
-    else if (de('algodon') >= 0.85) id = 'algodon';
-    else if (de('algodon') >= 0.5) id = 'mixto';
-    else if (de('poliester') + de('acrilico') >= 0.5) id = 'sintetica';
-    if (id) return { id: id, nombre: CLASES[id].nombre, rango: CLASES[id].rango };
-    var mayor = Object.keys(pt).sort(function (a, b) { return pt[b] - pt[a]; })[0];
-    return { id: 'otra:' + mayor, nombre: mayor, rango: 0 };
-  }
-  /**
-   * La familia de construcción de una técnica o de lo que dice su nombre: { fam, exacta } o null. Las familias: bordado,
-   * estampado (el block print es un estampado hecho a mano: exacta «block print»), tejido con dibujo (jacquard, ikat, rayas y
-   * cuadros de hilo teñido), liso y terciopelo. Una raya estampada es estampado.
-   */
-  function familiaDe(txt) {
-    var p = plano(txt);
-    if (!p.trim()) return null;
-    if (/bordad|embroider/.test(p)) return { fam: 'bordado', exacta: 'bordado' };
-    if (/block/.test(p)) return { fam: 'estampado', exacta: 'block print' };
-    if (/terciopelo|velvet/.test(p)) return { fam: 'terciopelo', exacta: 'terciopelo' };
-    if (/estampad|print|digital|serigraf/.test(p)) return { fam: 'estampado', exacta: 'estampado' };
-    if (/jacquard|ikat|tejid|raya|cuadro|espiga|dobby|tartan|chenill/.test(p)) return { fam: 'tejido', exacta: (p.match(/jacquard|ikat|raya|cuadro|espiga|dobby|tartan|chenill/) || ['tejido'])[0] };
-    if (/\blis[oa]s?\b|loneta|\blona\b|plain|panama/.test(p)) return { fam: 'liso', exacta: 'liso' };
-    return null;
-  }
-  var FAMILIAS = { bordado: 'bordado', estampado: 'estampado', tejido: 'tejido con dibujo', liso: 'liso', terciopelo: 'terciopelo' };
-  /** Los números de un texto como «200–360», «400-500», «+350», «Ideal 280, aceptan 140»: [mín, máx] o null. «+350»: sin tope. */
-  function rangoDe(txt) {
-    if (typeof txt === 'number') return isNaN(txt) ? null : [txt, txt];
-    var s = String(txt == null ? '' : txt), ns = (s.match(/\d+(?:[.,]\d{3})*(?:,\d+)?/g) || []).map(aNum).filter(function (n) { return n > 0; });
-    if (!ns.length) return null;
-    if (/^\s*(\+|≥|>|mas de|más de|desde)/i.test(s) && ns.length === 1) return [ns[0], Infinity];
-    return [Math.min.apply(null, ns), Math.max.apply(null, ns)];
-  }
-  /** Los productos de la tabla de gramajes que nombra un uso («Cabeceros, sillas, pufs» → Cabecero y Puff). */
-  function productosDe(D, uso) {
-    // Lo que se dice de otra manera: una silla, un sillón o un sofá pesan como una butaca; una lámpara es su pantalla.
-    var u = plano(uso).replace(/silla|sillon|sofa/g, '$& butaca').replace(/lampara/g, '$& pantalla').replace(/pouf/g, 'puf');
-    if (!u.trim()) return [];
-    return (D.filas('PRODUCTOS') || []).filter(function (p) {
-      return aNum(p.GSM_DESDE) > 0 && aNum(p.GSM_HASTA) > 0 && plano(p.NOMBRE).split(/[^a-z]+/).some(function (w) {
-        if (w.length < 4 || w === 'para') return false;
-        return u.indexOf(w.length > 4 ? w.slice(0, 5) : w.slice(0, 3)) >= 0; // «cojín» → «cojines»; «puff» → «pufs»
-      });
-    });
-  }
-  /** Si el uso es para sentarse (lo que pide Martindale): sillas, butacas, sofás, pufs, bancos y la tapicería de asientos. */
-  function paraSentarse(uso) { return /silla|sillon|butaca|sofa|puf|banco|banqueta|asiento|tapiceria/.test(plano(uso)); }
-  /** Lo que exige la marca en «Qué buscan»: { ancho (mínimo, cm; «aceptan 140» manda), martindale (mínimo) }; NaN si no lo dice. */
-  function exige(D, marca) {
-    var n = (D.filas('NECESIDADES') || []).filter(function (x) { return String(x.ID_MARCA) === String(marca); })[0] || {};
-    var at = plano(n.ANCHO), ac = /acept\w*\s+(\d+)/.exec(at), ra = rangoDe(n.ANCHO), rm = rangoDe(n.MARTINDALE_MIN);
-    var mm = String(n.MARTINDALE_MIN || '').match(/\d+(?:\.\d{3})*/);
-    return { ancho: ac ? aNum(ac[1]) : ra ? ra[0] : NaN, martindale: mm ? aNum(mm[0]) : rm ? rm[0] : NaN };
-  }
-  var MARTINDALE_CASA = 15000;
-  function gsmTxt(a, b) { return b === Infinity ? 'más de ' + cifra(a, 0) : a === b ? cifra(a, 0) : 'de ' + cifra(a, 0) + ' a ' + cifra(b, 0); }
-  function lista(xs) { return xs.length < 2 ? xs.join('') : xs.slice(0, -1).join(', ') + ' y ' + xs[xs.length - 1]; }
-  /**
-   * T0787 · Si la tela t de Mis telas (la de telas()) es equivalente a la fila c de la Comparativa de una marca:
-   * { si (false si falla alguna de las cuatro), motivos (por qué no), confirmar (lo que falta apuntar), exacta (la misma
-   * técnica), dist (lo lejos que queda su peso: 0 dentro) }.
-   */
-  function equivalencia(D, c, t) {
-    var r = { si: true, motivos: [], confirmar: [], exacta: false, dist: 0 }, d = D.fila('DISENOS', t.diseno) || {};
-    var no = function (m) { r.si = false; r.motivos.push(m); };
-    // 1 · Material
-    var su = claseDe(partesDeTexto(c.COMPOSICION) || partesDeTexto(c.SU_TELA)), mia = claseDe(partesDeDiseno(D, t.diseno));
-    if (!su) r.confirmar.push('su composición');
-    else if (!mia) r.confirmar.push('la composición de la tuya');
-    else if (su.rango ? mia.rango < su.rango : mia.id !== su.id) no('Busca ' + su.nombre + ' y la tuya es ' + (mia.rango ? mia.nombre : 'de ' + mia.nombre) + '.');
-    // 2 · Construcción
-    var ft = familiaDe(nombre(D, 'TECNICAS', c.ID_TECNICA)) || familiaDe(c.SU_TELA) || familiaDe(c.COMPOSICION), fm = familiaDe(t.tec);
-    if (!ft) r.confirmar.push('su técnica');
-    else if (!fm) r.confirmar.push('la técnica de la tuya');
-    else if (ft.fam !== fm.fam || (ft.exacta === 'block print' && fm.exacta !== 'block print')) no('Busca ' + (ft.exacta === 'block print' ? 'block print' : FAMILIAS[ft.fam]) + ' y la tuya es ' + FAMILIAS[fm.fam] + '.');
-    else r.exacta = ft.exacta === fm.exacta;
-    // 3 · El peso que pide su uso (o el suyo)
-    var ps = productosDe(D, c.USO), ven = null, por = '';
-    if (ps.length) {
-      var lo = Math.max.apply(null, ps.map(function (p) { return aNum(p.GSM_DESDE); })), hi = Math.min.apply(null, ps.map(function (p) { return aNum(p.GSM_HASTA); }));
-      if (lo > hi) { lo = Math.min.apply(null, ps.map(function (p) { return aNum(p.GSM_DESDE); })); hi = Math.max.apply(null, ps.map(function (p) { return aNum(p.GSM_HASTA); })); }
-      ven = [lo * 0.95, hi * 1.05]; por = 'Para ' + lista(ps.map(function (p) { return String(p.NOMBRE).toLowerCase(); })) + ' pide ' + gsmTxt(lo, hi) + ' g/m²';
-    } else {
-      var g = rangoDe(c.GSM);
-      if (g) { ven = [g[0] * 0.85, g[1] * 1.15]; por = 'La suya pesa ' + gsmTxt(g[0], g[1]) + ' g/m²'; }
-    }
-    var mg = rangoDe(d.GSM);
-    if (ven && !mg) r.confirmar.push('el peso de la tuya');
-    else if (ven) {
-      r.dist = mg[1] < ven[0] ? ven[0] - mg[1] : mg[0] > ven[1] ? mg[0] - ven[1] : 0;
-      if (r.dist > 0) no(por + ' y la tuya pesa ' + gsmTxt(mg[0], mg[1]) + '.');
-    }
-    // 4 · Lo que exige la marca: ancho mínimo (±5 %, el nominal de 140 cm suele medir 137) y Martindale para sentarse
-    var ex = exige(D, c.ID_MARCA), an = aNum(d.ANCHO);
-    if (ex.ancho > 0) {
-      if (!(an > 0)) r.confirmar.push('el ancho de la tuya');
-      else if (an < ex.ancho * 0.95) no('Pide al menos ' + cifra(ex.ancho, 0) + ' cm de ancho y la tuya tiene ' + cifra(an, 0) + '.');
-    }
-    if (paraSentarse(c.USO)) {
-      var pide = ex.martindale > 0 ? ex.martindale : MARTINDALE_CASA, tiene = aNum(d.MARTINDALE);
-      if (!(tiene > 0)) r.confirmar.push('el Martindale (pídelo al proveedor)');
-      else if (tiene < pide) no('Para sentarse pide ' + cifra(pide, 0) + ' ciclos de Martindale y la tuya tiene ' + cifra(tiene, 0) + '.');
-    }
-    return r;
   }
   /**
    * Lo que paga hoy la marca, de su Comparativa: { misma, otras, no }, cada una { id, tela, precio, ancho, de, tipo, su (su
@@ -301,6 +72,8 @@
       if (plano(x.tipo).trim() === 'catalogo') { x.motivos = ['Es su precio de catálogo, de venta al público: no se compara.']; r.no.push(x); return; }
       if (t && t.diseno) {
         x.eq = equivalencia(D, c, t);
+        // T1090: una block print, sobre la base que mejor le va a la marca: si no dice su ancho, el de esa base.
+        if (x.eq.base && !(anchoTela > 0) && a > 0 && x.eq.base.ancho > 0) { x.porM2 = true; x.su = r2(p / a * x.eq.base.ancho); x.aAncho = x.eq.base.ancho; }
         if (!x.eq.si) { x.motivos = x.eq.motivos; r.no.push(x); return; }
       }
       (diseno && String(c.ID_DISENO) === String(diseno) ? r.misma : r.otras).push(x);
@@ -634,7 +407,7 @@
     if (!ps.length) return os.map(function (o) { return { o: o, tela: '' }; });
     var solo = /^(?:of\.?)?(\d+)$/.exec(ps.join(''));
     (D.filas('TELAS') || []).forEach(function (t) { ts[t.ID] = plano([t.ID, nombre(D, 'TECNICAS', (D.fila('DISENOS', t.ID_DISENO) || {}).ID_TECNICA), t.COLOR].join(' ')); });
-    var es = function (p, id, txt) { return txt.indexOf(p) >= 0 || UNT.casaCodigo(p, id) > 0; };
+    var es = function (p, id, txt) { return txt.indexOf(p) >= 0 || Q.casaCodigo(p, id) > 0; };
     return os.map(function (o) {
       if (solo) return Number(solo[1]) === numero(o.id) ? { o: o, tela: '' } : null;
       var suMarca = plano(nombre(D, 'MARCAS', o.marca) + ' ' + o.marca), tela = '', bien = ps.every(function (p) {
@@ -1229,11 +1002,12 @@
 
       function cuanto(c, t) {
         return '<span class="u-nota u-cifra">' + quePrecio(c.tipo) + eur(c.precio) + (c.ancho > 0 ? ' (' + cifra(c.ancho, 0) + ' cm)' : '') + (c.de ? ' · ' + texto(c.de) : '') +
-          (c.porM2 && Math.abs(c.ancho - t.ancho) > 0.001 ? ' → a tu ancho, ' + eur(c.su) : '') + (!c.porM2 ? ' (sin el ancho, comparado por metro)' : '') + '</span>';
+          (c.porM2 && Math.abs(c.ancho - (c.aAncho || t.ancho)) > 0.001 ? ' → a tu ancho, ' + eur(c.su) : '') + (!c.porM2 ? ' (sin el ancho, comparado por metro)' : '') + '</span>';
       }
       function linea(c, t, r, pista) {
         var h = '<div class="pr-cmp"><span class="pr-cmp-t">' + texto(c.tela) + (pista ? ' <span class="u-chip">' + pista + '</span>' : '') + '</span>';
         h += cuanto(c, t);
+        if (c.eq && c.eq.base) h += '<span class="u-nota">Estampada sobre ' + texto(c.eq.base.nombre.charAt(0).toLowerCase() + c.eq.base.nombre.slice(1)) + '.</span>'; // T1090
         // T0787: equivalente, pero con algo sin apuntar (su composición, el Martindale de la tuya…).
         if (c.eq && c.eq.confirmar.length) h += '<span class="u-nota">A confirmar: ' + texto(lista(c.eq.confirmar)) + '.</span>';
         if (!isNaN(r.precio)) {

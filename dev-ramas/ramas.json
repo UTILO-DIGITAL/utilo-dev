@@ -4,10 +4,10 @@
    "tarea": "",
    "titulo": "Lo fusionado (aún no publicado)",
    "pr": null,
-   "commit": "680a7093",
-   "ultimo": "Merge pull request #761 from UTILO-DIGITAL/T0808-me-interesa",
+   "commit": "e4f2eb2b",
+   "ultimo": "Merge pull request #762 from UTILO-DIGITAL/T1090-equivalentes-en-fichas",
    "quien": "",
-   "fecha": "2026-12-27T07:03:53.008Z",
+   "fecha": "2026-12-27T07:15:31.513Z",
    "toca": [],
    "comun": false,
    "paginas": [
@@ -120,6 +120,7 @@
       "web/telas/marca.css",
       "web/telas/plataforma/montaje.js",
       "web/telas/secciones/catalogo.js",
+      "web/telas/secciones/equivalencia.js",
       "web/telas/secciones/precio.js"
      ],
      "clave": "dev-telas-plataforma",
@@ -333,7 +334,8 @@
       "web/kanban4/tablas.js",
       "web/nucleo/elegir.js",
       "web/nucleo/nucleo.js",
-      "web/telas/marca.css"
+      "web/telas/marca.css",
+      "web/telas/secciones/equivalencia.js"
      ],
      "motor": true,
      "local": true,

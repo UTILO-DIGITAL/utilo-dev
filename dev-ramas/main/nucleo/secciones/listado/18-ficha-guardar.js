@@ -10,9 +10,12 @@
         });
         // T0788: una vista con «dentro» se pinta en su sitio de la ficha; si no carga, la ficha sigue igual sin ella.
         [].forEach.call(vent.querySelectorAll('[data-dentro]'), function (sitio) {
-          var x = acc[+sitio.getAttribute('data-dentro')];
+          var x = acc[+sitio.getAttribute('data-dentro')], ft = filasTarjeta[sitio.getAttribute('data-tarjeta')];
           cargarVista(x).then(function (fn) {
-            if (sitio.isConnected && typeof fn.dentro === 'function') sitio.hidden = fn.dentro(sitio, ctxVista(x, a, f, crudo)) === false;
+            if (!sitio.isConnected || typeof fn.dentro !== 'function') return;
+            var o = ctxVista(x, a, f, crudo);
+            if (ft) o.tarjeta = ft.__crudo || ft; // T1090
+            sitio.hidden = fn.dentro(sitio, o) === false;
           }, function () {});
         });
         [].forEach.call(vent.querySelectorAll('[data-accion]'), function (b) {

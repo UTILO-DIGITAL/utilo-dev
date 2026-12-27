@@ -15,7 +15,7 @@ window.NUCLEO_MONTAJE = {
    "titulo": "Hoy",
    "icono": "<circle cx=\"12\" cy=\"12\" r=\"4\"/><path d=\"M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4\"/>",
    "web": "nucleo/secciones/listado.js",
-   "version": "8543175463",
+   "version": "35df9da193",
    "perfiles": "todos",
    "config": {
     "TABLA": "SEGUIMIENTO",
@@ -685,7 +685,7 @@ window.NUCLEO_MONTAJE = {
    "titulo": "Marcas",
    "icono": "<circle cx=\"9\" cy=\"8\" r=\"3.5\"/><path d=\"M2.5 20c.8-3.5 3.4-5.5 6.5-5.5s5.7 2 6.5 5.5M16 4.5a3.5 3.5 0 0 1 0 7M18.5 14.8c1.6.9 2.6 2.6 3 5.2\"/>",
    "web": "nucleo/secciones/listado.js",
-   "version": "8543175463",
+   "version": "35df9da193",
    "perfiles": "todos",
    "config": {
     "TABLA": "MARCAS",
@@ -998,9 +998,7 @@ window.NUCLEO_MONTAJE = {
       "tarjeta": {
        "titulo": "SU_TELA",
        "linea": [
-        "HOY",
-        "PROPUESTA",
-        "HUECO"
+        "HOY"
        ],
        "debajo": [
         "ID_ESTADO"
@@ -1011,6 +1009,13 @@ window.NUCLEO_MONTAJE = {
          "Tu alternativa"
         ],
         "filas": [
+         {
+          "titulo": "Tela",
+          "campos": [
+           "SU_TELA",
+           "ID_DISENO"
+          ]
+         },
          {
           "titulo": "Composición",
           "campos": [
@@ -1132,37 +1137,6 @@ window.NUCLEO_MONTAJE = {
         ],
         "ayuda": "Lo que pagas al proveedor más el arancel, sin envío: ese depende de cada pedido."
        },
-       "HUECO": {
-        "titulo": "Hasta su precio",
-        "tipo": "importe",
-        "unidad": "€/m",
-        "signo": {
-         "mas": "Hasta su precio te quedan {} antes del envío",
-         "menos": "Tu coste ya pasa su precio en {}",
-         "cero": "Tu coste es su precio"
-        },
-        "calculo": [
-         "o",
-         [
-          "-",
-          [
-           "*",
-           [
-            "/",
-            "PRECIO_A_BATIR",
-            "ANCHO"
-           ],
-           "ID_DISENO.ANCHO"
-          ],
-          "MI_COSTE"
-         ],
-         [
-          "-",
-          "PRECIO_A_BATIR",
-          "MI_COSTE"
-         ]
-        ]
-       },
        "M2_SU": {
         "titulo": "Por m²",
         "tipo": "importe",
@@ -1191,34 +1165,16 @@ window.NUCLEO_MONTAJE = {
          ]
         ]
        },
-       "A_TU_ANCHO": {
-        "titulo": "A tu ancho",
-        "tipo": "importe",
-        "unidad": "€/m",
-        "calculo": [
-         "*",
-         [
-          "/",
-          "PRECIO_A_BATIR",
-          "ANCHO"
-         ],
-         "ID_DISENO.ANCHO"
-        ]
-       },
        "HOY": {
         "titulo": "Hoy",
         "plantilla": {
          "segun": "ID_TIPO_PRECIO",
          "casos": {
-          "Objetivo": "Su objetivo: {PRECIO_A_BATIR}[ ({ID_COMPETIDOR})][ · a tu ancho, {A_TU_ANCHO}]",
-          "Catálogo": "En catálogo[ ({ID_COMPETIDOR})]: {PRECIO_A_BATIR}[ · a tu ancho, {A_TU_ANCHO}]"
+          "Objetivo": "Su objetivo: {PRECIO_A_BATIR}[ ({ID_COMPETIDOR})]",
+          "Catálogo": "En catálogo[ ({ID_COMPETIDOR})]: {PRECIO_A_BATIR}"
          },
-         "otro": "Hoy paga {PRECIO_A_BATIR}[ ({ID_COMPETIDOR})][ · a tu ancho, {A_TU_ANCHO}]"
+         "otro": "Hoy paga {PRECIO_A_BATIR}[ ({ID_COMPETIDOR})]"
         }
-       },
-       "PROPUESTA": {
-        "titulo": "Tu alternativa",
-        "plantilla": "{ID_DISENO}[: te cuesta {MI_COSTE} sin envío]"
        },
        "PRECIO_SU": {
         "titulo": "Precio",
@@ -1901,6 +1857,27 @@ window.NUCLEO_MONTAJE = {
       "version": "4b90d14cb2"
      },
      {
+      "titulo": "Tus equivalentes",
+      "vista": "telas/equivalentes/equivalentes.js",
+      "junto": "Comparativa",
+      "dentro": true,
+      "enTarjetas": true,
+      "tablas": [
+       "TELAS",
+       "DISENOS",
+       "TECNICAS",
+       "ESTADOS_TELA",
+       "AJUSTES",
+       "COMPOSICION",
+       "FIBRAS",
+       "PRODUCTOS",
+       "NECESIDADES",
+       "TIPOS_PRECIO",
+       "BASES"
+      ],
+      "version": "0c33bbf55f"
+     },
+     {
       "titulo": "Nueva tarea",
       "ir": "hoy",
       "fijo": {
@@ -2270,7 +2247,7 @@ window.NUCLEO_MONTAJE = {
    "titulo": "Mis telas",
    "icono": "<path d=\"M4 5h12a3 3 0 0 1 0 6H8a3 3 0 0 0 0 6h12\"/><path d=\"M4 5v14\"/>",
    "web": "nucleo/secciones/listado.js",
-   "version": "8543175463",
+   "version": "35df9da193",
    "perfiles": [
     "equipo"
    ],
@@ -3126,6 +3103,26 @@ window.NUCLEO_MONTAJE = {
       "version": "d9e8ad2c4d"
      },
      {
+      "titulo": "Parecidas",
+      "vista": "telas/equivalentes/equivalentes.js",
+      "junto": "Composición",
+      "dentro": true,
+      "tablas": [
+       "TELAS",
+       "DISENOS",
+       "TECNICAS",
+       "ESTADOS_TELA",
+       "AJUSTES",
+       "COMPOSICION",
+       "FIBRAS",
+       "PRODUCTOS",
+       "NECESIDADES",
+       "TIPOS_PRECIO",
+       "BASES"
+      ],
+      "version": "0c33bbf55f"
+     },
+     {
       "titulo": "Hacer oferta",
       "ir": "precio",
       "con": {
@@ -3326,7 +3323,7 @@ window.NUCLEO_MONTAJE = {
    "titulo": "Hacer oferta",
    "icono": "<rect x=\"5\" y=\"3\" width=\"14\" height=\"18\" rx=\"2\"/><path d=\"M8 7h8\"/><path d=\"M8 11h.01M12 11h.01M16 11h.01M8 15h.01M12 15h.01M16 15h.01M8 18h.01M12 18h4\"/>",
    "web": "telas/secciones/precio.js",
-   "version": "fdcd04de3d",
+   "version": "8840a7b60f",
    "perfiles": [
     "equipo"
    ],
@@ -3353,7 +3350,7 @@ window.NUCLEO_MONTAJE = {
    "titulo": "Historial",
    "icono": "<rect x=\"4\" y=\"4\" width=\"16\" height=\"16\" rx=\"2\"/><path d=\"M8 9l2 2 4-4M8 15h8\"/>",
    "web": "nucleo/secciones/listado.js",
-   "version": "8543175463",
+   "version": "35df9da193",
    "perfiles": "todos",
    "config": {
     "TABLA": "SEGUIMIENTO",
@@ -3780,7 +3777,7 @@ window.NUCLEO_MONTAJE = {
    "titulo": "Proveedores",
    "icono": "<path d=\"M3 7l9-4 9 4v10l-9 4-9-4z\"/><path d=\"M3 7l9 4 9-4M12 11v10\"/>",
    "web": "nucleo/secciones/listado.js",
-   "version": "8543175463",
+   "version": "35df9da193",
    "perfiles": [
     "equipo"
    ],
@@ -4518,7 +4515,7 @@ window.NUCLEO_MONTAJE = {
    "titulo": "Ferias",
    "icono": "<rect x=\"3\" y=\"5\" width=\"18\" height=\"16\" rx=\"2\"/><path d=\"M3 10h18M8 3v4M16 3v4\"/>",
    "web": "nucleo/secciones/listado.js",
-   "version": "8543175463",
+   "version": "35df9da193",
    "perfiles": [
     "equipo"
    ],
@@ -4797,7 +4794,7 @@ window.NUCLEO_MONTAJE = {
    "titulo": "Documentos",
    "icono": "<path d=\"M6 3h8l4 4v14H6z\"/><path d=\"M14 3v4h4M9 12h6M9 16h6\"/>",
    "web": "nucleo/secciones/listado.js",
-   "version": "8543175463",
+   "version": "35df9da193",
    "perfiles": [
     "equipo"
    ],
@@ -4927,7 +4924,7 @@ window.NUCLEO_MONTAJE = {
    "titulo": "Referentes",
    "icono": "<path d=\"M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z\"/>",
    "web": "nucleo/secciones/listado.js",
-   "version": "8543175463",
+   "version": "35df9da193",
    "perfiles": [
     "equipo"
    ],
