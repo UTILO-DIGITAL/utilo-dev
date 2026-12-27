@@ -41,8 +41,8 @@
     equipos_unir: ['JUGADORAS_LISTA', 'EQUIPOS_AVISOS', 'FOTOS', 'EQUIPOS_LISTA'], equipos_revision: ['POR_REVISAR', 'EQUIPOS_LISTA', 'JUGADORAS_LISTA', 'EQUIPOS_AVISOS'],
     equipos_colocar: ['BUSCAN_EQUIPO'], equipos_ya_no_busca: ['BUSCAN_EQUIPO', 'JUGADORAS_LISTA'],
     equipos_fotos_subidas: ['FOTOS', 'FOTOS_SIN_VINCULAR', 'EQUIPOS_LISTA', 'JUGADORAS_LISTA'], equipos_foto: ['FOTOS', 'FOTOS_SIN_VINCULAR', 'EQUIPOS_LISTA', 'JUGADORAS_LISTA'],
-    cobros_apuntar: ['COBROS_EQUIPOS', 'COBROS_PENDIENTES', 'COBROS_LISTA', 'ECONOMIA_SALDOS', 'EQUIPOS_LISTA', 'LIGAS_RESUMEN_EQUIPOS'],
-    cobros_anular: ['COBROS_EQUIPOS', 'COBROS_PENDIENTES', 'COBROS_LISTA', 'ECONOMIA_SALDOS', 'EQUIPOS_LISTA', 'LIGAS_RESUMEN_EQUIPOS'],
+    cobros_apuntar: ['COBROS_EQUIPOS', 'COBROS_PENDIENTES', 'COBROS_LISTA', 'ECONOMIA_SALDOS', 'EQUIPOS_LISTA', 'EQUIPOS_AVISOS', 'LIGAS_RESUMEN_EQUIPOS'],
+    cobros_anular: ['COBROS_EQUIPOS', 'COBROS_PENDIENTES', 'COBROS_LISTA', 'ECONOMIA_SALDOS', 'EQUIPOS_LISTA', 'EQUIPOS_AVISOS', 'LIGAS_RESUMEN_EQUIPOS'],
     cobros_de_mas: ['COBROS_EQUIPOS', 'COBROS_PENDIENTES', 'COBROS_LISTA', 'EQUIPOS_LISTA'], cobros_senal_baja: ['COBROS_EQUIPOS', 'COBROS_PENDIENTES'],
     cobros_baja: ['COBROS_EQUIPOS', 'COBROS_PENDIENTES', 'EQUIPOS_LISTA', 'EQUIPOS_AVISOS'],
     cobros_devolver: ['COBROS_EQUIPOS', 'COBROS_PENDIENTES', 'COBROS_LISTA', 'ECONOMIA_SALDOS'], cobros_confirmar_sin_senal: ['COBROS_EQUIPOS', 'COBROS_PENDIENTES', 'EQUIPOS_LISTA'],
@@ -77,7 +77,9 @@
     telefono: ['El teléfono es así', 'Lo sabemos'],
     duplicada: ['Son personas distintas', 'Lo sabemos'],
     // T0900 · la misma jugadora en dos equipos de una liga
-    misma_liga: ['Juega en los dos, lo sabemos', 'Lo están arreglando ellas']
+    misma_liga: ['Juega en los dos, lo sabemos', 'Lo están arreglando ellas'],
+    // T0295 · lo que un equipo que vuelve quedó a deber en una competición ya acabada
+    deuda_anterior: ['Se lo perdonamos', 'Ya lo pagaron y no se apuntó']
   };
   var OTRO = 'Otro motivo';
   /** T0821 · Lo que vence en estos días sale en «Vence pronto». */
@@ -85,8 +87,8 @@
   var QUE_C = [['todo', 'Todo'], ['piden', 'Piden algo'], ['senal', 'Señales'], ['inscripcion', 'Inscripciones'], ['camisetas', 'Camisetas'], ['devolver', 'De más y por devolver'], ['sanciones', 'Sanciones', 'Se cobran en Ligas']];
   var FORMAS = ['Bizum', 'Transferencia', 'Efectivo'];
   var PARAS = [['Lo que toque', 'Lo que toque', 'De lo más antiguo a lo más nuevo'], ['Señal', 'La señal'], ['Inscripción', 'La inscripción'], ['Camisetas', 'Las camisetas']];
-  /** Los avisos que el gestor no ve (datos personales). */
-  var SOLO_SOCIO = ['telefono', 'duplicada', 'tutor', 'sin_dorsal'];
+  /** Los avisos que el gestor no ve (datos personales y lo que se debe de otros años, que cobran las socias). */
+  var SOLO_SOCIO = ['telefono', 'duplicada', 'tutor', 'sin_dorsal', 'deuda_anterior'];
 
   /* ======================= cálculos (sin pantalla; se prueban en node) ======================= */
 
@@ -319,6 +321,20 @@
     if (!l.length) return '';
     return l[0].TITULO + (l.length > 1 ? ' y ' + (l.length - 1) + ' más' : '');
   }
+  /** Los datos de un aviso (DATOS), que pueden llegar como texto. */
+  function datosAviso(a) {
+    var d = (a && a.DATOS) || {};
+    if (typeof d === 'string') { try { d = JSON.parse(d); } catch (e) { d = {}; } }
+    return d || {};
+  }
+  /** T0295 · Lo que se debe de otro año, como lo pide cubre(): una línea por parte («Inscripción de 25-26», con la señal dentro). */
+  function pendAntes(d) {
+    return [['senal', 'Señal de '], ['resto', num(d.senal) > 0 ? 'Resto de la inscripción de ' : 'Inscripción de '], ['camisetas', 'Camisetas de ']]
+      .filter(function (x) { return num(d[x[0]]) > 0; })
+      .map(function (x) { return { TIPO: x[0], QUE: x[1] + d.cual, IMPORTE: num(d[x[0]]) }; });
+  }
+  /** «Este año, al día» si el equipo no debe nada de ahora pero sí de otro año (T0295): «Al día» a secas lo contradiría. */
+  function alDiaTxt(e, avs) { return avisosEquipo(avs, e.ID).some(function (a) { return a.TIPO === 'deuda_anterior'; }) ? 'Este año, al día' : 'Al día'; }
   var CAMPOS_REVISION = { NOMBRE: 'Nombre', APELLIDO_1: 'Primer apellido', APELLIDO_2: 'Segundo apellido', FECHA_NACIMIENTO: 'Nacimiento',
     TIPO_DOCUMENTO: 'Tipo de documento', NUM_DOCUMENTO: 'Documento', TELEFONO: 'Teléfono', EMAIL: 'Correo', INSTAGRAM: 'Instagram', IDIOMA: 'Idioma' };
   /** El detalle de una revisión, con los nombres de las columnas que trae la inscripción («INSTAGRAM:») en palabras. */
@@ -727,7 +743,7 @@
     equiposParaColocar: equiposParaColocar, fotosDe: fotosDe, candidatasFoto: candidatasFoto, subidasTxt: subidasTxt, rutaFoto: rutaFoto, limpio: limpio,
     euros: euros, fecha: fecha, diaCorto: diaCorto, faltan: faltan, OTRO: OTRO, CAMBIA: CAMBIA, COMUNES: COMUNES, DE_SOCIO: DE_SOCIO, DE_GESTOR: DE_GESTOR,
     grupoCobro: grupoCobro, cuandoCobro: cuandoCobro, gruposCobros: gruposCobros, resumenCobros: resumenCobros, cubre: cubre, cuentaDe: cuentaDe, cobroTxt: cobroTxt, DE_COBROS: DE_COBROS, trasDescuento: trasDescuento,
-    jugadosBaja: jugadosBaja, cuentaBaja: cuentaBaja, compensa: compensa };
+    jugadosBaja: jugadosBaja, cuentaBaja: cuentaBaja, compensa: compensa, datosAviso: datosAviso, pendAntes: pendAntes, alDiaTxt: alDiaTxt };
   if (typeof module !== 'undefined' && module.exports) { module.exports = CALC; return; }
 
   /* ======================= pantalla ======================= */
@@ -985,7 +1001,7 @@
       function datoEquipo(e, faltan) {
         var debe = num(e.DEBE) > 0;
         return window.UN.filaDato(debe ? { dato: texto(euros(e.DEBE)), bajo: 'Debe', tono: num(e.VENCIDO === undefined ? e.DEBE : e.VENCIDO) > 0 ? 'tarde' : '' }
-          : faltan ? { dato: String(faltan), bajo: 'Falta' + (faltan > 1 ? 'n' : '') } : { dato: 'Al día', tono: 'suave' });
+          : faltan ? { dato: String(faltan), bajo: 'Falta' + (faltan > 1 ? 'n' : '') } : { dato: alDiaTxt(e, M.act), tono: 'suave' });
       }
       function cabeceraLiga(l) {
         if (!l) return '';
@@ -1004,10 +1020,10 @@
         }).join('') + '</section>';
       }
       function avisoHtml(a, primero) {
-        var d = a.DATOS || {};
-        if (typeof d === 'string') { try { d = JSON.parse(d); } catch (e) { d = {}; } }
+        var d = datosAviso(a);
         var arreglo = [];
         if (SOCIO) {
+          if (a.TIPO === 'deuda_anterior') arreglo.push('<button type="button" class="u-btn' + (primero && !(num((M.ixEq[a.ID_INSCRIPCION_EQUIPO] || {}).VENCIDO) > 0) ? ' u-btn-accion' : '') + '" data-apuntar-antes="' + texto(a.ID) + '">Apuntar cobro</button>');
           if (a.TIPO === 'dorsal_repetido' || a.TIPO === 'sin_dorsal') {
             var capi = d.capitana && !/^JUG/.test(d.capitana) ? d.capitana : (M.ixEq[a.ID_INSCRIPCION_EQUIPO] || {}).CAPITANA;
             if (d.mensaje && d.telefono) arreglo.push(wa(d.telefono, d.mensaje, 'Enviar a ' + (capi ? String(capi).split(' ')[0] : 'la capitana')).replace('class="eq5-wa"', 'class="u-btn' + (primero ? ' u-btn-accion' : '') + ' eq5-wa-b"'));
@@ -2015,6 +2031,46 @@
             });
         });
       }
+      /** T0295 · Apuntar lo que se debe de otro año, desde su aviso: va a la inscripción de entonces y, en Economía, a aquella temporada. */
+      function formApuntarAntes(clave) {
+        var a = aviso(clave); if (!a) return;
+        cargarCobros().then(function () {
+          if (!M.cobListo) { if (cobrosFallo) ctx.aviso('No se han podido traer los cobros. ' + cobrosFallo); return; }
+          var d = datosAviso(a), n = (M.ixEq[a.ID_INSCRIPCION_EQUIPO] || {}).NOMBRE || 'El equipo', h = hoy(), total = num(d.total), pend = pendAntes(d);
+          var cuentas = cuentasCobro(), tocada = false;
+          formulario('Apuntar cobro de ' + d.cual, n + ' debe ' + euros(total) + ' de esa temporada.',
+            campo('Importe', inp('f-imp', total, 'number', ' step="0.01" min="0.01" max="' + total + '" inputmode="decimal"'), 'Lo que ha pagado, con IVA.') +
+            '<div class="u-campo"><span class="u-etiqueta">Cómo</span>' + radios('f-forma', FORMAS.map(function (f) { return [f, f]; }), 'Bizum').replace('eq5-radios', 'eq5-radios eq5-seg') + '</div>' +
+            campo('A qué cuenta', sel('f-cuenta', cuentas.map(function (c) { return [c.ID, c.NOMBRE]; }), cuentaDe('Bizum', cuentas))) +
+            '<div class="u-campo"><span class="u-etiqueta">Qué cubre</span><div id="eq-cubre" class="eq5-cubre"></div></div>' +
+            '<div class="aj5-dos">' + campo('Fecha', inp('f-fecha', h, 'date', ' max="' + h + '"')) + campo('Notas', inp('f-notas', '', 'text', ' maxlength="140" autocomplete="off"')) + '</div>' +
+            '<p class="aj5-nota">En Economía cuenta para ' + texto(d.cual) + ', no para este año.</p>',
+            'Apuntar el cobro', function () {
+              var imp = num(val('f-imp'));
+              if (!(imp > 0)) throw new Error('Di cuánto ha pagado.');
+              if (imp > total) throw new Error('De ' + d.cual + ' debe ' + euros(total) + '. Si ha pagado también algo de este año, apúntalo en otro cobro.');
+              return llamar('cobros_apuntar', { x: { ie: d.ie, importe: imp, forma: marcado('f-forma') || 'Bizum', cuenta: val('f-cuenta') || null, fecha: val('f-fecha') || h,
+                para: 'Lo que toque', notas: val('f-notas') || null } }).then(function () {
+                var queda = cubre(pend, imp, 'Lo que toque').queda;
+                return queda > 0 ? 'Apuntado. ' + n + ' aún debe ' + euros(queda) + ' de ' + d.cual : 'Apuntado: ' + n + ' ya no debe nada de ' + d.cual;
+              });
+            }, function () {
+              function ver() {
+                var imp = num(val('f-imp')), c = cubre(pend, imp, 'Lo que toque'), cb = vent.querySelector('#eq-cubre');
+                if (cb) cb.innerHTML = !(imp > 0) ? '<p class="aj5-nota">Escribe el importe.</p>' :
+                  c.partes.map(function (p) { return '<div class="aj5-per"><span>' + texto(p.tipo === 'senal' ? 'Señal de ' + d.cual : p.que) + '</span><span class="aj5-fin"><b>' + texto(euros(p.importe)) + '</b></span></div>'; }).join('') +
+                  '<p class="aj5-nota">' + texto(c.sobra > 0 ? 'Es más de lo que debe de ' + d.cual + '.' : c.queda > 0 ? 'Con esto, aún debe ' + euros(c.queda) + ' de ' + d.cual + '.' : 'Con esto, no debe nada de ' + d.cual + '.') + '</p>';
+                var b = vent.querySelector('[type=submit]'); if (b) b.textContent = imp > 0 ? 'Apuntar ' + euros(imp) : 'Apuntar el cobro';
+              }
+              ver();
+              vent.oninput = function (ev) { if (ev.target.id === 'f-imp') ver(); };
+              vent.onchange = function (ev) {
+                if (ev.target.name === 'f-forma' && !tocada) vent.querySelector('#f-cuenta').value = cuentaDe(ev.target.value, cuentas);
+                if (ev.target.id === 'f-cuenta') tocada = true;
+              };
+            });
+        });
+      }
       /** T1029 · Cómo sale la devolución: lo facturado, con la rectificativa de su factura; lo demás (de más, la señal), como gasto. */
       function devuelveCon(e) {
         var rect = num(e.POR_RECTIFICAR), todo = num(e.POR_DEVOLVER);
@@ -2306,6 +2362,7 @@
         if (t.closest('label.eq5-casilla')) return;
         if ((b = t.closest('[data-ir]'))) { S.vista = b.getAttribute('data-ir'); S.sel = ''; S.fotoQ = ''; if (b.hasAttribute('data-dia')) S.buscanDia = b.getAttribute('data-dia'); pintar(); window.scrollTo(0, 0); return; }
         if ((b = t.closest('[data-ir-j]'))) { S.vista = 'jugadoras'; S.sel = b.getAttribute('data-ir-j'); S.busca = ''; pintar(); window.scrollTo(0, 0); return; }
+        if ((b = t.closest('[data-apuntar-antes]'))) { formApuntarAntes(b.getAttribute('data-apuntar-antes')); return; }
         if ((b = t.closest('[data-apuntar]'))) { formApuntar(b.getAttribute('data-apuntar')); return; }
         if ((b = t.closest('[data-ir-cobros]'))) { S.vista = 'cobros'; S.sel = b.getAttribute('data-ir-cobros'); S.busca = ''; guardarLocal('vista', 'cobros'); pintar(); window.scrollTo(0, 0); return; }
         if ((b = t.closest('[data-ir-equipo]'))) { S.vista = 'equipos'; S.sel = b.getAttribute('data-ir-equipo'); S.busca = ''; guardarLocal('vista', 'equipos'); pintar(); window.scrollTo(0, 0); return; }

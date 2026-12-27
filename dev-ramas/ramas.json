@@ -4,10 +4,10 @@
    "tarea": "",
    "titulo": "Lo fusionado (aún no publicado)",
    "pr": null,
-   "commit": "bb0c05e9",
-   "ultimo": "Merge pull request #780 from UTILO-DIGITAL/T1115-ordenar-movimientos-y-pendientes",
+   "commit": "337d2d2b",
+   "ultimo": "Merge pull request #782 from UTILO-DIGITAL/T0295-deuda-de-otros-anos",
    "quien": "",
-   "fecha": "2026-12-27T16:54:49.884Z",
+   "fecha": "2026-12-27T18:43:41.911Z",
    "toca": [],
    "comun": false,
    "paginas": [
@@ -513,7 +513,8 @@
      "20261227131108_staff_partida_tablas.sql",
      "20261227131109_staff_partida.sql",
      "20261227152324_sin_factura.sql",
-     "20261227152325_pendientes_ordenados.sql"
+     "20261227152325_pendientes_ordenados.sql",
+     "20261227210000_deuda_anterior.sql"
     ],
     "telas": [
      "20261105150000_latido.sql",

@@ -43,7 +43,8 @@
     premio: ['competición con premios por entregar', 'competiciones con premios por entregar'], // T0875
     avisar_cambio: ['cambio de hora sin avisar', 'cambios de hora sin avisar'], // T0831
     no_puede_dia: ['equipo que no puede y juega', 'equipos que no pueden y juegan'], // T0832
-    arbitro_no_puede: ['árbitro que no puede y pita', 'árbitros que no pueden y pitan'] // T0301
+    arbitro_no_puede: ['árbitro que no puede y pita', 'árbitros que no pueden y pitan'], // T0301
+    equipos_deuda_anterior: ['equipo debe de otros años', 'equipos deben de otros años'] // T0295
   };
   /**
    * T1007 · Lo que para algo de hoy o mañana (un partido sin árbitro, una jornada sin gestor, un cambio sin avisar…), con el
@@ -131,7 +132,7 @@
       var sec = (xs[0].ir || {}).seccion;
       var ir = LISTA[sec] && /^cobro_/.test(t) ? LISTA[sec] : t === 'premio' ? { seccion: 'LIGAS', pestana: 'premios' } : (sec ? { seccion: sec } : null);
       // T0875 · De los premios, el nombre de la competición (lo de antes de «:»); de lo demás, lo primero del detalle.
-      var nombres = xs.slice(0, 2).map(function (a) { return t === 'premio' ? String(a.titulo).split(':')[0] : a.detalle ? String(a.detalle).split(',')[0] : a.titulo; });
+      var nombres = xs.slice(0, 2).map(function (a) { return t === 'premio' ? String(a.titulo).split(':')[0] : t === 'equipos_deuda_anterior' ? a.titulo : a.detalle ? String(a.detalle).split(',')[0] : a.titulo; });
       juntas[ix[0]] = {
         id: 'monton:' + t + ':' + xs[0].grupo, tipo: t, monton: xs.length,
         titulo: mayus(plural(xs.length, nom[0], nom[1])) + (con ? ': ' + euros(total) : ''),
