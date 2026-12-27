@@ -168,10 +168,10 @@ window.NUCLEO_MONTAJE = {
      "telas": [
       "Hoy",
       "Marcas",
-      "Historial",
-      "Proveedores",
       "Mis telas",
       "Hacer oferta",
+      "Historial",
+      "Proveedores",
       "Ferias",
       "Documentos",
       "Referentes",
