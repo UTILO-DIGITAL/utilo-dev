@@ -5065,10 +5065,10 @@
    "tarea": "T0798",
    "titulo": "Convertir una oferta en texto y en pedido",
    "pr": 759,
-   "commit": "18538ca8",
-   "ultimo": "T0798: las pruebas de Hacer oferta y las columnas que solo tiene la base",
+   "commit": "5af5e308",
+   "ultimo": "T0798: otra hora para las migraciones (la suya la tiene ya T0808 en DEV)",
    "quien": "Javi Canela",
-   "fecha": "2026-12-27T00:12:57.918Z",
+   "fecha": "2026-12-27T00:19:49.549Z",
    "toca": [
     "telas"
    ],
@@ -5586,8 +5586,8 @@
      "20261226191501_ofertas.sql",
      "20261226193000_ofertas_reglas.sql",
      "20261226225000_ficha_publica.sql",
-     "20261226225001_oferta_a_pedido.sql",
-     "20261226225002_oferta_a_pedido_reglas.sql"
+     "20261227001701_oferta_a_pedido.sql",
+     "20261227001702_oferta_a_pedido_reglas.sql"
     ],
     "utilo": [
      "20261105150000_latido.sql",
