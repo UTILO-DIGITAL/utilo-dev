@@ -4,10 +4,10 @@
    "tarea": "",
    "titulo": "Lo fusionado (aún no publicado)",
    "pr": null,
-   "commit": "0e481a5e",
-   "ultimo": "Merge pull request #784 from UTILO-DIGITAL/T1119-uso-konamigas",
+   "commit": "350da4fb",
+   "ultimo": "Merge pull request #785 from UTILO-DIGITAL/T1120-avisos-equipos-en-hoy",
    "quien": "",
-   "fecha": "2026-12-27T19:50:12.045Z",
+   "fecha": "2026-12-27T21:41:16.693Z",
    "toca": [],
    "comun": false,
    "paginas": [
@@ -515,7 +515,8 @@
      "20261227131109_staff_partida.sql",
      "20261227152324_sin_factura.sql",
      "20261227152325_pendientes_ordenados.sql",
-     "20261227210000_deuda_anterior.sql"
+     "20261227210000_deuda_anterior.sql",
+     "20261227220000_hoy_avisos_equipos.sql"
     ],
     "telas": [
      "20261105150000_latido.sql",

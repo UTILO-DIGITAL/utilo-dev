@@ -44,7 +44,13 @@
     avisar_cambio: ['cambio de hora sin avisar', 'cambios de hora sin avisar'], // T0831
     no_puede_dia: ['equipo que no puede y juega', 'equipos que no pueden y juegan'], // T0832
     arbitro_no_puede: ['árbitro que no puede y pita', 'árbitros que no pueden y pitan'], // T0301
-    equipos_deuda_anterior: ['equipo debe de otros años', 'equipos deben de otros años'] // T0295
+    equipos_deuda_anterior: ['equipo debe de otros años', 'equipos deben de otros años'], // T0295
+    // T1120 · Los avisos de Equipos que urgen (hoy.equipos)
+    equipos_pocas: ['equipo con pocas jugadoras', 'equipos con pocas jugadoras'], equipos_sin_capitana: ['equipo sin capitana', 'equipos sin capitana'],
+    equipos_capitana_fuera: ['equipo con la capitana de baja', 'equipos con la capitana de baja'],
+    equipos_edad: ['jugadora por debajo de la edad mínima', 'jugadoras por debajo de la edad mínima'],
+    equipos_misma_liga: ['jugadora en dos equipos de la misma liga', 'jugadoras en dos equipos de la misma liga'],
+    equipos_tutor: ['jugadora sin la firma del tutor', 'jugadoras sin la firma del tutor']
   };
   /**
    * T1007 · Lo que para algo de hoy o mañana (un partido sin árbitro, una jornada sin gestor, un cambio sin avisar…), con el
@@ -131,8 +137,9 @@
       var con = xs.some(function (a) { return a.importe != null; });
       var sec = (xs[0].ir || {}).seccion;
       var ir = LISTA[sec] && /^cobro_/.test(t) ? LISTA[sec] : t === 'premio' ? { seccion: 'LIGAS', pestana: 'premios' } : (sec ? { seccion: sec } : null);
-      // T0875 · De los premios, el nombre de la competición (lo de antes de «:»); de lo demás, lo primero del detalle.
-      var nombres = xs.slice(0, 2).map(function (a) { return t === 'premio' ? String(a.titulo).split(':')[0] : t === 'equipos_deuda_anterior' ? a.titulo : a.detalle ? String(a.detalle).split(',')[0] : a.titulo; });
+      // T0875 · De los premios, el nombre de la competición (lo de antes de «: »); T1120 · de los avisos de Equipos, el del equipo o la
+      // jugadora, igual; de lo demás, lo primero del detalle.
+      var nombres = xs.slice(0, 2).map(function (a) { return t === 'premio' || /^equipos_/.test(t) ? String(a.titulo).split(': ')[0] : a.detalle ? String(a.detalle).split(',')[0] : a.titulo; });
       juntas[ix[0]] = {
         id: 'monton:' + t + ':' + xs[0].grupo, tipo: t, monton: xs.length,
         titulo: mayus(plural(xs.length, nom[0], nom[1])) + (con ? ': ' + euros(total) : ''),
