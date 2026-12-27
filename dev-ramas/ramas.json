@@ -4548,9 +4548,9 @@
  },
  "bases": {
   "konamigas": {
-   "rama": "main y las ramas abiertas",
-   "commit": "cd2c78f3",
-   "fecha": "2026-12-27T10:48:19.345Z",
+   "rama": "T1114-lo-que-se-debe-al-staff",
+   "commit": "f09607d4",
+   "fecha": "2026-12-27T15:06:00.121Z",
    "migraciones": [
     "20261105150000_latido.sql",
     "20261105170000_acceso.sql",
@@ -4701,7 +4701,9 @@
     "20261224180000_cobros_config_una_vez.sql",
     "20261225120000_equipos_rapido.sql",
     "20261225160000_equipos_plan_guardado.sql",
-    "20261226143056_compensar_baja.sql"
+    "20261226143056_compensar_baja.sql",
+    "20261227131108_staff_partida_tablas.sql",
+    "20261227131109_staff_partida.sql"
    ]
   },
   "utilo": {
