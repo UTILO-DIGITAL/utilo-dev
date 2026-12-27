@@ -6547,9 +6547,9 @@
    ]
   },
   "telas": {
-   "rama": "T0808-me-interesa",
+   "rama": "T0798-oferta-texto-y-pedido",
    "commit": "62196374",
-   "fecha": "2026-12-26T23:30:59.261Z",
+   "fecha": "2026-12-27T00:20:29.467Z",
    "migraciones": [
     "20261105150000_latido.sql",
     "20261105170000_acceso.sql",
@@ -6602,7 +6602,9 @@
     "20261226193000_ofertas_reglas.sql",
     "20261226225000_ficha_publica.sql",
     "20261226225001_interesados.sql",
-    "20261226225100_interesados_reglas.sql"
+    "20261226225100_interesados_reglas.sql",
+    "20261227001701_oferta_a_pedido.sql",
+    "20261227001702_oferta_a_pedido_reglas.sql"
    ]
   }
  },
