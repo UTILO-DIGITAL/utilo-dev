@@ -4564,10 +4564,10 @@
    "tarea": "T1123",
    "titulo": "Abrir Ligas con una vista general de la semana",
    "pr": 787,
-   "commit": "1bab95d2",
-   "ultimo": "Merge remote-tracking branch 'origin/main' into T1123-ligas-semana",
+   "commit": "974037f2",
+   "ultimo": "T1123: la guía del árbitro no falla de noche (el mismo arreglo de la T1126)",
    "quien": "Javi Canela",
-   "fecha": "2026-12-27T21:52:29.437Z",
+   "fecha": "2026-12-27T22:17:14.671Z",
    "toca": [
     "konamigas"
    ],
