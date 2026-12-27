@@ -4,10 +4,10 @@
    "tarea": "",
    "titulo": "Lo fusionado (aún no publicado)",
    "pr": null,
-   "commit": "2b590a76",
-   "ultimo": "Merge pull request #783 from UTILO-DIGITAL/T1116-guias-staff",
+   "commit": "0e481a5e",
+   "ultimo": "Merge pull request #784 from UTILO-DIGITAL/T1119-uso-konamigas",
    "quien": "",
-   "fecha": "2026-12-27T18:56:07.702Z",
+   "fecha": "2026-12-27T19:50:12.045Z",
    "toca": [],
    "comun": false,
    "paginas": [
@@ -646,7 +646,8 @@
      "20261222135653_lecciones.sql",
      "20261222135654_lecciones_datos.sql",
      "20261222150000_historial.sql",
-     "20261225141500_tanda.sql"
+     "20261225141500_tanda.sql",
+     "20261227220000_uso_konamigas.sql"
     ]
    },
    "rama": "main"

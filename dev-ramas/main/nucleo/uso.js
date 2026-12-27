@@ -26,6 +26,9 @@
  *   sección (que: «foto») · ms: lo que tardó a la vista. Para medir «inmediato»: listas en menos de 1 s y fotos en menos de
  *   medio. Como mucho 6 fotos por sección abierta (las que se ven primero) y 60 tiempos por visita, para no llenar la base.
  * - salir: al dejar la página o pasarla a segundo plano · ms: lo que lleva la visita (la última de cada visita, lo que duró).
+ * T1119 · Con sinTexto (nucleo.usoSinTexto, Konamigas) un aviso o un error no lleva su texto, que puede nombrar a una jugadora
+ *   («Ese teléfono ya es de…»): solo que lo hubo, en qué sección y, si se sabe, con qué función. De los errores se conserva el
+ *   motivo cuando es de los fijos (sin conexión, falta una migración) y, en un fallo de la página, el mensaje sin lo entrecomillado.
  * Cada evento lleva la visita (sesion), quién (correo, persona, perfil), el aparato (movil u ordenador) y la sección en la
  * que estaba. Nada de lo que hay en las tablas: ni lo que escribe ni lo que lee.
  */
@@ -55,10 +58,19 @@
     return ancho && ancho < 700 ? 'movil' : 'ordenador';
   }
   function azar() { return Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4); }
+  /** T1119 · Por qué falló una llamada, sin nada de lo que diga la base: solo los motivos fijos que se reconocen. */
+  function motivo(m) {
+    m = limpio(m);
+    if (/^No hay conexión|^Failed to fetch|^Load failed|^NetworkError/i.test(m)) return 'Sin conexión';
+    if (/falta aplicar su migración/.test(m)) return 'Falta aplicar una migración';
+    if (/sesión ha caducado/.test(m)) return 'La sesión ha caducado';
+    return 'Ha fallado (sin su texto)';
+  }
+  function sinCitas(m) { return limpio(m).replace(/«[^»]*»?|"[^"]*"?|“[^”]*”?/g, '…'); }
   function limpio(m) { return String((m && m.message) || m || '').replace(/^[A-Z]+:\s*/, '').replace(/\s+/g, ' ').trim().slice(0, 280); }
 
   /**
-   * o: { app, url, clave, correo, persona, perfil, version, local (no manda: lo deja en local), aparato,
+   * o: { app, url, clave, correo, persona, perfil, version, sinTexto (T1119), local (no manda: lo deja en local), aparato,
    *      fetch, ahora, programar(f, ms), cancelar(id), documento } (los cuatro últimos, para las pruebas).
    */
   function crear(o) {
@@ -129,19 +141,20 @@
       fotos = 0;
       evento('seccion', { seccion: actual, que: titulos[actual] || titulo || id });
     }
-    function aviso(texto) {
+    /** fn: la función que lo dijo, si viene de una llamada. */
+    function aviso(texto, fn) {
       var q = limpio(texto), t = ahora();
       if (!q || (avisos[q] && t - avisos[q] < REPETIDO)) return;
       avisos[q] = t;
-      evento('aviso', { que: q });
+      evento('aviso', { que: o.sinTexto ? 'Aviso (sin su texto)' + (fn ? ' (' + fn + ')' : '') : q });
     }
     /**
      * Una llamada al motor: lo que tardó y, si falló, el error. oculto (T0988): de ese rato, lo que la página estuvo en
      * segundo plano (lo da oculto() al empezar y al acabar), que no cuenta como espera.
      */
     function medido(fn, ms, error, oculto) {
-      if (error && /^VALIDAR:/.test(String((error && error.message) || error))) aviso(error);
-      else if (error) evento('error', { que: limpio(error) + (fn ? ' (' + fn + ')' : '') });
+      if (error && /^VALIDAR:/.test(String((error && error.message) || error))) aviso(error, fn);
+      else if (error) evento('error', { que: (o.sinTexto ? motivo(error) : limpio(error)) + (fn ? ' (' + fn + ')' : '') });
       var vista = ms - (oculto > 0 ? oculto : 0);
       if (vista > LENTO) evento('espera', { que: fn || '', ms: vista });
       if (!error && vista >= 0 && lectura(fn)) tiempo(fn, vista);
@@ -162,7 +175,7 @@
     function oculto() { return ocultoAntes + (salido ? ahora() - fuera : 0); }
     function falloPagina(m) {
       if (++fallosPagina > FALLOS_PAGINA) return;
-      evento('error', { que: 'Fallo de la página: ' + limpio(m) });
+      evento('error', { que: 'Fallo de la página: ' + (o.sinTexto ? sinCitas(m) : limpio(m)) });
     }
     /** Deja la página o la pasa a segundo plano: lo que lleva la visita, y todo sale ya. */
     function salir() {

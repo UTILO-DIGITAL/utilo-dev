@@ -569,7 +569,10 @@
     if (r.aviso) o.aviso = String(r.aviso); // T0639: el aviso de arriba (config.json · nucleo.aviso)
     if (r.perfilEnMenu === false) o.perfilEnMenu = false; // T0415: Perfil fuera del menú (se abre con el nombre de la cabecera)
     if (r.como && r.como.correo) o.como = { correo: r.como.correo, persona: r.como.persona || r.como.correo }; // T0273
-    if (r.uso && r.uso.app && r.uso.url) o.uso = { app: String(r.uso.app), url: String(r.uso.url), clave: String(r.uso.clave || '') }; // T0682
+    if (r.uso && r.uso.app && r.uso.url) { // T0682
+      o.uso = { app: String(r.uso.app), url: String(r.uso.url), clave: String(r.uso.clave || '') };
+      if (r.uso.sinTexto) o.uso.sinTexto = true; // T1119: los avisos y los errores, sin su texto (nombra jugadoras)
+    }
     if (r.buscar && Array.isArray(r.buscar.grupos) && r.buscar.grupos.length) o.buscar = r.buscar; // T0685: la lupa (nucleo.buscar)
     if (r.partes && typeof r.partes === 'object') o.partes = r.partes; // T0742: las tablas que se leen por partes (nucleo.partes)
     if (r.directo && typeof r.directo === 'object' && !Array.isArray(r.directo)) o.directo = r.directo; // T0777: toda la app en directo (nucleo.directo)
@@ -1272,7 +1275,7 @@
     actual = s.id;
     marcarMenu(s.enPerfil ? 'PERFIL' : s.id); // una sección de dentro de Perfil marca Perfil en el menú (T0269)
     verMas(false);
-    usar(function (u) { u.seccion(s.id, s.titulo); }); // T0682
+    usar(function (u) { u.seccion(s.id, s.tituloUso || s.titulo); }); // T0682; T1119: con el título de siempre
     $('n-titulo').textContent = s.titulo;
     ponerAviso(s);
     document.title = s.titulo + ' · ' + (C.nombreApp || cred.negocio || '');
@@ -1486,7 +1489,7 @@
       if (usoCargando !== c.correo || !window.NUCLEO_USO) return;
       var U = window.NUCLEO_USO;
       usoAhora = U.crear({
-        app: c.uso.app, url: c.uso.url, clave: c.uso.clave, correo: c.correo, persona: c.persona, perfil: c.perfil, version: c.version,
+        app: c.uso.app, url: c.uso.url, clave: c.uso.clave, correo: c.correo, persona: c.persona, perfil: c.perfil, version: c.version, sinTexto: !!c.uso.sinTexto,
         aparato: U.aparato(navigator, window.innerWidth),
         local: /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname) || location.protocol === 'file:'
       });
@@ -1508,7 +1511,7 @@
     setTimeout(function () {
       if (usoCargando !== c.correo) return;
       var sc = document.createElement('script');
-      sc.src = RAIZ + 'nucleo/uso.js?v=4'; // T0780: con los tiempos de listas y fotos (se arma aquí: la huella no lo cambia)
+      sc.src = RAIZ + 'nucleo/uso.js?v=5'; // T1119: sin el texto de los avisos donde se pide (se arma aquí: la huella no lo cambia)
       sc.onload = listo;
       sc.onerror = function () { if (usoCargando === c.correo) { usoCargando = false; usoPend = []; } };
       document.head.appendChild(sc);

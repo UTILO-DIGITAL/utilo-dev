@@ -178,6 +178,16 @@ window.NUCLEO_MONTAJE = {
       "Pedidos",
       "Economía",
       "Ajustes"
+     ],
+     "konamigas": [
+      "Hoy",
+      "Tareas",
+      "Equipos",
+      "Camisetas",
+      "Ligas",
+      "Economía",
+      "Temporada",
+      "Ajustes"
      ]
     }
    },
