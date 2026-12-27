@@ -4544,9 +4544,9 @@
  },
  "bases": {
   "konamigas": {
-   "rama": "T1056-compensar-devolucion-y-deuda",
-   "commit": "a876abc9",
-   "fecha": "2026-12-26T14:17:12.114Z",
+   "rama": "main y las ramas abiertas",
+   "commit": "cd2c78f3",
+   "fecha": "2026-12-27T10:48:19.345Z",
    "migraciones": [
     "20261105150000_latido.sql",
     "20261105170000_acceso.sql",
