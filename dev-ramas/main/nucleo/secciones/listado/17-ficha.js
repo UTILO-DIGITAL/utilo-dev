@@ -35,6 +35,12 @@
           document.head.appendChild(sc);
         })));
       }
+      /** T0808 · La vista de un ARRIBA si ya está cargada; si no, null y la carga (al llegar, repinta). Si falla, la sección sigue sin ella. */
+      function vistaArriba(x) {
+        var fn = (window.NUCLEO_VISTAS || {})[nombreVista(x.vista)];
+        if (!fn && !x._pedida) { x._pedida = true; cargarVista(x).then(function () { if (S.leido) pintar(); }, function () {}); }
+        return fn || null;
+      }
       function ctxVista(x, a, f, crudo, desde) {
         f = f || {}; crudo = crudo || {};
         return { fila: f, crudo: crudo, titulo: x.titulo, codigo: a.codigo ? f[a.codigo] || '' : '', raiz: RAIZ_WEB, imagen: imagen, aviso: ctx.aviso,

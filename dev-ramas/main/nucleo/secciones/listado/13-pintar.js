@@ -100,10 +100,13 @@
         if (!vista.cliente) a.arriba.forEach(function (x, ix) {
           var fsa = filasArriba(x, filas(x.tabla), hoy);
           if (!fsa.length) return;
-          var abierta = S.arribaAbierta && S.arribaAbierta[ix] !== undefined ? S.arribaAbierta[ix] : !(window.matchMedia && window.matchMedia('(max-width: 640px)').matches);
+          var fnv = x.vista ? vistaArriba(x) : null; // T0808: mientras carga su JS, no sale
+          if (x.vista && !fnv) return;
+          var abierta = S.arribaAbierta && S.arribaAbierta[ix] !== undefined ? S.arribaAbierta[ix] : x.abierta || !(window.matchMedia && window.matchMedia('(max-width: 640px)').matches);
           html += '<details class="li-arriba-pl" data-arriba-pl="' + ix + '"' + (abierta ? ' open' : '') + '><summary><b>' + num(fsa.length, 0) + '</b> ' +
             texto(fsa.length === 1 ? x.filas[0] : x.filas[1]) + '</summary>';
           fsa.forEach(function (f) {
+            if (fnv) { html += '<div data-arriba-v="' + ix + '" data-arriba-id="' + texto(f[x.clave]) + '">' + fnv.fila(f, ctxVista(x, a, null, null, 'arriba')) + '</div>'; return; }
             var l = lineaArriba(x, f, hoy), id = f[x.clave];
             html += '<div class="li-arriba-av" role="group" aria-label="' + texto(l.titulo) + '">' +
               '<div class="li-arriba-tx">' + (l.etiqueta ? '<span class="li-arriba-et">' + texto(l.etiqueta) + '</span>' : '') +

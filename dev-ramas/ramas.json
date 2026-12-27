@@ -4,10 +4,10 @@
    "tarea": "",
    "titulo": "Lo fusionado (aún no publicado)",
    "pr": null,
-   "commit": "ee6ce8ff",
-   "ultimo": "Merge pull request #758 from UTILO-DIGITAL/T1087-gestos-cabecera-filtros",
+   "commit": "680a7093",
+   "ultimo": "Merge pull request #761 from UTILO-DIGITAL/T0808-me-interesa",
    "quien": "",
-   "fecha": "2026-12-27T06:38:32.486Z",
+   "fecha": "2026-12-27T07:03:53.008Z",
    "toca": [],
    "comun": false,
    "paginas": [
@@ -560,6 +560,8 @@
      "20261226191501_ofertas.sql",
      "20261226193000_ofertas_reglas.sql",
      "20261226225000_ficha_publica.sql",
+     "20261226225001_interesados.sql",
+     "20261226225100_interesados_reglas.sql",
      "20261227001701_oferta_a_pedido.sql",
      "20261227001702_oferta_a_pedido_reglas.sql"
     ],

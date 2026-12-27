@@ -259,7 +259,7 @@
       x.si.forEach(function (c) { mira(c && c.campo, 'una condición mira'); });
       [x.fecha, x.fin].concat(x.titulo, x.debajo).forEach(function (c) { mira(c, 'enseña'); });
       x.botones.forEach(function (b) { Object.keys(b.poner).forEach(function (c) { mira(c, '«' + b.titulo + '» pone'); }); });
-      if (!x.si.length) errores.push(dd + ' no dice en «si» qué filas salen: saldrían todas.');
+      if (!x.si.length && !x.vista) errores.push(dd + ' no dice en «si» qué filas salen: saldrían todas.');
     });
     // T0652: el resumen de con quién es la fila.
     if (puesto(cfg.CONTEXTO) && !ap.contexto) errores.push(donde + 'CONTEXTO no dice en «de» de qué tablas sale el resumen.');

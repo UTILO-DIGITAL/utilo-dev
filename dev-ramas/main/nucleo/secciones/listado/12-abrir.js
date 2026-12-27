@@ -92,7 +92,7 @@
         if (tablas.indexOf(x.tabla) < 0) tablas.push(x.tabla);
         camposCond(x.si).forEach(function (c) { ruta({ tabla: x.tabla, campo: c }); }); // T0734: las de por medio de su «si»
       });
-      BASE.arriba.forEach(function (x) { if (tablas.indexOf(x.tabla) < 0) tablas.push(x.tabla); }); // T0710
+      BASE.arriba.forEach(function (x) { [x.tabla].concat(x.tablas).forEach(function (t) { if (tablas.indexOf(t) < 0) tablas.push(t); }); }); // T0710
       // T1017: las de las muestras de cada fila (INTERESES y, por su ruta, TELAS).
       if (BASE.muestras) { if (tablas.indexOf(BASE.muestras.tabla) < 0) tablas.push(BASE.muestras.tabla); ruta({ tabla: BASE.muestras.tabla, campo: BASE.muestras.foto }); camposCond(BASE.muestras.si).forEach(function (c) { ruta({ tabla: BASE.muestras.tabla, campo: c }); }); }
       // T0652: las del resumen de con quién es cada fila (la marca, sus necesidades, sus personas).

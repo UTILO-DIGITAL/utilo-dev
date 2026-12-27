@@ -262,6 +262,9 @@
       // T0293: otras tablas en que ha escrito el motor después (el acceso y la caja de un alta de staff): se vuelven a
       // leer, solo las que ya tiene esta copia.
       var rf = ((r && r.refrescar) || []).filter(function (x) { return mem[x]; });
+      // T0808: enteras, sin decir qué versión se tiene: con lo que esta copia ha apuntado de paso (otras), un «Deshacer» deja la
+      // tabla como en esa versión, el motor contestaría «igual» y lo deshecho se quedaría en la pantalla.
+      rf.forEach(function (n) { mem[n].v = ''; Object.keys(mem[n].partes || {}).forEach(function (k) { mem[n].partes[k].v = ''; }); });
       if (rf.length) refrescarTodo(rf, true).catch(function () {});
     }
 

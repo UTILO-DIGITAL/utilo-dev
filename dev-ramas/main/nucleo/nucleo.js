@@ -900,17 +900,22 @@
       return v ? v === yo : !!q.admin || (mias.sinNadie || []).indexOf(String(q.perfil || '')) >= 0;
     };
   }
+  function tablasCifra(c) { return [c].concat(c.mas || []).map(function (y) { return y.tabla; }); }
   function contarCifras(tabla) {
     if (!cred || !T) return;
     menu().forEach(function (s) {
       var c = s.cifra;
-      if (!c || (tabla && tabla !== c.tabla)) return;
-      var nom = nombreCifra(c.refs, T.fila ? function (t, id) { return T.fila(t, id); } : null), mia = miaCifra(c.mias, cred);
-      var n = T.filas(c.tabla).filter(function (f) { return Object.keys(c.donde || {}).every(function (k) { return f[k] === c.donde[k]; }) && mia(f) && cumpleCifra(f, c.si, c.dias, nom); }).length;
+      if (!c || (tabla && tablasCifra(c).indexOf(tabla) < 0)) return;
+      var ns = [c].concat(c.mas || []).map(function (y) { // T0808: y lo de «mas», sumado
+        var nom = nombreCifra(y.refs, T.fila ? function (t, id) { return T.fila(t, id); } : null), mia = miaCifra(y.mias, cred);
+        return (T.filas(y.tabla) || []).filter(function (f) { return Object.keys(y.donde || {}).every(function (k) { return f[k] === y.donde[k]; }) && mia(f) && cumpleCifra(f, y.si, y.dias, nom); }).length;
+      });
+      var n = ns.reduce(function (s2, x) { return s2 + x; }, 0);
+      var que = [c].concat(c.mas || []).map(function (y, i) { return ns[i] ? ns[i] + (y.que ? ' ' + y.que : '') : ''; }).filter(Boolean).join(' y ');
       var b = document.querySelector('[data-cifra="' + s.id + '"]');
       if (!b) return;
       b.textContent = n ? String(n) : ''; b.hidden = !n;
-      b.parentNode.title = s.titulo + (n ? ' · ' + n + (c.que ? ' ' + c.que : '') : '');
+      b.parentNode.title = s.titulo + (n ? ' · ' + que : '');
       b.parentNode.setAttribute('aria-label', b.parentNode.title);
     });
     cifraMas();
@@ -921,7 +926,7 @@
     menu().filter(function (s) { return s.cifra; }).forEach(function (s) {
       var c = s.cifra, t = tablas(), espera = 0;
       var refs = Object.keys(c.refs || {}).map(function (k) { return c.refs[k]; }); // T0751: para saber sus nombres
-      t.leer([c.tabla].concat(refs)).then(function () { contarCifras(c.tabla); }, function () {});
+      t.leer(tablasCifra(c).concat(refs)).then(function () { contarCifras(c.tabla); }, function () {});
       if (c.directo && c.directo.length && window.UG && typeof window.UG.enDirecto === 'function') {
         var d = window.UG.enDirecto(c.directo, function () {
           if (espera) return;

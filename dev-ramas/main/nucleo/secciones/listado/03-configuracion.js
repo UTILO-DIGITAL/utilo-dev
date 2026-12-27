@@ -39,17 +39,22 @@
    * …», botones: [{ titulo, poner: { COLUMNA: valor }, hecho }], ver, filas: [una, varias] }. T0774: «filas» nombra la línea
    * plegable que las junta («3 ferias por decidir»). «dias» es el de las condiciones con «dias»; {dias} en la
    * etiqueta, los que faltan hasta «fecha». Sin tabla, no va.
+   * T0808 · Con «vista» (la ruta de un JS de web/, como en ACCIONES), cada fila la pinta ella: NUCLEO_VISTAS.<nombre>.fila(f,
+   * contexto) da su HTML y .clic(boton, f, contexto) atiende sus botones; salen de la más nueva a la más vieja por «fecha».
+   * «tablas»: [{ tabla }] lo demás que lee; «api», sus funciones de la base; «abierta»: true, abierta también en el móvil.
    */
   function arribaDe(x) {
     return lista(x).filter(function (a) { return a && typeof a === 'object' && a.tabla; }).map(function (a) {
       return { tabla: a.tabla, seccion: a.seccion || '', clave: a.clave || 'ID', si: lista(a.si), dias: typeof a.dias === 'number' ? a.dias : 7,
         fecha: a.fecha || '', fin: a.fin || '', titulo: lista(a.titulo).length ? lista(a.titulo) : ['NOMBRE'], debajo: lista(a.debajo),
-        etiqueta: a.etiqueta || '', ver: a.ver || '', filas: lista(a.filas).length === 2 ? lista(a.filas) : ['por decidir', 'por decidir'], botones: lista(a.botones).filter(function (b) { return b && b.titulo && b.poner; }) };
+        etiqueta: a.etiqueta || '', ver: a.ver || '', filas: lista(a.filas).length === 2 ? lista(a.filas) : ['por decidir', 'por decidir'], botones: lista(a.botones).filter(function (b) { return b && b.titulo && b.poner; }),
+        vista: typeof a.vista === 'string' ? a.vista : '', version: a.version || '', tablas: lista(a.tablas).map(function (t) { return t && t.tabla; }).filter(Boolean), abierta: a.abierta === true };
     });
   }
   /** T0710 · Las filas de un ARRIBA que tocan hoy, de la fecha más cercana a la más lejana (sin fecha, al final). */
   function filasArriba(x, filas, hoy) {
     return (filas || []).filter(function (f) { return cumple(f, x.si, { hoy: hoy, dias: x.dias }); }).sort(function (a, b) {
+      if (x.vista) return String(b[x.fecha] || '').localeCompare(String(a[x.fecha] || '')); // T0808: la última, primero
       var da = x.fecha ? diasHasta(a[x.fecha], hoy) : null, db = x.fecha ? diasHasta(b[x.fecha], hoy) : null;
       return (da === null ? 1e9 : da) - (db === null ? 1e9 : db);
     });

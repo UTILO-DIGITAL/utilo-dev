@@ -33,6 +33,13 @@
           (S.arribaAbierta = S.arribaAbierta || {})[dpl.getAttribute('data-arriba-pl')] = !dpl.open;
           return;
         }
+        // T0808: lo de una fila que pinta su vista (los interesados del catálogo), lo hace ella.
+        var av = ev.target.closest('[data-arriba-v]');
+        if (av) {
+          var bv = ev.target.closest('button'), xv = ap().arriba[+av.getAttribute('data-arriba-v')], fv = xv && filaDe(xv.tabla, av.getAttribute('data-arriba-id'));
+          if (bv && fv) (window.NUCLEO_VISTAS || {})[nombreVista(xv.vista)].clic(bv, fv, ctxVista(xv, ap(), null, null, 'arriba'));
+          return;
+        }
         // T0710: un botón de lo de arriba (Voy / No voy): cambia esa fila de su tabla y lo dice; deja de salir sola.
         var ab = ev.target.closest('[data-arriba]');
         if (ab) {
