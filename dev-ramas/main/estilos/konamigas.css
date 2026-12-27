@@ -1801,6 +1801,61 @@ html.gs-sin-scroll, html.gs-sin-scroll body { overflow: hidden !important; }
   .u .ec5-ext-pie .aj5-nota { display: none; }
 }
 .u .aj5-per.ec5-suave { color: var(--color-suave); font-size: var(--letra-p); min-height: 32px; }
+/* T1115 · Pendientes por lo que piden (Dinero, Por decidir y Sin prisa), Movimientos que se entienden sin abrirlos y las cajas plegadas. */
+.u .ec5-porhacer { display: flex; width: 100%; justify-content: space-between; align-items: center; gap: var(--e3); min-height: 48px; margin: 0 0 var(--e3); padding: 0 var(--e3); border: 0; border-radius: var(--radio);
+  background: var(--color-tarjeta); color: var(--color-texto); font: inherit; font-size: var(--letra); text-align: left; cursor: pointer; }
+.u .ec5-porhacer span { text-decoration: underline; text-underline-offset: 3px; }
+.u .ec5-cif.ec5-cif3 { grid-template-columns: repeat(3, max-content); gap: var(--e2) var(--e5); margin-bottom: var(--e4); }
+.u .ec5-bt { margin: 0 0 var(--e2); font: 700 var(--letra) var(--fuente-texto); }
+.u .ec5-pl { margin: 0 0 var(--e4); background: var(--color-superficie); border: 1px solid var(--color-linea); border-radius: var(--radio); overflow: hidden; }
+.u .ec5-pf { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--e3); align-items: center; width: 100%; min-height: 52px; padding: var(--e2) var(--e3); border: 0; background: none;
+  color: var(--color-texto); font: inherit; font-size: var(--letra); text-align: left; cursor: pointer; }
+.u .ec5-pl > * + *, .u .ec5-pd > * + * { border-top: 1px solid var(--color-linea); }
+.u .ec5-pd { background: color-mix(in srgb, var(--color-texto) 3%, var(--color-superficie)); padding-left: var(--e3); }
+.u .ec5-pl .aj5-nota { margin: 0; padding: var(--e2) var(--e3); }
+.u .ec5-pf b { display: block; font-weight: 600; }
+.u .ec5-pf small { display: block; font-size: var(--letra-p); color: var(--color-suave); }
+.u .ec5-pf[aria-current="true"] { background: color-mix(in srgb, var(--color-accion) 10%, var(--color-superficie)); }
+.u .ec5-pf:focus-visible { outline-offset: -3px; }
+@media (hover: hover) { .u .ec5-pf:not([aria-current="true"]):hover { background: var(--color-bloque); } }
+.u .ec5-im { font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }
+.u .ec5-fi { display: block; font: 800 var(--letra-g) var(--fuente-titulos); font-variant-numeric: tabular-nums; }
+.u .ec5-mandos .aj5-busca { flex: 1 1 220px; margin: 0; }
+.u .ec5-mandos .ec5-vistas { margin: 0; }
+.u .ec5-mando { display: none; }
+.u .ec5-mes { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 var(--e3); }
+.u .ec5-mes span + span { font-weight: 400; font-variant-numeric: tabular-nums; }
+.u .ec5-mov .ec5-movil-b2 { display: none; }
+.u .ec5-mov td b { font-weight: 600; }
+.u .ec5-mov .ec5-falta, .u .aj5-t .ec5-falta { font-weight: 600; }
+.u .ec5-mov tr[data-abre] { cursor: pointer; }
+.u .ec5-mov .ec5-dentro td { background: color-mix(in srgb, var(--color-texto) 3%, var(--color-superficie)); }
+.u .ec5-mov .ec5-dentro td:nth-child(2) { padding-left: var(--e5); }
+.u .ec5-mov .ec5-dentro[aria-current="true"] td { background: color-mix(in srgb, var(--color-accion) 10%, var(--color-superficie)); }
+/* El día sale una vez por día; con la tabla ordenada por otra columna, en todas. */
+.u .ec5-mov .ec5-rep { visibility: hidden; }
+.u .ec5-mov:has(th[aria-sort]:not(:first-child)) .ec5-rep { visibility: visible; }
+.u .ec5-tot { margin: 0 0 var(--e2); color: var(--color-suave); font-size: var(--letra); }
+.u .ec5-tot b { color: var(--color-texto); }
+.u .ec5-fuera summary small { font-size: var(--letra-p); }
+@media (min-width: 900px) { .u .aj5-con .ec5-mov th:nth-child(4), .u .aj5-con .ec5-mov tr:not(.aj5-grp) td:nth-child(4) { display: none; } }
+@media (max-width: 899px) { .u .ec5-cif.ec5-cif3 { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--e2); } }
+@media (max-width: 639px) {
+  .u .ec5-cif3 b { font-size: var(--letra-m); }
+  .u .ec5-mov .ec5-movil-b2 { display: block; }
+  /* Lo del banco sin apuntar: el botón, debajo de su línea. */
+  .u .ec5-esperan tr:not(.aj5-grp) { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; padding: var(--e2) 0; }
+  .u .ec5-esperan tr:not(.aj5-grp) td { border: 0; padding-block: var(--e1); height: auto; }
+  .u .ec5-esperan tr:not(.aj5-grp) td:last-child { grid-column: 1 / -1; text-align: left; }
+  .u .ec5-esperan td .u-btn { white-space: nowrap; }
+  .u .ec5-mov .ec5-dentro td:nth-child(2) { padding-left: var(--e3); }
+}
+/* Con la cabecera del móvil (lupa y filtro), «Entra y sale» y «Traer el extracto» van dentro de Filtros. */
+@media (max-width: 699px) {
+  body.u-nuevo.n-mando .ec5-ancho { display: none; }
+  body.u-nuevo.n-mando .ec5-mandos { margin: 0; }
+  body.u-nuevo.n-mando .ec5-mando { display: block; }
+}
 /* T0306 · El Histórico de Economía: las cuatro cifras, los dos gráficos (SVG), lo de cada equipo con su punto muerto y la columna elegida. */
 .u .ec5-hcif { margin: 0 0 var(--e3); }
 .u .ec5-hcif .ec5-prota { background: var(--color-principal); color: var(--color-sobre-principal); border-radius: var(--radio); padding: var(--e2) var(--e3); }

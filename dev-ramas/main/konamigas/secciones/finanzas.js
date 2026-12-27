@@ -4,12 +4,13 @@
  * Lo de la Economía de producción (la 4.1: Resumen, Movimientos, Caja, Pendientes, Presupuesto y Ligas) con lo nuevo dentro,
  * según la maqueta aprobada por Javi el 04/12/2026 (https://claude.ai/artifact/AvooydZ1HpueHMScpCXoh3). Solo los socios (la
  * base no deja leer nada a nadie más). Todo sin IVA (decidido el 04/12), salvo las cajas, que son el dinero de verdad.
- * - Resumen: temporada y competición; lo que pide algo; cuatro cifras y la desviación en una frase; las partidas contra el
+ * - Resumen: temporada y competición; una línea con lo pendiente, que lleva allí; cuatro cifras y la desviación en una frase; las partidas contra el
  *   presupuesto (al tocar una, sus categorías; al tocar una categoría, sus movimientos); por competición, y el reparto.
- * - Movimientos, con tres vistas: Movimientos (buscar, filtrar, apuntar con alta rápida de quién, editar, borrar con motivo y
+ * - Pendientes (T1115, maqueta aprobada el 27/12/2026: https://claude.ai/artifact/LranwtWz9NCiaw56obmKVg): primero el dinero (por
+ *   recoger, cobrar y pagar), después lo que hay que decidir y, plegado, lo que no tiene prisa: las facturas que faltan, por proveedor.
+ * - Movimientos, con tres vistas: Movimientos (quién y de qué en cada fila; los pagos al staff de un día, juntos; buscar, filtrar, apuntar con alta rápida de quién, editar, borrar con motivo y
  *   recuperar), Facturas (por emitir, emitidas con anular y devolver dinero, recibidas y tickets) e IVA (por trimestre y su 303).
  * - Caja, con dos vistas: quién tiene el dinero (pasar al banco; la caja de quien ya no está) y el Staff (lo que se le debe y «Pagar»).
- * - Pendientes: un contador por tipo y, en cada fila, lo que lo arregla.
  * - Presupuesto, con dos vistas: avisos y partidas (de dónde sale cada una; lo de a mano se cambia aquí; «Preparar») e Histórico.
  * - Ligas: lo que deja cada liga (cinco columnas; lo demás, en su ficha).
  * Lo calcula la base (vistas economia_* y staff_*) y escriben sus funciones economia_*; la pantalla cambia al acabar, volviendo a
@@ -21,26 +22,26 @@
 
   var TABLAS = ['TEMPORADAS', 'COMPETICIONES', 'LIGAS', 'CATEGORIAS', 'CUENTAS', 'CONTRAPARTES', 'STAFF', 'FACTURAS', 'PRESUPUESTOS', 'IVA_TRIMESTRES',
     'ECONOMIA_SALDOS', 'ECONOMIA_PENDIENTE', 'ECONOMIA_COMPETICIONES', 'ECONOMIA_RESULTADO', 'ECONOMIA_PRESUPUESTO', 'ECONOMIA_PRESUPUESTO_AVISOS',
-    'ECONOMIA_IVA', 'ECONOMIA_RENTABILIDAD', 'STAFF_RESUMEN', 'STAFF_CAJA', 'ECONOMIA_PREMIOS', 'EXTRACTO_BANCO', 'ECONOMIA_EQUIPOS'];
+    'ECONOMIA_IVA', 'ECONOMIA_RENTABILIDAD', 'STAFF_RESUMEN', 'STAFF_CAJA', 'ECONOMIA_PREMIOS', 'EXTRACTO_BANCO', 'ECONOMIA_EQUIPOS', 'ECONOMIA_SIN_CATEGORIA', 'EQUIPOS_INSCRITOS'];
   /** Lo que calcula la base con el dinero: se vuelve a leer después de cualquier cambio. */
   var CUENTAS = ['MOVIMIENTOS', 'FACTURAS', 'ECONOMIA_SALDOS', 'ECONOMIA_PENDIENTE', 'ECONOMIA_COMPETICIONES', 'ECONOMIA_RESULTADO', 'ECONOMIA_PRESUPUESTO',
-    'ECONOMIA_PRESUPUESTO_AVISOS', 'ECONOMIA_IVA', 'ECONOMIA_RENTABILIDAD', 'STAFF_RESUMEN', 'STAFF_CAJA', 'ECONOMIA_PREMIOS', 'EXTRACTO_BANCO'];
+    'ECONOMIA_PRESUPUESTO_AVISOS', 'ECONOMIA_IVA', 'ECONOMIA_RENTABILIDAD', 'STAFF_RESUMEN', 'STAFF_CAJA', 'ECONOMIA_PREMIOS', 'EXTRACTO_BANCO', 'ECONOMIA_SIN_CATEGORIA'];
   /** Lo que cambia en la base con cada función: se vuelve a leer al acabar. */
   var CAMBIA = {
-    economia_apuntar: CUENTAS.concat(['CONTRAPARTES']), economia_contraparte_nueva: ['CONTRAPARTES'], economia_borrar: CUENTAS, economia_recuperar: CUENTAS,
+    economia_apuntar: CUENTAS.concat(['CONTRAPARTES']), economia_contraparte_nueva: ['CONTRAPARTES'], economia_borrar: CUENTAS, economia_recuperar: CUENTAS, economia_sin_factura: ['MOVIMIENTOS', 'ECONOMIA_PENDIENTE'],
     economia_emitir: CUENTAS, economia_anular: CUENTAS, economia_rectificar: CUENTAS, economia_pasar: CUENTAS, economia_resolver_caja: CUENTAS.concat(['CONTRAPARTES']),
     economia_pagar_staff: CUENTAS.concat(['CONTRAPARTES']), economia_preparar_presupuesto: ['PRESUPUESTOS'].concat(CUENTAS), economia_reparto: [],
     economia_repartir: CUENTAS.concat(['CONTRAPARTES']), factura: ['FACTURAS'], economia_gestoria: [],
     economia_extracto_leer: [], economia_extracto_apuntar: CUENTAS.concat(['CONTRAPARTES']), economia_extracto_completar: CUENTAS.concat(['CONTRAPARTES']), economia_extracto_deshacer: CUENTAS
   };
-  var PESTANAS = { resumen: 'Resumen', movimientos: 'Movimientos', caja: 'Caja', pendientes: 'Pendientes', presupuesto: 'Presupuesto', ligas: 'Ligas' };
+  var PESTANAS = { resumen: 'Resumen', pendientes: 'Pendientes', movimientos: 'Movimientos', caja: 'Caja', presupuesto: 'Presupuesto', ligas: 'Ligas' };
   var VISTAS = { movimientos: ['Movimientos', 'Facturas', 'IVA'], caja: ['Cajas', 'Staff'], presupuesto: ['Presupuesto', 'Histórico'] };
   var IVAS = ['21%', '10%', '4%', '0%'];
   var TIPOS_ALTA = ['Proveedor', 'Instalación', 'Sponsor', 'Gestoría', 'Otro'];
-  var PIDE_DIAS = 14; // dinero en una caja del staff más de dos semanas: «Piden algo» (como Ajustes › Personas)
+  var PIDE_DIAS = 14; // dinero en una caja del staff más de dos semanas: sale en Pendientes (como Ajustes › Personas)
+  var CAJA_POCO = 20; // T1115 · una caja con menos de esto no tiene prisa
+  var IVA_IMPORTA = 50; // T1115 · la factura que falta se pide arriba si se pierde más de este IVA (economia.iva_que_importa)
   var MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
-  var PEND = { 'Caja': ['Cajas', 'bl'], 'Por emitir': ['Por emitir', 'pr'], 'Por cobrar': ['Por cobrar', 'pr'], 'Por pagar': ['Por pagar', 'pr'], 'Sin PDF': ['Sin PDF', 'ni'],
-    'Sin factura': ['Sin factura', 'ni'], 'Pago sin dueño': ['Pago sin dueño', 'pr'] };
 
   /* ======================= cálculos (sin pantalla; se prueban en node) ======================= */
 
@@ -133,59 +134,170 @@
   }
 
   /**
-   * Lo que pide algo (Resumen y Caja): el dinero en la caja de alguien del staff desde hace dos semanas o más (o de quien ya no
-   * está), las facturas por emitir y las recibidas sin PDF: [{ tipo, t, d, id }], lo más urgente primero.
+   * T1115 · Una categoría como se dice: «INSCRIPCION - P.S» → «Señal de la inscripción», «CAMPOS - SCS» → «Campos, SCS». Solo
+   * cambia cómo se lee: en la base y en el Excel sigue igual. Las que ya van en minúsculas, tal cual.
    */
-  function piden(saldos, pendiente, h) {
-    var l = [];
-    (saldos || []).filter(function (s) { return s.ID_STAFF && num(s.SALDO) > 0; }).forEach(function (s) {
-      var fuera = !si(s.STAFF_ACTIVO), n = diasEntre(s.DESDE, h || hoy());
-      if (fuera || n >= PIDE_DIAS) l.push({ tipo: fuera ? 'fuera' : 'caja', id: s.ID, n: fuera ? 1e6 : n,
-        t: (s.APODO || s.NOMBRE) + ' tiene ' + euros(s.SALDO, { sinCent: num(s.SALDO) % 1 === 0 }),
-        d: fuera ? 'Ya no está en el staff' + (s.STAFF_BAJA ? ' desde el ' + fecha(s.STAFF_BAJA) : '') + (s.DESDE ? '; lo tiene desde ' + hace(s.DESDE, h) : '') : 'Desde ' + hace(s.DESDE, h) });
-    });
-    l.sort(function (a, b) { return b.n - a.n; });
-    var emitir = (pendiente || []).filter(function (p) { return p.QUE === 'Por emitir'; });
-    if (emitir.length) l.push({ tipo: 'emitir', t: emitir.length === 1 ? 'Una factura por emitir' : emitir.length + ' facturas por emitir',
-      d: emitir.slice(0, 2).map(function (p) { return p.NOMBRE; }).join(', ') + (emitir.length > 2 ? ' y ' + (emitir.length - 2) + ' más' : '') });
-    (pendiente || []).filter(function (p) { return p.QUE === 'Sin PDF'; }).slice(0, 1).forEach(function (p) {
-      l.push({ tipo: 'pdf', id: p.ID_FACTURA, t: 'Factura sin subir', d: p.NOMBRE + ', del ' + fecha(p.FECHA, true) });
-    });
-    return l;
+  var CATEGORIAS = { 'INSCRIPCION - P.S': 'Señal de la inscripción', 'INSCRIPCION - IMPORTE': 'Inscripción', 'ING: OTROS': 'Otros ingresos', 'ARBITS': 'Arbitraje', 'POR DEFINIR': 'Falta la categoría' };
+  var PALABRAS = { inscripcion: 'inscripción', inscripciones: 'inscripciones', gestion: 'gestión', gestoria: 'gestoría', autonomo: 'autónomo', video: 'vídeo', compensacion: 'compensación', iva: 'IVA', doria: 'Doria',
+    navidad: 'Navidad', konvencion: 'Konvención', konamifest: 'Konamifest', konamigas: 'Konamigas' };
+  function categoria(nombre) {
+    var n = String(nombre || '').trim(), k = n.toUpperCase();
+    if (CATEGORIAS[k]) return CATEGORIAS[k];
+    if (!n || n !== k || !/[A-ZÑÇ]{3}/.test(n)) return n;
+    var t = n.split(/\s+-\s+/).map(function (x, i, l) {
+      return i && l[0] === 'CAMPOS' ? x : x.toLowerCase().replace(/[a-zñç]+/g, function (w) { return PALABRAS[w] || w; }).replace(/\s*\/\s*/g, ' y ');
+    }).join(', ');
+    return t.charAt(0).toUpperCase() + t.slice(1);
+  }
+  /** Si un movimiento no tiene una categoría de verdad: ninguna, o la «POR DEFINIR» del Excel. */
+  function sinCategoria(nombre) { var n = String(nombre || '').trim().toUpperCase(); return !n || n === 'POR DEFINIR'; }
+  /** Si una categoría es de pagos al staff (como economia.pago_de, por su nombre). */
+  function esDeStaff(nombre) { return /^(arbits|arbitraje|gestion)$/.test(sinAcentos(nombre)); }
+
+  /**
+   * T1115 · Quién y de qué, para entender un movimiento sin abrirlo: { quien, de, falta }. d: { cue(id) → { nombre, staff, banco },
+   * ctr(id), equipo(id de inscripción), staff(id), cat(id): los nombres }. Lo que no tiene contraparte propia (en producción,
+   * «Externo» o «Equipos») se dice por su concepto. falta: no tiene categoría.
+   */
+  function quien(m, d) {
+    if (m.TIPO === 'Interno') {
+      var c = function (id) { var x = d.cue(id); return !x ? '' : x.staff ? 'la caja de ' + x.staff : x.banco ? 'el banco' : /^caja/i.test(x.nombre) ? 'la ' + x.nombre.charAt(0).toLowerCase() + x.nombre.slice(1) : x.nombre; };
+      var de = c(m.ID_CUENTA), a = c(m.ID_CUENTA_DESTINO);
+      return { quien: de && a ? ('De ' + de + ' a ' + a).replace(/\b(de|a) el /gi, function (x, y) { return y + 'l '; }) : m.CONCEPTO || 'Entre cuentas', de: 'Entre cuentas', falta: false };
+    }
+    var ct = d.ctr(m.ID_CONTRAPARTE), con = String(m.CONCEPTO || '').trim(), categ = d.cat(m.ID_CATEGORIA), falta = sinCategoria(categ);
+    var eq = /^inscripci/i.test(String(m.REF_TIPO || '')) ? d.equipo(m.REF_ID) : '';
+    var st = String(m.REF_TIPO || '').toUpperCase() === 'STAFF' ? d.staff(m.REF_ID) : '';
+    var q = eq || st || (/^(externo|equipos)$/i.test(ct) ? '' : ct) || con;
+    var resto = con.toLowerCase().slice(-(q.length + 3)) === ' · ' + q.toLowerCase() ? con.slice(0, -(q.length + 3)) : '';
+    var que = resto || (eq || q === con ? '' : con) || categoria(categ);
+    return { quien: q || categoria(categ), de: falta ? 'Falta la categoría' : que, falta: falta };
   }
 
-  /** Los pendientes con sus contadores: { total, contadores: [[tipo, n]], filas }, cada tipo en el orden de la maqueta. cajas: las
-   *  de piden() (dinero en la caja de alguien del staff), que van como «Caja». */
-  function pendientes(filas, tipo, cajas) {
-    var orden1 = Object.keys(PEND), c = {};
-    filas = (cajas || []).map(function (x) { return { QUE: 'Caja', NOMBRE: x.t, DETALLE: x.d, _caja: x.id }; }).concat(filas || []);
-    filas.forEach(function (p) { c[p.QUE] = (c[p.QUE] || 0) + 1; });
-    var l = (filas || []).filter(function (p) { return !tipo || p.QUE === tipo; })
-      .slice().sort(function (a, b) { return orden1.indexOf(a.QUE) - orden1.indexOf(b.QUE) || orden(String(b.FECHA || ''), String(a.FECHA || '')); });
-    return { total: filas.length, contadores: orden1.filter(function (k) { return c[k]; }).map(function (k) { return [k, c[k]]; }), filas: l };
+  /**
+   * T1115 · Lo pendiente, por lo que pide: { dinero, decidir (de más a menos importe), prisa: { proveedores, facturas, iva, otras,
+   * papeles, cajas }, recoger, cobrar, pagar, total }. d: { saldos, pend (economia_pendiente), staff (staff_resumen), ext (las
+   * líneas del banco sin apuntar), sinCat (economia_sin_categoria), temp (la temporada de ahora) }. Cada cosa: { id, k, t, d, i, … }.
+   * total: lo que cuenta en la pestaña, solo dinero y decisiones. Las facturas que faltan de otras temporadas no se piden (otras).
+   */
+  function pendientes(d, h) {
+    h = h || hoy();
+    var din = [], dec = [], prisa = { proveedores: [], facturas: 0, iva: 0, otras: 0, papeles: [], cajas: [] }, tp = d.temp || {}, pend = d.pend || [], sinPdf = {};
+    var de = function (q) { return pend.filter(function (p) { return p.QUE === q; }); };
+    var deAhora = function (p) { return p.ID_TEMPORADA ? !tp.ID || p.ID_TEMPORADA === tp.ID : !tp.FECHA_INICIO || !p.FECHA || String(p.FECHA) >= String(tp.FECHA_INICIO); };
+    (d.saldos || []).filter(function (s) { return s.ID_STAFF && num(s.SALDO) > 0; }).forEach(function (s) {
+      var fuera = !si(s.STAFF_ACTIVO), n = diasEntre(s.DESDE, h), quienEs = s.APODO || s.NOMBRE;
+      if (num(s.SALDO) < CAJA_POCO) { prisa.cajas.push(s); return; }
+      if (fuera) din.push({ id: 'caja:' + s.ID, k: 'recoger', t: 'Recoger la caja de ' + quienEs, d: 'Ya no está en el staff' + (s.STAFF_BAJA ? ' desde el ' + fecha(s.STAFF_BAJA) : ''), i: num(s.SALDO), caja: s, fuera: true });
+      else if (n >= PIDE_DIAS) din.push({ id: 'caja:' + s.ID, k: 'recoger', t: 'Pasar al banco la caja de ' + quienEs, d: 'La tiene desde ' + hace(s.DESDE, h), i: num(s.SALDO), caja: s });
+    });
+    de('Sin PDF').forEach(function (p) { sinPdf[p.ID_FACTURA] = p; });
+    de('Por pagar').forEach(function (p) {
+      var sin = !!sinPdf[p.ID_FACTURA]; delete sinPdf[p.ID_FACTURA];
+      din.push({ id: 'pagar:' + p.ID_FACTURA, k: 'pagar', t: 'Pagar a ' + p.NOMBRE, d: 'Factura del ' + delDia(p.FECHA, h) + (sin ? ', sin su PDF' : ''), i: num(p.TOTAL), p: p, sinPdf: sin });
+    });
+    de('Por cobrar').forEach(function (p) {
+      var n = diasEntre(p.FECHA, h);
+      din.push({ id: 'cobrar:' + p.ID_FACTURA, k: 'cobrar', t: 'Cobrar a ' + p.NOMBRE, d: 'Factura del ' + delDia(p.FECHA, h) + (n > 1 && n <= 60 ? ', hace ' + n + ' días' : ''), i: num(p.TOTAL), p: p });
+    });
+    var st = (d.staff || []).filter(function (x) { return num(x.DEBE) > 0; });
+    if (st.length) din.push({ id: 'staff', k: 'pagar', t: 'Pagar al staff', d: st.length === 1 ? 'A ' + st[0].APODO : st.length + ' personas', i: red(suma(st, 'DEBE')), arbitraje: red(suma(st, 'DEBE_ARBITRAJE')), gestion: red(suma(st, 'DEBE_GESTION')) });
+
+    var prov = {};
+    de('Sin factura').forEach(function (p) {
+      if (!deAhora(p)) { prisa.otras++; return; }
+      var generico = !p.CONTRAPARTE || /^(externo|equipos)$/i.test(p.CONTRAPARTE), nombre = generico ? p.NOMBRE : p.CONTRAPARTE;
+      if (num(p.IVA) > IVA_IMPORTA) {
+        dec.push({ id: 'factura:' + p.ID_MOVIMIENTO, t: 'Pedir la factura a ' + nombre, d: 'Sin ella se pierden ' + euros(p.IVA) + ' de IVA', i: num(p.TOTAL), nombre: nombre, cargos: [p], iva: num(p.IVA) });
+        return;
+      }
+      var k = String(p.PROVEEDOR || p.ID_CONTRAPARTE || p.NOMBRE), x = prov[k] = prov[k] || { id: 'prov:' + k, nombre: nombre, cargos: [], i: 0, iva: 0 };
+      x.cargos.push(p); x.i = red(x.i + num(p.TOTAL)); x.iva = red(x.iva + (num(p.IVA) || 0));
+    });
+    prisa.proveedores = Object.keys(prov).map(function (k) {
+      var x = prov[k], ms = {};
+      x.cargos.sort(function (a, b) { return orden(String(b.FECHA), String(a.FECHA)); }).forEach(function (c) { ms[String(c.FECHA).slice(0, 7)] = 1; });
+      x.t = x.nombre;
+      x.d = x.cargos.length === 1 ? '1 cargo, el ' + delDia(x.cargos[0].FECHA, h) : x.cargos.length + ' cargos' + (Object.keys(ms).length === x.cargos.length ? ', uno al mes' : '');
+      prisa.facturas += x.cargos.length; prisa.iva = red(prisa.iva + x.iva);
+      return x;
+    }).sort(function (a, b) { return b.i - a.i || orden(a.t, b.t); });
+    Object.keys(sinPdf).forEach(function (k) {
+      var p = sinPdf[k], x = { id: 'papel:' + p.ID_FACTURA, t: 'Poner el PDF de la factura de ' + p.NOMBRE, d: (p.NUMERO ? p.NUMERO + ', del ' : 'Del ') + delDia(p.FECHA, h), i: num(p.TOTAL), p: p };
+      if (!deAhora(p)) return;
+      if (num(p.IVA) > IVA_IMPORTA) dec.push(x); else prisa.papeles.push(x);
+    });
+
+    de('Por emitir').forEach(function (p) { dec.push({ id: 'emitir:' + p.REF_ID, t: 'Hacer la factura de ' + p.NOMBRE, d: 'La pidió y ya ha pagado', i: num(p.TOTAL), p: p }); });
+    var ext = d.ext || [];
+    if (ext.length === 1) dec.push({ id: 'banco:' + ext[0].ID, t: 'Decir de qué es un ' + (num(ext[0].IMPORTE) > 0 ? 'ingreso' : 'cargo') + ' del banco', d: 'Del ' + delDia(ext[0].FECHA, h), i: Math.abs(num(ext[0].IMPORTE)), ext: ext[0] });
+    else if (ext.length) dec.push({ id: 'banco', t: 'Decir de qué son ' + ext.length + ' movimientos del banco', d: 'Traídos con el extracto', i: red(suma(ext.map(function (x) { return Math.abs(num(x.IMPORTE)); }))), varios: true });
+    var sc = d.sinCat || [];
+    if (sc.length) {
+      var ns = sc.map(function (m) { return m.CONCEPTO; }), que = sc.every(function (m) { return m.TIPO === 'Gasto'; }) ? 'gasto' : sc.every(function (m) { return m.TIPO === 'Ingreso'; }) ? 'ingreso' : 'movimiento';
+      dec.push({ id: 'categorias', t: 'Poner categoría a ' + (sc.length === 1 ? 'un ' + que : sc.length + ' ' + que + 's'), d: ns.length > 2 ? ns[0] + ', ' + ns[1] + ' y ' + (ns.length - 2) + ' más' : ns.join(' y '), i: red(suma(sc, 'TOTAL')), cats: sc });
+    }
+    de('Pago sin dueño').forEach(function (p) { dec.push({ id: 'dueno:' + p.ID_MOVIMIENTO, t: 'Decir de quién es un pago al staff', d: p.DETALLE || p.NOMBRE, i: num(p.TOTAL), p: p }); });
+
+    var may = function (a, b) { return b.i - a.i || orden(a.t, b.t); }, sumaK = function (k) { return red(suma(din.filter(function (x) { return x.k === k; }), 'i')); };
+    return { dinero: din.sort(may), decidir: dec.sort(may), prisa: prisa, recoger: sumaK('recoger'), cobrar: sumaK('cobrar'), pagar: sumaK('pagar'), total: din.length + dec.length };
+  }
+
+  /**
+   * T1115 · Las cajas: { ver (los bancos y lo que tiene dinero, de más a menos), poco (del staff, con menos de 20 €), cero, total }.
+   */
+  function cajas(saldos) {
+    var g = { ver: [], poco: [], cero: [], total: red(suma(saldos, 'SALDO')) };
+    (saldos || []).forEach(function (s) {
+      var n = red(num(s.SALDO) || 0);
+      (n === 0 ? g.cero : s.ID_STAFF && n > 0 && n < CAJA_POCO ? g.poco : g.ver).push(s);
+    });
+    var may = function (a, b) { return (b.TIPO === 'Banco') - (a.TIPO === 'Banco') || num(b.SALDO) - num(a.SALDO) || orden(String(a.APODO || a.NOMBRE), String(b.APODO || b.NOMBRE)); };
+    g.ver.sort(may); g.poco.sort(may); g.cero.sort(may);
+    return g;
   }
 
   /** Lo que mueve un movimiento, con IVA y con su signo: + ingreso, − gasto; un paso entre cuentas, sin signo. */
   function importe(m) { var t = conIva(m.BASE, m.TIPO_IVA); return m.TIPO === 'Ingreso' ? t : m.TIPO === 'Gasto' ? -t : t; }
-  /** Los movimientos de la lista, filtrados, de lo último a lo primero y por meses: [{ titulo, filas }]. */
+  /**
+   * Los movimientos de la lista, filtrados, de lo último a lo primero y por meses: [{ titulo, entran, salen, filas }]. T1115: entran y
+   * salen, sin lo que va entre cuentas ni lo borrado. f.v: 'entra' o 'sale'; f.categoria '-' es sin categoría (f.falta(m));
+   * f.texto(m): por qué más se busca (quién, el equipo, la categoría en palabras); f.staff(m): si es un pago al staff, y entonces
+   * los de un mismo día y cuenta van en una sola fila: { grupo: id, FECHA, filas, total }.
+   */
   function movimientos(filas, f) {
     f = f || {};
     var q = sinAcentos(f.busca);
     var l = (filas || []).filter(function (m) {
       if (!f.borrados && m.BORRADO) return false;
       if (f.cuenta && m.ID_CUENTA !== f.cuenta && m.ID_CUENTA_DESTINO !== f.cuenta) return false;
-      if (f.categoria && m.ID_CATEGORIA !== f.categoria) return false;
+      if (f.v && (m.TIPO === 'Interno' || (f.v === 'entra') !== (importe(m) > 0))) return false;
+      if (f.categoria === '-' ? m.TIPO === 'Interno' || !(f.falta ? f.falta(m) : !m.ID_CATEGORIA) : f.categoria && m.ID_CATEGORIA !== f.categoria) return false;
       if (f.categorias && f.categorias.indexOf(m.ID_CATEGORIA) < 0) return false;
       if (f.competicion && (f.competicion === '-' ? m.ID_COMPETICION : m.ID_COMPETICION !== f.competicion)) return false;
-      return !q || sinAcentos([m.CONCEPTO, m.NOTAS, m.ID].join(' ')).indexOf(q) >= 0;
+      return !q || sinAcentos([m.CONCEPTO, m.NOTAS, m.ID, f.texto ? f.texto(m) : ''].join(' ')).indexOf(q) >= 0;
     }).sort(function (a, b) { return orden(String(b.FECHA), String(a.FECHA)) || orden(String(b.ID), String(a.ID)); });
     var g = [], ult = '';
     l.forEach(function (m) {
       var d = deIso(m.FECHA), k = d ? MESES[d.getMonth()] + ' de ' + d.getFullYear() : 'Sin fecha';
-      if (k !== ult) { g.push({ titulo: k.charAt(0).toUpperCase() + k.slice(1), filas: [] }); ult = k; }
-      g[g.length - 1].filas.push(m);
+      if (k !== ult) { g.push({ titulo: k.charAt(0).toUpperCase() + k.slice(1), filas: [], entran: 0, salen: 0 }); ult = k; }
+      var x = g[g.length - 1], i = importe(m);
+      if (m.TIPO !== 'Interno' && !m.BORRADO) { if (i > 0) x.entran = red(x.entran + i); else x.salen = red(x.salen - i); }
+      x.filas.push(m);
     });
+    if (f.staff) g.forEach(function (x) { x.filas = juntarStaff(x.filas, f.staff); });
     return g;
+  }
+  function juntarStaff(filas, esStaff) {
+    var d = {}, clave = function (m) { return !m.BORRADO && m.TIPO === 'Gasto' && esStaff(m) ? String(m.FECHA).slice(0, 10) + '|' + m.ID_CUENTA : ''; };
+    filas.forEach(function (m) { var k = clave(m); if (k) (d[k] = d[k] || []).push(m); });
+    var r = [];
+    filas.forEach(function (m) {
+      var k = clave(m), l = k && d[k];
+      if (!l || l.length < 2) { r.push(m); return; }
+      if (l[0] === m) r.push({ grupo: k, FECHA: m.FECHA, ID_CUENTA: m.ID_CUENTA, filas: l, total: red(suma(l.map(importe))) });
+    });
+    return r;
   }
 
   /**
@@ -492,7 +604,7 @@
   }
 
   var CALC = { premiosTemp: premiosTemp, avisoTipo: avisoTipo, euros: euros, gasto: gasto, hace: hace, sinIva: sinIva, conIva: conIva, pct: pct, fecha: fecha, temporadaDe: temporadaDe, cifras: cifras, partidas: partidas,
-    piden: piden, pendientes: pendientes, importe: importe, movimientos: movimientos, staff: staff, niveles: niveles, ligas: ligas, presupuesto: presupuesto,
+    pendientes: pendientes, cajas: cajas, categoria: categoria, quien: quien, importe: importe, movimientos: movimientos, staff: staff, niveles: niveles, ligas: ligas, presupuesto: presupuesto,
     origen: origen, historico: historico, cuentaHistorica: cuentaHistorica, temporadaHistorica: temporadaHistorica, parte: parte, limpio: limpio, importeBanco: importeBanco, fechaBanco: fechaBanco, filasDeTexto: filasDeTexto,
     lineasExtracto: lineasExtracto, filasXlsx: filasXlsx, hacerDePropuesta: hacerDePropuesta, TABLAS: TABLAS, CAMBIA: CAMBIA, PESTANAS: PESTANAS, VISTAS: VISTAS };
   if (typeof module !== 'undefined' && module.exports) { module.exports = CALC; return; }
@@ -511,6 +623,7 @@
   var ICO_BANCO = '<svg class="u-icono" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10l9-6 9 6M5 10v8M9.5 10v8M14.5 10v8M19 10v8M3 21h18"/></svg>';
   var ICO_FILTRO = '<svg class="u-icono" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6.5h16M7 12h10M10 17.5h4"/></svg>';
   var ICO_ATRAS = '<svg class="u-icono" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>';
+  var QUE_SE_VE = [['', 'Todo'], ['entra', 'Entra'], ['sale', 'Sale']];
   var CLAVE = 'konamigas-economia';
   function nada() {}
   var alCerrar = null;
@@ -518,8 +631,8 @@
   window.UN.registrar('ECONOMIA', {
     abrir: function (el, ctx) {
       var T = ctx.tablas;
-      var S = { tab: leerLocal('tab') || 'resumen', vista: {}, temp: '', comp: '', sel: '', busca: '', pend: '', abiertas: {}, f: {}, gest: {}, hsel: '', hmodo: 'eur' };
-      if (ctx.recordar) ctx.recordar(S, ['tab', 'vista', 'temp', 'comp', 'sel', 'busca', 'pend', 'abiertas', 'f', 'hsel', 'hmodo']); // T1085
+      var S = { tab: leerLocal('tab') || 'resumen', vista: {}, temp: '', comp: '', sel: '', busca: '', abiertas: {}, f: {}, gest: {}, hsel: '', hmodo: 'eur' };
+      if (ctx.recordar) ctx.recordar(S, ['tab', 'vista', 'temp', 'comp', 'sel', 'busca', 'abiertas', 'f', 'hsel', 'hmodo']); // T1085
       if (!PESTANAS[S.tab]) S.tab = 'resumen';
       function leerLocal(k) { try { return localStorage.getItem(CLAVE + '_' + k) || ''; } catch (e) { return ''; } }
       function guardarLocal(k, v) { try { localStorage.setItem(CLAVE + '_' + k, v); } catch (e) {} }
@@ -543,15 +656,20 @@
           ctr: T.filas('CONTRAPARTES'), fac: T.filas('FACTURAS'), saldos: T.filas('ECONOMIA_SALDOS'), pend: T.filas('ECONOMIA_PENDIENTE'),
           compet: T.filas('ECONOMIA_COMPETICIONES'), resultado: T.filas('ECONOMIA_RESULTADO'), pres: T.filas('ECONOMIA_PRESUPUESTO'),
           avisos: T.filas('ECONOMIA_PRESUPUESTO_AVISOS'), iva: T.filas('ECONOMIA_IVA'), rent: T.filas('ECONOMIA_RENTABILIDAD'), staff: T.filas('STAFF_RESUMEN'),
-          cajaStaff: T.filas('STAFF_CAJA'), mov: T.filas('MOVIMIENTOS'), premios: T.filas('ECONOMIA_PREMIOS'), ext: T.filas('EXTRACTO_BANCO'), equipos: T.filas('ECONOMIA_EQUIPOS') };
+          cajaStaff: T.filas('STAFF_CAJA'), mov: T.filas('MOVIMIENTOS'), premios: T.filas('ECONOMIA_PREMIOS'), ext: T.filas('EXTRACTO_BANCO'), equipos: T.filas('ECONOMIA_EQUIPOS'), sinCat: T.filas('ECONOMIA_SIN_CATEGORIA') };
+        // T1115 · Las categorías, en palabras en toda la sección (la de verdad, en _real).
+        var dicha = function (k) { return function (x) { var y = Object.assign({}, x, { _real: x[k] }); y[k] = categoria(x[k]); return y; }; };
+        M.cats = M.cats.map(dicha('NOMBRE')); M.resultado = M.resultado.map(dicha('CATEGORIA')); M.pres = M.pres.map(dicha('CATEGORIA')); M.avisos = M.avisos.map(dicha('CATEGORIA'));
         // T1052 · Las líneas del banco que esperan: traídas sin apuntar (sin movimiento ni cobro).
         M.extPend = M.ext.filter(function (x) { return !x.ID_MOVIMIENTO && !x.ID_COBRO; }).sort(function (a, b) { return String(b.FECHA).localeCompare(String(a.FECHA)); });
-        M.ix = { comp: indice(M.comps), cat: indice(M.cats), cue: indice(M.cuentas), ctr: indice(M.ctr), fac: indice(M.fac), liga: indice(T.filas('LIGAS')) };
+        M.ix = { comp: indice(M.comps), cat: indice(M.cats), cue: indice(M.cuentas), ctr: indice(M.ctr), fac: indice(M.fac), liga: indice(T.filas('LIGAS')),
+          saldo: indice(M.saldos), staff: indice(T.filas('STAFF')), eq: indice(T.filas('EQUIPOS_INSCRITOS')) };
         M.temp = M.temps.filter(function (t) { return t.ID === S.temp; })[0] || temporadaDe(M.temps, hoy());
         if (M.temp) S.temp = M.temp.ID;
         M.compsTemp = M.comps.filter(function (c) { return M.temp && c.ID_TEMPORADA === M.temp.ID; });
       }
-      function cajasPiden() { return piden(M.saldos, [], hoy()).filter(function (x) { return x.tipo === 'fuera' || x.tipo === 'caja'; }); }
+      /** T1115 · Lo pendiente, siempre con la temporada de ahora (no con la que se mira). */
+      function loPendiente() { return pendientes({ saldos: M.saldos, pend: M.pend, staff: M.staff, ext: M.extPend, sinCat: M.sinCat, temp: temporadaDe(M.temps, hoy()) }, hoy()); }
       function vista() { return S.vista[S.tab] || (VISTAS[S.tab] || [''])[0]; }
       /** Los movimientos de la temporada elegida (por partes: no se leen todos los años de golpe). */
       function leerMovimientos() {
@@ -569,8 +687,14 @@
       }
       function comp(id) { var c = M.ix.comp[id]; return c ? c.NOMBRE_COMERCIAL || c.NOMBRE : id ? id : 'General'; }
       function cat(id) { var c = M.ix.cat[id]; return c ? c.NOMBRE : ''; }
-      function cue(id) { var c = M.ix.cue[id]; return c ? c.NOMBRE : ''; }
+      function deStaff(id) { var s = M.ix.saldo[id]; return s && s.ID_STAFF ? s.APODO || '' : ''; }
+      function cue(id) { var c = M.ix.cue[id], st = deStaff(id); return st ? 'Caja de ' + st : c ? c.NOMBRE : ''; }
       function ctr(id) { var c = M.ix.ctr[id]; return c ? c.NOMBRE : ''; }
+      var NOMBRES = { ctr: ctr, equipo: function (id) { return (M.ix.eq[id] || {}).NOMBRE_EQUIPO || ''; }, staff: function (id) { return (M.ix.staff[id] || {}).APODO || ''; }, cat: function (id) { return (M.ix.cat[id] || {})._real || ''; },
+        cue: function (id) { var c = M.ix.cue[id]; return c ? { nombre: c.NOMBRE, staff: deStaff(id), banco: c.TIPO === 'Banco' && M.cuentas.filter(function (x) { return x.TIPO === 'Banco' && num((M.ix.saldo[x.ID] || {}).SALDO) !== 0; }).length < 2 } : null; } };
+      function dicho(m) { return quien(m, NOMBRES); }
+      function falta(m) { return m.TIPO !== 'Interno' && sinCategoria(NOMBRES.cat(m.ID_CATEGORIA)); }
+      function pagoStaff(m) { return m.REF_TIPO === 'Staff' || (M.ix.ctr[m.ID_CONTRAPARTE] || {}).TIPO === 'Staff'; }
 
       /* ---------- piezas ---------- */
 
@@ -578,13 +702,15 @@
         if (!ctx.abierta()) return;
         preparar();
         [].forEach.call(el.querySelectorAll('[data-tab]'), function (b) { b.setAttribute('aria-selected', b.getAttribute('data-tab') === S.tab ? 'true' : 'false'); });
-        var np = $('ec-npend'), npend = pendientes(M.pend, '', cajasPiden()).total; np.textContent = npend ? String(npend) : '';
+        var np = $('ec-npend'), npend = loPendiente().total; np.textContent = npend ? String(npend) : '';
         $('ec-temp').innerHTML = opciones(M.temps.map(function (t) { return [t.ID, 'Temporada ' + t.NOMBRE]; }), S.temp);
         // T1103 · En el diseño nuevo, la temporada va dentro de Filtros (como Equipos); si no es la de ahora, cuenta y se ve su nombre.
         var deOtra = !!ctx.disenoNuevo && !!M.temp && M.temp.ID !== (temporadaDe(M.temps, hoy()) || {}).ID;
-        $('ec-filtros').hidden = !ctx.disenoNuevo || M.temps.length < 2;
-        $('ec-filtros-t').textContent = 'Filtros' + (deOtra ? ' (1)' : '');
-        $('ec-chips').innerHTML = deOtra ? '<button type="button" class="eq5-chip" data-quitar-temp>' + texto('Temporada ' + M.temp.NOMBRE) + ' <span aria-hidden="true">' + window.UN.icono('x') + '</span></button>' : '';
+        // T1115 · En Movimientos, además, sus filtros: cada uno puesto, con su ✕.
+        var enMov = enLista(), chips = (deOtra && S.tab !== 'pendientes' ? [['Temporada ' + M.temp.NOMBRE, 'data-quitar-temp']] : []).concat(enMov ? puestos() : []);
+        $('ec-filtros').hidden = !enMov && (!ctx.disenoNuevo || M.temps.length < 2 || S.tab === 'pendientes'); // lo pendiente es siempre de ahora
+        $('ec-filtros-t').textContent = 'Filtros' + (chips.length ? ' (' + chips.length + ')' : '');
+        $('ec-chips').innerHTML = chips.map(function (c) { return '<button type="button" class="eq5-chip" ' + c[1] + '>' + texto(c[0]) + ' <span aria-hidden="true">' + window.UN.icono('x') + '</span></button>'; }).join('');
         if (!M.temp) { cuerpo.innerHTML = vacio('Todavía no hay temporadas', 'Créala en Temporada: la Economía va por temporadas.'); return; }
         var h = { resumen: htmlResumen, movimientos: htmlMovimientos, caja: htmlCaja, pendientes: htmlPendientes, presupuesto: htmlPresupuesto, ligas: htmlLigas }[S.tab]();
         var vs = VISTAS[S.tab];
@@ -592,6 +718,19 @@
           return '<button type="button" data-vista="' + texto(v) + '" aria-pressed="' + (v === vista()) + '">' + texto(v) + '</button>'; }).join('') + '</div>' : '') + h;
         el.classList.toggle('aj5-con-ficha', !!S.sel && !!cuerpo.querySelector('.aj5-ficha'));
       }
+      function enLista() { return S.tab === 'movimientos' && vista() === 'Movimientos' && !S.ext; }
+      /** T1115 · Los filtros puestos en Movimientos: [lo que dicen, cómo se quitan]. */
+      function puestos() {
+        var f = S.f, l = [], q = function (t, k) { l.push([t, 'data-quitar="' + k + '"']); };
+        if (f.v) q(f.v === 'entra' ? 'Entra' : 'Sale', 'v');
+        if (f.cuenta) q(cue(f.cuenta), 'cuenta');
+        if (f.categoria) q(f.categoria === '-' ? 'Sin categoría' : cat(f.categoria), 'categoria');
+        if (f.categorias) q(f.staff ? 'Arbitraje y gestión' : f.categorias.map(cat).join(', '), 'categorias');
+        if (f.competicion) q(comp(f.competicion === '-' ? '' : f.competicion), 'competicion');
+        if (f.borrados) q('Con los borrados', 'borrados');
+        return l;
+      }
+      function catsStaff() { return M.cats.filter(function (c) { return c.TIPO === 'Gasto' && esDeStaff(c._real); }).map(function (c) { return c.ID; }); }
       function vacio(t, d, boton) { return '<div class="aj5-vacio"><b>' + texto(t) + '</b>' + (d ? '<span>' + texto(d) + '</span>' : '') + (boton || '') + '</div>'; }
       function pill(t, c) { return '<span class="aj5-pill" style="--c:var(--estado-' + c + ')">' + texto(t) + '</span>'; }
       function ap(titulo, sub, h) { return '<section class="aj5-ap"><h3>' + texto(titulo) + (sub ? ' <span>' + texto(sub) + '</span>' : '') + '</h3>' + h + '</section>'; }
@@ -600,12 +739,12 @@
         return '<div class="aj5-partida' + (fichaHtml ? ' aj5-con' : '') + '">' + listaHtml + (fichaHtml ? '<aside class="aj5-ficha" aria-label="Ficha"><button type="button" class="u-btn u-btn-texto aj5-volver" data-volver>' +
           ICO_ATRAS + 'Volver a la lista</button>' + fichaHtml + '</aside>' : '') + '</div>';
       }
-      function tabla(cab, grupos, filaHtml, vacioHtml) {
+      function tabla(cab, grupos, filaHtml, vacioHtml, clase) {
         if (!grupos.some(function (g) { return g.filas.length; })) return '<div class="aj5-lista">' + vacioHtml + '</div>';
         var oc = cab.map(function (c, i) { return c.m ? ' ec5-o' + (i + 1) : ''; }).join('');
-        return '<div class="aj5-lista"><table class="u-tabla aj5-t ec5-t' + oc + '"><thead><tr>' + cab.map(function (c) { return '<th' + (c.r ? ' class="num"' : '') + '>' + c.t + '</th>'; }).join('') +
+        return '<div class="aj5-lista"><table class="u-tabla aj5-t ec5-t' + oc + (clase ? ' ' + clase : '') + '"><thead><tr>' + cab.map(function (c) { return '<th' + (c.r ? ' class="num"' : '') + '>' + c.t + '</th>'; }).join('') +
           '</tr></thead><tbody>' + grupos.map(function (g) {
-            return (g.titulo ? '<tr class="aj5-grp"><td colspan="' + cab.length + '">' + texto(g.titulo) + '</td></tr>' : '') + g.filas.map(filaHtml).join('');
+            return (g.titulo ? '<tr class="aj5-grp"><td colspan="' + cab.length + '">' + (g.sub ? '<span class="ec5-mes"><span>' + texto(g.titulo) + '</span><span>' + texto(g.sub) + '</span></span>' : texto(g.titulo)) + '</td></tr>' : '') + g.filas.map(filaHtml).join('');
           }).join('') + '</tbody></table></div>';
       }
       function franja(titulo, items) {
@@ -621,12 +760,10 @@
       function htmlResumen() {
         var c = cifras(M.compet, S.temp, S.comp);
         var sel = '<div class="ec5-sel"><label><span class="u-oculto">Competición</span><select id="ec-comp">' + opciones(M.compsTemp.map(function (x) { return [x.ID, x.NOMBRE_COMERCIAL || x.NOMBRE]; }), S.comp, 'Todas las competiciones') + '</select></label></div>';
-        var p = piden(M.saldos, M.pend, hoy()).map(function (x) { return { t: x.t, d: x.d, accion: x.tipo === 'emitir' ? 'data-ir="movimientos|Facturas"' : x.tipo === 'pdf' ? 'data-ir="movimientos|Facturas"' : 'data-ir="caja|Cajas"' }; });
-        var npen = pendientes(M.pend, '', cajasPiden()).total;
-        if (npen) p.push({ t: npen === 1 ? 'Ver el pendiente' : 'Ver los ' + npen + ' pendientes', d: '', accion: 'data-ir="pendientes|"' });
-        if (M.extPend.length) p.push({ t: M.extPend.length === 1 ? '1 del banco sin apuntar' : M.extPend.length + ' del banco sin apuntar', d: 'Traídas del extracto', accion: 'data-ir="movimientos|Movimientos"' });
-        var tit = S.comp ? 'Piden algo (de toda la temporada)' : 'Piden algo';
-        if (!c) return sel + franja(tit, p) + vacio('Aún no hay movimientos en ' + M.temp.NOMBRE, 'Apunta el primero con «Apuntar».');
+        // T1115 · De lo pendiente, una línea que lleva allí: se resuelve en Pendientes.
+        var np = loPendiente().total;
+        var pide = np ? '<button type="button" class="ec5-porhacer" data-ir="pendientes|"><b>' + np + (np === 1 ? ' cosa' : ' cosas') + ' por resolver</b><span>Ver</span></button>' : '';
+        if (!c) return pide + sel + vacio('Aún no hay movimientos en ' + M.temp.NOMBRE, 'Apunta el primero con «Apuntar».');
         var cif = '<div class="ec5-cif">' +
           '<div><small>Resultado</small><b>' + euros(c.resultado, { sinCent: true }) + '</b><em>Presupuesto ' + euros(c.presupuesto, { sinCent: true }) + '</em></div>' +
           '<div><small>Ingresos</small><b>' + euros(c.ingresos, { sinCent: true }) + '</b><em>' + (c.pctIng == null ? 'Sin presupuesto' : c.pctIng + ' % de lo previsto') + '</em></div>' +
@@ -653,7 +790,7 @@
           }).join('') || '<p class="aj5-nota">Nada todavía.</p>') +
           ap('Beneficio y reparto', '', fila('Beneficio', euros(c.resultado, { sinCent: true })) + fila('Repartido a los socios', euros(repartido(), { sinCent: true })) +
             '<div class="n-botones"><button type="button" class="u-btn" data-repartir>Repartir…</button></div>') + '</div>';
-        return sel + franja(tit, p) + cif + t + '<p class="aj5-nota">En rojo, un gasto que pasa de lo previsto. Al tocar una partida, sus categorías; al tocar una categoría, sus movimientos.</p>' + abajo;
+        return pide + sel + cif + t + '<p class="aj5-nota">En rojo, un gasto que pasa de lo previsto. Al tocar una partida, sus categorías; al tocar una categoría, sus movimientos.</p>' + abajo;
       }
       function repartido() { return suma(M.resultado.filter(function (x) { return x.ID_TEMPORADA === S.temp && si(x.ES_REPARTO); }).map(function (x) { return Math.abs(num(x.HASTA_HOY) || 0); })); }
 
@@ -665,40 +802,55 @@
         if (v === 'IVA') return htmlIva();
         if (S.ext) return htmlExtracto();
         var f = S.f;
-        var filtros = '<div class="ec5-filtros"><label class="aj5-busca"><span class="u-oculto">Buscar</span><input type="search" id="ec-busca" placeholder="Buscar" autocomplete="off" value="' + texto(S.busca) + '"></label>' +
-          '<select id="ec-f-cuenta" aria-label="Cuenta">' + opciones(M.cuentas.map(function (c) { return [c.ID, c.NOMBRE]; }), f.cuenta, 'Todas las cuentas') + '</select>' +
-          '<select id="ec-f-cat" aria-label="Categoría">' + opciones(M.cats.map(function (c) { return [c.ID, c.NOMBRE]; }), f.categoria || (f.categorias && f.categorias.length === 1 ? f.categorias[0] : ''), 'Todas las categorías') + '</select>' +
-          '<label class="aj5-check"><input type="checkbox" id="ec-f-borrados"' + (f.borrados ? ' checked' : '') + '><span>Ver borrados</span></label>' +
-          (f.categorias && f.competicion ? '<span class="aj5-nota">Solo ' + texto(comp(f.competicion)) + '</span>' : '') +
-          (f.categorias ? '<button type="button" class="u-btn u-btn-texto" data-quitar-desde>' + ICO_ATRAS + 'Volver al Resumen</button>' : '') +
-          '<button type="button" class="u-btn ec5-traer" data-extracto>' + ICO_BANCO + 'Traer el extracto</button></div>';
-        var g = movimientos(M.mov, Object.assign({}, f, { busca: S.busca }));
-        var l = tabla([{ t: 'Cuándo' }, { t: 'Concepto' }, { t: 'Competición', m: 1 }, { t: 'Importe', r: 1 }], g, function (m) {
-          var b = !!m.BORRADO, sinFac = m.TIPO === 'Gasto' && !m.ID_FACTURA && String(m.TIPO_IVA) !== '0%';
-          return '<tr tabindex="0" data-sel="' + texto(m.ID) + '"' + (S.sel === m.ID ? ' aria-current="true"' : '') + (b ? ' class="aj5-baja"' : '') + '>' +
-            '<td><b>' + texto(b ? 'Borrado' : hace(m.FECHA)) + '</b><small>' + fecha(m.FECHA, true) + '</small></td>' +
-            '<td><b' + (b ? ' class="ec5-tach"' : '') + '>' + texto(m.CONCEPTO) + '</b><small>' + texto(b ? m.MOTIVO_BORRADO : conCuenta(m.TIPO === 'Interno' ? 'Entre cuentas' : cat(m.ID_CATEGORIA), cue(m.ID_CUENTA))) +
-            (!b && sinFac ? ', <span class="ec5-falta">sin factura</span>' : '') + '</small></td>' +
-            '<td>' + texto(m.TIPO === 'Interno' ? '' : comp(m.ID_COMPETICION)) + '</td>' +
-            '<td class="num' + (b ? ' ec5-tach' : importe(m) > 0 && m.TIPO === 'Ingreso' ? ' ec5-sube' : '') + '">' + euros(importe(m), { signo: m.TIPO === 'Ingreso' }) + '</td></tr>';
-        }, vacio(S.busca || f.cuenta || f.categoria ? 'Nada con esos filtros' : 'Aún no hay movimientos en ' + M.temp.NOMBRE, ''));
+        var mandos = '<div class="ec5-filtros ec5-mandos"><label class="aj5-busca" data-cab-buscar><span class="u-oculto">Buscar en Movimientos</span><input type="search" id="ec-busca" placeholder="Equipo, persona o concepto" autocomplete="off" value="' + texto(S.busca) + '"></label>' +
+          '<div class="ec5-vistas ec5-ancho" role="group" aria-label="Qué se ve">' + QUE_SE_VE.map(function (o) { return '<button type="button" data-v="' + o[0] + '" aria-pressed="' + (o[0] === (f.v || '')) + '">' + o[1] + '</button>'; }).join('') + '</div>' +
+          (f.desde ? '<button type="button" class="u-btn u-btn-texto" data-quitar-desde>' + ICO_ATRAS + 'Volver al Resumen</button>' : '') +
+          '<button type="button" class="u-btn ec5-traer ec5-ancho" data-extracto>' + ICO_BANCO + 'Traer el extracto</button></div>';
+        var g = movimientos(M.mov, Object.assign({}, f, { busca: S.busca, staff: pagoStaff, falta: falta, texto: function (m) { var d = dicho(m); return [d.quien, d.de, ctr(m.ID_CONTRAPARTE), falta(m) ? '' : cat(m.ID_CATEGORIA)].join(' '); } }));
+        g.forEach(function (x) { x.sub = [x.entran ? 'Entran ' + euros(x.entran) : '', x.salen ? (x.entran ? 'salen ' : 'Salen ') + euros(x.salen) : ''].filter(String).join(', '); });
+        var ult = '';
+        // El día, una vez por día; si se ordena por otra columna, en todas (.ec5-rep, en konamigas.css).
+        var dia = function (m) { var d = fecha(m.FECHA, true), rep = d === ult; ult = d; return '<td data-ord-valor="' + texto(String(m.FECHA).slice(0, 10)) + '"><span' + (rep ? ' class="ec5-rep"' : '') + '>' + d + '</span></td>'; };
+        var filaMov = function (m, dentro) {
+          var b = !!m.BORRADO, d = dicho(m), de = d.falta ? '<span class="ec5-falta">Falta la categoría</span>' : texto(dentro ? cat(m.ID_CATEGORIA) : d.de), interno = m.TIPO === 'Interno';
+          return '<tr tabindex="0" data-sel="' + texto(m.ID) + '"' + (dentro ? ' data-ord-con' : '') + (S.sel === m.ID ? ' aria-current="true"' : '') + (b || dentro ? ' class="' + (b ? 'aj5-baja' : 'ec5-dentro') + '"' : '') + '>' +
+            (dentro ? '<td></td>' : dia(m)) + '<td><b' + (b ? ' class="ec5-tach"' : '') + '>' + texto(d.quien) + '</b><small class="ec5-movil-b2">' + (b ? texto('Borrado: ' + m.MOTIVO_BORRADO) : de) + '</small></td>' +
+            '<td>' + (b ? texto('Borrado: ' + m.MOTIVO_BORRADO) : de) + '</td>' +
+            '<td>' + (interno ? '' : texto(comp(m.ID_COMPETICION)) + '<small>' + texto(cue(m.ID_CUENTA)) + '</small>') + '</td>' +
+            '<td class="num' + (b ? ' ec5-tach' : m.TIPO === 'Ingreso' ? ' ec5-sube' : '') + '">' + euros(importe(m), { signo: m.TIPO === 'Ingreso' }) + '</td></tr>';
+        };
+        var hayFiltros = S.busca || puestos().length;
+        var l = tabla([{ t: 'Día' }, { t: 'Quién' }, { t: 'De qué', m: 1 }, { t: 'Competición y cuenta', m: 1 }, { t: 'Importe', r: 1 }], g, function (m) {
+          if (!m.grupo) return filaMov(m);
+          var k = 'staff|' + m.grupo, ab = !!S.abiertas[k] || m.filas.some(function (x) { return x.ID === S.sel; }), ns = m.filas.map(function (x) { return dicho(x).quien; }).filter(function (x, i, t) { return t.indexOf(x) === i; });
+          var de = ns.length === 1 ? ns[0] : ns.length + ' personas: ' + (ns.length > 3 ? ns.slice(0, 2).join(', ') + ' y ' + (ns.length - 2) + ' más' : ns.slice(0, -1).join(', ') + ' y ' + ns[ns.length - 1]);
+          var cs = m.filas.map(function (x) { return comp(x.ID_COMPETICION); }).filter(function (x, i, t) { return t.indexOf(x) === i; });
+          return '<tr tabindex="0" data-abre="' + texto(k) + '" aria-expanded="' + ab + '">' + dia(m) + '<td><b>Pagos al staff</b><small class="ec5-movil-b2">' + texto(de) + '</small></td><td>' + texto(de) + '</td><td>' + texto(cs.length === 1 ? cs[0] : 'Varias') + '<small>' + texto(cue(m.ID_CUENTA)) + '</small></td>' +
+            '<td class="num">' + euros(m.total) + '<small>' + (ab ? 'Cerrar' : 'Ver') + '</small></td></tr>' + (ab ? m.filas.map(function (x) { return filaMov(x, true); }).join('') : '');
+        }, hayFiltros ? vacio('Nada con esos filtros.', '', '<div class="n-botones"><button type="button" class="u-btn" data-quitar-todo>Quitar los filtros</button></div>') : vacio('Aún no hay movimientos en ' + M.temp.NOMBRE, ''), 'ec5-mov');
         var m = M.mov.filter(function (x) { return x.ID === S.sel; })[0];
-        return filtros + htmlHecho() + htmlEsperan() + marco(l, m ? fichaMovimiento(m) : '');
+        return mandos + htmlHecho() + htmlEsperan() + marco(l, m ? fichaMovimiento(m) : '');
       }
       function fichaMovimiento(m) {
-        var b = !!m.BORRADO, total = conIva(m.BASE, m.TIPO_IVA), fac = M.ix.fac[m.ID_FACTURA];
-        var tipo = m.TIPO === 'Interno' ? 'Entre cuentas' : m.TIPO;
-        return '<div class="aj5-fcab"><div><span class="aj5-cod">' + texto(tipo + ' del ' + fecha(m.FECHA)) + '</span><h2>' + texto(m.CONCEPTO) + '</h2>' + (b ? pill('Borrado el ' + fecha(m.BORRADO, true), 'x') : '') + '</div>' +
-            (b ? '' : '<button type="button" class="u-btn" data-editar>Editar el movimiento</button>') + '</div>' +
+        var b = !!m.BORRADO, total = conIva(m.BASE, m.TIPO_IVA), fac = M.ix.fac[m.ID_FACTURA], d = dicho(m), f0 = deIso(m.FECHA);
+        var tipo = m.TIPO === 'Interno' ? 'Entre cuentas' : m.TIPO === 'Ingreso' ? 'Entra' : 'Sale', conFac = m.TIPO === 'Gasto' && String(m.TIPO_IVA) !== '0%';
+        // T1115 · Si no la pide Pendientes, es que se dijo «No hace falta» (de este cargo o de su proveedor).
+        var pide = conFac && !fac && M.pend.some(function (p) { return p.QUE === 'Sin factura' && p.ID_MOVIMIENTO === m.ID; });
+        var papel = fac ? fila(texto(fac.TIPO + ' ' + fac.NUMERO), fac.ARCHIVO_URL ? '<a href="' + texto(fac.ARCHIVO_URL) + '" target="_blank" rel="noopener">Ver el PDF</a>' : 'sin PDF')
+          : m.TIPO === 'Ingreso' ? '<p class="aj5-nota">Las facturas de los equipos se emiten en Facturas.</p>'
+          : !conFac ? '<p class="aj5-nota">Sin IVA: no hace falta.</p>'
+          : b ? '<p class="aj5-nota">Sin factura.</p>'
+          : '<div class="n-botones aj5-bots">' + (pide ? '<button type="button" class="u-btn" data-subir-de="' + texto(m.ID) + '">Subir la factura</button><button type="button" class="u-btn u-btn-texto" data-sin-factura="' + texto(m.ID) + '|Este cargo|' + texto(d.quien) + '">No hace falta</button>'
+            : '<button type="button" class="u-btn" data-sin-factura="' + texto(m.ID) + '||' + texto(d.quien) + '">Pedir la factura</button>') + '</div>';
+        return '<div class="aj5-fcab"><div><span class="aj5-cod">' + texto(tipo + (f0 ? ', ' + f0.getDate() + ' de ' + MESES[f0.getMonth()] + (String(f0.getFullYear()) === hoy().slice(0, 4) ? '' : ' de ' + f0.getFullYear()) : '')) + '</span><h2>' + texto(d.quien) + '</h2>' + (b ? pill('Borrado el ' + fecha(m.BORRADO, true), 'x') : '') + '</div>' +
+            (b ? '' : '<button type="button" class="u-btn' + (falta(m) ? ' u-btn-accion' : '') + '" data-editar>' + (falta(m) ? 'Poner la categoría' : 'Editar el movimiento') + '</button>') + '</div>' +
           (b ? '<div class="aj5-toca"><span><b>Borrado: ' + texto(m.MOTIVO_BORRADO) + '</b>No cuenta en nada. Recuperado, vuelve a contar.</span><button type="button" class="u-btn" data-recuperar>Recuperar</button></div>' : '') +
           ap('Importe', '', fila('Total', euros(total)) + (String(m.TIPO_IVA) !== '0%' ? fila('Sin IVA', euros(m.BASE)) + fila('IVA ' + texto(m.TIPO_IVA), euros(red(total - num(m.BASE)))) : fila('IVA', '0 %'))) +
-          ap('Datos', '', '<dl class="aj5-dl">' + [[m.TIPO === 'Interno' ? 'De' : 'Cuenta', cue(m.ID_CUENTA)], ['A', m.TIPO === 'Interno' ? cue(m.ID_CUENTA_DESTINO) : ''],
-            [m.TIPO === 'Ingreso' ? 'Paga' : 'Cobra', ctr(m.ID_CONTRAPARTE)], ['Categoría', cat(m.ID_CATEGORIA)], ['Competición', m.TIPO === 'Interno' ? '' : comp(m.ID_COMPETICION)],
+          ap('Datos', '', '<dl class="aj5-dl">' + [['Qué es', m.CONCEPTO === d.quien ? '' : m.CONCEPTO], [m.TIPO === 'Interno' ? 'De' : 'Cuenta', cue(m.ID_CUENTA)], ['A', m.TIPO === 'Interno' ? cue(m.ID_CUENTA_DESTINO) : ''],
+            [m.TIPO === 'Ingreso' ? 'Paga' : 'Cobra', ctr(m.ID_CONTRAPARTE) === d.quien || /^(externo|equipos)$/i.test(ctr(m.ID_CONTRAPARTE)) ? '' : ctr(m.ID_CONTRAPARTE)], ['Categoría', m.TIPO === 'Interno' ? '' : falta(m) ? 'Falta la categoría' : cat(m.ID_CATEGORIA)], ['Competición', m.TIPO === 'Interno' ? '' : comp(m.ID_COMPETICION)],
             ['Liga', M.ix.liga[m.ID_LIGA] ? M.ix.liga[m.ID_LIGA].NOMBRE : ''], ['Extraordinario', si(m.EXTRAORDINARIO) ? 'Sí: de una vez, aparte en el Histórico' : ''], ['Notas', m.NOTAS]].filter(function (x) { return x[1]; })
             .map(function (x) { return '<div><dt>' + x[0] + '</dt><dd>' + texto(x[1]) + '</dd></div>'; }).join('') + '</dl>') +
-          (m.TIPO === 'Interno' ? '' : ap('Factura o ticket', fac ? '' : m.TIPO === 'Gasto' && String(m.TIPO_IVA) !== '0%' ? 'falta' : '',
-            fac ? fila(texto(fac.TIPO + ' ' + fac.NUMERO), fac.ARCHIVO_URL ? '<a href="' + texto(fac.ARCHIVO_URL) + '" target="_blank" rel="noopener">Ver el PDF</a>' : 'sin PDF')
-              : '<p class="aj5-nota">' + (m.TIPO === 'Gasto' ? 'Sube la factura o el ticket en Facturas («Subir una recibida») y elígela al editar.' : 'Las facturas de los equipos se emiten en Facturas.') + '</p>')) +
+          (m.TIPO === 'Interno' ? '' : ap('Factura o ticket', fac || !conFac || b ? '' : pide ? 'falta' : 'no hace falta', papel)) +
           (b ? '' : '<div class="n-botones aj5-pie"><button type="button" class="u-btn u-btn-texto" data-borrar>Borrar el movimiento…</button></div>');
       }
 
@@ -844,19 +996,24 @@
 
       function htmlCaja() {
         if (vista() === 'Staff') return htmlStaff();
-        var p = piden(M.saldos, [], hoy()).map(function (x) { return { t: x.t, d: x.d, accion: 'data-sel-caja="' + texto(x.id) + '"' }; });
-        var ordenadas = M.saldos.slice().sort(function (a, b) {
-          var pa = a.ID_STAFF && num(a.SALDO) > 0 && !si(a.STAFF_ACTIVO), pb = b.ID_STAFF && num(b.SALDO) > 0 && !si(b.STAFF_ACTIVO);
-          return pb - pa || (b.TIPO === 'Banco') - (a.TIPO === 'Banco') || num(b.SALDO) - num(a.SALDO);
-        });
-        var l = tabla([{ t: 'Quién tiene el dinero' }, { t: 'Desde' }, { t: 'Tiene', r: 1 }], [{ titulo: '', filas: ordenadas }], function (s) {
-          var fuera = s.ID_STAFF && !si(s.STAFF_ACTIVO), largo = s.ID_STAFF && num(s.SALDO) > 0 && (fuera || diasEntre(s.DESDE, hoy()) >= PIDE_DIAS);
-          return '<tr tabindex="0" data-sel="' + texto(s.ID) + '"' + (S.sel === s.ID ? ' aria-current="true"' : '') + '><td><b>' + texto(s.ID_STAFF ? s.APODO || s.NOMBRE : s.NOMBRE) + '</b><small>' +
-            texto(fuera ? 'Ya no está en el staff' : s.ID_STAFF ? 'Caja del staff' : s.TIPO) + '</small></td><td>' + (num(s.SALDO) > 0 && s.DESDE ? texto(hace(s.DESDE)) : '') + '</td>' +
-            '<td class="num' + (largo ? ' ec5-neg' : '') + '">' + euros(s.SALDO) + '</td></tr>';
-        }, vacio('Aún no hay cuentas', 'Las cuentas se dan de alta en Ajustes.'));
-        var s = M.saldos.filter(function (x) { return x.ID === S.sel; })[0];
-        return franja('Piden algo', p) + marco(l, s ? fichaCaja(s) : '');
+        var g = cajas(M.saldos);
+        var lista = function (filas, vacioHtml) {
+          return tabla([{ t: 'Quién tiene el dinero' }, { t: 'Tiene', r: 1 }], [{ titulo: '', filas: filas }], function (s) {
+            var fuera = s.ID_STAFF && !si(s.STAFF_ACTIVO), con = num(s.SALDO) > 0 && s.ID_STAFF && s.DESDE, largo = con && (fuera || diasEntre(s.DESDE, hoy()) >= PIDE_DIAS);
+            return '<tr tabindex="0" data-sel="' + texto(s.ID) + '"' + (S.sel === s.ID ? ' aria-current="true"' : '') + '><td><b>' + texto(s.ID_STAFF ? s.APODO || s.NOMBRE : s.NOMBRE) + '</b><small>' +
+              texto(fuera ? 'Ya no está en el staff' : s.ID_STAFF ? 'Caja del staff' : s.TIPO) + (con ? ', <span' + (largo ? ' class="ec5-falta"' : '') + '>desde ' + texto(hace(s.DESDE)) + '</span>' : '') + '</small></td><td class="num">' + euros(s.SALDO) + '</td></tr>';
+          }, vacioHtml || '');
+        };
+        var plegado = function (filas, t, sub) {
+          return !filas.length ? '' : '<details class="ec5-fuera"' + (filas.some(function (x) { return x.ID === S.sel; }) ? ' open' : '') + '><summary>' + texto(t) + (sub ? ' <small>' + texto(sub) + '</small>' : '') + '</summary>' + lista(filas) + '</details>';
+        };
+        var n = function (l, uno, varios) { return l.length === 1 ? '1 caja ' + uno : l.length + ' cajas ' + (varios || uno); };
+        var ahora = g.cero.filter(function (s) { return s.ID_STAFF && si(s.STAFF_ACTIVO); }).length, antes = g.cero.filter(function (s) { return s.ID_STAFF && !si(s.STAFF_ACTIVO); }).length;
+        var l = '<div>' + (M.saldos.length ? '<p class="ec5-tot">En total, <b>' + euros(g.total) + '</b></p>' : '') + lista(g.ver, vacio('Aún no hay cuentas', 'Las cuentas se dan de alta en Ajustes.')) +
+          plegado(g.poco, n(g.poco, 'con menos de ' + CAJA_POCO + ' €'), euros(suma(g.poco, 'SALDO')) + ' en total') +
+          plegado(g.cero, n(g.cero, 'a cero'), [ahora ? ahora + ' del staff de ahora' : '', antes ? antes + ' de quien ya no está' : ''].filter(String).join(' y ')) + '</div>';
+        var s = M.ix.saldo[S.sel];
+        return marco(l, s ? fichaCaja(s) : '');
       }
       function fichaCaja(s) {
         var fuera = s.ID_STAFF && !si(s.STAFF_ACTIVO), saldo = num(s.SALDO) || 0;
@@ -866,8 +1023,8 @@
         return '<div class="aj5-fcab"><div><span class="aj5-cod">' + texto(fuera ? 'Ya no está en el staff' : s.ID_STAFF ? 'Caja del staff' : s.TIPO) + '</span><h2>' + texto(s.APODO || s.NOMBRE) + '</h2>' +
             '<span class="aj5-suave">Tiene <b>' + euros(saldo) + '</b>' + (saldo > 0 && s.DESDE ? '; lo más antiguo, del ' + delDia(s.DESDE) : '') + '</span>' + '</div></div>' +
           (fuera && saldo > 0 ? '<div class="aj5-toca"><span><b>Ya no está y tiene ' + euros(saldo) + ' de Konamigas</b>«Lo ha devuelto» lo pasa al banco; «Darlo por perdido» lo apunta como gasto y deja la caja a cero.</span></div>' +
-            '<div class="n-botones aj5-bots"><button type="button" class="u-btn u-btn-accion" data-resolver="devuelto">Lo ha devuelto</button><button type="button" class="u-btn" data-resolver="perdido">Darlo por perdido</button></div>'
-            : s.ID_STAFF && saldo > 0 ? '<div class="n-botones aj5-bots"><button type="button" class="u-btn u-btn-accion" data-pasar>Pasar ' + euros(saldo) + ' al banco</button></div>' : '') +
+            '<div class="n-botones aj5-bots"><button type="button" class="u-btn u-btn-accion" data-resolver="devuelto" data-caja="' + texto(s.ID) + '">Lo ha devuelto</button><button type="button" class="u-btn" data-resolver="perdido" data-caja="' + texto(s.ID) + '">Darlo por perdido</button></div>'
+            : s.ID_STAFF && saldo > 0 ? '<div class="n-botones aj5-bots"><button type="button" class="u-btn u-btn-accion" data-pasar="' + texto(s.ID) + '">Pasar ' + euros(saldo) + ' al banco</button></div>' : '') +
           ap('Lo que ha pasado', s.ID_STAFF ? '' : 'en ' + M.temp.NOMBRE, movs.slice(0, 30).map(function (m) {
             return fila(texto(m.CONCEPTO) + '<small>' + fecha(m.FECHA, true) + '</small>', '<span class="' + (num(m.IMPORTE) > 0 ? 'ec5-sube' : '') + '">' + euros(m.IMPORTE, { signo: true }) + '</span>');
           }).join('') || '<p class="aj5-nota">Sin movimientos.</p>');
@@ -893,7 +1050,7 @@
         vacio(st.fuera.length ? 'Nadie del staff tiene nada pendiente' : 'Nadie del staff ha cobrado ni pagado aún', '')) +
           (st.fuera.length ? '<details class="ec5-fuera"' + (st.fuera.some(function (y) { return y.ID_STAFF === S.sel; }) ? ' open' : '') + '><summary>Ya no están y no tienen nada pendiente (' + st.fuera.length + ')</summary>' + lista([['', st.fuera, alDia]], '') + '</details>' : '') + '</div>';
         var x = M.staff.filter(function (y) { return y.ID_STAFF === S.sel; })[0];
-        return '<p class="aj5-nota">Lo pagado de arbitraje cubre arbitrajes y lo de gestión, gestiones. Lo que quedó sin pagar de temporadas anteriores va en «De antes».</p>' + franja('Piden algo', p) + marco(l, x ? fichaStaff(x) : '');
+        return '<p class="aj5-nota">Lo pagado de arbitraje cubre arbitrajes y lo de gestión, gestiones. Lo que quedó sin pagar de temporadas anteriores va en «De antes».</p>' + franja('Por corregir', p) + marco(l, x ? fichaStaff(x) : '');
       }
       function fichaStaff(x) {
         var g = T.filas('STAFF_GANADO').filter(function (y) { return y.ID_STAFF === x.ID_STAFF; });
@@ -920,28 +1077,65 @@
 
       /* ---------- Pendientes ---------- */
 
+      function filaPend(x) {
+        return '<button type="button" class="ec5-pf" data-sel="' + texto(x.id) + '"' + (S.sel === x.id ? ' aria-current="true"' : '') + '><span><b>' + texto(x.t) + '</b><small>' + texto(x.d) + '</small></span><span class="ec5-im">' + euros(x.i) + '</span></button>';
+      }
       function htmlPendientes() {
-        var r = pendientes(M.pend, S.pend, cajasPiden());
-        var chips = '<div class="ec5-filtros"><button type="button" class="u-btn' + (!S.pend ? ' ec5-on' : '') + '" data-pend="">Todos <b>' + r.total + '</b></button>' + r.contadores.map(function (c) {
-          return '<button type="button" class="u-btn' + (S.pend === c[0] ? ' ec5-on' : '') + '" data-pend="' + texto(c[0]) + '">' + texto(PEND[c[0]][0]) + ' <b>' + c[1] + '</b></button>'; }).join('') + '</div>';
-        var accion = function (p) {
-          return { 'Por emitir': '<button type="button" class="u-btn u-btn-accion" data-emitir="' + texto(p.REF_ID) + '">Emitir</button>',
-            'Por cobrar': '<button type="button" class="u-btn" data-ir-fac="' + texto(p.ID_FACTURA) + '">Ver la factura</button>',
-            'Por pagar': '<button type="button" class="u-btn" data-pagar-fac="' + texto(p.ID_FACTURA) + '">Apuntar el pago</button>',
-            'Sin PDF': '<button type="button" class="u-btn" data-ir-fac="' + texto(p.ID_FACTURA) + '">Poner el PDF</button>',
-            'Sin factura': '<button type="button" class="u-btn" data-ir-mov="' + texto(p.ID_MOVIMIENTO) + '">Ver el movimiento</button>',
-            'Pago sin dueño': '<button type="button" class="u-btn" data-ir-mov="' + texto(p.ID_MOVIMIENTO) + '">Corregir</button>' }[p.QUE] || '';
+        var r = loPendiente(), pr = r.prisa;
+        var cif = '<div class="ec5-cif ec5-cif3">' + [['Por recoger', r.recoger, 'de las cajas'], ['Por cobrar', r.cobrar, 'de facturas'], ['Por pagar', r.pagar, 'facturas y staff']].map(function (x) {
+          return '<div><small>' + x[0] + '</small><b>' + euros(x[1]) + '</b><em>' + x[2] + '</em></div>'; }).join('') + '</div>';
+        var bloque = function (t, h) { return h ? '<section><h3 class="ec5-bt">' + t + '</h3><div class="ec5-pl">' + h + '</div></section>' : ''; };
+        // Lo que se abre: qué falta, por qué y, dentro, sus filas.
+        var abre = function (k, t, d, dentro) {
+          var ab = !!S.abiertas[k];
+          return '<button type="button" class="ec5-pf" data-abre="' + k + '" aria-expanded="' + ab + '"><span><b>' + texto(t) + '</b><small>' + texto(d) + '</small></span><span class="ec5-im">' + (ab ? 'Cerrar' : 'Ver') + '</span></button>' + (ab ? '<div class="ec5-pd">' + dentro + '</div>' : '');
         };
-        var filas = r.filas;
-        var l = tabla([{ t: 'Qué falta', m: 1 }, { t: 'Qué es' }, { t: 'Cuándo', m: 1 }, { t: 'Importe', r: 1 }, { t: '' }], [{ titulo: '', filas: filas }], function (p) {
-          var k = PEND[p.QUE] || [p.QUE, 'x'];
-          var det = texto(p.DETALLE || p.NUMERO || (p.QUE === 'Por emitir' ? 'Pidió factura y ha pagado' : ''));
-          var cuando = p.FECHA ? '<small><span class="ec5-movil">' + fecha(p.FECHA, true) + '</span></small>' : ''; // T1006: debajo, no con «·»
-          return '<tr><td>' + pill(k[0], k[1]) + '</td><td><span class="ec5-movil ec5-movil-b">' + pill(k[0], k[1]) + '</span><b>' + texto(p.NOMBRE) + '</b><small>' + det + '</small>' + cuando + '</td>' +
-            '<td>' + (p.FECHA ? fecha(p.FECHA, true) : '') + '</td><td class="num">' + (p.TOTAL !== undefined && p.TOTAL !== '' ? euros(p.TOTAL) : '') + '</td><td class="num">' +
-            (p._caja ? '<button type="button" class="u-btn" data-sel-caja="' + texto(p._caja) + '">Resolver</button>' : accion(p)) + '</td></tr>';
-        }, vacio('No falta nada', 'Lo que se apunte a medias o quede por hacer saldrá aquí.'));
-        return chips + l;
+        var otras = pr.otras ? 'De otras temporadas: ' + pr.otras + (pr.otras === 1 ? ' cargo que no se pide: sigue' : ' cargos que no se piden: siguen') + ' en Movimientos' : '', np = pr.proveedores.length;
+        var prisa = (pr.facturas ? abre('facturas', (pr.facturas === 1 ? 'Falta 1 factura' : 'Faltan ' + pr.facturas + ' facturas') + ' de ' + np + (np === 1 ? ' proveedor' : ' proveedores'), 'De esta temporada, para deducir ' + euros(pr.iva) + ' de IVA',
+            pr.proveedores.map(filaPend).join('') + (otras ? '<p class="aj5-nota">' + otras + '</p>' : '')) : '') +
+          (pr.papeles.length ? abre('papeles', pr.papeles.length === 1 ? '1 factura sin su PDF' : pr.papeles.length + ' facturas sin su PDF', 'Ya pagadas, para la gestoría', pr.papeles.map(filaPend).join('')) : '') +
+          (pr.cajas.length ? '<button type="button" class="ec5-pf" data-ir="caja|Cajas"><span><b>' + (pr.cajas.length === 1 ? '1 caja' : pr.cajas.length + ' cajas') + ' con menos de ' + CAJA_POCO + ' €</b><small>' + euros(suma(pr.cajas, 'SALDO')) + ' en total</small></span><span class="ec5-im">Ver en Caja</span></button>' : '') +
+          (otras && !pr.facturas ? '<p class="aj5-nota">' + otras + '</p>' : '');
+        var x = r.dinero.concat(r.decidir, pr.proveedores, pr.papeles).filter(function (y) { return y.id === S.sel; })[0];
+        return marco('<div>' + cif + bloque('Dinero', r.dinero.map(filaPend).join('')) + bloque('Por decidir', r.decidir.map(filaPend).join('')) +
+          (r.total ? '' : vacio('No hay nada por resolver.', 'Lo que pida dinero o una decisión saldrá aquí.')) + bloque('Sin prisa', prisa) + '</div>', x ? fichaPendiente(x) : '');
+      }
+      /** T1115 · La ficha de algo pendiente: lo justo para decidir y su botón (con otro, si hay otra salida). */
+      function fichaPendiente(x) {
+        var tipo = x.id.split(':')[0], p = x.p || {}, dl = [], bs = [], nota = '', dentro = '';
+        var b = function (t, attr) { bs.push('<button type="button" class="u-btn' + (bs.length ? '' : ' u-btn-accion') + '" ' + attr + '>' + texto(t) + '</button>'); };
+        var a = function (k, v) { return k + '="' + texto(v) + '"'; };
+        if (tipo === 'caja') {
+          dl = [['Quién la tiene', x.caja.APODO || x.caja.NOMBRE], ['Lo más antiguo', fecha(x.caja.DESDE)]];
+          if (x.fuera) { b('Lo ha devuelto', 'data-resolver="devuelto" ' + a('data-caja', x.caja.ID)); b('Darlo por perdido', 'data-resolver="perdido" ' + a('data-caja', x.caja.ID)); nota = '«Lo ha devuelto» lo pasa al banco; «Darlo por perdido» lo apunta como gasto y deja la caja a cero.'; }
+          else { b('Pasar al banco', a('data-pasar', x.caja.ID)); dl.push(['Va a', cue(banco())]); }
+        } else if (tipo === 'pagar') {
+          dl = [['Factura', p.NUMERO], ['PDF', x.sinPdf ? 'Falta' : '']];
+          b('Apuntar el pago', a('data-pagar-fac', p.ID_FACTURA)); if (x.sinPdf) b('Poner el PDF', a('data-poner-pdf', p.ID_FACTURA)); else b('Ver la factura', a('data-ir-fac', p.ID_FACTURA));
+        } else if (tipo === 'cobrar') { dl = [['Factura', p.NUMERO]]; b('Ya ha pagado', a('data-cobrada', p.ID_FACTURA)); nota = '«Ya ha pagado» da la factura por pagada. El cobro, si no está, se apunta en Equipos.'; b('Ver la factura', a('data-ir-fac', p.ID_FACTURA)); }
+        else if (tipo === 'staff') { dl = [['Arbitraje', x.arbitraje ? euros(x.arbitraje) : ''], ['Gestión', x.gestion ? euros(x.gestion) : '']]; b('Ver a quién', 'data-ir="caja|Staff"'); }
+        else if (tipo === 'factura' || tipo === 'prov') {
+          var n = x.cargos.length, c = x.cargos[0];
+          dl = n === 1 ? [['Qué es', c.NOMBRE === x.nombre ? '' : c.NOMBRE], ['Pagado el', fecha(c.FECHA)]] : [['Cargos', String(n)]];
+          dl.push(['IVA por deducir', euros(x.iva)]);
+          b(n === 1 ? 'Subir la factura' : 'Subir las facturas', a('data-subir-de', x.cargos.map(function (y) { return y.ID_MOVIMIENTO; }).join(',')));
+          b('No hace falta', a('data-sin-factura', c.ID_MOVIMIENTO + '|' + (n > 1 ? 'Siempre' : 'Este cargo') + '|' + x.nombre));
+          if (n > 1) nota = '«No hace falta» vale también para los cargos que vengan de ' + x.nombre + '. Se puede volver atrás.';
+        } else if (tipo === 'papel') { dl = [['Factura', p.NUMERO]]; b('Poner el PDF', a('data-poner-pdf', p.ID_FACTURA)); }
+        else if (tipo === 'emitir') { dl = [['Pagó el', fecha(p.FECHA)]]; b('Hacer la factura', a('data-emitir', p.REF_ID)); }
+        else if (tipo === 'banco') { if (x.varios) b('Ver los movimientos', 'data-ir="movimientos|Movimientos"'); else { dl = [['El banco dice', x.ext.CONCEPTO], ['Cuenta', cue(x.ext.ID_CUENTA)]]; b('Apuntar el movimiento', a('data-ext-linea', x.ext.ID)); } }
+        else if (tipo === 'dueno') { dl = [['Qué es', p.NOMBRE], ['Pagado el', fecha(p.FECHA)]]; b('Corregir el movimiento', a('data-ir-mov', p.ID_MOVIMIENTO)); }
+        else if (tipo === 'categorias') {
+          dentro = '<div class="aj5-form">' + x.cats.map(function (m) {
+            var ops = M.cats.filter(function (c) { return c.TIPO === m.TIPO && !sinCategoria(c._real); }).map(function (c) { return [c.ID, c.NOMBRE]; });
+            return campo(texto(m.CONCEPTO + ', ' + euros(m.TOTAL)), '<select data-poner-cat="' + texto(m.ID) + '">' + opciones(ops, (S.cats || {})[m.ID] || '', 'Elegir categoría') + '</select>', texto('Del ' + delDia(m.FECHA) + (m.NOTAS ? '. ' + m.NOTAS : '')));
+          }).join('') + '</div>';
+          b('Guardar las categorías', 'data-guardar-cats');
+        }
+        dl = dl.filter(function (y) { return y[1]; });
+        return '<div class="aj5-fcab"><div><span class="aj5-cod">' + (tipo === 'prov' ? 'Facturas que faltan' : x.k ? 'Dinero' : tipo === 'papel' ? 'Falta el PDF' : 'Por decidir') + '</span><h2>' + texto(x.t) + '</h2><b class="ec5-fi">' + euros(x.i) + '</b><span class="aj5-suave">' + texto(x.d) + '</span></div></div>' +
+          (dl.length ? ap('Datos', '', '<dl class="aj5-dl">' + dl.map(function (y) { return '<div><dt>' + y[0] + '</dt><dd>' + texto(y[1]) + '</dd></div>'; }).join('') + '</dl>') : '') + dentro +
+          '<div class="n-botones">' + bs.join('') + '</div>' + (nota ? '<p class="aj5-nota">' + texto(nota) + '</p>' : '');
       }
 
       /* ---------- Presupuesto e Histórico ---------- */
@@ -1146,9 +1340,28 @@
       /** Cambiar de temporada: lo elegido era de la otra. '' = la de ahora. */
       function ponerTemp(id) { S.temp = id || (temporadaDe(M.temps, hoy()) || {}).ID || ''; S.sel = ''; S.comp = ''; return leerMovimientos().then(pintar, sinMovimientos); }
       function formFiltros() {
-        formulario('Filtros', '', campo('Temporada', sel('f-temp', M.temps.map(function (t) { return [t.ID, t.NOMBRE]; }), S.temp)), 'Ver la temporada', function () {
-          var id = val('f-temp'); return id && id !== S.temp ? ponerTemp(id) : null;
-        });
+        var conTemp = !!ctx.disenoNuevo && M.temps.length > 1, f = S.f, enMov = enLista();
+        var temporada = conTemp ? campo('Temporada', sel('f-temp', M.temps.map(function (t) { return [t.ID, t.NOMBRE]; }), S.temp)) : '';
+        if (!enMov) {
+          formulario('Filtros', '', temporada, 'Ver la temporada', function () { var id = val('f-temp'); return id && id !== S.temp ? ponerTemp(id) : null; });
+          return;
+        }
+        // T1115 · Las categorías por lo que entra y lo que sale; las cuentas de quien ya no está, aparte.
+        var grupo = function (t, ops, v) { return ops.length ? '<optgroup label="' + t + '">' + opciones(ops, v) + '</optgroup>' : ''; }, st = catsStaff();
+        var fuera = function (c) { var s = M.ix.saldo[c.ID]; return !!(s && s.ID_STAFF && !si(s.STAFF_ACTIVO)); }, dichas = function (l) { return l.map(function (c) { return [c.ID, cue(c.ID)]; }); };
+        var vc = f.staff ? 'staff' : f.categoria || (f.categorias && f.categorias.length === 1 ? f.categorias[0] : ''), porTipo = function (t) { return M.cats.filter(function (c) { return c.TIPO === t && !sinCategoria(c._real) && !(t === 'Gasto' && st.indexOf(c.ID) >= 0 && st.length > 1 && c.ID !== vc); }).map(function (c) { return [c.ID, c.NOMBRE]; }); };
+        formulario('Filtros', '', '<div class="ec5-mando">' + campo('Qué se ve', sel('f-v', QUE_SE_VE, f.v)) + '</div>' + temporada +
+          campo('Cuenta', '<select id="f-cuenta"><option value="">Todas</option>' + grupo('En uso', dichas(M.cuentas.filter(function (c) { return !fuera(c); })), f.cuenta) + grupo('Ya no están', dichas(M.cuentas.filter(fuera)), f.cuenta) + '</select>') +
+          campo('Categoría', '<select id="f-cat"><option value="">Todas</option>' + grupo('Entra', porTipo('Ingreso'), vc) + grupo('Sale', (st.length > 1 ? [['staff', 'Staff: arbitraje y gestión']] : []).concat(porTipo('Gasto')), vc) + grupo('Falta', [['-', 'Sin categoría']], vc) + '</select>') +
+          campo('Competición', sel('f-comp', M.compsTemp.map(function (c) { return [c.ID, c.NOMBRE_COMERCIAL || c.NOMBRE]; }).concat([['-', 'General (de ninguna)']]), f.competicion, 'Todas')) +
+          '<label class="aj5-check"><input type="checkbox" id="f-borrados"' + (f.borrados ? ' checked' : '') + '><span>Ver borrados</span></label>' +
+          '<div class="n-botones">' + (puestos().length ? '<button type="button" class="u-btn u-btn-texto" data-quitar-todo>Quitar los filtros</button>' : '') + '<button type="button" class="u-btn ec5-mando" data-extracto>Traer el extracto</button></div>',
+          'Ver los movimientos', function () {
+            var id = conTemp ? val('f-temp') : S.temp, otra = id && id !== S.temp, c = val('f-cat');
+            S.f = { ftipo: f.ftipo, v: val('f-v'), cuenta: val('f-cuenta'), competicion: otra && val('f-comp') !== '-' ? '' : val('f-comp'), borrados: val('f-borrados') };
+            if (c === 'staff') { S.f.categorias = st; S.f.staff = 1; } else S.f.categoria = c;
+            return otra ? ponerTemp(id) : null;
+          });
       }
       function importeIn(id, v) { return inp(id, v, 'number', ' step="0.01" min="0" inputmode="decimal"'); }
       function opcCuentas() { return M.cuentas.map(function (c) { return [c.ID, c.NOMBRE]; }); }
@@ -1215,7 +1428,7 @@
             // La categoría se rehace solo al cambiar de tipo (las de ingreso o las de gasto), sin perder lo elegido.
             var ver = function (rehacer) {
               var interno = tipo === 'Interno', sc = vent.querySelector('#f-cat');
-              if (rehacer) { var antes = sc.value || (m ? m.ID_CATEGORIA : pre.categoria || ''); sc.innerHTML = opciones(M.cats.filter(function (c) { return c.TIPO === tipo; }).map(function (c) { return [c.ID, c.NOMBRE]; }), antes, '—'); }
+              if (rehacer) { var antes = sc.value || (m ? m.ID_CATEGORIA : pre.categoria || ''); sc.innerHTML = opciones(M.cats.filter(function (c) { return c.TIPO === tipo && !sinCategoria(c._real); }).map(function (c) { return [c.ID, c.NOMBRE]; }), antes, '—'); }
               ['f-iva-l', 'f-cat-l', 'f-ctr-l', 'f-comp-l', 'f-fac-l'].forEach(function (id) { vent.querySelector('#' + id).hidden = interno; });
               vent.querySelector('#f-destino-l').hidden = !interno;
               vent.querySelector('#f-extra-l').hidden = tipo !== 'Gasto';
@@ -1310,19 +1523,56 @@
             });
           });
       }
-      function formRecibida(f) {
-        formulario(f ? 'El PDF de ' + f.NUMERO : 'Subir una recibida', f ? '' : 'Una factura o un ticket que os han dado.',
+      /** El PDF de una factura (f) o una nueva. T1115 · cargos: los gastos a los que les falta (si son varios, se elige cuál): la factura queda pagada y unida a ese gasto. */
+      function formRecibida(f, cargos) {
+        var c0 = cargos && cargos[0], varios = cargos && cargos.length > 1, dato = function (c, k) { return c ? c[k] : ''; };
+        var ivaDe = function (c) { var t = num(c.TOTAL), i = num(c.IVA), p = t - i > 0 ? Math.round(i / (t - i) * 100) : 21; return p > 15 ? '21%' : p > 7 ? '10%' : p > 1 ? '4%' : '0%'; };
+        formulario(f ? 'El PDF de ' + f.NUMERO : c0 ? 'Subir la factura' : 'Subir una recibida', f ? '' : c0 ? (varios ? 'De una en una: elige de qué cargo es.' : c0.NOMBRE + ', del ' + fecha(c0.FECHA)) : 'Una factura o un ticket que os han dado.',
+          (varios ? campo('De qué cargo', sel('f-cargo', cargos.map(function (c) { return [c.ID_MOVIMIENTO, c.NOMBRE + ', del ' + fecha(c.FECHA) + ' (' + euros(c.TOTAL) + ')']; }), c0.ID_MOVIMIENTO)) : '') +
           (f ? '' : '<div class="aj5-dos">' + campo('Qué es', sel('f-tipo', [['Recibida', 'Factura'], ['Ticket', 'Ticket']], 'Recibida')) + campo('Número', inp('f-num', '')) + '</div>' +
-            '<div class="aj5-dos">' + campo('Fecha', inp('f-fecha', hoy(), 'date')) + campo('Total (con IVA)', importeIn('f-total', '')) + '</div>' +
-            '<div class="aj5-dos">' + campo('IVA', sel('f-iva', IVAS, '21%')) + campo('De quién', sel('f-ctr', M.ctr.map(function (c) { return [c.ID, c.NOMBRE]; }), '', '—')) + '</div>') +
+            '<div class="aj5-dos">' + campo('Fecha', inp('f-fecha', c0 ? String(c0.FECHA).slice(0, 10) : hoy(), 'date')) + campo('Total (con IVA)', importeIn('f-total', dato(c0, 'TOTAL'))) + '</div>' +
+            '<div class="aj5-dos">' + campo('IVA', sel('f-iva', IVAS, c0 ? ivaDe(c0) : '21%')) + campo('De quién', sel('f-ctr', M.ctr.map(function (c) { return [c.ID, c.NOMBRE]; }), dato(c0, 'ID_CONTRAPARTE'), '—')) + '</div>') +
           campo('Enlace al PDF', inp('f-url', f ? f.ARCHIVO_URL : '', 'url'), 'Por ahora, su enlace (Drive). Subirlo desde aquí llega con el almacén de archivos.'),
           'Guardar la factura', function () {
             if (f) return T.actualizar('FACTURAS', f.ID, { ARCHIVO_URL: val('f-url') }).then(function () { return T.refrescar(CUENTAS, true).catch(nada); }).then(function () { return 'Guardado'; });
             var total = num(val('f-total'));
             if (isNaN(total)) throw new Error('Escribe el total.');
+            var mov = varios ? val('f-cargo') : c0 ? c0.ID_MOVIMIENTO : '';
             return T.crear('FACTURAS', { TIPO: val('f-tipo'), NUMERO: val('f-num'), FECHA: val('f-fecha'), ID_CONTRAPARTE: val('f-ctr'), BASE: sinIva(total, val('f-iva')), TIPO_IVA: val('f-iva'),
-              ARCHIVO_URL: val('f-url'), ESTADO: 'Pendiente' }).then(function () { return T.refrescar(CUENTAS, true).catch(nada); }).then(function () { return 'Guardada'; });
-          });
+              ARCHIVO_URL: val('f-url'), ESTADO: mov ? 'Pagada' : 'Pendiente' }).then(function (r) { return mov ? T.actualizar('MOVIMIENTOS', mov, { ID_FACTURA: r.ID || r.id }) : null; })
+              .then(function () { return T.refrescar(CUENTAS, true).catch(nada); }).then(function () { return 'Guardada'; });
+          }, varios ? function () {
+            vent.onchange = function (e) {
+              if (e.target.id !== 'f-cargo') return;
+              var c = cargos.filter(function (x) { return x.ID_MOVIMIENTO === e.target.value; })[0];
+              vent.querySelector('#f-fecha').value = String(c.FECHA).slice(0, 10); vent.querySelector('#f-total').value = c.TOTAL; vent.querySelector('#f-iva').value = ivaDe(c); vent.querySelector('#f-ctr').value = c.ID_CONTRAPARTE || '';
+            };
+          } : null);
+      }
+      /** T1115 · «No hace falta» la factura (de este cargo o, con «Siempre», de ninguno de su proveedor), con «Deshacer»; sin como, se vuelve a pedir. */
+      function sinFactura(mov, como, nombre) {
+        return llamar('economia_sin_factura', { movimiento: mov, como: como || null }).then(function () {
+          if (como) ctx.aviso(como === 'Siempre' ? nombre + ' ya no pide factura' : 'Esta factura ya no se pide', function () { sinFactura(mov, '', nombre); });
+          else ctx.aviso('La factura vuelve a Pendientes');
+          pintar();
+        }, function (e) { ctx.aviso(limpio(e)); });
+      }
+      /** T1115 · Una factura emitida ya cobrada, con «Deshacer». No apunta dinero: el cobro de un equipo va en Equipos. */
+      function cobrada(id, ya) {
+        return T.actualizar('FACTURAS', id, { ESTADO: ya ? 'Pagada' : 'Pendiente' }).then(function () { return T.refrescar(CUENTAS, true).catch(nada); }).then(function () {
+          if (ya) ctx.aviso('Factura pagada', function () { cobrada(id, false); }); else ctx.aviso('La factura vuelve a Pendientes');
+          pintar();
+        }, function (e) { ctx.aviso(limpio(e)); pintar(); });
+      }
+      function guardarCategorias(b) {
+        var l = [].map.call(cuerpo.querySelectorAll('[data-poner-cat]'), function (x) { return [x.getAttribute('data-poner-cat'), x.value]; }).filter(function (x) { return x[1]; });
+        if (!l.length) { ctx.aviso('Elige al menos una categoría.'); return; }
+        b.disabled = true;
+        // De una en una: si alguna falla, las de antes quedan guardadas y se dice.
+        var n = 0, fallo = '';
+        l.reduce(function (p, x) { return p.then(function () { return T.actualizar('MOVIMIENTOS', x[0], { ID_CATEGORIA: x[1] }).then(function () { n++; if (S.cats) delete S.cats[x[0]]; }); }); }, Promise.resolve())
+          .catch(function (e) { fallo = limpio(e); }).then(function () { return T.refrescar(CUENTAS, true).catch(nada); })
+          .then(function () { ctx.aviso(fallo || (n === 1 ? 'Categoría guardada' : n + ' categorías guardadas')); pintar(); });
       }
       function formPagarStaff(x, de) {
         formulario('Pagar a ' + x.APODO, de ? 'Se le deben ' + euros(de === 'Arbitraje' ? x.DEBE_ARBITRAJE : x.DEBE_GESTION) + ' de ' + de.toLowerCase() : '',
@@ -1422,7 +1672,7 @@
         var dif = d.saldo_extracto == null ? null : Math.round((Number(d.saldo_extracto) - despues) * 100) / 100, cuadra = dif === 0;
         var apuntar = nuevas.filter(function (l) { return dec[l.n]; }).length;
         var cab = '<div class="ec5-ext-cab"><h3>Extracto de ' + texto(d.nombre) + ' del ' + fecha(desde) + ' al ' + fecha(hasta) + '</h3>' +
-          '<p class="aj5-nota">Paso 2 de 2: repasa lo que propone y apúntalo. Lo que dejes para más tarde espera en «Piden algo».</p></div>';
+          '<p class="aj5-nota">Paso 2 de 2: repasa lo que propone y apúntalo. Lo que dejes para más tarde espera en Pendientes.</p></div>';
         var cif = '<div class="ec5-cif ec5-ext-cif">' +
           '<div class="ec5-prota' + (cuadra || dif == null ? '' : ' ec5-peor') + '"><small>' + (dif == null || cuadra ? 'El banco, después de traerlo' : 'El banco no cuadra') + '</small><b>' + euros(despues) + '</b><em>' +
             (dif == null ? 'El extracto no trae el saldo' : cuadra ? 'Igual que el saldo del extracto' : 'El extracto dice ' + euros(d.saldo_extracto) + ': ' + (dif > 0 ? 'faltan ' : 'sobran ') + euros(Math.abs(dif))) + '</em></div>' +
@@ -1431,7 +1681,7 @@
           '<div><small>Sale</small><b>' + euros(d.sale) + '</b><em>&nbsp;</em></div></div>' +
           (dif != null && !cuadra ? '<div class="aj5-toca"><span><b>Falta algo del banco por apuntar, o sobra.</b>Suele ser un pago del banco apuntado a mano con otro importe o en otra cuenta, o uno borrado. Puedes apuntarlo igual y buscarlo después.</span></div>' : '');
         var grupos = [
-          { titulo: 'Para más tarde: esperarán en «Piden algo»', filas: nuevas.filter(function (l) { return !dec[l.n]; }) },
+          { titulo: 'Para más tarde: esperarán en Pendientes', filas: nuevas.filter(function (l) { return !dec[l.n]; }) },
           { titulo: 'Se apuntan', filas: nuevas.filter(function (l) { return dec[l.n]; }) },
           { titulo: 'Ya estaban: no se apuntan otra vez', filas: S.ext.ya ? ls.filter(function (l) { return l.ya; }) : [], plegado: ls.some(function (l) { return l.ya; }) && !S.ext.ya }
         ];
@@ -1452,14 +1702,14 @@
                   '<td>' + (l.ya ? '' : '<button type="button" class="u-btn u-btn-texto" data-ext-n="' + l.n + '">' + (h ? 'Cambiar a qué va' : 'Elegir a qué va') + '</button>') + '</td></tr>';
               }).join('');
           }).join('') + '</tbody></table></div>';
-        var pie = '<div class="ec5-ext-pie"><span class="aj5-nota">Se apuntan ' + apuntar + ' en ' + texto(d.nombre) + (nuevas.length - apuntar ? '; ' + (nuevas.length - apuntar) + ' esperarán en «Piden algo»' : '') + '.</span>' +
+        var pie = '<div class="ec5-ext-pie"><span class="aj5-nota">Se apuntan ' + apuntar + ' en ' + texto(d.nombre) + (nuevas.length - apuntar ? '; ' + (nuevas.length - apuntar) + ' esperarán en Pendientes' : '') + '.</span>' +
           '<button type="button" class="u-btn" data-ext-cancelar>Cancelar</button><button type="button" class="u-btn u-btn-accion" data-ext-apuntar>' + (apuntar ? 'Apuntar ' + (nuevas.length === 1 ? 'la línea' : 'las ' + nuevas.length) : 'Dejarlas para más tarde') + '</button></div>';
         return cab + cif + t + pie;
       }
       /** A qué va una línea del banco: más tarde, el cobro de un equipo o apuntarla (con el formulario de Apuntar, ya rellenado). */
       function formLinea(l, eqs, propuesta, actual, alElegir, conMasTarde) {
         var ent = Number(l.importe) > 0, cobro = actual && actual.cobro ? 'ie:' + actual.cobro.ie : '';
-        var ops = (conMasTarde ? '<option value="">Más tarde (espera en «Piden algo»)</option>' : '') +
+        var ops = (conMasTarde ? '<option value="">Más tarde (espera en Pendientes)</option>' : '') +
           (ent && eqs.length ? '<optgroup label="Cobro de un equipo">' + opciones(eqs.map(function (e) { return ['ie:' + e.ie, e.nombre + ' (' + e.competicion + (Number(e.debe) > 0 ? ', debe ' + euros(e.debe) : '') + ')']; }), cobro) + '</optgroup>' : '') +
           '<option value="mov"' + (actual && actual.movimiento ? ' selected' : '') + '>Apuntarlo como ' + (ent ? 'ingreso' : 'gasto') + ' o entre cuentas…</option>';
         formulario('¿A qué va?', euros(l.importe, { signo: ent }) + ' del ' + fecha(l.fecha || l.FECHA),
@@ -1498,7 +1748,7 @@
         var h = S.hecho;
         if (!h) return '';
         var dif = h.saldo_extracto == null ? null : Math.round((Number(h.saldo_extracto) - Number(h.saldo)) * 100) / 100;
-        return '<div class="aj5-toca aj5-toca-ok"><span><b>Apuntadas ' + h.apuntadas + ' líneas del extracto' + (h.esperan ? '; ' + h.esperan + ' esperan en «Piden algo»' : '') + '.</b>' +
+        return '<div class="aj5-toca aj5-toca-ok"><span><b>Apuntadas ' + h.apuntadas + ' líneas del extracto' + (h.esperan ? '; ' + h.esperan + ' esperan en Pendientes' : '') + '.</b>' +
           (dif == null ? 'El banco da ' + euros(h.saldo) + '.' : dif === 0 ? 'El banco da ' + euros(h.saldo) + ', como el extracto.' : 'El banco da ' + euros(h.saldo) + ' y el extracto ' + euros(h.saldo_extracto) + '.') + '</span>' +
           '<button type="button" class="u-btn u-btn-texto" data-ext-deshacer>Deshacer este extracto</button></div>';
       }
@@ -1506,7 +1756,7 @@
       function htmlEsperan() {
         var ls = M.extPend;
         if (!ls.length) return '';
-        return '<div class="aj5-lista ec5-esperan"><table class="u-tabla aj5-t ec5-t ec5-ext"><tbody><tr class="aj5-grp"><td colspan="4">Piden algo: ' + ls.length + ' del banco sin apuntar</td></tr>' +
+        return '<div class="aj5-lista ec5-esperan"><table class="u-tabla aj5-t ec5-t ec5-ext"><tbody><tr class="aj5-grp"><td colspan="4"><span class="ec5-mes"><span>Del banco, sin apuntar (' + ls.length + ')</span></span></td></tr>' +
           ls.map(function (x) {
             return '<tr><td><b>' + fecha(x.FECHA, true) + '</b></td><td><b class="ec5-banco-b">' + texto(x.CONCEPTO) + '</b><small>' + texto(conCuenta('Sin categoría', cue(x.ID_CUENTA))) + '</small></td>' +
               '<td class="num' + (Number(x.IMPORTE) > 0 ? ' ec5-sube' : '') + '">' + euros(x.IMPORTE, { signo: Number(x.IMPORTE) > 0 }) + '</td>' +
@@ -1526,16 +1776,33 @@
 
       /* ---------- eventos ---------- */
 
+      function quitarFiltros() { S.f = { ftipo: S.f.ftipo }; S.busca = ''; S.sel = ''; pintar(); }
       function ir(tab, v) { S.tab = tab; if (v) S.vista[tab] = v; S.sel = ''; guardarLocal('tab', tab); (tab === 'movimientos' || tab === 'caja' ? leerMovimientos() : Promise.resolve()).then(pintar, sinMovimientos); }
       el.addEventListener('click', function (e) {
         var t = e.target, b;
         if (t.closest('[data-cerrar]') && velo.contains(t)) { cerrar(); return; }
         if (t === velo) { cerrar(); return; }
-        if (velo.contains(t)) return;
+        if (velo.contains(t)) {
+          if (t.closest('[data-quitar-todo]')) { cerrar(); quitarFiltros(); } else if (t.closest('[data-extracto]')) formTraer();
+          return;
+        }
         if ((b = t.closest('[data-tab]'))) { ir(b.getAttribute('data-tab')); return; }
         if ((b = t.closest('[data-vista]'))) { S.vista[S.tab] = b.getAttribute('data-vista'); S.sel = ''; pintar(); return; }
         if (t.closest('#ec-filtros')) { formFiltros(); return; }
         if (t.closest('[data-quitar-temp]')) { ponerTemp(''); return; }
+        if (t.closest('[data-quitar-todo]')) { quitarFiltros(); return; }
+        if ((b = t.closest('[data-quitar]'))) { var kq = b.getAttribute('data-quitar'); delete S.f[kq]; if (kq === 'categorias') { delete S.f.staff; delete S.f.desde; } pintar(); return; }
+        if ((b = t.closest('[data-v]'))) { S.f.v = b.getAttribute('data-v'); S.sel = ''; pintar(); return; }
+        if ((b = t.closest('[data-abre]'))) { var ka = b.getAttribute('data-abre'); S.abiertas[ka] = b.getAttribute('aria-expanded') !== 'true'; if (!S.abiertas[ka]) S.sel = ''; pintar(); return; }
+        // T1115 · Lo que se resuelve desde Pendientes o la ficha de un movimiento.
+        if ((b = t.closest('[data-subir-de]'))) {
+          var ids = b.getAttribute('data-subir-de').split(','), cs = M.pend.filter(function (p) { return p.QUE === 'Sin factura' && ids.indexOf(p.ID_MOVIMIENTO) >= 0; });
+          if (cs.length) formRecibida(null, cs); return;
+        }
+        if ((b = t.closest('[data-sin-factura]'))) { var sf = b.getAttribute('data-sin-factura').split('|'); b.disabled = true; sinFactura(sf[0], sf[1], sf.slice(2).join('|')); return; }
+        if ((b = t.closest('[data-cobrada]'))) { b.disabled = true; cobrada(b.getAttribute('data-cobrada'), true); return; }
+        if ((b = t.closest('[data-poner-pdf]'))) { var fpdf = M.ix.fac[b.getAttribute('data-poner-pdf')]; if (fpdf) formRecibida(fpdf); return; }
+        if ((b = t.closest('[data-guardar-cats]'))) { guardarCategorias(b); return; }
         if (t.closest('#ec-mas')) { leerMovimientos().then(function () { formMovimiento(null); }); return; }
         if ((b = t.closest('[data-ir]'))) { var p = b.getAttribute('data-ir').split('|'); ir(p[0], p[1]); return; }
         // T1052 · El extracto del banco.
@@ -1567,18 +1834,19 @@
         if ((b = t.closest('[data-hsel]'))) { S.hsel = b.getAttribute('data-hsel'); pintar(); return; }
         if ((b = t.closest('[data-hmodo]'))) { S.hmodo = b.getAttribute('data-hmodo'); pintar(); return; }
         if ((b = t.closest('[data-partida]'))) { var k = b.getAttribute('data-partida'); S.abiertas[k] = !S.abiertas[k]; pintar(); return; }
-        if ((b = t.closest('[data-cat]'))) { S.f = { categorias: [b.getAttribute('data-cat')], competicion: S.comp }; ir('movimientos', 'Movimientos'); return; }
+        if ((b = t.closest('[data-cat]'))) { S.f = { categorias: [b.getAttribute('data-cat')], competicion: S.comp, desde: 1 }; S.busca = ''; ir('movimientos', 'Movimientos'); return; }
         if (t.closest('[data-quitar-desde]')) { S.f = {}; ir('resumen'); return; }
         if ((b = t.closest('[data-ftipo]'))) { S.f.ftipo = b.getAttribute('data-ftipo'); S.sel = ''; pintar(); return; }
-        if ((b = t.closest('[data-pend]'))) { S.pend = b.getAttribute('data-pend'); pintar(); return; }
-        if ((b = t.closest('[data-sel-caja]'))) { S.tab = 'caja'; S.vista.caja = 'Cajas'; S.sel = b.getAttribute('data-sel-caja'); leerMovimientos().then(pintar, sinMovimientos); return; }
         if ((b = t.closest('[data-sel-pres]'))) { S.sel = b.getAttribute('data-sel-pres'); pintar(); return; }
-        if ((b = t.closest('[data-ir-mov]'))) { var id = b.getAttribute('data-ir-mov'); S.f = {}; S.busca = ''; S.tab = 'movimientos'; S.vista.movimientos = 'Movimientos'; S.sel = id; leerMovimientos().then(pintar, sinMovimientos); return; }
+        if ((b = t.closest('[data-ir-mov]'))) { var id = b.getAttribute('data-ir-mov'); S.f = {}; S.busca = ''; S.tab = 'movimientos'; S.vista.movimientos = 'Movimientos'; S.sel = id;
+          // De otra temporada: se mira la suya.
+          var pm = M.pend.filter(function (x) { return x.ID_MOVIMIENTO === id; })[0]; if (pm && pm.ID_TEMPORADA) S.temp = pm.ID_TEMPORADA;
+          leerMovimientos().then(pintar, sinMovimientos); return; }
         if ((b = t.closest('[data-ir-fac]'))) { var f0 = M.ix.fac[b.getAttribute('data-ir-fac')]; S.tab = 'movimientos'; S.vista.movimientos = 'Facturas'; S.f.ftipo = f0 ? f0.TIPO : 'Emitida'; S.sel = f0 ? f0.ID : ''; pintar(); return; }
         if ((b = t.closest('[data-emitir]'))) { formEmitir(b.getAttribute('data-emitir')); return; }
         if ((b = t.closest('[data-pagar-fac]'))) {
           var fp = M.ix.fac[b.getAttribute('data-pagar-fac')];
-          leerMovimientos().then(function () { formMovimiento(null); if (fp) { var s1 = vent.querySelector('#f-fac'); if (s1) s1.value = fp.ID; var tt = vent.querySelector('#f-total'); if (tt) tt.value = conIva(fp.BASE, fp.TIPO_IVA);
+          leerMovimientos().then(function () { formMovimiento(null, { pre: { iva: fp ? fp.TIPO_IVA : undefined } }); if (fp) { var s1 = vent.querySelector('#f-fac'); if (s1) s1.value = fp.ID; var tt = vent.querySelector('#f-total'); if (tt) tt.value = conIva(fp.BASE, fp.TIPO_IVA);
             var cc = vent.querySelector('#f-ctr'); if (cc) cc.value = fp.ID_CONTRAPARTE; var co = vent.querySelector('#f-concepto'); if (co) co.value = (fp.TIPO === 'Ticket' ? 'Ticket ' : 'Factura ') + fp.NUMERO; } });
           return;
         }
@@ -1592,7 +1860,7 @@
         }
         if ((b = t.closest('[data-poner]'))) { formPoner(S.sel, b.getAttribute('data-poner')); return; }
         // Lo de la ficha abierta.
-        var m = M.mov.filter(function (x) { return x.ID === S.sel; })[0], f = M.ix.fac[S.sel], s = M.saldos.filter(function (x) { return x.ID === S.sel; })[0];
+        var m = M.mov.filter(function (x) { return x.ID === S.sel; })[0], f = M.ix.fac[S.sel], s = M.ix.saldo[(t.closest('[data-caja]') || t.closest('[data-pasar]') || cuerpo).getAttribute('data-caja') || (t.closest('[data-pasar]') || cuerpo).getAttribute('data-pasar') || S.sel];
         var st = M.staff.filter(function (x) { return x.ID_STAFF === S.sel; })[0], iv = M.iva.filter(function (x) { return x.TRIMESTRE === S.sel; })[0];
         if (t.closest('[data-editar]') && m) { formMovimiento(m); return; }
         if (t.closest('[data-borrar]') && m) { formMotivo('¿Borrar ' + m.CONCEPTO + '?', 'Se queda, tachado, con su motivo, y no cuenta en nada. Se puede recuperar.', 'Borrar el movimiento', function (mo) { return llamar('economia_borrar', { movimiento: m.ID, motivo: mo }).then(function () { return 'Borrado'; }); }); return; }
@@ -1611,7 +1879,7 @@
         if (t.closest('[data-303]') && iv) { form303(iv); return; }
       });
       el.addEventListener('keydown', function (e) {
-        if (e.key === 'Enter' && e.target.matches && e.target.matches('tr[data-sel], tr[data-partida], tr[data-cat]')) e.target.click();
+        if (e.key === 'Enter' && e.target.matches && e.target.matches('tr[data-sel], tr[data-abre], tr[data-partida], tr[data-cat]')) e.target.click();
         if (e.key === 'Escape' && velo.classList.contains('abierto')) cerrar();
       });
       el.addEventListener('input', function (e) { if (e.target.id === 'ec-busca') { S.busca = e.target.value; var pos = e.target.selectionStart; pintar(); var b = $('ec-busca'); if (b) { b.focus(); try { b.setSelectionRange(pos, pos); } catch (x) {} } } });
@@ -1619,9 +1887,7 @@
         var id = e.target.id;
         if (id === 'ec-temp') { ponerTemp(e.target.value); return; }
         if (id === 'ec-comp') { S.comp = e.target.value; pintar(); return; }
-        if (id === 'ec-f-cuenta') { S.f.cuenta = e.target.value; pintar(); return; }
-        if (id === 'ec-f-cat') { S.f.categoria = e.target.value; delete S.f.categorias; pintar(); return; }
-        if (id === 'ec-f-borrados') { S.f.borrados = e.target.checked; pintar(); }
+        if (e.target.hasAttribute('data-poner-cat')) { S.cats = S.cats || {}; S.cats[e.target.getAttribute('data-poner-cat')] = e.target.value; }
       });
 
       var directo = ctx.enDirecto ? ctx.enDirecto(['movimientos', 'facturas'], function () { T.refrescar(CUENTAS, true).then(function () { if (!velo.classList.contains('abierto')) pintar(); }, nada); }) : null;

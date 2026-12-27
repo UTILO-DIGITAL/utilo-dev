@@ -4,10 +4,10 @@
    "tarea": "",
    "titulo": "Lo fusionado (aún no publicado)",
    "pr": null,
-   "commit": "aa849511",
-   "ultimo": "Merge pull request #779 from UTILO-DIGITAL/T1114-lo-que-se-debe-al-staff",
+   "commit": "bb0c05e9",
+   "ultimo": "Merge pull request #780 from UTILO-DIGITAL/T1115-ordenar-movimientos-y-pendientes",
    "quien": "",
-   "fecha": "2026-12-27T15:18:43.109Z",
+   "fecha": "2026-12-27T16:54:49.884Z",
    "toca": [],
    "comun": false,
    "paginas": [
@@ -511,7 +511,9 @@
      "20261225160000_equipos_plan_guardado.sql",
      "20261226143056_compensar_baja.sql",
      "20261227131108_staff_partida_tablas.sql",
-     "20261227131109_staff_partida.sql"
+     "20261227131109_staff_partida.sql",
+     "20261227152324_sin_factura.sql",
+     "20261227152325_pendientes_ordenados.sql"
     ],
     "telas": [
      "20261105150000_latido.sql",

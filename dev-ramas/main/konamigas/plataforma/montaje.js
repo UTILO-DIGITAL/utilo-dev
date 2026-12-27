@@ -241,7 +241,7 @@ window.NUCLEO_MONTAJE = {
    "titulo": "Economía",
    "icono": "<path d=\"M17.5 6.2A7 7 0 1 0 17.5 17.8\"/><path d=\"M4.5 10.5h9M4.5 13.5h9\"/>",
    "web": "konamigas/secciones/finanzas.js",
-   "version": "31bad88bce",
+   "version": "150f7784d7",
    "perfiles": [
     "socio"
    ],
@@ -265,7 +265,8 @@ window.NUCLEO_MONTAJE = {
     "economia_extracto_leer",
     "economia_extracto_apuntar",
     "economia_extracto_completar",
-    "economia_extracto_deshacer"
+    "economia_extracto_deshacer",
+    "economia_sin_factura"
    ],
    "servidor": [
     "factura"
@@ -2423,6 +2424,14 @@ window.NUCLEO_MONTAJE = {
       "tipo": "booleano"
      },
      {
+      "nombre": "SIN_FACTURA",
+      "tipo": "lista",
+      "valores": [
+       "Este cargo",
+       "Siempre"
+      ]
+     },
+     {
       "nombre": "LOG",
       "tipo": "log"
      }
@@ -2469,6 +2478,9 @@ window.NUCLEO_MONTAJE = {
      ],
      "movimientos_parte_valores": [
       "PARTE"
+     ],
+     "movimientos_sin_factura_valores": [
+      "SIN_FACTURA"
      ],
      "movimientos_id_cobro_parte_key": [
       "ID_COBRO",
@@ -4511,6 +4523,70 @@ window.NUCLEO_MONTAJE = {
      },
      {
       "nombre": "DETALLE",
+      "tipo": "texto"
+     },
+     {
+      "nombre": "ID_CONTRAPARTE",
+      "tipo": "texto"
+     },
+     {
+      "nombre": "CONTRAPARTE",
+      "tipo": "texto"
+     },
+     {
+      "nombre": "ID_TEMPORADA",
+      "tipo": "texto"
+     },
+     {
+      "nombre": "IVA",
+      "tipo": "importe"
+     },
+     {
+      "nombre": "PROVEEDOR",
+      "tipo": "texto"
+     }
+    ],
+    "restricciones": {}
+   },
+   "ECONOMIA_SIN_CATEGORIA": {
+    "db": "economia_sin_categoria",
+    "clave": "ID",
+    "soloLeer": true,
+    "columnas": [
+     {
+      "nombre": "ID",
+      "tipo": "texto"
+     },
+     {
+      "nombre": "TIPO",
+      "tipo": "texto"
+     },
+     {
+      "nombre": "CONCEPTO",
+      "tipo": "texto"
+     },
+     {
+      "nombre": "FECHA",
+      "tipo": "fecha"
+     },
+     {
+      "nombre": "TOTAL",
+      "tipo": "importe"
+     },
+     {
+      "nombre": "ID_CONTRAPARTE",
+      "tipo": "texto"
+     },
+     {
+      "nombre": "CONTRAPARTE",
+      "tipo": "texto"
+     },
+     {
+      "nombre": "ID_TEMPORADA",
+      "tipo": "texto"
+     },
+     {
+      "nombre": "NOTAS",
       "tipo": "texto"
      }
     ],
