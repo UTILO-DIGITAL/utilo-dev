@@ -3908,10 +3908,10 @@
    "tarea": "T1126",
    "titulo": "Volver a registrar el uso de la app de Telas",
    "pr": 786,
-   "commit": "a57647de",
-   "ultimo": "T1126: las pantallas del uso, contra la app de Telas y no la base de Konamigas",
+   "commit": "9831aca7",
+   "ultimo": "T1126: la guía del árbitro no falla de noche, con el partido de hoy ya acabado",
    "quien": "Javi Canela",
-   "fecha": "2026-12-27T21:21:22.443Z",
+   "fecha": "2026-12-27T21:52:28.489Z",
    "toca": [
     "telas",
     "utilo"
@@ -4422,7 +4422,8 @@
      "20261227131109_staff_partida.sql",
      "20261227152324_sin_factura.sql",
      "20261227152325_pendientes_ordenados.sql",
-     "20261227210000_deuda_anterior.sql"
+     "20261227210000_deuda_anterior.sql",
+     "20261227220000_hoy_avisos_equipos.sql"
     ],
     "telas": [
      "20261105150000_latido.sql",
