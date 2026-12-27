@@ -3904,10 +3904,10 @@
    "tarea": "T1117",
    "titulo": "Preparar la carga de las goleadoras 2026-27",
    "pr": 781,
-   "commit": "2c2bba13",
-   "ultimo": "T1117: la copia de seguridad, también antes de las goleadoras",
+   "commit": "92c2022a",
+   "ultimo": "T1117: solo se pregunta por lo que consta como jugado",
    "quien": "Javi Canela",
-   "fecha": "2026-12-27T17:28:48.549Z",
+   "fecha": "2026-12-27T18:01:29.578Z",
    "toca": [
     "konamigas"
    ],
