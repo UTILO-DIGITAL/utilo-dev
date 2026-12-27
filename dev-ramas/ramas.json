@@ -5671,10 +5671,10 @@
    "tarea": "T0807",
    "titulo": "Generar un QR por tela para el catálogo",
    "pr": 760,
-   "commit": "d052e50f",
-   "ultimo": "T0807: buscar como en el catálogo, sin copiarlo",
+   "commit": "01e241da",
+   "ultimo": "T0807: la prueba de la descarga, también en el Safari de Linux",
    "quien": "Javi Canela",
-   "fecha": "2026-12-27T00:13:21.407Z",
+   "fecha": "2026-12-27T00:49:46.696Z",
    "toca": [
     "telas"
    ],
