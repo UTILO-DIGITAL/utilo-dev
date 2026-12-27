@@ -1,6 +1,6 @@
 /*
  * nucleo/diseno.js · T1087 · Cómo funciona el diseño nuevo en el móvil: la barra que se encoge, la cabecera corta y buscar y
- * filtrar como dos iconos. Solo lo carga nucleo.js en una app con KANBAN.disenoNuevo: true (hoy, las de DEV y el modo local);
+ * filtrar como dos iconos. Solo lo carga nucleo.js en una app con KANBAN.disenoNuevo: true (las tres sobre Supabase, desde T1108, y el modo local);
  * sin eso no se pide y nada cambia. Sus estilos cuelgan de body.u-nuevo, al final de estilos/nucleo-2.css.
  *
  * Una sección no hace nada especial: marca lo que ya tiene y la cabecera lo maneja a distancia.

@@ -36,7 +36,7 @@
  *   calcula herramientas/entregar.js al fusionar y al publicar (TAREAS.POR_PUBLICAR); aquí solo se lee.
  * - T0387 · Una tarea en Necesita tu respuesta se responde en su ficha (responder() de la base, como en Para mí): quien la
  *   pidió o quien lleva la iniciativa. Lo escrito se guarda aunque la ficha se repinte.
- * - T1102 · Con el diseño nuevo (ctx.disenoNuevo: DEV y local), cuatro grupos en vez de las columnas por estado: Por hacer, En
+ * - T1102 · Con el diseño nuevo (ctx.disenoNuevo), cuatro grupos en vez de las columnas por estado: Por hacer, En
  *   curso, Te esperan a ti (depende de quien mira, como Te espera en Para mí) y Hechas (grupoDe). El estado exacto se lee en la
  *   fila (estadoFila), un aro dice cómo va sin colores (aroDe) y se ve quién la lleva, también si es el Claude de alguien
  *   (quienLleva). Las Descartadas, solo si se piden en Filtros. Sin el interruptor, todo como siempre.

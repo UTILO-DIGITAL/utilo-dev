@@ -36,7 +36,7 @@
  * Cada tarea abre su ficha en Tareas. Lee la vista TABLERO, con la sesión de quien ha entrado (lo que ve lo dicen sus
  * roles) y se pone al día sola cuando alguien cambia una tarea (Realtime). Los cálculos (CALC) se prueban en node
  * (herramientas/probar-plataforma.js). Estilos: estilos/kanban.css (.pm-*), con los colores de base.css.
- * T1102 · Con el diseño nuevo (ctx.disenoNuevo: DEV y local), arriba sale una sola cosa, lo primero que toca (primero): lo que
+ * T1102 · Con el diseño nuevo (ctx.disenoNuevo), arriba sale una sola cosa, lo primero que toca (primero): lo que
  * más lleva esperándote (antes, un cliente con prisa); si nada te espera, lo más atrasado; si no, la primera de Lo siguiente. Justo debajo y en rojo, lo
  * atrasado (atrasadas y los pasos comerciales vencidos). Sin saludo ni cifras. Lo de arriba no se repite más abajo.
  * T0427: kanban.css se pide con la versión de esta sección: cambia con ella (las etiquetas de la Bandeja que saltan de línea).

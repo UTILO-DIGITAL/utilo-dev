@@ -789,7 +789,7 @@
   }
 
   /* ---------- T1087 · el diseño nuevo, detrás de un interruptor ----------
-   * KANBAN.disenoNuevo: true en la página de una app (hoy, solo las de DEV y el modo local) pone body.u-nuevo, de la que
+   * KANBAN.disenoNuevo: true en la página de una app (las tres sobre Supabase, desde T1108, y el modo local) pone body.u-nuevo, de la que
    * cuelgan sus estilos, y carga nucleo/diseno.js. Sin él, ni la clase ni el archivo: la app sale como siempre. */
   var NUEVO = C.disenoNuevo === true;
   function diseno() {

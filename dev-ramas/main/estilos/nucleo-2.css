@@ -1656,7 +1656,7 @@ body.u-con-barra .u-cab h1 { color: var(--color-texto); }
 .u .li-vaviso .u-nota { font-weight: 400; }
 
 /* ---------- T1087 · El diseño nuevo en el móvil (body.u-nuevo) ----------
-   Solo con KANBAN.disenoNuevo (DEV y local; nucleo/diseno.js): sin esa clase, nada de aquí se aplica. Solo cómo funciona: la
+   Solo con KANBAN.disenoNuevo (las tres apps, T1108; nucleo/diseno.js): sin esa clase, nada de aquí se aplica. Solo cómo funciona: la
    cabecera en una línea con buscar y filtrar como iconos, la barra que se encoge al bajar y el «+» a su lado. Letra, colores e
    imágenes, los de siempre. */
 .u .n-bc, .u .n-ini, .u .n-frec { display: none; }
