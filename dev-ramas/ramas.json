@@ -8050,9 +8050,9 @@
    ]
   },
   "telas": {
-   "rama": "main y las ramas abiertas",
-   "commit": "cd2c78f3",
-   "fecha": "2026-12-27T10:42:46.881Z",
+   "rama": "T1128-facturas-cobros-iva-telas",
+   "commit": "c445aae4",
+   "fecha": "2026-12-27T23:20:46.715Z",
    "migraciones": [
     "20261105150000_latido.sql",
     "20261105170000_acceso.sql",
@@ -8107,7 +8107,9 @@
     "20261226225001_interesados.sql",
     "20261226225100_interesados_reglas.sql",
     "20261227001701_oferta_a_pedido.sql",
-    "20261227001702_oferta_a_pedido_reglas.sql"
+    "20261227001702_oferta_a_pedido_reglas.sql",
+    "20261227220001_decimales_dinero.sql",
+    "20261227220002_factura_sin_fecha_futura.sql"
    ]
   }
  },
