@@ -1763,6 +1763,8 @@ html.gs-sin-scroll, html.gs-sin-scroll body { overflow: hidden !important; }
 .u .ec5-neg { color: var(--color-error); }
 .u .ec5-sube { color: var(--color-bien); }
 .u .ec5-mas { color: var(--estado-ec); }
+.u .ec5-fuera { margin-top: 14px; }
+.u .ec5-fuera summary { padding: 8px 0; color: var(--color-suave); cursor: pointer; }
 .u .ec5-tach { text-decoration: line-through; }
 .u .ec5-falta { color: var(--estado-pr); }
 /* T1052 · Traer el extracto del banco (Economía › Movimientos): el botón, el archivo, el repaso con su cifra protagonista

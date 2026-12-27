@@ -142,7 +142,7 @@
       var fuera = !si(s.STAFF_ACTIVO), n = diasEntre(s.DESDE, h || hoy());
       if (fuera || n >= PIDE_DIAS) l.push({ tipo: fuera ? 'fuera' : 'caja', id: s.ID, n: fuera ? 1e6 : n,
         t: (s.APODO || s.NOMBRE) + ' tiene ' + euros(s.SALDO, { sinCent: num(s.SALDO) % 1 === 0 }),
-        d: fuera ? 'Ya no está en el staff desde el ' + fecha(s.DESDE) : 'Desde ' + hace(s.DESDE, h) });
+        d: fuera ? 'Ya no está en el staff' + (s.STAFF_BAJA ? ' desde el ' + fecha(s.STAFF_BAJA) : '') + (s.DESDE ? '; lo tiene desde ' + hace(s.DESDE, h) : '') : 'Desde ' + hace(s.DESDE, h) });
     });
     l.sort(function (a, b) { return b.n - a.n; });
     var emitir = (pendiente || []).filter(function (p) { return p.QUE === 'Por emitir'; });
@@ -188,16 +188,29 @@
     return g;
   }
 
-  /** Lo que se debe al staff: los que se les debe arriba, después los pagados de más y al final los que están al día. */
+  /**
+   * T1114 · El staff en grupos, cada cosa por su lado: { debe, mas, dia, fuera }. A quien se le debe (lo que más, primero), a quien
+   * se le ha pagado de más y quien está al día. Quien ya no está sale solo si queda algo pendiente con él; si no, en «fuera».
+   * Alguien a quien se le debe de una cosa y va de más en la otra sale en los dos.
+   */
   function staff(filas) {
-    return (filas || []).slice().sort(function (a, b) {
-      return (num(b.DEBE) > 0) - (num(a.DEBE) > 0) || num(b.DEBE) - num(a.DEBE) || (num(b.DE_MAS) > 0) - (num(a.DE_MAS) > 0) || String(a.APODO).localeCompare(String(b.APODO), 'es');
+    var nombre = function (a, b) { return String(a.APODO).localeCompare(String(b.APODO), 'es'); };
+    var g = { debe: [], mas: [], dia: [], fuera: [] };
+    (filas || []).forEach(function (x) {
+      var d = num(x.DEBE) > 0, m = num(x.DE_MAS) > 0;
+      if (d) g.debe.push(x);
+      if (m) g.mas.push(x);
+      if (!d && !m) (si(x.ACTIVO) ? g.dia : g.fuera).push(x);
     });
+    g.debe.sort(function (a, b) { return num(b.DEBE) - num(a.DEBE) || nombre(a, b); });
+    g.mas.sort(function (a, b) { return num(b.DE_MAS) - num(a.DE_MAS) || nombre(a, b); });
+    g.dia.sort(nombre); g.fuera.sort(nombre);
+    return g;
   }
-  /** El desglose de lo ganado de arbitraje por precio (los niveles): [{ precio, n, total }], del más barato al más caro. */
+  /** El desglose de lo ganado de arbitraje por precio (los niveles), de lo que cuenta en lo que se le debe (T1114): [{ precio, n, total }], del más barato al más caro. */
   function niveles(ganado) {
     var o = {};
-    (ganado || []).filter(function (g) { return g.CONCEPTO === 'Árbitro partido' && !isNaN(num(g.IMPORTE)); }).forEach(function (g) {
+    (ganado || []).filter(function (g) { return g.CONCEPTO === 'Árbitro partido' && (g.CUENTA === undefined || si(g.CUENTA)) && !isNaN(num(g.IMPORTE)); }).forEach(function (g) {
       var k = String(num(g.IMPORTE)); (o[k] = o[k] || { precio: num(g.IMPORTE), n: 0, total: 0 }).n++; o[k].total += num(g.IMPORTE);
     });
     return Object.keys(o).map(function (k) { o[k].total = red(o[k].total); return o[k]; }).sort(function (a, b) { return a.precio - b.precio; });
@@ -863,28 +876,38 @@
         var sin = M.pend.filter(function (p) { return p.QUE === 'Pago sin dueño'; });
         var p = sin.map(function (x) { return { t: 'Pago sin dueño de ' + euros(x.TOTAL), d: x.DETALLE || x.NOMBRE, accion: 'data-ir-mov="' + texto(x.ID_MOVIMIENTO) + '"' }; });
         var st = staff(M.staff);
-        var l = tabla([{ t: 'Quién' }, { t: 'Partidos', r: 1, m: 1 }, { t: 'Ganado', r: 1 }, { t: 'Pagado', r: 1, m: 1 }, { t: 'Se le debe', r: 1 }], [{ titulo: '', filas: st }], function (x) {
-          var debe = num(x.DEBE), mas = num(x.DE_MAS);
-          return '<tr tabindex="0" data-sel="' + texto(x.ID_STAFF) + '"' + (S.sel === x.ID_STAFF ? ' aria-current="true"' : '') + '><td><b>' + texto(x.APODO) + '</b><small>' +
-            texto([num(x.ARBITRADOS) ? 'Arbitra' : '', num(x.GESTIONADOS) ? 'Gestiona' : ''].filter(String).join(' y ')) + (num(x.SIN_TARIFA) ? ', <span class="ec5-falta">' + num(x.SIN_TARIFA) + ' sin tarifa</span>' : '') + '</small></td>' +
-            '<td class="num">' + (num(x.ARBITRADOS) + num(x.GESTIONADOS)) + '</td><td class="num">' + euros(num(x.GANADO_ARBITRAJE) + num(x.GANADO_GESTION)) + '</td>' +
-            '<td class="num">' + euros(num(x.PAGADO_ARBITRAJE) + num(x.PAGADO_GESTION)) + '</td>' +
-            '<td class="num">' + (debe > 0 ? '<b class="ec5-neg">' + euros(debe) + '</b>' : mas > 0 ? '<span class="ec5-mas">' + euros(mas) + ' de más</span>' : '<span class="aj5-suave">al día</span>') + '</td></tr>';
-        }, vacio('Nadie del staff ha cobrado ni pagado aún', ''));
+        var dia = '<span class="aj5-suave">al día</span>';
+        var cab = [{ t: 'Quién' }, { t: 'Partidos', r: 1, m: 1 }, { t: 'Ganado', r: 1 }, { t: 'Pagado', r: 1, m: 1 }, { t: 'Saldo', r: 1 }];
+        var lista = function (grupos, vacioHtml) {
+          return tabla(cab, grupos.filter(function (g) { return g[1].length; }).map(function (g) { return { titulo: g[0], filas: g[1].map(function (x) { return { x: x, v: g[2](x) }; }) }; }), function (f) {
+            var x = f.x;
+            return '<tr tabindex="0" data-sel="' + texto(x.ID_STAFF) + '"' + (S.sel === x.ID_STAFF ? ' aria-current="true"' : '') + '><td><b>' + texto(x.APODO) + '</b><small>' +
+              texto([si(x.ACTIVO) ? '' : 'Ya no está', num(x.ARBITRADOS) ? 'Arbitra' : '', num(x.GESTIONADOS) ? 'Gestiona' : ''].filter(String).join(', ')) + (num(x.SIN_TARIFA) ? ', <span class="ec5-falta">' + num(x.SIN_TARIFA) + ' sin tarifa</span>' : '') + '</small></td>' +
+              '<td class="num">' + (num(x.ARBITRADOS) + num(x.GESTIONADOS)) + '</td><td class="num">' + euros(num(x.GANADO_ARBITRAJE) + num(x.GANADO_GESTION)) + '</td>' +
+              '<td class="num">' + euros(num(x.PAGADO_ARBITRAJE) + num(x.PAGADO_GESTION)) + '</td><td class="num">' + f.v + '</td></tr>';
+          }, vacioHtml);
+        };
+        var alDia = function () { return dia; };
+        var l = '<div>' + lista([['Se le debe', st.debe, function (x) { return '<b class="ec5-neg">' + euros(x.DEBE) + '</b>'; }],
+          ['Pagado de más', st.mas, function (x) { return '<span class="ec5-mas">' + euros(x.DE_MAS) + '</span>'; }], ['Al día', st.dia, alDia]],
+        vacio(st.fuera.length ? 'Nadie del staff tiene nada pendiente' : 'Nadie del staff ha cobrado ni pagado aún', '')) +
+          (st.fuera.length ? '<details class="ec5-fuera"' + (st.fuera.some(function (y) { return y.ID_STAFF === S.sel; }) ? ' open' : '') + '><summary>Ya no están y no tienen nada pendiente (' + st.fuera.length + ')</summary>' + lista([['', st.fuera, alDia]], '') + '</details>' : '') + '</div>';
         var x = M.staff.filter(function (y) { return y.ID_STAFF === S.sel; })[0];
-        return '<p class="aj5-nota">Lo pagado de arbitraje cubre arbitrajes y lo de gestión, gestiones, de cualquier temporada.</p>' + franja('Piden algo', p) + marco(l, x ? fichaStaff(x) : '');
+        return '<p class="aj5-nota">Lo pagado de arbitraje cubre arbitrajes y lo de gestión, gestiones. Lo que quedó sin pagar de temporadas anteriores va en «De antes».</p>' + franja('Piden algo', p) + marco(l, x ? fichaStaff(x) : '');
       }
       function fichaStaff(x) {
         var g = T.filas('STAFF_GANADO').filter(function (y) { return y.ID_STAFF === x.ID_STAFF; });
         if (!T.tiene || !T.tiene('STAFF_GANADO', { clave: 'S:' + x.ID_STAFF })) cargarGanado(x.ID_STAFF);
         var nv = niveles(g);
-        var bloque = function (titulo, ganado, pagado, debe, extra) {
-          return ap(titulo, '', fila('Ganado', euros(ganado)) + (extra || '') + fila('Pagado', gasto(pagado)) + fila('<b>Se le debe</b>', '<b>' + euros(Math.max(0, red(ganado - pagado))) + '</b>'));
+        var bloque = function (titulo, ganado, pagado, antes, extra) {
+          var falta = red(antes + ganado - pagado);
+          return ap(titulo, '', (antes ? fila(antes > 0 ? 'De antes, sin pagar' : 'De antes, pagado de más', euros(antes)) : '') + fila('Ganado', euros(ganado)) + (extra || '') + fila('Pagado', gasto(pagado)) +
+            (falta < 0 ? fila('<b>Pagado de más</b>', '<b class="ec5-mas">' + euros(-falta) + '</b>') : fila('<b>Se le debe</b>', '<b>' + euros(falta) + '</b>')));
         };
-        return '<div class="aj5-fcab"><div><span class="aj5-cod">Staff</span><h2>' + texto(x.APODO) + '</h2>' + (num(x.DEBE) > 0 ? '<span class="aj5-suave">Se le deben <b>' + euros(x.DEBE) + '</b></span>' : '') + '</div></div>' +
-          (num(x.ARBITRADOS) || num(x.GANADO_ARBITRAJE) || num(x.PAGADO_ARBITRAJE) ? bloque('Arbitraje de ' + num(x.ARBITRADOS) + ' partidos', num(x.GANADO_ARBITRAJE), num(x.PAGADO_ARBITRAJE), num(x.DEBE_ARBITRAJE),
+        return '<div class="aj5-fcab"><div><span class="aj5-cod">Staff</span><h2>' + texto(x.APODO) + '</h2>' + (num(x.DEBE) > 0 ? '<span class="aj5-suave">Se le deben <b>' + euros(x.DEBE) + '</b></span>' : '') + (num(x.DE_MAS) > 0 ? '<span class="aj5-suave">Pagado de más: <b>' + euros(x.DE_MAS) + '</b></span>' : '') + '</div></div>' +
+          (num(x.ARBITRADOS) || num(x.GANADO_ARBITRAJE) || num(x.PAGADO_ARBITRAJE) || num(x.ANTES_ARBITRAJE) ? bloque('Arbitraje de ' + num(x.ARBITRADOS) + ' partidos', num(x.GANADO_ARBITRAJE), num(x.PAGADO_ARBITRAJE), num(x.ANTES_ARBITRAJE) || 0,
             nv.map(function (n) { return fila('&nbsp;&nbsp;' + n.n + ' a ' + euros(n.precio), euros(n.total), 'ec5-suave'); }).join('')) : '') +
-          (num(x.GESTIONADOS) || num(x.GANADO_GESTION) || num(x.PAGADO_GESTION) ? bloque('Gestión de ' + num(x.GESTIONADOS) + ' partidos', num(x.GANADO_GESTION), num(x.PAGADO_GESTION), num(x.DEBE_GESTION)) : '') +
+          (num(x.GESTIONADOS) || num(x.GANADO_GESTION) || num(x.PAGADO_GESTION) || num(x.ANTES_GESTION) ? bloque('Gestión de ' + num(x.GESTIONADOS) + ' partidos', num(x.GANADO_GESTION), num(x.PAGADO_GESTION), num(x.ANTES_GESTION) || 0) : '') +
           (num(x.SIN_TARIFA) ? '<div class="aj5-toca"><span><b>' + num(x.SIN_TARIFA) + ' partidos sin tarifa</b>No suman hasta que haya tarifa ese día (Ajustes › Dinero).</span></div>' : '') +
           '<div class="n-botones aj5-bots">' + (num(x.DEBE_ARBITRAJE) > 0 ? '<button type="button" class="u-btn u-btn-accion" data-pagar="Arbitraje">Pagar ' + euros(x.DEBE_ARBITRAJE) + ' de arbitraje</button>' : '') +
             (num(x.DEBE_GESTION) > 0 ? '<button type="button" class="u-btn' + (num(x.DEBE_ARBITRAJE) > 0 ? '' : ' u-btn-accion') + '" data-pagar="Gestión">Pagar ' + euros(x.DEBE_GESTION) + ' de gestión</button>' : '') +

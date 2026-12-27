@@ -19,7 +19,7 @@ window.NUCLEO_MONTAJE = {
    "titulo": "Hoy",
    "icono": "<rect x=\"3.5\" y=\"5\" width=\"17\" height=\"15.5\" rx=\"2\"/><path d=\"M3.5 9.5h17M8 3v4M16 3v4M9 14.5l2 2 4-4\"/>",
    "web": "konamigas/secciones/hoy.js",
-   "version": "fc86816654",
+   "version": "8d619717b1",
    "perfiles": [
     "socio",
     "gestor",
@@ -241,7 +241,7 @@ window.NUCLEO_MONTAJE = {
    "titulo": "Economía",
    "icono": "<path d=\"M17.5 6.2A7 7 0 1 0 17.5 17.8\"/><path d=\"M4.5 10.5h9M4.5 13.5h9\"/>",
    "web": "konamigas/secciones/finanzas.js",
-   "version": "5f81850857",
+   "version": "31bad88bce",
    "perfiles": [
     "socio"
    ],
@@ -4364,6 +4364,10 @@ window.NUCLEO_MONTAJE = {
      {
       "nombre": "MOVIMIENTOS",
       "tipo": "numero"
+     },
+     {
+      "nombre": "STAFF_BAJA",
+      "tipo": "fecha"
      }
     ],
     "restricciones": {}
@@ -5032,6 +5036,18 @@ window.NUCLEO_MONTAJE = {
      {
       "nombre": "GESTIONADOS",
       "tipo": "numero"
+     },
+     {
+      "nombre": "ANTES_ARBITRAJE",
+      "tipo": "importe"
+     },
+     {
+      "nombre": "ANTES_GESTION",
+      "tipo": "importe"
+     },
+     {
+      "nombre": "ACTIVO",
+      "tipo": "booleano"
      }
     ],
     "restricciones": {}
@@ -5076,6 +5092,10 @@ window.NUCLEO_MONTAJE = {
      {
       "nombre": "IMPORTE",
       "tipo": "importe"
+     },
+     {
+      "nombre": "CUENTA",
+      "tipo": "booleano"
      }
     ],
     "restricciones": {}

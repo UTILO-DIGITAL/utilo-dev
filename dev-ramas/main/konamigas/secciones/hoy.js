@@ -526,16 +526,20 @@
         '<p class="hy-per hy-gris"><span>Este mes no has ' + (p.arbitro ? 'pitado' : 'gestionado') + ' ningún partido.</span></p>') + '</section>';
     // Por qué cobra lo que cobra.
     if (p.arbitro && n && n.nivel != null) html += '<section class="hy-ap"><h3><span>Por qué ' + euros(n.precio) + ' por partido</span></h3><p class="hy-per hy-texto">' + texto(porQue(n)) + '</p></section>';
-    // Lo que se le debe (y pedirlo por WhatsApp), o lo pagado de más.
-    if (Number(de.debe) > 0 || Number(de.de_mas) > 0) {
-      html += '<section class="hy-ap"><h3><span>' + (Number(de.debe) > 0 ? (o.como ? 'Le debemos' : 'Te debemos') : 'Pagado de más') + '</span></h3>' +
+    // Lo que se le debe (y pedirlo por WhatsApp).
+    if (Number(de.debe) > 0) {
+      html += '<section class="hy-ap"><h3><span>' + (o.como ? 'Le debemos' : 'Te debemos') + '</span></h3>' +
         (Number(de.debe_arbitraje) > 0 ? '<p class="hy-per"><span>De arbitraje</span><span class="hy-num">' + euros(de.debe_arbitraje) + '</span></p>' : '') +
         (Number(de.debe_gestion) > 0 ? '<p class="hy-per"><span>De gestión</span><span class="hy-num">' + euros(de.debe_gestion) + '</span></p>' : '') +
-        (Number(de.de_mas) > 0 ? '<p class="hy-per"><span>' + (Number(de.debe) > 0 ? 'Pagado de más (adelantos)' : 'Adelantado: se descuenta de lo próximo') + '</span><span class="hy-num">' + euros(de.de_mas) + '</span></p>' : '') +
         (Number(de.sin_tarifa) > 0 ? '<p class="hy-per hy-gris"><span>' + texto(plural(Number(de.sin_tarifa), 'partido sin tarifa todavía: no cuenta', 'partidos sin tarifa todavía: no cuentan')) + '</span></p>' : '') +
-        (Number(de.debe) > 0 ? (o.como ? (st.telefono ? '<p class="hy-boton"><a class="u-btn" target="_blank" rel="noopener" href="' + texto(enlaceWhatsApp(mensajeCobro(d, true), st.telefono)) + '">Mandarle el resumen por WhatsApp</a></p>' : '') :
-          '<p class="hy-boton"><a class="u-btn" target="_blank" rel="noopener" href="' + texto(enlaceWhatsApp(mensajeCobro(d, false))) + '">Pedir el cobro por WhatsApp</a></p>') : '') +
+        (o.como ? (st.telefono ? '<p class="hy-boton"><a class="u-btn" target="_blank" rel="noopener" href="' + texto(enlaceWhatsApp(mensajeCobro(d, true), st.telefono)) + '">Mandarle el resumen por WhatsApp</a></p>' : '') :
+          '<p class="hy-boton"><a class="u-btn" target="_blank" rel="noopener" href="' + texto(enlaceWhatsApp(mensajeCobro(d, false))) + '">Pedir el cobro por WhatsApp</a></p>') +
         '</section>';
+    }
+    // T1114 · Lo pagado de más, aparte de lo que se le debe.
+    if (Number(de.de_mas) > 0) {
+      html += '<section class="hy-ap"><h3><span>Pagado de más</span></h3>' +
+        '<p class="hy-per"><span>Se descuenta de lo próximo</span><span class="hy-num">' + euros(de.de_mas) + '</span></p></section>';
     }
     // Su caja.
     var cj = d.caja;
