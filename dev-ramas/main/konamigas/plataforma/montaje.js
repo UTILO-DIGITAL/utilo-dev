@@ -68,7 +68,7 @@ window.NUCLEO_MONTAJE = {
    "titulo": "Partidos",
    "icono": "<rect x=\"3.5\" y=\"5\" width=\"17\" height=\"15.5\" rx=\"2\"/><path d=\"M3.5 9.5h17M8 3v4M16 3v4\"/><circle cx=\"12\" cy=\"15\" r=\"2.6\"/>",
    "web": "konamigas/secciones/miarea.js",
-   "version": "dbf899c532",
+   "version": "1ccc7f8804",
    "perfiles": [
     "capitana",
     "jugadora"
@@ -86,7 +86,7 @@ window.NUCLEO_MONTAJE = {
    "titulo": "Equipo",
    "icono": "<circle cx=\"9\" cy=\"9\" r=\"3\"/><circle cx=\"16.5\" cy=\"10\" r=\"2.5\"/><path d=\"M3.5 19c.8-3 3-4.5 5.5-4.5s4.7 1.5 5.5 4.5M14.5 15c2.6-.4 4.8.9 5.6 3.5\"/>",
    "web": "konamigas/secciones/miequipo.js",
-   "version": "b3e6cc70cc",
+   "version": "59f56bf890",
    "perfiles": [
     "capitana",
     "jugadora"

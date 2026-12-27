@@ -92,7 +92,28 @@
       var D = null;
       el.classList.add('ma');
       el.innerHTML = window.UN.esqueleto('bloques', [170, 56, 56, 56]); // T0990: el común del núcleo
-      function pintar(d) { if (!ctx.abierta()) return; D = d; el.innerHTML = htmlEquipos(d); }
+      // T1110 · Como Partidos: lo que llega mientras toca un botón no se lo quita (MIAREA.pintor, en cuanto está miarea.js).
+      var pinta = null, copiado = null;
+      function pintar(d) {
+        if (!ctx.abierta()) return;
+        D = d;
+        if (!pinta && MA() && MA().pintor) pinta = MA().pintor(el, function () { return ctx.abierta(); }, decirCopiado);
+        if (pinta) pinta(htmlEquipos(d));
+        else { el.innerHTML = htmlEquipos(d); decirCopiado(); }
+      }
+      /** «Copiado» en el botón que acaba de tocar, también si justo después se vuelve a pintar. */
+      function decirCopiado() {
+        [].forEach.call(el.querySelectorAll('[data-ma-recordar], [data-ma-copiar]'), function (b) {
+          var a = b.hasAttribute('data-ma-recordar') ? 'data-ma-recordar' : 'data-ma-copiar';
+          var si = !!copiado && copiado.a === a && copiado.id === b.getAttribute(a);
+          b.textContent = si ? 'Copiado: pégalo en el grupo' : a === 'data-ma-recordar' ? 'Copiar recordatorio para el grupo' : 'Copiar el enlace para inscribirse';
+        });
+      }
+      function hecho(a, id) {
+        var c = copiado = { a: a, id: id };
+        decirCopiado();
+        setTimeout(function () { if (copiado === c) { copiado = null; decirCopiado(); } }, 2500);
+      }
       // Los datos, como Partidos (miarea.js); si su JS aún no está, se piden aquí, con lo guardado por Partidos al momento.
       var k = 'konamigas-miarea:' + String(ctx.personaId || ctx.correo || ctx.persona || '');
       var pedir = window.MIAREA && window.MIAREA.pedir ? window.MIAREA.pedir(ctx, pintar) : (function () {
@@ -114,7 +135,7 @@
           var p = (D.partidos || []).filter(function (x) { return x.id === r.getAttribute('data-ma-recordar'); })[0];
           if (!p) return;
           var txt = MA().recordatorio(p, location.origin + location.pathname);
-          var listo = function () { r.textContent = 'Copiado: pégalo en el grupo'; setTimeout(function () { r.textContent = 'Copiar recordatorio para el grupo'; }, 2500); };
+          var listo = function () { hecho('data-ma-recordar', p.id); };
           if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(listo, function () { ctx.aviso(txt); });
           else ctx.aviso(txt);
           return;
@@ -125,8 +146,7 @@
         if (!e) return;
         var url = new URL(enlace(e), location.href).href;
         var msg = '¡Hola! Para jugar con ' + e.nombre + ' esta temporada, inscríbete aquí: ' + url;
-        var hecho = function () { b.textContent = 'Copiado: pégalo en el grupo'; setTimeout(function () { b.textContent = 'Copiar el enlace para inscribirse'; }, 2500); };
-        if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(msg).then(hecho, function () { ctx.aviso(msg); });
+        if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(msg).then(function () { hecho('data-ma-copiar', e.id); }, function () { ctx.aviso(msg); });
         else ctx.aviso(msg);
       });
     },

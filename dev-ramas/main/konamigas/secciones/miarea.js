@@ -397,12 +397,53 @@
     return { cerrar: function () { if (t) clearTimeout(t); if (d) d.cerrar(); } };
   }
 
+  /**
+   * T1110 · Pinta el sin que se pierda un toque. Lo que llega de la base (la respuesta de «¿Vas?», la lectura inicial, lo de
+   * sus compañeras en directo) rehacía los botones, y si ella estaba tocando uno, desaparecía a media pulsación y no pasaba nada.
+   * Devuelve pinta(html): si es lo que ya hay, no toca nada; si hay un dedo (o el ratón) apretando dentro, espera a que suelte
+   * y a que se atienda su clic, y pinta entonces lo último que haya llegado; si no, pinta ya.
+   * abierta(): si la sección sigue abierta. despues() (opcional): tras cada pintado.
+   */
+  function pintor(el, abierta, despues) {
+    var puesto = null, espera = null, apretando = false, t = null;
+    function poner(html) {
+      espera = null;
+      if (html === puesto) return;
+      puesto = html;
+      el.innerHTML = html;
+      if (despues) despues();
+    }
+    function acabar() {
+      if (t) clearTimeout(t);
+      t = null;
+      apretando = false;
+      document.removeEventListener('pointerup', soltar, true);
+      document.removeEventListener('pointercancel', acabar, true);
+      document.removeEventListener('click', clic, true);
+      if (espera !== null && abierta()) poner(espera);
+    }
+    // El clic llega justo después de soltar (en un móvil, algo más tarde): si no llega (ha soltado fuera), se sigue igual.
+    function soltar() { if (t) clearTimeout(t); t = setTimeout(acabar, 400); }
+    // Primero lo atiende la sección, que ya puede pintar; lo que esperaba, después.
+    function clic() { apretando = false; if (t) clearTimeout(t); t = setTimeout(acabar, 0); }
+    el.addEventListener('pointerdown', function (e) {
+      if (e.button) return; // solo el botón principal
+      if (t) clearTimeout(t);
+      t = null;
+      apretando = true;
+      document.addEventListener('pointerup', soltar, true);
+      document.addEventListener('pointercancel', acabar, true); // era para desplazarse
+      document.addEventListener('click', clic, true);
+    });
+    return function (html) { if (apretando) espera = html; else poner(html); };
+  }
+
   var API = {
     proximos: proximos, jugados: jugados, resultado: resultado, sinResultado: sinResultado, frase: frase, cuando: cuando, corta: corta,
     larga: larga, media: media, sinCalendario: sinCalendario, numeros: numeros, htmlPartidos: htmlPartidos, htmlFicha: htmlFicha,
     htmlRival: htmlRival, htmlTu: htmlTu, pedir: pedir, texto: texto,
     respuesta: respuesta, cuantas: cuantas, marcar: marcar, recordatorio: recordatorio, htmlRecordar: htmlRecordar, htmlVas: htmlVas,
-    htmlQuien: htmlQuien, lista: lista, poner: poner, decir: decir, enDirecto: enDirecto,
+    htmlQuien: htmlQuien, lista: lista, poner: poner, decir: decir, enDirecto: enDirecto, pintor: pintor,
     voz: voz, ella: function () { return ELLA; }
   };
   if (typeof module !== 'undefined') module.exports = API;
@@ -416,11 +457,12 @@
       if (ctx.recordar) ctx.recordar(S, ['vista', 'ficha']); // T1085
       el.classList.add('ma');
       el.innerHTML = window.UN.esqueleto('bloques', ESQ_MIAREA);
+      var pinta = pintor(el, function () { return ctx.abierta(); }); // T1110
       function pintar(d) {
         if (!ctx.abierta()) return;
         S.d = d;
         var p = S.ficha && (d.partidos || []).filter(function (x) { return x.id === S.ficha; })[0];
-        el.innerHTML = p ? htmlFicha(p, d) : htmlPartidos(d, S);
+        pinta(p ? htmlFicha(p, d) : htmlPartidos(d, S));
       }
       pedir(ctx, pintar).catch(function (e) {
         if (!ctx.abierta()) return;
