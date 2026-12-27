@@ -36,6 +36,9 @@
  * Cada tarea abre su ficha en Tareas. Lee la vista TABLERO, con la sesión de quien ha entrado (lo que ve lo dicen sus
  * roles) y se pone al día sola cuando alguien cambia una tarea (Realtime). Los cálculos (CALC) se prueban en node
  * (herramientas/probar-plataforma.js). Estilos: estilos/kanban.css (.pm-*), con los colores de base.css.
+ * T1102 · Con el diseño nuevo (ctx.disenoNuevo: DEV y local), arriba sale una sola cosa, lo primero que toca (primero): lo que
+ * más lleva esperándote (antes, un cliente con prisa); si nada te espera, lo más atrasado; si no, la primera de Lo siguiente. Justo debajo y en rojo, lo
+ * atrasado (atrasadas y los pasos comerciales vencidos). Sin saludo ni cifras. Lo de arriba no se repite más abajo.
  * T0427: kanban.css se pide con la versión de esta sección: cambia con ella (las etiquetas de la Bandeja que saltan de línea).
  */
 (function () {
@@ -217,6 +220,27 @@
       .sort(function (a, b) { return dia(a.DEADLINE).localeCompare(dia(b.DEADLINE)) || String(a.ID).localeCompare(String(b.ID)); });
   }
 
+  /** T1102 · Lo atrasado: sus tareas abiertas con la fecha pasada, la que más arriba. Sin las hechas (Aprobada o cerradas), las
+   *  aplazadas (vuelven su día), las que esperan a otra persona (a esa le salen) ni lo que ya sale en Te espera o en Maquetas (vistas: { id: 1 }), que allí dice su fecha en rojo. */
+  function atrasadas(filas, yo, hoy, vistas) {
+    if (!yo) return [];
+    hoy = hoy || hoyIso(); vistas = vistas || {};
+    return (filas || []).filter(function (t) {
+      var d = dia(t.DEADLINE);
+      return t.ASIGNADO === yo && d && d < hoy && !vistas[t.ID] && !(t.EN_MANOS_TIPO === 'persona' && t.EN_MANOS_DE && t.EN_MANOS_DE !== yo && t.ESTADO !== 'En curso') && ['Aprobada', 'Entregada', 'Descartada', 'Aplazada'].indexOf(t.ESTADO) < 0;
+    }).sort(function (a, b) { return dia(a.DEADLINE).localeCompare(dia(b.DEADLINE)) || String(a.ID).localeCompare(String(b.ID)); });
+  }
+  /** T1102 · Lo primero que toca, una sola cosa: el primer bloque que tenga algo, en este orden, o ''.
+   *  Delante, lo que tiene parado a alguien (un cliente con prisa, una pregunta o revisión, una maqueta); después, lo demás que te
+   *  espera; sin nada de eso, lo atrasado y, al final, con qué ponerse. n: cuántas hay en cada bloque. */
+  var ORDEN_PRIMERO = ['urgentes', 'esperan', 'maquetas', 'solicitudes', 'cambios', 'aplazadas', 'atrasadas', 'comercial', 'ahora'];
+  function primero(n) { return ORDEN_PRIMERO.filter(function (k) { return (n || {})[k] > 0; })[0] || ''; }
+  /** T1102 · «Venció ayer», «Venció hace 5 días»; '' si no ha vencido. */
+  function vencio(s, hoy) {
+    var q = dia(s) ? diasEntre(dia(s), hoy) : 0;
+    return q > 0 ? (q === 1 ? 'Venció ayer' : 'Venció hace ' + q + ' días') : '';
+  }
+
   /** Lo demás que tiene En curso (sin las vencidas, que van en Avisos): primero las de deadline más cercano, después por ID. */
   function enCurso(filas, yo, hoy) {
     if (!yo) return [];
@@ -373,7 +397,7 @@
   }
 
   var CALC = { tandaCuenta: tandaCuenta, tandaVa: tandaVa, comercialHoy: comercialHoy, siguiente: siguiente, porque: porque, zonaComun: zonaComun, LIMITES: LIMITES,
-    solicitudes: solicitudes, lanzar: lanzar, esperan: esperan, cuenta: cuenta, vuelveHoy: vuelveHoy, maquetas: maquetas, aplazadas: aplazadas, tocaba: tocaba, atajosAplazar: atajosAplazar, sesionDe: sesionDe, propuestaDe: propuestaDe, cambios: cambios, siguientes: siguientes, avisos: avisos, enCurso: enCurso, resumen: resumen, prDe: prDe, pedidoDe: pedidoDe, hace: hace, diasEntre: diasEntre, hoyIso: hoyIso,
+    solicitudes: solicitudes, lanzar: lanzar, esperan: esperan, cuenta: cuenta, vuelveHoy: vuelveHoy, maquetas: maquetas, aplazadas: aplazadas, tocaba: tocaba, atajosAplazar: atajosAplazar, sesionDe: sesionDe, propuestaDe: propuestaDe, cambios: cambios, siguientes: siguientes, avisos: avisos, atrasadas: atrasadas, primero: primero, vencio: vencio, enCurso: enCurso, resumen: resumen, prDe: prDe, pedidoDe: pedidoDe, hace: hace, diasEntre: diasEntre, hoyIso: hoyIso,
     incidencias: incidencias, veces: veces, enlaceDe: enlaceDe, etiquetaGithub: etiquetaGithub, conGithub: conGithub };
   if (typeof window === 'undefined' || !window.UN) { if (typeof module !== 'undefined') module.exports = CALC; return; }
 
@@ -469,7 +493,7 @@
       estilosGh(); // T0438
       estilosTanda(); // T1076
       estilos(el);
-      var yo = ctx.personaId || '';
+      var yo = ctx.personaId || '', NUEVO = !!ctx.disenoNuevo; // T1102
       // T0415 · Un enlace al mapa de Entregas, si quien ha entrado tiene Entregas en su menú.
       var MAPA = (ctx.secciones || []).some(function (s) { return s && s.id === 'ENTREGAS'; });
       // T0412 · Las solicitudes de los clientes, si quien ha entrado tiene la Bandeja en su menú.
@@ -499,6 +523,9 @@
         var ini = varias ? ctx.tablas.fila(TI, t.INICIATIVA) : null;
         // T1040 · El globo de arriba a la derecha abre su sesión en la app de Claude, en toda tarea que la tenga.
         var ses = sesionDe(t);
+        // T1102: lo que te espera y además va tarde, lo dice en rojo.
+        var tarde = NUEVO && clase === 's-pr' && t.ESTADO !== 'Aplazada' ? vencio(t.DEADLINE, hoyIso()) : '';
+        if (tarde) dentro += '<span class="pm-meta"><span class="pm-dl vencida">' + tarde + '</span></span>';
         return '<li class="pm-c ' + clase + (ses ? ' con-ses' : '') + '" data-tarjeta="' + texto(t.ID) + '">' +
           (ses ? '<a class="pm-ses" href="' + texto(ses) + '" title="Abrir su sesión en Claude" aria-label="Abrir la sesión de ' + texto(t.ID) + ' en Claude">' + ICO_SESION + '</a>' : '') +
           '<a class="pm-t" href="' + ficha(t) + '" data-sx="TABLERO">' +
@@ -570,11 +597,11 @@
         var varias = fs.reduce(function (o, t) { o[t.INICIATIVA] = 1; return o; }, {});
         varias = Object.keys(varias).length > 1;
 
-        var h = '<header class="pm-cab"><div><p class="pm-hola">' + texto(saludo(d) + ', ' + String(ctx.persona || '').split(' ')[0]) + '</p>' +
+        var h = NUEVO ? '' : '<header class="pm-cab"><div><p class="pm-hola">' + texto(saludo(d) + ', ' + String(ctx.persona || '').split(' ')[0]) + '</p>' +
           '<p class="pm-fecha">' + texto(hoyLargo(d)) + '</p></div>' +
           '<span class="pm-acc">' + (MAPA ? '<a class="sec pm-mapa" href="?s=entregas&amp;v=mapa" data-sx="ENTREGAS">' + ICO_MAPA + 'Ver el mapa</a>' : '') +
           '</span></header>'; // T0422: sin ↻ (va en directo), como Tareas y Entregas
-        h += '<div class="pm-res">' +
+        if (!NUEVO) h += '<div class="pm-res">' +
           cifra('pm-espera', r.esperan, r.esperan === 1 ? 'te espera' : 'te esperan',
             [r.respuestas ? uno(r.respuestas, 'respuesta', 'respuestas') : '', r.revisiones ? uno(r.revisiones, 'revisión', 'revisiones') : '',
               r.cambios ? uno(r.cambios, 'con cambios pedidos', 'con cambios pedidos') : '',
@@ -588,7 +615,7 @@
           '<button type="button" class="u-btn u-btn-texto" data-lanzar-no>Ahora no</button></div></div>';
 
         // T0412 · Las solicitudes de los clientes, delante: lo que pide un cliente lleva su tiempo esperando.
-        var htmlSols = ss.map(function (s) {
+        var lSols = ss.map(function (s) {
           var ini = ctx.tablas.fila(TI, s.INICIATIVA), cuanto = hace(s.FECHA, ahora);
           var vieja = diasEntre(hoyIso(new Date(Date.parse(s.FECHA) || ahora)), hoy) >= DIAS_ANTIGUA;
           var txt = String(s.TEXTO || '').replace(/\s+/g, ' ').trim();
@@ -598,9 +625,9 @@
             '<span class="pm-tit">' + texto(txt.length > 140 ? txt.slice(0, 139).replace(/\s+\S*$/, '') + '…' : txt) + '</span>' +
             '<span class="pm-meta"><span class="n-estado n-e-pr">' + (s.ESTADO === 'Nueva' ? 'Atender' : s.ESTADO === 'Retirada' ? 'La ha retirado' : 'Ha escrito') + '</span><span>' + texto(String(s.TIPO || '').toLowerCase() + ' · lo pide ' + s.PERSONA) + '</span>' +
               (cuanto ? '<span class="pm-hace' + (vieja ? ' vieja' : '') + '">' + texto(cuanto) + '</span>' : '') + '</span></a></li>';
-        }).join('');
+        });
         // T0449 · Las suyas con cambios pedidos sin coger: lo pedido (lo último de la DESCRIPCION) y cómo sigue.
-        var htmlCambios = cp.map(function (t) {
+        var lCambios = cp.map(function (t) {
           var cuanto = hace(t.CAMBIOS_PEDIDOS, ahora), pedido = pedidoDe(t.DESCRIPCION);
           var dentro = '<span class="pm-meta"><span class="n-estado n-e-pr">Cambios pedidos</span>' + (t.AUTONOMA ? ICO_AUTO : '') +
             (cuanto ? '<span class="pm-hace">' + texto(cuanto) + '</span>' : '') + '</span>' +
@@ -609,11 +636,11 @@
             ? '<a class="u-btn" href="' + ficha(t) + '" data-sx="TABLERO">Que lo rehaga Claude</a>'
             : '<a class="u-btn" href="' + ficha(t) + '" data-sx="TABLERO">Abrir la ficha</a><span class="pm-orden">En una sesión: /empezar ' + texto(t.ID) + '</span>') + '</div>';
           return tarjeta(t, 's-pr', dentro, despues, varias);
-        }).join('');
+        });
         // T0924 · Las Aplazadas que ya toca volver a mirar, en su propio apartado de Te espera: cuándo tocaba, por qué se
         // aplazó y tres botones iguales (a la cola, otra fecha, descartar). Otra fecha: los días en casillas, un toque; descartar:
         // el porqué, con motivos de un toque.
-        var htmlAplazadas = ap.map(function (t) {
+        var lAplazadas = ap.map(function (t) {
           var id = String(t.ID), modo = aplazar[id] || '', ocupado = !!enviando[id], cuando = tocaba(t, hoy), hoyToca = cuando === 'Vuelve hoy';
           var desde = hace(t.ESTADO_DESDE, ahora);
           var dentro = '<span class="pm-apl-cuando' + (hoyToca ? '' : ' tarde') + '">' + ICO_RELOJ + '<b>' + texto(cuando) + '</b>' +
@@ -642,9 +669,9 @@
               '<button class="u-btn pm-apl-desc" type="submit"' + (ocupado ? ' disabled' : '') + '>' + (ocupado ? 'Descartando…' : 'Descartar ' + texto(id)) + '</button></div></form>';
           }
           return tarjeta(t, 's-pr', dentro, despues + '</div>', varias);
-        }).join('');
+        });
         var nEs = es.length + ss.length + cp.length + ap.length;
-        var izq = bloque('pm-espera', 'Te espera', nEs, nEs ? '<ul class="pm-l">' + htmlSols + htmlCambios + es.map(function (t) {
+        var lEsperan = es.map(function (t) {
           var resp = t.ESTADO === 'Necesita tu respuesta', cuanto = hace(t.ESTADO_DESDE, ahora);
           var quien = t.EMPLEADO || t.ASIGNADO !== yo ? deQuien(t) : '';   // si la lleva quien mira, no se dice
           var vieja = diasEntre(hoyIso(new Date(Date.parse(t.ESTADO_DESDE) || ahora)), hoy) >= DIAS_ANTIGUA;
@@ -667,11 +694,12 @@
               // T1040 · Una caja y un botón: vacía, aprueba (dos toques: fusiona y no se deshace); con texto, pide cambios.
               decidir(t, 'revisar', '¿Algo que cambiar?', aprobarTxt(t), 'Pedir cambios');
           return tarjeta(t, 's-pr', dentro, despues, varias);
-        }).join('') + '</ul>' + (ap.length ? '<h3 class="pm-h3 pm-apl-h">Aplazadas que vuelven <span class="pm-n">' + ap.length + '</span></h3><ul class="pm-l">' + htmlAplazadas + '</ul>' : '') : '<div class="pm-libre">' + ICO_BIEN + '<p><b>Nada te espera.</b> Ninguna pregunta' + (BANDEJA ? ', revisión ni solicitud pendiente.' : ' ni revisión pendiente.') + '</p></div>');
+        });
+        var izq = NUEVO ? '' : bloque('pm-espera', 'Te espera', nEs, nEs ? '<ul class="pm-l">' + lSols.concat(lCambios, lEsperan).join('') + '</ul>' + (ap.length ? '<h3 class="pm-h3 pm-apl-h">Aplazadas que vuelven <span class="pm-n">' + ap.length + '</span></h3><ul class="pm-l">' + lAplazadas.join('') + '</ul>' : '') : '<div class="pm-libre">' + ICO_BIEN + '<p><b>Nada te espera.</b> Ninguna pregunta' + (BANDEJA ? ', revisión ni solicitud pendiente.' : ' ni revisión pendiente.') + '</p></div>');
 
         // T0957 · Las maquetas que esperan su visto bueno: el enlace y qué decidir; se contesta en la sesión de la tarea.
         var mq = maquetas(fs, yo);
-        if (mq.length) izq += bloque('pm-maquetas', 'Maquetas para ver', mq.length, '<ul class="pm-l">' + mq.map(function (t) {
+        var lMaquetas = mq.map(function (t) {
           var cuanto = hace(t.ESTADO_DESDE, ahora), vieja = diasEntre(hoyIso(new Date(Date.parse(t.ESTADO_DESDE) || ahora)), hoy) >= DIAS_ANTIGUA;
           var dentro = '<span class="pm-meta"><span class="n-estado n-e-pr">Mirar</span>' +
             (cuanto ? '<span class="pm-hace' + (vieja ? ' vieja' : '') + '">' + texto(cuanto) + '</span>' : '') + '</span>' +
@@ -681,7 +709,8 @@
           // globo de la tarjeta la abre, T1001).
           return tarjeta(t, 's-pr', dentro, (enlace ? '<div class="pm-enl">' + enlace.replace('class="u-btn"', 'class="pm-fuerte"') + '</div>' : '') +
             decidir(t, 'maqueta', '¿Qué cambiarías?', 'Me vale', 'Enviar cambios'), varias);
-        }).join('') + '</ul>');
+        });
+        if (mq.length && !NUEVO) izq += bloque('pm-maquetas', 'Maquetas para ver', mq.length, '<ul class="pm-l">' + lMaquetas.join('') + '</ul>');
 
         // T0433 · Las incidencias de Utilo, junto a Te espera: solo quien administra Utilo (la base no se las da a nadie más).
         var inc = incidencias(INC);
@@ -705,6 +734,17 @@
 
         // T0890 · «Siguiente»: con qué ponerse ahora (siguiente()), con el porqué, el hueco y lo que va en serie.
         var sg = siguiente(fs, yo, hoy);
+        // T1102 · Lo atrasado, aparte y en rojo: en Lo siguiente ya no se repite.
+        var at = [], enTe = {};
+        if (NUEVO) {
+          es.concat(mq, cp).forEach(function (t) { enTe[t.ID] = 1; });
+          at = atrasadas(fs, yo, hoy, enTe);
+          var tarde = {}; at.forEach(function (t) { tarde[t.ID] = 1; });
+          var sinTarde = function (p) { return !tarde[p.t.ID]; };
+          sg.ahora = sg.ahora.filter(sinTarde); sg.despues = sg.despues.filter(sinTarde);
+          if (sg.cuandoHaya && !sinTarde(sg.cuandoHaya)) sg.cuandoHaya = null;
+          ec = ec.filter(function (t) { return !tarde[t.ID]; });
+        }
         var propuesta = function (p) {
           var t = p.t;
           return tarjeta(t, 's-ni', '<span class="pm-meta">' +
@@ -713,6 +753,35 @@
             (t.HERRAMIENTA ? '<span class="u-chip pm-herr">' + texto(t.HERRAMIENTA) + '</span>' : '<span class="u-chip pm-sin">Sin herramienta</span>') + '</span>' +
             '<span class="pm-por">' + texto(p.porque) + '</span>', '', varias);
         };
+        // T0448 · Comercial: tus próximos pasos de hoy y los vencidos, solo si hay.
+        var cm = COMERCIAL ? comercialHoy(ctx.tablas.filas(TN), yo, hoy) : [];
+        var negocio = function (n) {
+          var q = diasEntre(dia(n.FECHA_PROXIMO), hoy);
+          return '<li class="pm-c ' + (q > 0 ? 's-bl' : 's-pr') + '"><a class="pm-t" href="?s=comercial&amp;n=' + encodeURIComponent(n.ID) + '" data-sx="COMERCIAL">' +
+            '<span class="pm-top"><span class="pm-id">' + texto(n.NOMBRE) + '</span></span>' +
+            '<span class="pm-tit">' + texto(n.PROXIMO_PASO) + '</span>' +
+            '<span class="pm-meta"><span class="pm-dl' + (q > 0 ? ' vencida' : ' pronto') + '">' + (q > 0 ? (q === 1 ? 'Venció ayer' : 'Venció hace ' + q + ' días') : 'Hoy') + '</span>' +
+            '<span>' + texto(n.FASE) + '</span></span></a></li>';
+        };
+        // T1102 · Lo primero, solo; justo debajo, lo atrasado; y lo demás que te espera, en su bloque. Nada sale dos veces.
+        if (NUEVO) {
+          var cmTarde = cm.filter(function (n) { return dia(n.FECHA_PROXIMO) < hoy; });
+          cm = cm.filter(function (n) { return dia(n.FECHA_PROXIMO) >= hoy; });
+          var lAtrasadas = at.map(function (t) {
+            return tarjeta(t, 's-bl', '<span class="pm-meta"><span class="pm-dl vencida">' + vencio(t.DEADLINE, hoy) + '</span><span>' + texto(t.ESTADO) + '</span>' +
+              (t.EMPLEADO ? '<span>la lleva ' + texto(deQuien(t)) + '</span>' : '') + '</span>', '', varias);
+          }), lNegocios = cmTarde.map(negocio);
+          var cual = primero({ urgentes: ss.filter(function (x) { return x.URGENTE; }).length, esperan: es.length, maquetas: mq.length, solicitudes: ss.length, cambios: cp.length,
+            aplazadas: ap.length, atrasadas: at.length, comercial: lNegocios.length, ahora: sg.ahora.length });
+          var de = { urgentes: lSols, esperan: lEsperan, maquetas: lMaquetas, solicitudes: lSols, cambios: lCambios, aplazadas: lAplazadas, atrasadas: lAtrasadas, comercial: lNegocios };
+          var una = cual === 'ahora' ? propuesta(sg.ahora.shift()) : cual ? de[cual].shift() : '';
+          var lTe = lSols.concat(lCambios, lEsperan), quedan = lTe.length + lAplazadas.length, tarde2 = lAtrasadas.concat(lNegocios);
+          izq = bloque('pm-primero', 'Lo primero', 0, una ? '<ul class="pm-l">' + una + '</ul>' : '<div class="pm-libre">' + ICO_BIEN + '<p><b>Nada te espera.</b> Ni tienes nada atrasado.</p></div>') +
+            (tarde2.length ? bloque('pm-atrasado', 'Atrasado', tarde2.length, '<ul class="pm-l">' + tarde2.join('') + '</ul>', ' pm-avisos') : '') +
+            (quedan ? bloque('pm-espera', 'También te esperan', quedan, (lTe.length ? '<ul class="pm-l">' + lTe.join('') + '</ul>' : '') +
+              (lAplazadas.length ? '<h3 class="pm-h3 pm-apl-h">Aplazadas que vuelven <span class="pm-n">' + lAplazadas.length + '</span></h3><ul class="pm-l">' + lAplazadas.join('') + '</ul>' : '')) : '') +
+            (lMaquetas.length ? bloque('pm-maquetas', 'Maquetas para ver', lMaquetas.length, '<ul class="pm-l">' + lMaquetas.join('') + '</ul>') : '') + izq;
+        }
         var cabSig = '<div class="pm-hueco"><b>' + texto(sg.hueco ? (sg.hueco === 1 ? 'Hueco para una más' : 'Hueco para ' + sg.hueco + ' más') : 'Sin hueco ahora') + '</b>' +
           '<span>' + texto(sg.sinHueco || ('Llevas ' + sg.marchaTxt + ', y ' + sg.porRevisar + ' por revisar' + (sg.luego ? ' (y ' + sg.luego + ' para más tarde)' : '') + '. Cómodo: hasta ' + sg.limites.marcha + ' en marcha y ' + sg.limites.revisar + ' por revisar.')) + '</span></div>';
         var cuerpoSig;
@@ -720,8 +789,9 @@
         else {
           cuerpoSig = cabSig;
           if (sg.ahora.length) cuerpoSig += '<ol class="pm-l">' + sg.ahora.map(propuesta).join('') + '</ol>' +
-            (sg.paralelo ? '<p class="pm-nota">Van juntas, en paralelo: no comparten zona.</p>' : '');
+            (sg.paralelo && sg.ahora.length > 1 ? '<p class="pm-nota">Van juntas, en paralelo: no comparten zona.</p>' : '');
           else if (sg.cuandoHaya) cuerpoSig += '<h3 class="pm-h3">Cuando haya hueco</h3><ol class="pm-l">' + propuesta(sg.cuandoHaya) + '</ol>';
+          else if (NUEVO && (at.length || cual === 'ahora')) cuerpoSig += '<p class="pm-vacio">Lo que toca de tu cola ya está arriba.</p>'; // T1102
           else if (sg.hueco) cuerpoSig += '<p class="pm-vacio">Todo lo de tu cola choca con algo que ya está abierto: mira abajo con qué.</p>';
           if (sg.despues.length) cuerpoSig += '<h3 class="pm-h3">Después, en serie</h3><ul class="pm-serie">' + sg.despues.map(function (d) {
             return '<li><a href="' + ficha(d.t) + '" data-sx="TABLERO"><b>' + texto(d.t.ID) + '</b> ' + texto(d.t.TITULO) + '</a>' +
@@ -731,19 +801,10 @@
         }
         var cen = bloque('pm-sig', 'Lo siguiente', 0, cuerpoSig);
         var der = '';
-        // T0448 · Comercial: tus próximos pasos de hoy y los vencidos, solo si hay.
-        var cm = COMERCIAL ? comercialHoy(ctx.tablas.filas(TN), yo, hoy) : [];
-        if (cm.length) der += bloque('pm-comercial', 'Comercial', cm.length, '<ul class="pm-l">' + cm.map(function (n) {
-          var q = diasEntre(dia(n.FECHA_PROXIMO), hoy);
-          return '<li class="pm-c ' + (q > 0 ? 's-bl' : 's-pr') + '"><a class="pm-t" href="?s=comercial&amp;n=' + encodeURIComponent(n.ID) + '" data-sx="COMERCIAL">' +
-            '<span class="pm-top"><span class="pm-id">' + texto(n.NOMBRE) + '</span></span>' +
-            '<span class="pm-tit">' + texto(n.PROXIMO_PASO) + '</span>' +
-            '<span class="pm-meta"><span class="pm-dl' + (q > 0 ? ' vencida' : ' pronto') + '">' + (q > 0 ? (q === 1 ? 'Venció ayer' : 'Venció hace ' + q + ' días') : 'Hoy') + '</span>' +
-            '<span>' + texto(n.FASE) + '</span></span></a></li>';
-        }).join('') + '</ul>');
+        if (cm.length) der += bloque('pm-comercial', 'Comercial', cm.length, '<ul class="pm-l">' + cm.map(negocio).join('') + '</ul>');
         // T1076 · En el móvil, lo primero; en el ordenador, arriba de la segunda columna.
-        if (window.matchMedia && window.matchMedia('(max-width: 899px)').matches) izq = htmlTanda(fs) + izq; else cen = htmlTanda(fs) + cen;
-        if (av.length) der += bloque('pm-avisos', 'Avisos', av.length, '<ul class="pm-l">' + av.map(function (t) {
+        if (window.matchMedia && window.matchMedia('(max-width: 899px)').matches) izq = NUEVO ? izq + htmlTanda(fs) : htmlTanda(fs) + izq; else cen = htmlTanda(fs) + cen;
+        if (av.length && !NUEVO) der += bloque('pm-avisos', 'Avisos', av.length, '<ul class="pm-l">' + av.map(function (t) {
           var n = diasEntre(dia(t.DEADLINE), hoy);
           return tarjeta(t, 's-bl', '<span class="pm-meta"><span class="pm-dl vencida">Deadline el ' + fechaEs(t.DEADLINE) + ' · ' +
             (n === 1 ? 'venció ayer' : 'venció hace ' + n + ' días') + '</span></span>', '', varias);
@@ -754,7 +815,7 @@
             (t.EMPLEADO ? '<span>la lleva ' + texto(deQuien(t)) + '</span>' : '') +
             (dl ? '<span class="pm-dl' + (q <= 7 ? ' pronto' : '') + '">para el ' + fechaEs(dl) + '</span>' : '') +
             (t.ESTADO_DESDE ? '<span>empezada ' + texto(hace(t.ESTADO_DESDE, ahora)) + '</span>' : '') + '</span>', '', varias);
-        }).join('') + '</ul>' : '<p class="pm-vacio">' + (av.length ? 'Nada más en curso.' : 'No tienes nada en curso.') + '</p>');
+        }).join('') + '</ul>' : '<p class="pm-vacio">' + ((NUEVO ? at : av).length ? 'Nada más en curso.' : 'No tienes nada en curso.') + '</p>');
         // Tres columnas en una pantalla grande; en una mediana, la segunda y la tercera van juntas (CSS: .pm-cols).
         h += '<div class="pm-cols"><div class="pm-col pm-col-a">' + izq + '</div><div class="pm-col pm-col-b">' + cen + '</div><div class="pm-col pm-col-c">' + der + '</div></div>';
 

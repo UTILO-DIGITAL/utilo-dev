@@ -36,6 +36,10 @@
  *   calcula herramientas/entregar.js al fusionar y al publicar (TAREAS.POR_PUBLICAR); aquí solo se lee.
  * - T0387 · Una tarea en Necesita tu respuesta se responde en su ficha (responder() de la base, como en Para mí): quien la
  *   pidió o quien lleva la iniciativa. Lo escrito se guarda aunque la ficha se repinte.
+ * - T1102 · Con el diseño nuevo (ctx.disenoNuevo: DEV y local), cuatro grupos en vez de las columnas por estado: Por hacer, En
+ *   curso, Te esperan a ti (depende de quien mira, como Te espera en Para mí) y Hechas (grupoDe). El estado exacto se lee en la
+ *   fila (estadoFila), un aro dice cómo va sin colores (aroDe) y se ve quién la lleva, también si es el Claude de alguien
+ *   (quienLleva). Las Descartadas, solo si se piden en Filtros. Sin el interruptor, todo como siempre.
  */
 (function () {
   'use strict';
@@ -106,6 +110,57 @@
       { id: 'Entregada', titulo: 'Publicada', estados: ['Entregada'] }
     ] }
   };
+  /* ---------- T1102 · Los cuatro grupos del diseño nuevo (el reparto, decidido por Javi el 27/12/2026) ---------- */
+  /** Los grupos, en su orden. «a»: a qué estados lleva soltar ahí una tarea (el primero al que pueda pasar); a Te esperan a ti no
+   *  se arrastra: lo que espera a cada uno sale del estado y de sus personas. */
+  var GRUPOS = [
+    { id: 'hacer', titulo: 'Por hacer', a: ['En cola', 'Esperando', 'Aplazada'], que: 'En cola, las que esperan a otra y las aplazadas.' },
+    { id: 'curso', titulo: 'En curso', a: ['En curso'], que: 'En marcha, bloqueadas o esperando a otra persona.' },
+    { id: 'espera', titulo: 'Te esperan a ti', a: [], que: 'Preguntas, maquetas y revisiones que esperan algo tuyo.' },
+    { id: 'hechas', titulo: 'Hechas', a: ['Aprobada', 'Entregada'], que: 'Por publicar y ya publicadas.' }
+  ];
+  /** En qué grupo va una tarea para quien mira (yo, su id; hoy, aaaa-mm-dd). «Te esperan a ti» es lo mismo que Para mí: sus
+   *  preguntas, maquetas y revisiones (sin las dejadas para más tarde), sus Aplazadas que ya tocan y sus cambios pedidos. */
+  function grupoDe(t, yo, hoy) {
+    var e = t.ESTADO, mia = !!yo && t.EN_MANOS_TIPO === 'persona' && t.EN_MANOS_DE === yo, d;
+    if (e === 'Aprobada' || CERRADOS.indexOf(e) >= 0) return 'hechas';
+    if (e === 'Necesita tu respuesta' || e === 'Maqueta para ver') return mia ? 'espera' : 'curso';
+    if (e === 'Para revisar') { d = String(t.REVISAR_LUEGO || '').slice(0, 10); return mia && !(d && d > hoy) ? 'espera' : 'curso'; }
+    if (e === 'En curso' || e === 'Bloqueada') return 'curso';
+    if (e === 'Aplazada') { d = String(t.REVISAR_EL || '').slice(0, 10); return yo && (t.PIDE || t.ASIGNADO) === yo && d && d <= hoy ? 'espera' : 'hacer'; }
+    return e === 'En cola' && yo && t.ASIGNADO === yo && t.CAMBIOS_PEDIDOS ? 'espera' : 'hacer';
+  }
+  /** Dentro de su grupo, por tramos: lo que se puede coger ya, lo que espera a otra y lo aplazado; lo que se mueve, lo bloqueado y
+   *  lo que espera a otra persona; lo que falta publicar, lo publicado y lo descartado. Lo que te espera, todo junto. */
+  var TRAMO = { 'En cola': 0, 'Esperando': 1, 'Aplazada': 2, 'En curso': 0, 'Bloqueada': 1, 'Aprobada': 0, 'Entregada': 1, 'Descartada': 2 };
+  function tramoDe(t, grupo) { return grupo === 'espera' ? 0 : t.ESTADO in TRAMO ? TRAMO[t.ESTADO] : 2; }
+  /** El aro de una tarea, por su estado: 'no' vacío (sin empezar), 'cu' a medias, 'he' lleno, 'de' descartada. */
+  function aroDe(e) { return e === 'Descartada' ? 'de' : e === 'Aprobada' || e === 'Entregada' ? 'he' : ['En cola', 'Esperando', 'Aplazada'].indexOf(e) >= 0 ? 'no' : 'cu'; }
+  /** Quién la lleva: «Javi» o, si la hace Claude por alguien (una sesión de Claude Code ya empezada o el agente), «Claude de Javi».
+   *  nombre: el de quien la tiene asignada, ya corto; '' si no hay nadie. */
+  function quienLleva(t, nombre) {
+    var claude = aroDe(t.ESTADO) !== 'no' && (!!t.EMPLEADO || t.HERRAMIENTA === 'Claude Code');
+    return claude ? (nombre ? 'Claude de ' + nombre : 'Claude') : nombre;
+  }
+  /** El nombre corto de cada persona: el primero («Javi»), o entero si lo comparten dos. gente: { id: nombre }. */
+  function nombresCortos(gente) {
+    var n = {}, out = {}, uno = function (s) { return String(s || '').trim().split(/\s+/)[0]; };
+    Object.keys(gente).forEach(function (id) { var p = uno(gente[id]); n[p] = (n[p] || 0) + 1; });
+    Object.keys(gente).forEach(function (id) { var p = uno(gente[id]); out[id] = n[p] > 1 ? gente[id] : p; });
+    return out;
+  }
+  /** El estado exacto, como se lee en la fila, con lo que le falta: «Bloqueada: Falta un acceso», «Para revisar: espera a Paola».
+   *  o: { grupo, manos (en manos de quién, corto), aplazada (cuándo se vuelve a mirar, ya escrito) }. */
+  function estadoFila(t, o) {
+    var e = t.ESTADO;
+    if (e === 'Esperando') return o.manos || 'Esperando';
+    if (e === 'Bloqueada') return 'Bloqueada' + (t.MOTIVO_BLOQUEO || o.manos ? ': ' + String(t.MOTIVO_BLOQUEO || o.manos).toLowerCase() : '');
+    if (e === 'Aplazada') return o.grupo === 'hacer' && o.aplazada ? 'Aplazada hasta el ' + o.aplazada : 'Aplazada';
+    if (['Necesita tu respuesta', 'Maqueta para ver', 'Para revisar'].indexOf(e) >= 0 && o.grupo === 'curso' && o.manos) {
+      return (e === 'Necesita tu respuesta' ? 'Con una pregunta' : e) + ': espera a ' + o.manos;
+    }
+    return nom(e);
+  }
   var ETIQUETA = { ASIGNADO: 'Asignada a', PIDE: 'La pide', REVISA: 'La revisa', EPICA: 'Épica', P: 'Prioridad', T: 'Tamaño', INICIATIVA: 'Iniciativa',
     ENTREGA: 'Entrega', DEADLINE: 'Fecha límite', DISPONIBLE_DESDE: 'No empezar antes del', FECHA_CIERRE: 'Cerrada el', REVISAR_EL: 'Se vuelve a mirar el',
     DESCRIPCION: 'Qué hay que hacer', DOCUMENTOS_RELEVANTES: 'Documentos', CONCLUSIONES: 'Conclusiones', PREGUNTA: 'Pregunta', MOTIVO: 'Motivo',
@@ -602,7 +657,7 @@
     return (d ? d + '\n' : '') + 'Está bien hecho cuando ' + c.charAt(0).toLowerCase() + c.slice(1);
   }
 
-  var CALC = { descripcionConCriterio: descripcionConCriterio, desbloquea: desbloquea, fraseDesbloquea: fraseDesbloquea, frases: frases, numerada: numerada, partesTexto: partesTexto, htmlTexto: htmlTexto, conEnlaces: conEnlaces, sesionDe: sesionDe, motivoClaude: motivoClaude, ANTES_DE_EMPEZAR: ANTES_DE_EMPEZAR,
+  var CALC = { GRUPOS: GRUPOS, grupoDe: grupoDe, tramoDe: tramoDe, aroDe: aroDe, quienLleva: quienLleva, nombresCortos: nombresCortos, estadoFila: estadoFila, ESTADOS: ESTADOS, PASOS: PASOS, descripcionConCriterio: descripcionConCriterio, desbloquea: desbloquea, fraseDesbloquea: fraseDesbloquea, frases: frases, numerada: numerada, partesTexto: partesTexto, htmlTexto: htmlTexto, conEnlaces: conEnlaces, sesionDe: sesionDe, motivoClaude: motivoClaude, ANTES_DE_EMPEZAR: ANTES_DE_EMPEZAR,
     enlaceDev: enlaceDev, COMPROBAR: COMPROBAR, EN_REVISION: EN_REVISION, VER_EN_DEV: VER_EN_DEV, SIN_CODIGO: SIN_CODIGO,
     porPublicar: porPublicar, gruposPorPublicar: gruposPorPublicar, enlaceBoton: enlaceBoton, botonesQuePulsar: botonesQuePulsar, sitioTexto: sitioTexto,
     conGithub: conGithub, lineasGithub: lineasGithub, ghEnMarcha: ghEnMarcha, haceGh: haceGh, desdeGh: desdeGh };
@@ -657,6 +712,9 @@
       F.busca = '';
       if (ctx.recordar) ctx.recordar(F, ['busca']); // T1085
       var GENTE = leerLocal(CLAVE + '_gente', {});   // id de persona → nombre (personas_gestion)
+      var NUEVO = !!ctx.disenoNuevo, YO = ctx.personaId || ''; // T1102: los cuatro grupos, en vez de las columnas
+      var PLG = NUEVO ? leerLocal(CLAVE + '_plg', null) : null; // T1102: los grupos plegados; la primera vez, en el móvil, solo se abre lo que te espera
+      if (NUEVO && !PLG) PLG = window.matchMedia && matchMedia('(max-width:640px)').matches ? { hacer: 1, curso: 1, hechas: 1 } : {};
       var PL = leerLocal(CLAVE + '_pl', null);       // columnas plegadas; la primera vez, en el móvil, todas menos En curso
       if (!PL) { PL = {}; if (window.matchMedia && matchMedia('(max-width:640px)').matches) ESTADOS.concat(['Atascadas', 'En revisión']).forEach(function (e) { if (e !== 'En curso') PL[e] = 1; }); }
       var abiertaId = '', leido = false, editando = false, cambiando = ''; // cambiando: el dato de la ficha que se está cambiando
@@ -665,6 +723,7 @@
       var SOLO_LEE = !ctx.admin && /^Lector/.test(ctx.perfil || '');
       var ORDENA = !SOLO_LEE; // T0386: ordenar a mano en su columna (la base dice quién puede: ordenar_tareas)
 
+      if (NUEVO) el.classList.add('tb-nuevo'); // T1102
       el.classList.add('kb', 'tb'); // tb: lo propio de la plataforma en estilos/kanban.css
       el.innerHTML =
         // T0422 (decidido por Javi, como en Entregas): buscar y «Filtros» en una línea; las columnas y los filtros, en una hoja
@@ -732,7 +791,7 @@
       var DIAS_OP = [7, 30, 90], ABIERTOS = {};
       function pintarFiltros() { cuenta(); if (altaVelo.classList.contains('en-hoja')) repintarHoja(altaForm, pintarHoja, ''); }
       function cuenta() {
-        var k = FILTROS.filter(function (f) { return lista(F[f.k]).length; }).length + (F.dias !== DIAS ? 1 : 0);
+        var k = FILTROS.filter(function (f) { return lista(F[f.k]).length; }).length + (F.dias !== DIAS ? 1 : 0) + (NUEVO && F.descartadas ? 1 : 0);
         var s = $('kb-fil-n'); s.textContent = k ? String(k) : ''; s.hidden = !k;
         $('kb-fil').title = k ? k + (k === 1 ? ' filtro puesto' : ' filtros puestos') : 'Sin filtros';
         return k;
@@ -741,11 +800,12 @@
         var n = tareas().filter(pasa).length, dias = DIAS_OP.indexOf(DIAS) < 0 ? DIAS_OP.concat([DIAS]).sort(function (a, b) { return a - b; }) : DIAS_OP;
         if (dias.indexOf(F.dias) < 0) dias = dias.concat([F.dias]).sort(function (a, b) { return a - b; });
         altaForm.innerHTML = '<div class="en-hoja-cab"><h2>Filtros</h2><button type="button" class="en-hoja-x" data-cancelar-alta aria-label="Cerrar" title="Cerrar">' + ICO_CERRAR + '</button></div>' +
-          grupoHoja({ k: 'vista', t: 'Columnas', vs: Object.keys(VISTAS).map(function (k) { return [k, VISTAS[k].titulo]; }), sel: F.vista }) +
+          (NUEVO ? '' : grupoHoja({ k: 'vista', t: 'Columnas', vs: Object.keys(VISTAS).map(function (k) { return [k, VISTAS[k].titulo]; }), sel: F.vista })) +
           FILTROS.map(function (f) {
             var vs = f.vs();
             return vs.length ? grupoHoja({ k: f.k, t: f.t, vs: vs, sel: F[f.k], varias: true, abierto: ABIERTOS[f.k], buscar: f.buscar }) : '';
           }).join('') +
+          (NUEVO ? grupoHoja({ k: 'descartadas', t: 'Descartadas', vs: [['', 'No enseñarlas'], ['si', 'Enseñarlas en Hechas']], sel: F.descartadas || '' }) : '') +
           grupoHoja({ k: 'dias', t: 'Publicadas y descartadas', vs: dias.map(function (d) { return [d, 'Últimos ' + d + ' días']; }), sel: F.dias }) +
           '<div class="botones"><button type="button" class="sec" data-quitar-filtros' + (cuenta() ? '' : ' disabled') + '>Quitar filtros</button>' +
           '<button type="submit" class="pri">' + (n === 1 ? 'Ver 1 tarea' : 'Ver ' + n + ' tareas') + '</button></div>';
@@ -764,6 +824,7 @@
         elegir: function (k, v) {
           if (k === 'vista') F.vista = v;
           else if (k === 'dias') F.dias = Number(v);
+          else if (k === 'descartadas') F.descartadas = v; // T1102
           else {
             F[k] = elegirEn(F[k], v, true);
             // Otras iniciativas: fuera las entregas elegidas que no son suyas.
@@ -771,7 +832,7 @@
           }
           guardarLocal(CLAVE + '_f', F); pintarTablero(); cuenta();
         },
-        quitar: function () { FILTROS.forEach(function (f) { F[f.k] = []; }); F.dias = DIAS; guardarLocal(CLAVE + '_f', F); pintarTablero(); cuenta(); }
+        quitar: function () { FILTROS.forEach(function (f) { F[f.k] = []; }); F.dias = DIAS; if (NUEVO) F.descartadas = ''; guardarLocal(CLAVE + '_f', F); pintarTablero(); cuenta(); }
       });
       $('kb-busca').value = F.busca; // T1085
       var tBusca = 0;
@@ -785,6 +846,7 @@
         var en = function (k, v) { return !F[k].length || F[k].indexOf(String(v)) >= 0; }; // T0423: cualquiera de las elegidas
         if (!en('INICIATIVA', t.INICIATIVA) || !en('ENTREGA', t.ENTREGA || '-') || !en('EPICA', t.EPICA) || !en('P', t.P) || !en('AUTONOMA', t.AUTONOMA ? 'si' : 'no')) return false;
         if (F.PERSONA.length && ![t.EN_MANOS_TIPO === 'persona' ? t.EN_MANOS_DE : '', t.ASIGNADO, t.PIDE, t.REVISA].some(function (p) { return p && F.PERSONA.indexOf(String(p)) >= 0; })) return false;
+        if (NUEVO && t.ESTADO === 'Descartada' && !F.descartadas) return false; // T1102: no están hechas; buscándolas, sí salen
         if (CERRADOS.indexOf(t.ESTADO) >= 0) { var d = dias(t.FECHA_CIERRE); return d === null || -d <= F.dias; }
         return true;
       }
@@ -810,19 +872,23 @@
         var o = Object.prototype.hasOwnProperty.call(ORDEN_AQUI, t.ID) ? ORDEN_AQUI[t.ID] : t.ORDEN;
         return o === null || o === undefined || o === '' || isNaN(Number(o)) ? null : Number(o);
       }
+      /** T1102 · Los nombres cortos de la gente (una vez por pintada). */
+      var CORTOS = {};
+      function corto(id) { return id ? CORTOS[id] || '' : ''; }
       function tarjeta(t, col) {
         var id = String(t.ID), m = [], x = [], varias = variasIniciativas();
-        var manos = enManos(t);
+        var manos = NUEVO ? quienLleva(t, corto(t.ASIGNADO)) : enManos(t);
         if (manos) m.push({ t: nombreFila(manos) });
         if (varias) m.push({ t: iniciativa(t.INICIATIVA) });
         // T1086: la entrega, la épica y la prioridad, solo en el ordenador (en el móvil, en la ficha: la fila tiene una línea).
         if (t.ENTREGA_CORTA) m.push({ t: t.ENTREGA_CORTA, ancho: 1 });
-        if (t.EPICA) m.push({ t: epicaFila(t.EPICA), ancho: 1 });
+        if (t.EPICA && !NUEVO) m.push({ t: epicaFila(t.EPICA), ancho: 1 });
         if (t.P) m.push({ t: t.P, ancho: 1 });
-        if (col.estados.length > 1) x.push('<div class="x"><b>' + texto(nom(t.ESTADO)) + '</b></div>');
+        if (NUEVO) x.push('<div class="x tb-est">' + texto(estadoFila(t, { grupo: col.id, manos: t.EN_MANOS_TIPO === 'persona' ? corto(t.EN_MANOS_DE) || enManos(t) : enManos(t), aplazada: fechaFila(t.REVISAR_EL) })) + '</div>');
+        else if (col.estados.length > 1) x.push('<div class="x"><b>' + texto(nom(t.ESTADO)) + '</b></div>');
         if (t.ESTADO === 'Necesita tu respuesta' && t.PREGUNTA) x.push('<div class="x">Pregunta: ' + texto(t.PREGUNTA) + '</div>');
         if (t.ESTADO === 'Aplazada' && t.REVISAR_EL) x.push(dias(t.REVISAR_EL) <= 0 ? '<div class="x tb-vuelve">Toca volver a mirarla</div>'   // T0924
-          : '<div class="x">Se vuelve a mirar el ' + fechaEs(t.REVISAR_EL) + '</div>');
+          : NUEVO ? '' : '<div class="x">Se vuelve a mirar el ' + fechaEs(t.REVISAR_EL) + '</div>');
         // T0933: Revisar más tarde: cuándo vuelve, o que vuelve hoy.
         if (esLuego(t)) x.push('<div class="x">Vuelve el ' + texto(diaSemana(t.REVISAR_LUEGO)) + '</div>');
         else if (t.ESTADO === 'Para revisar' && dias(t.REVISAR_LUEGO) === 0) x.push('<div class="x tb-vuelve">Vuelve hoy</div>');
@@ -837,7 +903,7 @@
           [t.ESTADO].concat(pasos).map(function (e) { return '<option value="' + texto(e) + '"' + (e === t.ESTADO ? ' selected' : '') + '>' + texto(nom(e)) + '</option>'; }).join('') + '</select>' : '';
         var linea = '<span class="id">' + (id ? texto(id) : 'Creando…') + (t.AUTONOMA ? ICO_AUTO : '') /* también en las cerradas: si no, con el filtro de autónomas no se ve en ninguna (Javi) */ + '</span>' +
           (t._pendiente ? '<span>Guardando</span>' : '') + m.map(function (y) { return '<span' + (y.ancho ? ' class="tb-ancho"' : '') + '>' + texto(y.t) + '</span>'; }).join('');
-        return '<div class="card ' + cls(t.ESTADO) + '-b' + (t._pendiente ? ' guardando' : '') + (esLuego(t) ? ' tb-tarde' : '') + '"' + (puede && !TACTIL ? ' draggable="true"' : '') + ' data-id="' + texto(id) + '">' +
+        return '<div class="card ' + cls(t.ESTADO) + '-b' + (t._pendiente ? ' guardando' : '') + (esLuego(t) ? ' tb-tarde' : '') + (NUEVO ? ' tb-a-' + aroDe(t.ESTADO) : '') + '"' + (puede && !TACTIL ? ' draggable="true"' : '') + ' data-id="' + texto(id) + '">' +
           '<a class="card-link" href="?s=' + texto(ctx.id.toLowerCase()) + '&amp;t=' + encodeURIComponent(id) + '" data-abrir="' + texto(id) + '">' +
           UN.fila({ imagen: '<span class="tb-aro">' + (cerrada ? UN.icono(t.ESTADO === 'Descartada' ? 'x' : 'ok') : '') + '</span>', nombre: texto(t.TITULO), linea: linea, mas: x.join(''),
             dato: fecha ? texto(fechaFila(fecha)) : '', bajo: cerrada ? 'Cerrada' : d < 0 ? 'Vencida' : d === 0 ? 'Vence hoy' : 'Vence', tono: !cerrada && d < 0 ? 'tarde' : '' }) + '</a>' + mover + '</div>';
@@ -847,6 +913,7 @@
         if (!todas.length && !leido) { tab.innerHTML = UN.esqueleto('tablero'); return; } // T0229
         if (!todas.length) { tab.innerHTML = '<p class="u-vacio kb-vacio">No ves ninguna tarea todavía. Si esperabas ver alguna, pide que te den un rol en su iniciativa.</p>'; return; }
         var lista = todas.filter(pasa);
+        if (NUEVO) { pintarGrupos(lista); return; }
         tab.innerHTML = VISTAS[F.vista].cols.map(function (c) {
           var ts0 = ordenar(lista.filter(function (t) { return c.estados.indexOf(t.ESTADO) >= 0; }), CERRADOS.indexOf(c.id) >= 0);
           // T0933 · Las que se revisarán más tarde, abajo y plegadas en «Más tarde»: la cuenta es lo que toca mirar ya.
@@ -868,10 +935,50 @@
         }).join('');
       }
 
-      function plegar(c) { if (PL[c]) delete PL[c]; else PL[c] = 1; guardarLocal(CLAVE + '_pl', PL); pintarTablero(); }
+      /* T1102 · Los cuatro grupos. De lo cerrado se enseñan las últimas y un botón con las demás: en un mes se publican cientos. */
+      var CERRADAS_VER = 20, cerradasTodas = false;
+      function grupoEs(t) { return grupoDe(t, YO, hoyISO()); }
+      /** Las tareas de un grupo, en su orden: por tramos y, en cada uno, el de siempre (lo cerrado, por fecha). */
+      function ordenGrupo(ts, g) {
+        return [0, 1, 2].reduce(function (r, n) {
+          return r.concat(ordenar(ts.filter(function (t) { return tramoDe(t, g) === n; }), g === 'hechas' && n > 0));
+        }, []);
+      }
+      /** Las filas de un grupo; en Hechas, lo que falta publicar sigue agrupado por los botones que le faltan (T0466). */
+      function filasGrupo(ts, g) {
+        var fila = function (t) { return tarjeta(t, g); }, pp = ts.filter(function (t) { return t.ESTADO === 'Aprobada'; });
+        return (pp.length ? gruposPorPublicar(pp).map(function (x) {
+          return '<div class="tb-pp" title="' + texto(x.nota) + '"><b>' + texto(x.titulo) + '</b><span>' + texto(x.nota) + '</span></div>' + x.ts.map(fila).join('');
+        }).join('') : '') + ts.filter(function (t) { return t.ESTADO !== 'Aprobada'; }).map(fila).join('');
+      }
+      function pintarGrupos(lista) {
+        CORTOS = nombresCortos(GENTE);
+        var de = { hacer: [], curso: [], espera: [], hechas: [] };
+        lista.forEach(function (t) { de[grupoEs(t)].push(t); });
+        tab.innerHTML = GRUPOS.map(function (g) {
+          var ts = ordenGrupo(de[g.id], g.id), pl = !!PLG[g.id] && !F.busca, mas = 0, vistas = ts;
+          if (g.id === 'hechas' && !cerradasTodas && !F.busca) {
+            var k = 0;
+            vistas = ts.filter(function (t) { return CERRADOS.indexOf(t.ESTADO) < 0 || k++ < CERRADAS_VER; });
+            mas = ts.length - vistas.length;
+          }
+          return '<section class="col' + (pl ? ' plegada' : '') + '" data-est="' + g.id + '">' +
+            '<h2 class="ch" title="' + texto(g.que) + '" role="button" tabindex="0" aria-expanded="' + (pl ? 'false' : 'true') + '" data-plegar="' + g.id + '">' + texto(g.titulo) +
+            '<span class="n">' + ts.length + '</span><span class="fl"></span></h2>' +
+            '<div class="lista">' + (vistas.length ? filasGrupo(vistas, g) :
+              '<div class="vacio">' + (g.id === 'espera' && !F.busca && !cuenta() ? 'Nada te espera.' : F.busca || cuenta() ? 'Ninguna tarea con estos filtros.' : 'Ninguna tarea.') + '</div>') +
+            (mas ? '<button type="button" class="tb-otras" data-cerradas>' + (mas === 1 ? 'Ver otra' : 'Ver las otras ' + mas) + '</button>' : '') + '</div></section>';
+        }).join('');
+      }
+
+      function plegar(c) {
+        if (NUEVO) { if (PLG[c]) delete PLG[c]; else PLG[c] = 1; guardarLocal(CLAVE + '_plg', PLG); pintarTablero(); return; }
+        if (PL[c]) delete PL[c]; else PL[c] = 1; guardarLocal(CLAVE + '_pl', PL); pintarTablero();
+      }
       var LUEGO_VER = false;   // T0933: «Más tarde» de Para revisar, plegado al abrir
       tab.addEventListener('click', function (e) {
         if (e.target.closest('[data-luego-col]')) { LUEGO_VER = !LUEGO_VER; pintarTablero(); return; }
+        if (e.target.closest('[data-cerradas]')) { cerradasTodas = true; pintarTablero(); return; } // T1102
         var h = e.target.closest('[data-plegar]');
         if (h) { plegar(h.getAttribute('data-plegar')); return; }
         var a = e.target.closest('[data-abrir]');
@@ -895,9 +1002,9 @@
         tab.classList.add('kb-arrastre');
         [].forEach.call(tab.querySelectorAll('.col'), function (x) {
           var col = columna(x.getAttribute('data-est'));
-          var suya = col && t && col.estados.indexOf(t.ESTADO) >= 0, puede = col && !suya && col.estados.some(function (e) { return pasos.indexOf(e) >= 0; });
+          var suya = col && t && esDe(t, col), puede = col && !suya && aDonde(col).some(function (e) { return pasos.indexOf(e) >= 0; });
           x.classList.add(suya ? 'kb-suya' : puede ? 'kb-puede' : 'kb-no');
-          if (suya && ORDENA && CERRADOS.indexOf(col.estados[0]) < 0) x.classList.add('kb-ordena');
+          if (suya && ORDENA && (NUEVO ? CERRADOS.indexOf(t.ESTADO) : CERRADOS.indexOf(col.estados[0])) < 0) x.classList.add('kb-ordena');
         });
       }
       function desmarcar() {
@@ -920,9 +1027,9 @@
         if (!d) return;
         if (d.o) { colocar(id, columna(d.o.getAttribute('data-est')), d.antes ? d.antes.getAttribute('data-id') : null); return; }
         var t = tarea(id), col = columna(d.c.getAttribute('data-est'));
-        if (!t || !col || col.estados.indexOf(t.ESTADO) >= 0) return;
-        var a = col.estados.filter(function (x) { return (PASOS[t.ESTADO] || []).indexOf(x) >= 0; })[0];
-        mover(id, a || col.estados[0]);
+        if (!t || !col || esDe(t, col)) return;
+        var a = aDonde(col).filter(function (x) { return (PASOS[t.ESTADO] || []).indexOf(x) >= 0; })[0];
+        mover(id, a || aDonde(col)[0]);
       }
       tab.addEventListener('dragstart', function (e) {
         var c = e.target.closest && e.target.closest('.card[draggable]');
@@ -931,7 +1038,10 @@
         try { e.dataTransfer.setData('text/plain', arr); e.dataTransfer.effectAllowed = 'move'; } catch (x) {}
       });
       tab.addEventListener('dragend', desmarcar);
-      function columna(id) { return VISTAS[F.vista].cols.filter(function (x) { return x.id === id; })[0]; }
+      /** T1102 · ¿Está esa tarea en esa columna (o grupo)? Y a qué estados lleva soltar algo en ella. */
+      function esDe(t, col) { return NUEVO ? grupoEs(t) === col.id : col.estados.indexOf(t.ESTADO) >= 0; }
+      function aDonde(col) { return NUEVO ? col.a : col.estados; }
+      function columna(id) { return (NUEVO ? GRUPOS : VISTAS[F.vista].cols).filter(function (x) { return x.id === id; })[0]; }
       /** Dónde caería al soltarla en su columna: la tarjeta de debajo (null, al final). Se marca con una raya. */
       function debajo(c, y) {
         var cs = [].filter.call(c.querySelectorAll('.card[data-id]'), function (x) { return x.getAttribute('data-id') !== arr; });
@@ -1018,7 +1128,10 @@
       function colocar(id, col, antes) {
         var t = tarea(id);
         if (!t || !col || id === antes) return;
-        var todas = ordenar(tareas().filter(function (x) { return col.estados.indexOf(x.ESTADO) >= 0 && String(x.ID) !== id; }), false);
+        // T1102: en un grupo se ordena dentro de su tramo; soltada en uno de más abajo, al final del suyo; en uno de más arriba, al principio.
+        var tramo = NUEVO ? tramoDe(t, col.id) : 0, otra = NUEVO && antes ? tarea(antes) : null;
+        if (otra && tramoDe(otra, col.id) !== tramo) { antes = tramoDe(otra, col.id) > tramo ? null : (ordenGrupo(tareas().filter(function (x) { return pasa(x) && esDe(x, col) && String(x.ID) !== id && tramoDe(x, col.id) === tramo; }), col.id)[0] || {}).ID || null; }
+        var todas = ordenar(tareas().filter(function (x) { return esDe(x, col) && (!NUEVO || tramoDe(x, col.id) === tramo) && String(x.ID) !== id; }), false);
         var vistas = todas.filter(pasa), i;
         if (antes) i = todas.map(function (x) { return String(x.ID); }).indexOf(antes);
         else i = vistas.length ? todas.indexOf(vistas[vistas.length - 1]) + 1 : 0;
@@ -2112,7 +2225,7 @@
       this._cerrar = function () {
         if (directo) { directo.cerrar(); directo = null; }
         if (tDirecto) { clearTimeout(tDirecto); tDirecto = null; }
-        el.classList.remove('kb', 'tb'); document.documentElement.classList.remove('fv-abierta'); urlFicha(''); };
+        el.classList.remove('kb', 'tb', 'tb-nuevo'); document.documentElement.classList.remove('fv-abierta'); urlFicha(''); };
     },
     cerrar: function () { if (this._cerrar) this._cerrar(); }
   });
