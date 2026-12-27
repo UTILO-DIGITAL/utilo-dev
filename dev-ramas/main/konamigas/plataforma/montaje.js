@@ -346,6 +346,19 @@ window.NUCLEO_MONTAJE = {
    ],
    "enPerfil": true,
    "perfil": true
+  },
+  {
+   "id": "GUIAS",
+   "modulo": "guias",
+   "titulo": "Cómo se hace",
+   "icono": "<path d=\"M4 5a2 2 0 0 1 2-2h14v16H6a2 2 0 0 0-2 2z\"/><path d=\"M4 21h16M8 7h8M8 11h5\"/>",
+   "web": "konamigas/secciones/guias.js",
+   "version": "41c8148397",
+   "perfiles": [],
+   "config": {},
+   "api": [],
+   "enPerfil": true,
+   "perfil": true
   }
  ],
  "entrar": [

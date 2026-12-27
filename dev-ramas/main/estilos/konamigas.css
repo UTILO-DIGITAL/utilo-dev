@@ -2500,6 +2500,31 @@ body.va-mirando .sx:not(.va-sx) { display: none; }
   .u.u-nuevo .tk-con-ficha .tk-barra, .u.u-nuevo .tk-con-ficha .tk-lista, .u.u-nuevo .tk-con-ficha .tk-fab { display: none !important; }
 }
 
+/* T1116 · Cómo se hace: las guías del staff. La caja del Perfil (gu-perfil) y su pantalla (gu-pan). */
+.u .gu-pan, .u .gu-guia { max-width: 560px; }
+.u .gu-perfil { margin-top: var(--e3); }
+.u .gu-lista { list-style: none; margin: 0; padding: 0; background: var(--color-superficie); border: 1px solid var(--color-linea); border-radius: var(--radio); overflow: hidden; }
+.u .gu-caja { background: var(--color-superficie); border: 1px solid var(--color-linea); border-radius: var(--radio); overflow: hidden; }
+.u .gu-caja h3 { margin: 0; padding: var(--e3); font-family: var(--fuente-texto); font-size: var(--letra-p); font-weight: 700; border-bottom: 1px solid var(--color-linea); }
+.u .gu-caja .gu-lista { border: 0; border-radius: 0; }
+.u .gu-lista > li + li { border-top: 1px solid var(--color-linea); }
+.u .gu-lista a { display: flex; align-items: center; justify-content: space-between; gap: var(--e3); min-height: 48px; padding: var(--e2) var(--e3); color: var(--color-texto); text-decoration: none; }
+.u .gu-lista a:focus-visible { outline: 3px solid var(--color-principal-oscuro); outline-offset: -3px; }
+@media (hover: hover) { .u .gu-lista a:hover { background: var(--color-bloque); } }
+.u .gu-lista > li.gu-grupo { padding: var(--e2) var(--e3); background: var(--color-fondo); font-size: var(--letra-p); font-weight: 600; color: var(--color-suave); }
+.u .gu-flecha { flex: none; width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.u .gu-lista .gu-flecha { stroke: var(--color-suave); }
+.u .gu-volver { display: inline-flex; align-items: center; gap: var(--e1); min-height: 44px; color: var(--color-texto); text-decoration: none; }
+.u .gu-guia h2 { margin: 0 0 var(--e1); }
+.u .gu-cuando { margin: 0 0 var(--e3); color: var(--color-suave); }
+.u .gu-pasos { margin: 0; padding: 0; list-style: none; counter-reset: paso; }
+.u .gu-pasos > li { counter-increment: paso; margin: 0 0 var(--e5); }
+.u .gu-pasos p { margin: 0 0 var(--e2); }
+.u .gu-pasos b:first-child::before { content: counter(paso) ". "; }
+.u .gu-pasos img { display: block; width: 100%; height: auto; border: 1px solid var(--color-linea); border-radius: var(--radio); }
+.u .gu-ojo { margin: 0 0 var(--e5); padding: var(--e3); background: var(--color-bloque); border-radius: var(--radio); }
+.u .gu-ir { display: flex; justify-content: center; }
+
 /* ---------- T1087 · El diseño nuevo en el móvil (body.u-nuevo; lo común, en nucleo-2.css) ----------
    Los filtros de cada día, en una fila que se desliza, con el puesto marcado. */
 @media (max-width: 699px) {
