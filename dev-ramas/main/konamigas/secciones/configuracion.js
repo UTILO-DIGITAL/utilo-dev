@@ -383,7 +383,7 @@
       el.innerHTML = '<div class="aj5-barra"><div class="u-pestanas" role="tablist">' + Object.keys(PESTANAS).map(function (p) {
           return '<button type="button" role="tab" data-tab="' + p + '">' + PESTANAS[p] + '</button>'; }).join('') + '</div>' +
         '<label class="aj5-temp" id="aj-temp-l"><span class="u-oculto">Temporada</span><select id="aj-temp"></select></label>' +
-        '<button type="button" class="u-btn u-btn-accion aj5-fab" id="aj-mas">' + ICO_MAS + '<span></span></button></div>' +
+        '<button type="button" class="u-btn u-btn-accion aj5-fab" data-barra-mas id="aj-mas">' + ICO_MAS + '<span></span></button></div>' +
         '<div class="aj5-cuerpo" id="aj-cuerpo">' + window.UN.esqueleto('lista', 8) + '</div>' +
         '<div class="u-velo" id="aj-velo"><div class="u-ventana" role="dialog" aria-modal="true" aria-labelledby="aj-vt"><div class="n-ventana" id="aj-vent"></div></div></div>';
       var $ = function (id) { return el.querySelector('#' + id); };

@@ -212,6 +212,7 @@
     A = { o: o, velo: velo, q: velo.querySelector('#bu-q'), res: velo.querySelector('#bu-res'), indices: null, cargando: true, abiertos: {}, activa: 0,
       antes: document.activeElement, bloqueo: document.body.style.overflow };
     document.body.style.overflow = 'hidden';
+    if (o.q) A.q.value = o.q; // T1087: lo que se estaba buscando en la sección
     A.q.focus();
     // T0722 (R76): busca cuando se deja de escribir (ESPERA ms), no en cada tecla; vacía, al momento.
     A.q.addEventListener('input', function () {

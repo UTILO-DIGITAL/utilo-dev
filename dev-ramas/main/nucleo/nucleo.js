@@ -580,7 +580,7 @@
   /** En DEV, la banda «DEV · rama · commit · modo» (la misma que DEV.gs del motor: colores fijos, solo en DEV). */
   // T0446: en la app «Utilo DEV» (dev-ramas/<rama>/), sin banda: la marca de DEV es el marco de la app (dev-ramas/marco.js).
   function bandaDev(t) {
-    return t && !APP_DEV ? '<div role="status" style="position:sticky;top:0;z-index:99999;padding:6px 12px;font:600 13px/1.35 system-ui,sans-serif;text-align:center;' +
+    return t && !APP_DEV ? '<div role="status" id="n-banda" style="position:sticky;top:0;z-index:99999;padding:6px 12px;font:600 13px/1.35 system-ui,sans-serif;text-align:center;' +
       'color:#1C1C1C;background:#FFE08A;border-bottom:2px solid #B88A00;overflow-wrap:anywhere">' + texto(t) + '</div>' : '';
   }
 
@@ -788,6 +788,21 @@
     b.textContent = n ? String(n) : ''; b.hidden = !n;
   }
 
+  /* ---------- T1087 · el diseño nuevo, detrás de un interruptor ----------
+   * KANBAN.disenoNuevo: true en la página de una app (hoy, solo las de DEV y el modo local) pone body.u-nuevo, de la que
+   * cuelgan sus estilos, y carga nucleo/diseno.js. Sin él, ni la clase ni el archivo: la app sale como siempre. */
+  var NUEVO = C.disenoNuevo === true;
+  function diseno() {
+    if (!NUEVO) return;
+    if (window.UDiseno) { window.UDiseno.marco(); return; }
+    if ($('n-diseno')) return; // ya se está cargando: al llegar, coge el marco que haya
+    var sc = document.createElement('script');
+    sc.id = 'n-diseno'; sc.src = RAIZ + 'nucleo/diseno.js?v=1';
+    sc.onload = function () { if (cred && window.UDiseno) window.UDiseno.marco(); };
+    sc.onerror = function () { sc.remove(); }; // sin él, buscar y filtrar siguen en su sitio de siempre
+    document.head.appendChild(sc);
+  }
+
   function plegar() {
     var p = document.body.classList.toggle('u-menu-plegado');
     this.setAttribute('aria-label', p ? 'Desplegar el menú' : 'Plegar el menú'); this.title = this.getAttribute('aria-label');
@@ -805,7 +820,7 @@
       if (dejarSitio()) try { history.replaceState(Object.assign({}, history.state, { y: sitios[actual].y }), ''); } catch (e) {}
     } else olvidarSitios();
     cred = c;
-    document.body.className = 'u u-con-barra' + (cred.como ? ' n-viendo-como' : '') + (sinPerfil() ? ' n-perfil-arriba' : '');
+    document.body.className = 'u u-con-barra' + (cred.como ? ' n-viendo-como' : '') + (sinPerfil() ? ' n-perfil-arriba' : '') + (NUEVO ? ' u-nuevo' : '');
     document.body.innerHTML = bandaDev(cred.dev) + htmlMenu() +
       '<div id="sx-panel">' + htmlComo() + htmlAviso() + '<header class="u-cab n-cab"><h1 id="n-titulo"></h1><span class="n-actualizando" id="n-actualizando" hidden>Actualizando…</span>' + // T0229
       (cred.buscar ? '<button type="button" class="n-lupa" data-n-buscar aria-label="Buscar en toda la app" title="Buscar en toda la app">' + ICONO_LUPA + '</button>' : '') + // T0685
@@ -819,6 +834,7 @@
     avisarVersiones();
     cifras();
     enDirectoTodo(); // T0777
+    diseno(); // T1087
     if (cred.buscar) setTimeout(function () { cargarBuscar().catch(function () {}); }, 1500); // T0685
   }
 
@@ -1148,7 +1164,7 @@
   // que lo demás que se pega arriba quede debajo de ella.
   function tope() {
     if (obsTope) { obsTope.disconnect(); obsTope = null; }
-    var f = $('n-como'), c = document.querySelector('.n-cab');
+    var f = $('n-como') || (NUEVO && $('n-banda')), c = document.querySelector('.n-cab'); // T1087: o la banda de Local y DEV
     var poner = function () {
       var st = document.body.style, fija = c && window.getComputedStyle(c).position === 'sticky';
       if (f) st.setProperty('--tope', f.offsetHeight + 'px'); else st.removeProperty('--tope');
@@ -1430,6 +1446,7 @@
       desde: (function () { var d = history.state && history.state.desde, x = d && seccion(d); return x ? { id: x.id, titulo: x.titulo } : null; })(),
       volver: function () { history.back(); },
       recordar: function (de, claves) { return recordar(s.id, de, claves); }, // T1085
+      disenoNuevo: NUEVO, // T1087
       alDia: function () { return alDia; }, // T0749: si el menú (secciones) ya lo ha dicho el motor en esta carga
       correo: cred.correo || '', secciones: todas().map(function (x) {
         if (x.enPerfil) return { id: x.id, titulo: x.titulo, icono: x.icono || '', enPerfil: true };
@@ -1781,12 +1798,13 @@
     });
     return cargaBuscar;
   }
-  function buscar() {
+  /** q (T1087): lo que ya se había escrito en el buscador de la sección. */
+  function buscar(q) {
     if (!cred || !cred.buscar) return;
     var b = cred.buscar;
     cargarBuscar().then(function () {
       verMas(false);
-      window.UBuscar.abrir({ grupos: b.grupos, texto: b.texto || '', placeholder: b.placeholder || '', tablas: tablas(), ocultar: cred.ocultar || null,
+      window.UBuscar.abrir({ q: q || '', grupos: b.grupos, texto: b.texto || '', placeholder: b.placeholder || '', tablas: tablas(), ocultar: cred.ocultar || null,
         secciones: todas().map(function (s) { return { id: s.id, titulo: s.titulo, icono: s.icono || ICONO_SECCION }; }) });
     }, function () { aviso('No se ha podido abrir la búsqueda. Comprueba la conexión y vuelve a probar.'); });
   }
@@ -1798,7 +1816,8 @@
     if (e.target.closest && e.target.closest('#n-sx-mas')) { verMas($('n-sx-mas').getAttribute('aria-expanded') !== 'true'); return; }
     verMas(false);
     // T0273: «Entrar como otra persona» (en Perfil) y «Volver a mi cuenta» (franja y Perfil), estén donde estén.
-    if (e.target.closest && e.target.closest('[data-n-buscar]')) { buscar(); return; } // T0685
+    var bq = e.target.closest && e.target.closest('[data-n-buscar]');
+    if (bq) { buscar(bq.getAttribute('data-n-buscar')); return; } // T0685
     var b = e.target.closest && e.target.closest('[data-n-como], [data-n-volver], [data-n-versiones]');
     if (b && cred) { e.preventDefault(); if (b.hasAttribute('data-n-volver')) volver(); else if (b.hasAttribute('data-n-versiones')) verVersiones(); else verComo(); return; }
     var a = e.target.closest && e.target.closest('a[data-sx]');

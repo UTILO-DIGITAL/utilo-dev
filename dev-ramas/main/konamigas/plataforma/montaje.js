@@ -41,7 +41,7 @@ window.NUCLEO_MONTAJE = {
    "titulo": "Tareas",
    "icono": "<rect x=\"4\" y=\"3.5\" width=\"16\" height=\"17\" rx=\"2\"/><path d=\"M8 8.5l1.5 1.5 2.5-2.5M8 14.5l1.5 1.5 2.5-2.5M14.5 9h2.5M14.5 15h2.5\"/>",
    "web": "konamigas/secciones/tablero.js",
-   "version": "fe22945b22",
+   "version": "b5e8a28e38",
    "perfiles": [
     "socio",
     "gestor",
@@ -102,7 +102,7 @@ window.NUCLEO_MONTAJE = {
    "titulo": "Equipos",
    "icono": "<circle cx=\"9\" cy=\"8\" r=\"3.2\"/><path d=\"M3 19.5c.6-3.3 3-5.2 6-5.2s5.4 1.9 6 5.2\"/><circle cx=\"17\" cy=\"9\" r=\"2.5\"/><path d=\"M16.5 14.3c2.4.1 4 1.7 4.5 4.6\"/>",
    "web": "konamigas/secciones/equipos.js",
-   "version": "5ffc27efff",
+   "version": "e04e31aeea",
    "perfiles": [
     "socio",
     "gestor"
@@ -164,7 +164,7 @@ window.NUCLEO_MONTAJE = {
    "titulo": "Camisetas",
    "icono": "<path d=\"M9 3.5L4 6l-1.5 4.5 3 1V20.5h13V11.5l3-1L20 6l-5-2.5c-.4 1.5-1.6 2.5-3 2.5s-2.6-1-3-2.5z\"/>",
    "web": "konamigas/secciones/equipaciones.js",
-   "version": "0482d37551",
+   "version": "88b42471c6",
    "perfiles": [
     "socio",
     "arbitro",
@@ -195,7 +195,7 @@ window.NUCLEO_MONTAJE = {
    "titulo": "Ligas",
    "icono": "<path d=\"M8 4h8v5a4 4 0 0 1-8 0z\"/><path d=\"M8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4\"/><path d=\"M12 13v4M9 20h6\"/>",
    "web": "konamigas/secciones/competicion.js",
-   "version": "a1bd70ae55",
+   "version": "f5f3833d40",
    "perfiles": "todos",
    "config": {},
    "api": [
@@ -241,7 +241,7 @@ window.NUCLEO_MONTAJE = {
    "titulo": "Economía",
    "icono": "<path d=\"M17.5 6.2A7 7 0 1 0 17.5 17.8\"/><path d=\"M4.5 10.5h9M4.5 13.5h9\"/>",
    "web": "konamigas/secciones/finanzas.js",
-   "version": "7b834d97f7",
+   "version": "8be520bce9",
    "perfiles": [
     "socio"
    ],
@@ -308,7 +308,7 @@ window.NUCLEO_MONTAJE = {
    "titulo": "Ajustes",
    "icono": "<path d=\"M4 7h10M18 7h2M4 17h4M12 17h8\"/><circle cx=\"16\" cy=\"7\" r=\"2\"/><circle cx=\"10\" cy=\"17\" r=\"2\"/>",
    "web": "konamigas/secciones/configuracion.js",
-   "version": "87476784c2",
+   "version": "378df8712e",
    "perfiles": [
     "socio"
    ],

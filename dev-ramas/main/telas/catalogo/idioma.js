@@ -10,6 +10,8 @@
  *   inglés, se traducen aquí con el vocabulario de COLORES, MOTIVOS…, palabra a palabra y en el orden del inglés:
  *   «Crudo, rayas finas azul marino y beige» → «Ecru, fine stripes in navy and beige». Una palabra que falte: del color,
  *   se quita el trozo que la lleva si queda otro; en lo demás, se deja como está. Se añade aquí.
+ * - T0798 · «Hacer oferta» solo quiere el vocabulario (EN: siempre en inglés, sea cual sea el idioma puesto) y su página sigue en
+ *   castellano: con data-solo-palabras en su <script>, este archivo no toca la página ni recuerda el idioma.
  * Inglés del Reino Unido (grey, colour). Las cuentas se exportan para las pruebas en node.
  */
 (function () {
@@ -228,10 +230,13 @@
     error: function (m) { return m && en() && !TEXTOS.hasOwnProperty(m) ? TEXTOS['No se ha podido conectar. Prueba otra vez.'] : t(m); },
     oir: function (f) { oyentes.push(f); },
     poner: function (x) { idioma = x === 'en' ? 'en' : 'es'; if (conPagina) { guardar(); pagina(); } oyentes.forEach(function (f) { f(idioma); }); },
-    TEXTOS: TEXTOS, frase: frase, sinAcentos: sinAcentos
+    TEXTOS: TEXTOS, frase: frase, sinAcentos: sinAcentos,
+    /** T0798 · En inglés siempre: seColor dice si se sabe decir ese color (entero o alguno de sus trozos). */
+    EN: { color: color, tecnica: tecnica, seColor: function (s) { return !!frase(s) || String(s || '').split(/\s*,\s*/).some(function (x) { return !!frase(x); }); } }
   };
-  var conPagina = typeof window !== 'undefined' && typeof document !== 'undefined';
-  if (!conPagina) { if (typeof module !== 'undefined') module.exports = I; return; }
+  var enWeb = typeof window !== 'undefined' && typeof document !== 'undefined';
+  var conPagina = enWeb && !(document.currentScript && document.currentScript.hasAttribute('data-solo-palabras'));
+  if (!conPagina) { if (enWeb) window.TELAS_IDIOMA = I; else if (typeof module !== 'undefined') module.exports = I; return; }
 
   /* ======================= la página ======================= */
 

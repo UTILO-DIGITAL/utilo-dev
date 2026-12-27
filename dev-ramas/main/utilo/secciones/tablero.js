@@ -670,11 +670,11 @@
         // T0422 (decidido por Javi, como en Entregas): buscar y «Filtros» en una línea; las columnas y los filtros, en una hoja
         // con botones; sin ↻ (el tablero va en directo); crear, con el + flotante.
         '<div class="filtros tb-fil">' +
-          '<label class="busca"><span class="u-oculto">Buscar tareas</span><input type="search" id="kb-busca" placeholder="Buscar tareas" autocomplete="off"></label>' +
-          '<button id="kb-fil" class="sec en-filtros" type="button" aria-haspopup="dialog">' + ICO_FILTROS + '<span>Filtros</span><span id="kb-fil-n" class="k-fil-n" hidden></span></button>' +
+          '<label class="busca" data-cab-buscar><span class="u-oculto">Buscar tareas</span><input type="search" id="kb-busca" placeholder="Buscar tareas" autocomplete="off"></label>' +
+          '<button id="kb-fil" class="sec en-filtros" data-cab-filtrar type="button" aria-haspopup="dialog">' + ICO_FILTROS + '<span>Filtros</span><span id="kb-fil-n" class="k-fil-n" hidden></span></button>' +
         '</div>' +
         '<div id="kb-tab" class="tablero">' + UN.esqueleto('tablero') + '</div>' + // T0229
-        (SOLO_LEE ? '' : '<button id="alta-btn" class="en-mas" type="button" aria-label="Nueva tarea" title="Nueva tarea"><span class="en-mas-mas" aria-hidden="true">+</span><span class="en-mas-t">Nueva tarea</span></button>') +
+        (SOLO_LEE ? '' : '<button id="alta-btn" class="en-mas" data-barra-mas type="button" aria-label="Nueva tarea" title="Nueva tarea"><span class="en-mas-mas" aria-hidden="true">+</span><span class="en-mas-t">Nueva tarea</span></button>') +
         '<div class="fv-velo" id="kb-fv"><div class="fv-caja kb-ficha" role="dialog" aria-modal="true" aria-labelledby="kb-f-tit" id="kb-ficha"></div></div>' +
         '<div id="alta-velo"><form id="alta-form" novalidate></form></div>';
       var $ = function (id) { return el.querySelector('#' + id); };

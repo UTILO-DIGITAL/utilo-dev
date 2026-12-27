@@ -278,14 +278,14 @@
 
       el.classList.add('kb', 'tb');
       el.innerHTML = '<div class="filtros tb-fil ucm-fil">' +
-          '<label class="busca"><span class="u-oculto">Buscar negocio</span><input type="search" id="ucm-busca" placeholder="Buscar negocio, barrio o contacto" autocomplete="off"></label>' +
+          '<label class="busca" data-cab-buscar><span class="u-oculto">Buscar negocio</span><input type="search" id="ucm-busca" placeholder="Buscar negocio, barrio o contacto" autocomplete="off"></label>' +
           '<div class="mp-vistas ucm-vistas" role="group" aria-label="Vista">' + VISTAS.map(function (v) {
             return '<button type="button" class="sec" data-vista="' + v + '" aria-pressed="' + (v === F.vista) + '">' + v + '</button>'; }).join('') + '</div>' +
-          '<button id="ucm-fil" class="sec en-filtros" type="button" aria-haspopup="dialog">' + ICO_FILTROS + '<span>Filtros</span><span id="ucm-fil-n" class="k-fil-n" hidden></span></button>' +
+          '<button id="ucm-fil" class="sec en-filtros" data-cab-filtrar type="button" aria-haspopup="dialog">' + ICO_FILTROS + '<span>Filtros</span><span id="ucm-fil-n" class="k-fil-n" hidden></span></button>' +
         '</div><section class="pm cm"><p id="ucm-res" class="ucm-res" aria-live="polite"></p><div id="ucm-cont"></div></section>' +
         '<div class="fv-velo" id="ucm-fv"><div class="fv-caja kb-ficha ucm-ficha" role="dialog" aria-modal="true" aria-labelledby="ucm-f-tit" id="ucm-ficha"></div></div>' +
         '<div id="alta-velo"><form id="alta-form" novalidate></form></div>' +
-        '<button id="alta-btn" class="en-mas" type="button"><span class="en-mas-mas" aria-hidden="true">+</span><span class="en-mas-t">Nuevo negocio</span></button>';
+        '<button id="alta-btn" class="en-mas" data-barra-mas type="button"><span class="en-mas-mas" aria-hidden="true">+</span><span class="en-mas-t">Nuevo negocio</span></button>';
       var $ = function (id) { return el.querySelector('#' + id); };
       var cont = $('ucm-cont'), fv = $('ucm-fv'), fcaja = $('ucm-ficha'), altaVelo = $('alta-velo'), altaForm = $('alta-form');
 

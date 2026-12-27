@@ -16,14 +16,17 @@
  *   se guarda con su número (OFERTAS, OF.1…, y sus telas en PROPUESTAS, por la función oferta_guardar de la base) y sale en
  *   «Guardadas», donde se busca por tela, marca o número. Un cambio de precio es otra oferta: la anterior se queda como estaba.
  *   Al elegir la marca, su última oferta y su último pedido; con cada tela, a cuánto se ha ofrecido a otras marcas.
+ * - T0798 (punto 12 de Marta): el texto para la marca se ve entero, en español o en inglés (el idioma se recuerda por marca), con
+ *   sus condiciones: pago, plazo y hasta cuándo vale, solo las rellenas. Una guardada se pasa a pedido (oferta_pedido de la
+ *   base), entera o con las telas que acepten; la factura sale de ese pedido, no de aquí.
  * Lo demás, solo lo lee.
  */
 (function () {
   'use strict';
   // T0787: COMPOSICION, FIBRAS y PRODUCTOS, para saber qué telas son equivalentes (material y el peso que pide cada uso).
-  var TABLAS = ['TELAS', 'DISENOS', 'TECNICAS', 'ESTADOS_TELA', 'AJUSTES', 'MARCAS', 'COMPARATIVA', 'COMPETIDORES', 'TIPOS_PRECIO', 'PROPUESTAS', 'NECESIDADES', 'COMPOSICION', 'FIBRAS', 'PRODUCTOS', 'INTERESES'];
+  var TABLAS = ['TELAS', 'DISENOS', 'TECNICAS', 'ESTADOS_TELA', 'AJUSTES', 'MARCAS', 'COMPARATIVA', 'COMPETIDORES', 'TIPOS_PRECIO', 'PROPUESTAS', 'NECESIDADES', 'COMPOSICION', 'FIBRAS', 'PRODUCTOS', 'INTERESES', 'SI_NO'];
   if (typeof window !== 'undefined' && window.UG && window.UG.supabase) TABLAS.push('OFERTAS'); // T0797: solo en la base
-  var PUEDEN_FALTAR = ['COMPARATIVA', 'PROPUESTAS', 'OFERTAS', 'NECESIDADES', 'COMPOSICION', 'FIBRAS', 'PRODUCTOS', 'INTERESES'];
+  var PUEDEN_FALTAR = ['COMPARATIVA', 'PROPUESTAS', 'OFERTAS', 'NECESIDADES', 'COMPOSICION', 'FIBRAS', 'PRODUCTOS', 'INTERESES', 'SI_NO'];
 
   /* ======================= cálculo (también para las pruebas en node) ======================= */
 
@@ -381,16 +384,81 @@
    * ni el proveedor, ni la referencia del proveedor, ni lo que le cuesta o gana. Con «Otra», el nombre que ha escrito para el
    * cliente (T0728: sin él, no se copia). r = lo de calcular().
    */
-  function whatsapp(t, r) {
-    var c = String(t.color || '').trim(), l = [(t.tec && c ? t.tec + ' ' + c.charAt(0).toLowerCase() + c.slice(1) : t.nombre) + (t.id ? ' (' + t.id + ')' : '')], med = [];
-    if (t.ancho > 0) med.push(cifra(t.ancho, 0) + ' cm de ancho');
+  function whatsapp(t, r, en) {
+    var c = String(t.color || '').trim(), l = [(en ? nombreEn(t) : t.tec && c ? t.tec + ' ' + c.charAt(0).toLowerCase() + c.slice(1) : t.nombre) + (t.id ? ' (' + t.id + ')' : '')], med = [];
+    if (t.ancho > 0) med.push(cifra(t.ancho, 0) + (en ? ' cm wide' : ' cm de ancho'));
     if (t.gsm > 0) med.push(cifra(t.gsm, 0) + ' g/m²');
     if (med.length) l.push(med.join(' · '));
-    var x = r.total, telasTxt = enMetros(r.metros) + ' a ' + cifra(r.precio) + ' €/m: ' + cifra(x.telas) + ' €';
-    if (!r.aparte) l.push(telasTxt + ' + IVA, con el envío incluido');
-    else l.push(telasTxt, 'Envío: ' + cifra(x.envio) + ' €', 'Total: ' + cifra(x.factura) + ' € + IVA');
+    var x = r.total, telasTxt = en ? cifraEn(r.metros, r.metros % 1 ? 2 : 0) + ' m at ' + eurEn(r.precio) + '/m: ' + eurEn(x.telas) : enMetros(r.metros) + ' a ' + cifra(r.precio) + ' €/m: ' + cifra(x.telas) + ' €';
+    if (!r.aparte) l.push(telasTxt + (r.suelta ? '' : colaDe(false, en)));
+    else l.push(telasTxt, envioDe(x.envio, en), totalDe(x.factura, true, en));
     return l.join('\n');
   }
+  /* T0798 · Lo que va igual con una tela o con varias, en los dos idiomas. En inglés, las cifras a la inglesa: €2,300.00. */
+  function cifraEn(n, d) { return cifra(n, d).replace(/[.,]/g, function (x) { return x === '.' ? ',' : '.'; }); }
+  function eurEn(n) { return '€' + cifraEn(n); }
+  function colaDe(aparte, en) { return en ? ' excl. VAT' + (aparte ? '' : ', shipping included') : ' + IVA' + (aparte ? '' : ', con el envío incluido'); }
+  function envioDe(n, en) { return en ? 'Shipping: ' + eurEn(n) : 'Envío: ' + cifra(n) + ' €'; }
+  function totalDe(n, aparte, en) { return 'Total: ' + (en ? eurEn(n) : cifra(n) + ' €') + colaDe(aparte, en); }
+  /** El vocabulario inglés del catálogo (T0801); null donde no se ha cargado (la app del Excel): allí, solo español. */
+  function vocab() { return (typeof module !== 'undefined' && module.exports ? require('../catalogo/idioma.js') : window.TELAS_IDIOMA || {}).EN || null; }
+  /**
+   * T0798 · Una tela en inglés: «Embroidery, taupe, diamonds on ecru», del vocabulario del catálogo. '' si no se sabe decir (la
+   * escrita a mano o un color que no está): entonces, el que ha escrito Marta (t.en).
+   */
+  function nombreEn(t) {
+    var E = vocab(), c = String(t.color || '').trim(), suyo = String(t.en || '').trim();
+    if (suyo || !E || !t.id || (c && !E.seColor(c))) return suyo;
+    var x = c ? E.color(c) : '', tec = t.tec ? E.tecnica(t.tec) : '';
+    return tec && x ? tec + ', ' + (/^(Jacobean|Greek)/.test(x) ? x : x.charAt(0).toLowerCase() + x.slice(1)) : tec || x;
+  }
+
+  /* ---------- T0798 · Las condiciones: { ant (%), resto, sem (semanas), dias }, como se escriben; lo vacío no sale ---------- */
+
+  /** Cuándo paga el resto (los valores de OFERTAS.RESTO), dicho detrás de «el resto» y en inglés. */
+  var RESTOS = { 'Al recibir las telas': 'on delivery', 'Antes del envío': 'before shipping', 'A 30 días de la entrega': '30 days after delivery' };
+  var MESES = [['enero', 'January'], ['febrero', 'February'], ['marzo', 'March'], ['abril', 'April'], ['mayo', 'May'], ['junio', 'June'], ['julio', 'July'], ['agosto', 'August'], ['septiembre', 'September'], ['octubre', 'October'], ['noviembre', 'November'], ['diciembre', 'December']];
+  function sinCondiciones() { return { ant: '', resto: '', sem: '', dias: '' }; }
+  /** Un número entero de 1 a max; 0 si está vacío o no lo es («6», no «pronto» ni «1,5»). */
+  function entero(v, max) { var s = String(v == null ? '' : v).trim(), n = /^\d{1,3}$/.test(s) ? Number(s) : 0; return n <= max ? n : 0; }
+  /** Las condiciones como las guarda la base ({ anticipo: 0.5, … }), con null en lo vacío o lo que no vale. */
+  function limpias(c) {
+    return { anticipo: entero(c.ant, 100) / 100 || null, resto: RESTOS[c.resto] && entero(c.ant, 100) !== 100 ? c.resto : null, semanas: entero(c.sem, 99) || null, validez: entero(c.dias, 365) || null };
+  }
+  /** Las líneas del texto: el pago, el plazo y hasta cuándo vale, contando desde la fecha de la oferta. */
+  function condiciones(c, en, fecha) {
+    var x = limpias(c), l = [], a = Math.round((x.anticipo || 0) * 100), r = x.resto && (en ? RESTOS[x.resto] : x.resto.charAt(0).toLowerCase() + x.resto.slice(1));
+    var pago = a ? (en ? a + '% on confirmation' + (r ? ', balance ' + r : '') : a + ' % al confirmar' + (r ? ' y el resto ' + r : '')) : r ? r.charAt(0).toUpperCase() + r.slice(1) : '';
+    if (pago) l.push((en ? 'Payment: ' : 'Pago: ') + pago);
+    if (x.semanas) l.push(en ? 'Delivery: ' + x.semanas + (x.semanas === 1 ? ' week' : ' weeks') + ' from confirmation' : 'Entrega: ' + x.semanas + (x.semanas === 1 ? ' semana' : ' semanas') + ' desde la confirmación');
+    var d = x.validez ? new Date(dia10(fecha) + 'T12:00:00') : null;
+    if (d && !isNaN(d)) {
+      d.setDate(d.getDate() + x.validez);
+      l.push(en ? 'Valid until ' + d.getDate() + ' ' + MESES[d.getMonth()][1] + ' ' + d.getFullYear() : 'Válida hasta el ' + d.getDate() + ' de ' + MESES[d.getMonth()][0] + ' de ' + d.getFullYear());
+    }
+    return l;
+  }
+  /** Lo que dice su ficha del anticipo (NECESIDADES.ID_ANTICIPO): true, false o null si no se sabe. */
+  function aceptaAnticipo(D, marca) {
+    var n = marca && (D.filas('NECESIDADES') || []).filter(function (x) { return String(x.ID_MARCA) === String(marca); })[0], v = n ? plano(nombre(D, 'SI_NO', n.ID_ANTICIPO)).trim() : '';
+    return v === 'si' ? true : v === 'no' ? false : null;
+  }
+  /**
+   * Las condiciones con las que empieza una oferta: las de la última a esa marca; si no, las de la última que se hizo (el anticipo,
+   * según lo que diga la ficha de la marca) y, sin ninguna, solo el 50 % si su ficha dice que lo acepta, como en Pedidos. Las de
+   * antes de apuntarlas (sin idioma) no cuentan.
+   */
+  function condicionesDe(D, os, marca) {
+    var con = os.filter(function (o) { return o.idioma; }), suya = marca && con.filter(function (o) { return o.marca === String(marca); })[0], ac = aceptaAnticipo(D, marca);
+    if (suya) return Object.assign({}, suya.con);
+    var c = Object.assign(sinCondiciones(), con[0] && con[0].con);
+    if (ac === false) c.ant = '';
+    if (ac && !c.ant) c.ant = '50';
+    return c;
+  }
+  /** Si a esa marca se le escribe en inglés: el idioma de su última oferta. */
+  function enIngles(os, marca) { var u = marca && os.filter(function (o) { return o.idioma && o.marca === String(marca); })[0]; return !!u && u.idioma === 'Inglés'; }
+
   /** T0728 · Si se puede copiar para WhatsApp: con un precio de verdad y el nombre de la tela (el de «Otra», escrito). */
   function copiable(t, r) { return !!t && !isNaN(r.precio) && !!String(t.nombre || '').trim(); }
 
@@ -463,22 +531,24 @@
     return r;
   }
 
-  /** Lo que se manda por WhatsApp de una oferta: xs = [{ tela, metros, precio, telas (lo que factura) }]. Con una, lo de whatsapp(). */
-  function mensaje(xs, o) {
-    if (xs.length === 1) return whatsapp(xs[0].tela, { metros: xs[0].metros, precio: xs[0].precio, aparte: o.aparte, total: { telas: xs[0].telas, envio: o.envio, factura: o.factura } });
-    var l = xs.map(function (x) {
+  /** Lo que se manda por WhatsApp de una oferta: xs = [{ tela, metros, precio, telas (lo que factura) }]. Con una, lo de whatsapp().
+   *  T0798: en inglés (en) y con sus condiciones (con, desde la fecha de la oferta). */
+  function mensaje(xs, o, en, con, fecha) {
+    var l = xs.length === 1 ? [whatsapp(xs[0].tela, { metros: xs[0].metros, precio: xs[0].precio, aparte: o.aparte, total: { telas: xs[0].telas, envio: o.envio, factura: o.factura } }, en)] : xs.map(function (x) {
       // La cabecera de whatsapp() (la tela, su ancho y su peso) y su línea; el IVA y el envío, una vez, al final.
-      return whatsapp(x.tela, { metros: x.metros, precio: x.precio, aparte: false, total: { telas: x.telas } }).replace(' + IVA, con el envío incluido', '');
+      return whatsapp(x.tela, { metros: x.metros, precio: x.precio, aparte: false, suelta: true, total: { telas: x.telas } }, en);
     });
-    l.push((o.aparte ? 'Envío: ' + cifra(o.envio) + ' €\n' : '') + 'Total: ' + cifra(o.factura) + ' € + IVA' + (o.aparte ? '' : ', con el envío incluido'));
+    if (xs.length > 1) l.push((o.aparte ? envioDe(o.envio, en) + '\n' : '') + totalDe(o.factura, o.aparte, en));
+    var c = con ? condiciones(con, en, fecha) : [];
+    if (c.length) l.push(c.join('\n'));
     return l.join('\n\n');
   }
 
   /** Lo que recibe oferta_guardar (la base le pone el número), o null si no se puede guardar: hace falta la marca y que todas las
    *  telas sean de Mis telas y tengan su precio. o = lo de oferta(). */
-  function paraGuardar(marca, ls, o, aparte, hoy) {
+  function paraGuardar(marca, ls, o, aparte, hoy, con, en) {
     if (!marca || !o.total || !o.total.todas || ls.some(function (x) { return !x.tela || !x.tela.id; })) return null;
-    return { marca: marca, fecha: hoy, envio: o.total.envio, cobro_envio: aparte ? 'Aparte' : 'Dentro del precio', telas: ls.map(function (x, i) {
+    return { marca: marca, fecha: hoy, envio: o.total.envio, cobro_envio: aparte ? 'Aparte' : 'Dentro del precio', condiciones: Object.assign({ idioma: en ? 'Inglés' : 'Español' }, limpias(con || sinCondiciones())), telas: ls.map(function (x, i) {
       var c = o.lineas[i];
       return { tela: x.tela.id, precio: c.precio, coste: c.coste, metros: c.metros, envio: c.total.envio };
     }) };
@@ -498,6 +568,9 @@
     return (D.filas('OFERTAS') || []).filter(function (o) { return o.ID && !o._nueva && de[o.ID]; }).map(function (o) {
       var aparte = o.COBRO_ENVIO === 'Aparte', env = aNum(o.ENVIO);
       var r = { id: String(o.ID), marca: String(o.ID_MARCA), fecha: dia10(o.FECHA), envio: env, aparte: aparte, metros: 0, telas: 0, factura: 0, gana: 0 };
+      // T0798: sus condiciones, como se escriben; el idioma, vacío en las de antes de apuntarlas.
+      var ant = aNum(o.ANTICIPO), num = function (v) { var n = aNum(v); return n > 0 ? String(n) : ''; };
+      r.idioma = String(o.IDIOMA || ''); r.con = { ant: ant > 0 ? String(Math.round(ant * 100)) : '', resto: String(o.RESTO || ''), sem: num(o.SEMANAS), dias: num(o.VALIDEZ) };
       r.lineas = de[o.ID].slice().sort(function (x, y) { return numero(x.ID) - numero(y.ID); }).map(function (p) {
         var m = aNum(p.METROS), pr = aNum(p.PRECIO), e = aNum(p.ENVIO), c = aNum(p.COSTE), con = m > 0;
         var x = { id: String(p.ID), tela: String(p.ID_TELA), precio: pr, metros: con ? m : NaN, coste: c, envio: con && !(e > 0) && env > 0 ? 0 : e, factura: con ? r2(pr * m) : NaN };
@@ -515,7 +588,36 @@
   function laMisma(os, g) {
     if (!g) return null;
     var cl = function (xs) { return xs.map(function (x) { return [x.tela, r2(x.precio), r2(x.metros)].join('|'); }).sort().join(';'); }, k = cl(g.telas);
-    return os.filter(function (o) { return o.marca === String(g.marca) && o.fecha === g.fecha && r2(o.envio) === r2(g.envio) && o.aparte === (g.cobro_envio === 'Aparte') && cl(o.lineas) === k; })[0] || null;
+    var cs = function (c) { return [c.anticipo, c.resto, c.semanas, c.validez].map(function (v) { return v || ''; }).join('|'); }; // T0798: con otras condiciones es otra; en otro idioma, no
+    return os.filter(function (o) { return o.marca === String(g.marca) && o.fecha === g.fecha && r2(o.envio) === r2(g.envio) && o.aparte === (g.cobro_envio === 'Aparte') && cl(o.lineas) === k && cs(limpias(o.con)) === cs(g.condiciones || {}); })[0] || null;
+  }
+  /* ---------- T0798 · Pasar una oferta a pedido ---------- */
+
+  /** El pedido (VENTAS) que salió de una oferta, o null. */
+  function pedidoDe(ventas, id) { return (ventas || []).filter(function (v) { return v.ID_OFERTA && !v._nueva && String(v.ID_OFERTA) === String(id); })[0] || null; }
+  /**
+   * Lo que queda de una oferta si solo aceptan parte de sus telas (no = { 'PP-0004': true }, las que no quieren): { lineas,
+   * metros, factura (lo que paga la marca), gana (NaN si alguna no tiene su coste), perdida, poco, menos (falta alguna) }, o null
+   * sin ninguna. El envío es el de todo el pedido: no baja aunque vayan menos telas.
+   */
+  function aceptada(o, no, a) {
+    var ls = o.lineas.filter(function (x) { return !no[x.id]; });
+    if (!ls.length || isNaN(o.factura)) return null;
+    var r = { lineas: ls, metros: 0, factura: o.aparte ? o.envio : 0, gana: o.aparte ? 0 : -o.envio, menos: ls.length < o.lineas.length };
+    ls.forEach(function (x) { r.metros = r2(r.metros + x.metros); r.factura = r2(r.factura + x.factura); r.gana = r2(r.gana + x.factura - r2(r2(x.coste - x.envio / x.metros) * x.metros)); });
+    r.perdida = r.gana < 0; r.poco = !r.perdida && r.gana < a.minimo;
+    return r;
+  }
+  /** Cómo se llama ese pedido: «Bordado taupe y 2 telas más, 190 m». ts = las de telas(). */
+  function nombrePedido(ls, ts) {
+    var t = ts.filter(function (x) { return x.id === ls[0].tela; })[0], c = t ? String(t.color || '').split(',')[0].trim().toLowerCase() : '', n = ls.length - 1;
+    return (t && (t.tec || c) ? [t.tec, c].filter(Boolean).join(' ') : ls[0].tela) + (n ? ' y ' + n + (n > 1 ? ' telas más' : ' tela más') : '') + ', ' + enMetros(ls.reduce(function (s, x) { return r2(s + x.metros); }, 0));
+  }
+  /** Lo que recibe oferta_pedido. p = { no, fecha, ant }; en las notas, el pago y el plazo que se le dijeron, con el anticipo de ahora. */
+  function paraPedido(o, p, ts) {
+    var ls = o.lineas.filter(function (x) { return !p.no[x.id]; }), ant = entero(p.ant, 100);
+    return { oferta: o.id, fecha: p.fecha, nombre: nombrePedido(ls, ts), telas: ls.map(function (x) { return x.id; }), anticipo: ant ? ant / 100 : null,
+      notas: condiciones(Object.assign({}, o.con, { ant: String(ant || ''), dias: '' }), false, o.fecha).join('\n') };
   }
   /** Las demás ofertas con esa tela, para comparar entre marcas: { of, marca, fecha, conEnvio, metros, precio, aparte }. */
   function conTela(os, tela, sin) {
@@ -560,9 +662,10 @@
       de(fs, 'ID_VENTA', v.ID).forEach(function (f) { ls = ls.concat(telasDe(f)); });
       if (ls.length === 1) { x.precio = aNum(ls[0].PRECIO); return x; }
       if (ls.length || !(x.importe > 0)) return x;
-      var vs = de(F.ventaLineas, 'ID_VENTA', v.ID), m = vs.length === 1 ? aNum(vs[0].CANTIDAD) : NaN, en = x.texto.match(/\d+(?:[.,]\d+)?(?= ?m\b)/g) || [];
+      var vs = de(F.ventaLineas, 'ID_VENTA', v.ID), suyo = vs.length === 1 ? aNum(vs[0].PRECIO) : NaN, m = vs.length === 1 ? aNum(vs[0].CANTIDAD) : NaN, en = x.texto.match(/\d+(?:[.,]\d+)?(?= ?m\b)/g) || [];
       if (!vs.length && en.length === 1) m = aNum(en[0]);
-      if (m > 0) x.precio = r2(x.importe / m);
+      if (suyo > 0) x.precio = suyo; // T0798: el de su oferta, sin el envío aparte
+      else if (m > 0) x.precio = r2(x.importe / m);
       return x;
     }).concat(fs.filter(function (f) { return !f.ID_VENTA; }).map(function (f) {
       var ls = telasDe(f), uno = ls[0], cod = uno ? String(uno.CONCEPTO || '').split(' · ').pop() : '';
@@ -642,7 +745,8 @@
 
   var CALC = { arancelDe: arancelDe, sinEnvio: sinEnvio, fotoMini: fotoMini, detalleTela: detalleTela, falta: falta, interesan: interesan, enMetros: enMetros, redondo: redondo, vendido: vendido, sueles: sueles, SUELES: SUELES, whatsapp: whatsapp, copiable: copiable, paganHoy: paganHoy, frenteA: frenteA, aNum: aNum, cifra: cifra, ajustes: ajustes, telas: telas, costeEur: costeEur, envioMetro: envioMetro,
     precioDe: precioDe, ganaDe: ganaDe, comparativa: comparativa, equivalencia: equivalencia, claseDe: claseDe, partesDeTexto: partesDeTexto, familiaDe: familiaDe, productosDe: productosDe, exige: exige, quePrecio: quePrecio, calcular: calcular, ofrecer: ofrecer,
-    oferta: oferta, mensaje: mensaje, paraGuardar: paraGuardar, numero: numero, ofertas: ofertas, laMisma: laMisma, conTela: conTela, buscarOfertas: buscarOfertas, pedidos: pedidos, hace: hace };
+    oferta: oferta, mensaje: mensaje, paraGuardar: paraGuardar, numero: numero, ofertas: ofertas, laMisma: laMisma, conTela: conTela, buscarOfertas: buscarOfertas, pedidos: pedidos, hace: hace,
+    nombreEn: nombreEn, sinCondiciones: sinCondiciones, limpias: limpias, condiciones: condiciones, condicionesDe: condicionesDe, enIngles: enIngles, pedidoDe: pedidoDe, aceptada: aceptada, nombrePedido: nombrePedido, paraPedido: paraPedido };
   if (typeof window === 'undefined' || !window.UN) { if (typeof module !== 'undefined') module.exports = CALC; return; }
 
   /* ======================= pantalla ======================= */
@@ -657,19 +761,24 @@
       var factura = (ctx.secciones || []).some(function (x) { return x.id === 'ECONOMIA'; });
       // T0797: las ofertas con su número están en la base. En la app del Excel (retirada; queda para comparar), solo se copian.
       var GUARDA = !!(window.UG && window.UG.supabase);
+      // T0798: pasar a pedido, si ve Pedidos; y el inglés, si está su vocabulario.
+      var PEDIDOS = GUARDA && factura && (ctx.secciones || []).some(function (x) { return x.id === 'PEDIDOS'; }), INGLES = !!vocab();
       // T0659: lo que suele ganar y (T0797) lo último que compró salen de sus facturas y pedidos, que solo ve quien ve Economía
       // (Marta y Equipo, T0721); a los demás ni se le piden.
       var FACTURAS = factura ? ['FACTURAS', 'FACTURA_LINEAS', 'CONTRAPARTES'].concat(GUARDA ? ['VENTAS', 'VENTA_LINEAS'] : []) : [], facturasLeidas = false;
       /** Una tela de la oferta, como está escrita: su tela, los metros, lo que gana o el precio (modo: lo último escrito) y, si hace falta, su coste. */
       function vacia(o) { return Object.assign({ tela: '', m: '', modo: 'precio', g: '', p: '', mcoste: '', mud: 'inr', mancho: '', mnombre: '' }, o || {}); }
-      function nueva(o) { return Object.assign({ marca: '', ls: [vacia()], i: 0, env: '', aparte: false, hecho: null, vista: 'nueva', q: '', ver: '', dentro: false, copiada: '' }, o || {}); }
+      function nueva(o) { return Object.assign({ marca: '', ls: [vacia()], i: 0, env: '', aparte: false, hecho: null, vista: 'nueva', q: '', ver: '', dentro: false, copiada: '',
+        // T0798: con y en, null mientras no los toque (salen los de la última oferta); nens, los nombres en inglés que escribe; gen, el idioma de la guardada; pas, la que se pasa a pedido.
+        con: null, conAb: false, en: null, nens: {}, gen: null, pas: null }, o || {}); }
       // T0687: desde la ficha de una tela o de una marca llega ya puesta (?s=precio&tela=BOR-004-01 o &marca=M-002); T0797: desde una
       // oferta de la ficha, se abre esa (?s=precio&ficha=OF.6).
       var url = new URLSearchParams(location.search), abrirOf = GUARDA ? url.get('ficha') || '' : '';
       var S = nueva({ marca: url.get('marca') || '', ls: [vacia({ tela: url.get('tela') || '' })], vista: abrirOf ? 'guardadas' : 'nueva', ver: abrirOf, dentro: !!abrirOf });
       // T1085: si va a otra sección a mirar algo y vuelve, la oferta a medias sigue ahí (S cambia de objeto al empezar otra: por eso, con get y set).
-      if (ctx.recordar) ctx.recordar({ get S() { return S; }, set S(v) { S = Object.assign(nueva(v), { yendo: false }); } }, ['S']);
+      if (ctx.recordar) ctx.recordar({ get S() { return S; }, set S(v) { S = Object.assign(nueva(v), { yendo: false, pas: null }); } }, ['S']);
 
+      function campoCon(k, et, ud) { return '<label class="u-campo"><span class="u-etiqueta">' + et + '</span><span class="pr-ud pr-ud-l"><input id="pr-k-' + k + '" inputmode="numeric" maxlength="3" autocomplete="off"><i>' + ud + '</i></span></label>'; }
       el.innerHTML = (GUARDA ? '<div class="pr-seg pr-vistas" role="group" aria-label="Ofertas"><button type="button" data-vista="nueva">Nueva</button><button type="button" data-vista="guardadas">Guardadas</button></div>' : '') +
         '<div id="pr-nueva"><p class="u-nota n-ayuda">Con los metros y el envío, lo que facturas y lo que ganas en todo el pedido.' + (GUARDA ? ' Al copiarla para WhatsApp, la oferta se guarda con su número.' : '') + '</p>' +
         '<div class="pr-barra" id="pr-barra" aria-hidden="true"></div>' +
@@ -697,8 +806,12 @@
           '<label class="u-campo"><span class="u-etiqueta">Envío de todo el pedido</span><span class="pr-ud"><input id="pr-etotal" inputmode="decimal" autocomplete="off"><i>€</i></span></label>' +
           '<div class="u-campo"><span class="u-etiqueta" id="pr-env-et">A la marca, el envío se lo cobras</span>' +
             '<div class="pr-seg pr-seg-dos" role="group" aria-labelledby="pr-env-et"><button type="button" data-aparte="no" aria-pressed="true">Dentro del precio</button><button type="button" data-aparte="si" aria-pressed="false">Aparte</button></div></div>' +
+          '<div class="pr-con"><div class="pr-con-c"><span class="u-etiqueta">Condiciones para la marca</span><button type="button" class="u-btn-texto" id="pr-con-b" data-con></button></div><div id="pr-con-l"></div>' +
+            '<div id="pr-con-f" hidden><div class="pr-dos">' + campoCon('ant', 'Anticipo', '%') +
+            '<label class="u-campo"><span class="u-etiqueta">El resto</span><select id="pr-k-resto"><option value="">Sin decirlo</option>' + Object.keys(RESTOS).map(function (x) { return '<option>' + x + '</option>'; }).join('') + '</select></label>' +
+            campoCon('sem', 'Entrega en', 'semanas') + campoCon('dias', 'Válida durante', 'días') + '</div><p class="u-nota">Lo que dejes vacío no sale en el texto.</p></div></div>' +
         '</section>' +
-        '<div class="pr-lado"><section class="pr-caja" id="pr-res" aria-live="polite"></section><section class="pr-caja" id="pr-otras" hidden></section><section class="pr-caja" id="pr-comp"></section></div>' +
+        '<div class="pr-lado"><section class="pr-caja" id="pr-res" aria-live="polite"></section><section class="pr-caja" id="pr-texto" hidden></section><section class="pr-caja" id="pr-otras" hidden></section><section class="pr-caja" id="pr-comp"></section></div>' +
         '</div></div>' +
         (GUARDA ? '<div class="pr-gu" id="pr-gu" hidden><div class="pr-gu-l"><label class="u-campo"><span class="u-etiqueta">Busca por tela, marca o número</span><input type="search" id="pr-q" autocomplete="off" autocapitalize="off" spellcheck="false"></label>' +
           '<div class="pr-caja pr-lis" id="pr-lis"></div></div><section class="pr-caja" id="pr-det" aria-live="polite" hidden></section></div>' : '');
@@ -747,12 +860,37 @@
       function cuenta() {
         var a = ajustes(D), ts = misTelas();
         var ls = S.ls.map(function (x) { return { tela: telaDe(x, ts), metros: x.m, gana: x.g, precio: x.p, modo: x.modo }; });
+        ls.forEach(function (x) { x.tela = conEn(x.tela); });
         return { ls: ls, o: oferta(ls, { total: S.env, aparte: S.aparte }, a), a: a };
       }
       /** Al recoger una tela, su precio ya no se mueve solo (al añadir metros de otra, el envío por metro baja). */
       function fija(i) {
         var x = S.ls[i], c = cuenta().o.lineas[i];
         if (x.modo === 'gana' && c.precio > 0) { x.modo = 'precio'; x.p = cifra(c.precio); }
+      }
+      /** T0798 · La tela con el nombre en inglés que ha escrito Marta, si ha hecho falta. */
+      function claveEn(t) { return t.id || 'm:' + t.nombre; }
+      function conEn(t) { return t && S.nens[claveEn(t)] ? Object.assign({}, t, { en: S.nens[claveEn(t)] }) : t; }
+      function sinIngles(t) { return !!t && !nombreEn(Object.assign({}, t, { en: '' })); }
+      /** Las condiciones y el idioma de la oferta que se escribe: los que ha puesto o los de la última. */
+      function con(os) { return S.con || condicionesDe(D, os || (GUARDA ? ofertas(D) : []), S.marca); }
+      function en(os) { return INGLES && (S.en === null ? enIngles(os || (GUARDA ? ofertas(D) : []), S.marca) : S.en); }
+      /** Pinta una caja sin que se pierda lo que se está escribiendo en ella. */
+      function sinPerder(f) {
+        var x = document.activeElement, id = x && el.contains(x) ? x.id : '', p = null, y;
+        try { p = x.selectionStart; } catch (e) {}
+        f();
+        if (id && (y = $(id)) && y !== x) { y.focus({ preventScroll: true }); try { if (p !== null) y.setSelectionRange(p, p); } catch (e) {} }
+      }
+      function segIdioma(ingles) {
+        return !INGLES ? '' : '<div class="pr-seg" role="group" aria-label="Idioma del texto">' + [['es', 'Español'], ['en', 'Inglés']].map(function (x) { return '<button type="button" data-en="' + x[0] + '" aria-pressed="' + ((x[0] === 'en') === ingles) + '">' + x[1] + '</button>'; }).join('') + '</div>';
+      }
+      /** Los nombres en inglés que hay que escribir (T0798): los de las telas que el vocabulario no sabe decir. */
+      function nombresEn(ts) {
+        var ya = {};
+        return ts.filter(function (t) { var k = t && claveEn(t); return t && (t.id || t.nombre) && sinIngles(t) && !ya[k] && (ya[k] = 1); }).map(function (t, i) {
+          return '<label class="u-campo"><span class="u-etiqueta">Nombre en inglés de «' + texto(t.id ? [t.tec, t.color].filter(Boolean).join(' ') : t.nombre) + '»</span><input id="pr-nen-' + i + '" data-nen="' + texto(claveEn(t)) + '" autocomplete="off" placeholder="Washed linen, sand" value="' + texto(S.nens[claveEn(t)] || '') + '"></label>';
+        }).join('');
       }
       function nombreMarca(id) { return nombre(D, 'MARCAS', id) || String(id || ''); }
 
@@ -796,8 +934,10 @@
         $('pr-otra').disabled = C.ls.some(function (y) { return !y.tela || !(aNum(y.metros) > 0); });
 
         var os = GUARDA ? ofertas(D) : [], marca = S.marca ? D.fila('MARCAS', S.marca) : null, para = marca ? String(marca.NOMBRE || marca.ID) : 'el cliente';
-        ultimo = { C: C, os: os, para: para };
-        pintarResultado(C, os);
+        ultimo = { C: C, os: os, para: para, con: con(os), en: en(os) };
+        pintarCondiciones();
+        pintarResultado(C);
+        sinPerder(function () { pintarTexto(C, os); });
         pintarUltimas(os);
         pintarReunion();
         pintarSueles(t, marca);
@@ -815,12 +955,12 @@
       /** Lo que se manda y se guarda de la cuenta de ahora. */
       function textoDe(C) {
         return mensaje(C.ls.map(function (x, i) { var c = C.o.lineas[i]; return { tela: x.tela, metros: c.metros, precio: c.precio, telas: c.total.telas }; }),
-          { aparte: S.aparte, envio: C.o.total.envio, factura: C.o.total.factura });
+          { aparte: S.aparte, envio: C.o.total.envio, factura: C.o.total.factura }, ultimo.en, ultimo.con, hoyISO());
       }
-      function sePuedeCopiar(C) { return !!C.o.total && C.o.total.todas && C.ls.every(function (x, i) { return copiable(x.tela, C.o.lineas[i]); }); }
-      function paraBase(C) { return GUARDA ? paraGuardar(S.marca, C.ls, C.o, S.aparte, hoyISO()) : null; }
+      function sePuedeCopiar(C) { return !!C.o.total && C.o.total.todas && C.ls.every(function (x, i) { return copiable(x.tela, C.o.lineas[i]) && (!ultimo.en || !!nombreEn(x.tela)); }); }
+      function paraBase(C) { return GUARDA ? paraGuardar(S.marca, C.ls, C.o, S.aparte, hoyISO(), ultimo.con, ultimo.en) : null; }
       /** T0728 · Lo que se acaba de copiar o de guardar: mientras no cambie, no se guarda otra vez. */
-      function claveDe(C) { return JSON.stringify([S.marca, S.aparte, S.env, C.ls.map(function (x, i) { return [x.tela && (x.tela.id || x.tela.nombre), x.metros, C.o.lineas[i].precio]; })]); }
+      function claveDe(C) { return JSON.stringify([S.marca, S.aparte, S.env, limpias(ultimo.con), C.ls.map(function (x, i) { return [x.tela && (x.tela.id || x.tela.nombre), x.metros, C.o.lineas[i].precio]; })]); }
       function hechaDe(C) { return S.hecho && S.hecho.clave === claveDe(C) ? S.hecho : null; }
 
       /** T0797 · Las telas de una oferta, con lo que factura y lo que gana cada una, y el total. xs = [{ que, metros, precio, factura, gana, sel }]. */
@@ -840,7 +980,18 @@
           fila('Envío' + (c ? '' : ', repartido por metros (' + eur(r2(t.envio / t.metros)) + ')'), c && c.envio, t.envio) + fila('Total', c && c.coste, t.coste, ' class="pr-tot"') + '</tbody></table>';
       }
 
-      function pintarResultado(C, os) {
+      /** T0798 · Las condiciones, recogidas en lo que dirá el texto; «Cambiar» abre sus campos. */
+      function pintarCondiciones() {
+        var c = ultimo.con, l = condiciones(c, false, hoyISO());
+        $('pr-con-b').hidden = S.conAb;
+        $('pr-con-b').textContent = l.length ? 'Cambiar' : 'Ponerlas';
+        $('pr-con-l').hidden = S.conAb;
+        $('pr-con-f').hidden = !S.conAb;
+        $('pr-con-l').innerHTML = l.length ? '<ul>' + l.map(function (x) { return '<li>' + texto(x) + '</li>'; }).join('') + '</ul>' : '<p class="u-vacio">Sin poner: el texto no las lleva.</p>';
+        ['ant', 'resto', 'sem', 'dias'].forEach(function (k) { var n = $('pr-k-' + k); if (n !== document.activeElement) n.value = c[k]; });
+      }
+
+      function pintarResultado(C) {
         var o = C.o, a = C.a, x = o.total, todas = !!x && x.todas, varias = S.ls.length > 1, t = C.ls[S.i].tela, h = '';
         var abierto = function (id) { return el.querySelector('#' + id + '[open]') ? ' open' : ''; };
         // T0796 (maqueta aprobada por Javi): lo primero, lo que gana en todo el pedido; debajo, lo que factura. T0775: con su muestra.
@@ -866,31 +1017,35 @@
           if (!todas) h += '<p class="u-vacio">' + texto(o.falta) + '</p>';
           else h += '<details class="pr-origen" id="pr-cuesta"' + abierto('pr-cuesta') + '><summary>Ver lo que te cuesta</summary>' + costes(o, a) + '</details>';
         }
-        // T0775 (maqueta aprobada por Javi, opción 2): un solo botón principal, «Copiar para WhatsApp», que además guarda la oferta
-        // (T0797: con su número), con «Deshacer». T0728: sin un precio de verdad (o, con «Otra», sin el nombre para el cliente),
-        // apagado; la misma oferta no se guarda dos veces el mismo día.
-        if (t) {
-          var puede = sePuedeCopiar(C), g = todas ? paraBase(C) : null, hecha = hechaDe(C), ya = !hecha && laMisma(os, g), notas = [];
-          h += '<div class="pr-acciones">';
-          if (hecha) h += '<p class="pr-hecho" role="status"><span>' + (hecha.id ? (hecha.copiada ? 'Copiada y guardada' : 'Guardada') + ' como <b>' + texto(hecha.id) + '</b>' : 'Copiada') + '</span>' +
-            (hecha.id ? '<button type="button" class="u-btn-texto" data-deshacer>Deshacer</button>' : '') + '</p>';
-          if (!hecha || !hecha.id || !hecha.copiada) h += '<button type="button" class="u-btn u-btn-accion" data-whatsapp' + (puede && !S.yendo ? '' : ' disabled') + '>Copiar para WhatsApp</button>';
-          if (hecha && hecha.id) h += '<div class="pr-dos"><button type="button" class="u-btn" data-of="' + texto(hecha.id) + '">Verla en Guardadas</button><button type="button" class="u-btn" data-empezar>Empezar otra</button></div>';
-          else if (ya) h += '<p class="u-nota">Ya está guardada como <button type="button" class="u-btn-texto" data-of="' + texto(ya.id) + '">' + texto(ya.id) + '</button>.</p>';
-          else if (g && puede && !S.yendo) h += '<p class="u-nota">Se guarda como ' + siguiente() + '. <button type="button" class="u-btn-texto" data-guardar>Guardar sin copiar</button></p>';
-          if (puede) h += '<details class="pr-origen" id="pr-msj"' + abierto('pr-msj') + '><summary>Ver el mensaje</summary><p class="pr-msj u-cifra">' + texto(textoDe(C)) + '</p></details>';
-          // La factura se abre con una sola tela (Economía recibe un artículo); la oferta entera a un pedido es la T0798.
-          if (factura && todas && !varias && t.id) h += '<a class="pr-fac" href="' + texto('?s=economia&factura=nueva&articulo=' + encodeURIComponent(t.id) + '&precio=' + encodeURIComponent(o.lineas[0].precio) +
-            (S.marca ? '&cliente=' + encodeURIComponent('ID_MARCA:' + S.marca) : '')) + '" data-sx="ECONOMIA">Llevar a una factura</a>';
-          h += '</div>';
-          if (C.ls.some(function (y) { return y.tela && y.tela.otra && !y.tela.nombre; })) notas.push('Escribe el nombre para el cliente y podrás copiarlo.');
-          if (GUARDA) {
-            if (!S.marca) notas.push('Elige para quién y, al copiarla, se guardará con su número.');
-            else if (C.ls.some(function (y) { return y.tela && !y.tela.id; })) notas.push('Con una tela que no está en Mis telas, la oferta no se guarda: solo se copia.');
-          }
-          h += notas.map(function (n) { return '<p class="u-nota">' + n + '</p>'; }).join('');
-        }
         $('pr-res').innerHTML = h;
+      }
+      /**
+       * T0798 · El texto para la marca, entero y en su idioma, y su botón. T0775 (maqueta aprobada por Javi, opción 2): un solo botón
+       * principal, «Copiar para WhatsApp», que además guarda la oferta (T0797: con su número), con «Deshacer». T0728: sin un precio
+       * de verdad (o, con «Otra», sin el nombre para el cliente), apagado; la misma oferta no se guarda dos veces el mismo día.
+       */
+      function pintarTexto(C, os) {
+        var caja = $('pr-texto'), t = C.ls[S.i].tela, o = C.o, todas = !!o.total && o.total.todas;
+        caja.hidden = !t;
+        if (!t) { caja.innerHTML = ''; return; }
+        var puede = sePuedeCopiar(C), g = todas ? paraBase(C) : null, hecha = hechaDe(C), ya = !hecha && laMisma(os, g), notas = [];
+        var sinNombre = C.ls.some(function (y) { return y.tela && y.tela.otra && !y.tela.nombre; });
+        var h = '<div class="pr-tx-c"><h3 class="pr-h">El texto para la marca</h3>' + segIdioma(ultimo.en) + '</div>' +
+          (ultimo.en ? nombresEn(C.ls.map(function (y) { return y.tela; })) : '') +
+          '<p class="pr-msj u-cifra' + (puede ? '' : ' pr-msj-no') + '" id="pr-msj">' + texto(puede ? textoDe(C) : !todas ? 'Sale aquí cuando la oferta esté completa. ' + o.falta : sinNombre ? 'Escribe el nombre para el cliente y sale aquí.' : 'Escribe el nombre en inglés y sale aquí.') + '</p><div class="pr-acciones">';
+        if (hecha) h += '<p class="pr-hecho" role="status"><span>' + (hecha.id ? (hecha.copiada ? 'Copiada y guardada' : 'Guardada') + ' como <b>' + texto(hecha.id) + '</b>' : 'Copiada') + '</span>' +
+          (hecha.id ? '<button type="button" class="u-btn-texto" data-deshacer>Deshacer</button>' : '') + '</p>';
+        // En el otro idioma se vuelve a poder copiar: es la misma oferta.
+        if (!hecha || !hecha.id || !hecha.copiada || hecha.en !== ultimo.en) h += '<button type="button" class="u-btn u-btn-accion" data-whatsapp' + (puede && !S.yendo ? '' : ' disabled') + '>Copiar para WhatsApp</button>';
+        if (hecha && hecha.id) h += '<div class="pr-dos"><button type="button" class="u-btn" data-of="' + texto(hecha.id) + '">Verla en Guardadas</button><button type="button" class="u-btn" data-empezar>Empezar otra</button></div>';
+        else if (ya) h += '<p class="u-nota">Ya está guardada como <button type="button" class="u-btn-texto" data-of="' + texto(ya.id) + '">' + texto(ya.id) + '</button>.</p>';
+        else if (g && puede && !S.yendo) h += '<p class="u-nota">Se guarda como ' + siguiente() + '. <button type="button" class="u-btn-texto" data-guardar>Guardar sin copiar</button></p>';
+        h += '</div>';
+        if (GUARDA) {
+          if (!S.marca) notas.push('Elige para quién y, al copiarla, se guardará con su número.');
+          else if (C.ls.some(function (y) { return y.tela && !y.tela.id; })) notas.push('Con una tela que no está en Mis telas, la oferta no se guarda: solo se copia.');
+        }
+        caja.innerHTML = h + notas.map(function (n) { return '<p class="u-nota">' + n + '</p>'; }).join('');
       }
       /** El número que tendrá la siguiente (lo pone la base; si otra persona guarda a la vez, el que toque). */
       function siguiente() { return 'OF.' + (D.filas('OFERTAS').reduce(function (m, o) { return Math.max(m, o._nueva ? 0 : numero(o.ID)); }, 0) + 1); }
@@ -924,31 +1079,83 @@
 
       /** T0797 · Las ofertas guardadas: la lista, con su buscador, y la que se mira. */
       function pintarGuardadas() {
-        var os = ofertas(D), MAX = 60, q = S.q, ls = buscarOfertas(D, os, q), x = ls.filter(function (y) { return y.o.id === S.ver; })[0] || ls[0] || null, o = x && x.o;
+        var os = ofertas(D), ventas = PEDIDOS && facturasLeidas ? D.filas('VENTAS') : [], MAX = 60, q = S.q, ls = buscarOfertas(D, os, q), x = ls.filter(function (y) { return y.o.id === S.ver; })[0] || ls[0] || null, o = x && x.o;
         if (S.ver && (!x || o.id !== S.ver)) S.dentro = false; // la que se miraba ya no sale: en el móvil, a la lista
         if ($('pr-q').value !== q) $('pr-q').value = q;
         $('pr-lis').innerHTML = ls.slice(0, MAX).map(function (y) {
           var f = y.o, l = y.tela && f.lineas.filter(function (z) { return z.tela === y.tela; })[0];
           return '<button type="button" class="pr-fi u-cifra' + (f === o ? ' pr-on' : '') + '" data-ver="' + texto(f.id) + '"' + (f === o ? ' aria-current="true"' : '') + '><span class="u-nota">' + texto(f.id) + '</span><span><b>' + texto(nombreMarca(f.marca)) + '</b><span class="u-nota">' +
-            texto(l ? l.tela + ' a ' + eur(l.precio) + (f.lineas.length > 1 ? ', y ' + (f.lineas.length - 1) + ' más' : '') : f.lineas.map(function (z) { return z.tela; }).join(', ')) + '</span></span><span class="pr-li-d"><b>' + (isNaN(f.factura) ? eur(f.lineas[0].precio) : cifra(f.factura) + ' €') + '</b><span class="u-nota">' + texto(corta(f.fecha)) + '</span></span></button>';
+            texto(l ? l.tela + ' a ' + eur(l.precio) + (f.lineas.length > 1 ? ', y ' + (f.lineas.length - 1) + ' más' : '') : f.lineas.map(function (z) { return z.tela; }).join(', ')) + '</span></span><span class="pr-li-d"><b>' + (isNaN(f.factura) ? eur(f.lineas[0].precio) : cifra(f.factura) + ' €') + '</b><span class="u-nota">' + (pedidoDe(ventas, f.id) ? 'Pedido' : texto(corta(f.fecha))) + '</span></span></button>';
         }).join('') + (ls.length > MAX ? '<p class="u-nota">Hay ' + (ls.length - MAX) + ' más: búscalas por su tela, su marca o su número.</p>' : '') ||
           '<p class="u-vacio">' + (q.trim() ? 'Ninguna oferta con «' + texto(q.trim()) + '».' : 'Aún no has guardado ninguna oferta.') + '</p>';
         $('pr-gu').classList.toggle('pr-dentro', !!o && S.dentro);
         $('pr-det').hidden = !o;
         if (!o) { $('pr-det').innerHTML = ''; return; }
         S.mirada = o.id;
-        var t = x.tela || o.lineas[0].tela, l = o.lineas.filter(function (z) { return z.tela === t; })[0], ot = conTela(os, t, o.id), ps = pedidosDe(o.marca);
+        if (S.pas && S.pas.id === o.id) { sinPerder(function () { pintarPasar(o); }); return; }
+        S.pas = null;
+        var t = x.tela || o.lineas[0].tela, l = o.lineas.filter(function (z) { return z.tela === t; })[0], ot = conTela(os, t, o.id), ps = pedidosDe(o.marca), ven = pedidoDe(ventas, o.id), total = !isNaN(o.factura);
         // Lo primero que compró después de la oferta (o el mismo día).
         var p = ps && ps.filter(function (y) { return y.fecha >= o.fecha; }).pop();
-        $('pr-det').innerHTML = '<button type="button" class="u-btn-texto pr-volver" data-lista>‹ Guardadas</button>' +
+        var h = '<button type="button" class="u-btn-texto pr-volver" data-lista>‹ Guardadas</button>' +
           '<div><span class="u-etiqueta">' + texto(o.id) + ', ' + texto(corta(o.fecha)) + '</span><h3 class="pr-det-n">' + texto(nombreMarca(o.marca)) + '</h3>' +
-          (ps ? '<p class="u-nota u-cifra">' + (p ? 'Compró después: ' + texto(p.texto) + (p.precio > 0 ? ', a ' + eur(p.precio) : '') + ', el ' + texto(corta(p.fecha)) : 'Sin pedido desde entonces') + '</p>' : '') + '</div>' +
-          tabla(o.lineas.map(function (z) { return { que: z.tela, metros: z.metros, precio: z.precio, factura: z.factura, gana: z.gana, sel: !!x.tela && o.lineas.length > 1 && z.tela === x.tela }; }), o) +
-          (isNaN(o.factura) ? '<p class="u-nota">Se guardó sin metros: no tiene total.</p>' : '') +
-          '<div class="pr-acciones pr-acc-det"><button type="button" class="u-btn u-btn-accion" data-repetir>Hacer otra a partir de esta</button>' +
-          (isNaN(o.factura) ? '' : '<button type="button" class="u-btn" data-recopiar>' + (S.copiada === o.id ? 'Copiada' : 'Copiar') + '</button>') + '</div>' +
-          (ot.length ? '<h3 class="pr-h">' + texto(t) + ' en otras ofertas</h3><p class="u-nota u-cifra">Precio con el envío. En esta, ' + conEnvioTxt(l) + '.</p>' + lasOtras(ot) : '') +
-          (ctx.admin ? '<button type="button" class="u-btn-texto pr-quitar" data-borrar>Borrar esta oferta</button>' : '');
+          (ps && !ven ? '<p class="u-nota u-cifra">' + (p ? 'Compró después: ' + texto(p.texto) + (p.precio > 0 ? ', a ' + eur(p.precio) : '') + ', el ' + texto(corta(p.fecha)) : 'Sin pedido desde entonces') + '</p>' : '') + '</div>';
+        // T0798 · Ya es un pedido: su enlace y, si se acaba de hacer, «Deshacer». No se puede pasar dos veces.
+        if (ven) h += '<div class="pr-hecho" role="status"><span>Pasada a pedido el ' + texto(corta(ven.FECHA)) + '</span><span class="pr-hecho-b"><a href="' + texto('?s=pedidos&venta=' + encodeURIComponent(ven.ID)) + '" data-sx="PEDIDOS">Ver el pedido</a>' +
+          (S.recien === o.id ? '<button type="button" class="u-btn-texto" data-despedir>Deshacer</button>' : '') + '</span></div>';
+        h += tabla(o.lineas.map(function (z) { return { que: z.tela, metros: z.metros, precio: z.precio, factura: z.factura, gana: z.gana, sel: !!x.tela && o.lineas.length > 1 && z.tela === x.tela }; }), o);
+        if (!total) h += '<p class="u-nota">Se guardó sin metros: no tiene total' + (PEDIDOS ? ' y no puede pasar a pedido' : '') + '. Hazla otra vez con sus metros.</p><div class="pr-acciones"><button type="button" class="u-btn u-btn-accion" data-repetir>Hacer otra a partir de esta</button></div>';
+        else {
+          var pasa = PEDIDOS && facturasLeidas && !ven, ts = telasDe(o), ing = enDe(o), puede = !ing || ts.every(function (y) { return !!nombreEn(y); });
+          if (pasa) h += '<div class="pr-acciones"><button type="button" class="u-btn u-btn-accion" data-pasar>Pasar a pedido</button></div>';
+          h += '<div class="pr-tx"><div class="pr-tx-c"><h3 class="pr-h">El texto para la marca</h3>' + segIdioma(ing) + '</div>' + (ing ? nombresEn(ts) : '') +
+            '<p class="pr-msj u-cifra' + (puede ? '' : ' pr-msj-no') + '" id="pr-msj-g">' + texto(puede ? textoGuardada(o) : 'Escribe el nombre en inglés y sale aquí.') + '</p>' +
+            '<div class="pr-acciones pr-acc-det"><button type="button" class="u-btn" data-recopiar' + (puede ? '' : ' disabled') + '>' + (S.copiada === o.id + ing ? 'Copiada' : 'Copiar para WhatsApp') + '</button><button type="button" class="u-btn" data-repetir>Hacer otra a partir de esta</button></div></div>';
+        }
+        h += (ot.length ? '<h3 class="pr-h">' + texto(t) + ' en otras ofertas</h3><p class="u-nota u-cifra">Precio con el envío. En esta, ' + conEnvioTxt(l) + '.</p>' + lasOtras(ot) : '') +
+          (ctx.admin && !ven ? '<button type="button" class="u-btn-texto pr-quitar" data-borrar>Borrar esta oferta</button>' : '') +
+          // Al volver otro día ya no hay «Deshacer», y en Pedidos no se borran: aquí, mientras no tenga factura (los cobros y pagos los mira la base).
+          (ven && S.recien !== o.id && !D.filas('FACTURAS').some(function (y) { return String(y.ID_VENTA) === String(ven.ID); }) ? '<button type="button" class="u-btn-texto pr-quitar" data-nopedido>Quitar el pedido</button>' : '');
+        sinPerder(function () { $('pr-det').innerHTML = h; });
+      }
+      /** T0798 · Las telas de una guardada (también las que se descartaron después), en su orden. */
+      function telasDe(o) {
+        var ts = telas(D, o.lineas.map(function (x) { return x.tela; }));
+        return o.lineas.map(function (x) { return conEn(ts.filter(function (t) { return t.id === x.tela; })[0] || { id: x.tela, nombre: x.tela, color: x.tela }); });
+      }
+      function enDe(o) { return INGLES && (S.gen === null ? o.idioma === 'Inglés' : S.gen); }
+      function textoGuardada(o) {
+        var ts = telasDe(o);
+        return mensaje(o.lineas.map(function (x, i) { return { tela: ts[i], metros: x.metros, precio: x.precio, telas: x.factura }; }), o, enDe(o), o.con, o.fecha);
+      }
+
+      /** T0798 · Pasar a pedido: las telas que aceptan, la fecha y el anticipo, con lo que queda. */
+      function pintarPasar(o) {
+        var p = S.pas, ts = telasDe(o), varias = o.lineas.length > 1;
+        $('pr-det').innerHTML = '<button type="button" class="u-btn-texto pr-atras" data-atras>‹ ' + texto(o.id) + '</button><div><h3 class="pr-det-n">Pasar a pedido</h3><p class="u-nota">' + texto(nombreMarca(o.marca)) + (varias ? '. Quita las telas que no quieran.' : '') + '</p></div>' +
+          '<div class="pr-pas">' + o.lineas.map(function (x, i) {
+            var t = ts[i];
+            return '<label class="pr-li pr-pas-li' + (varias ? '' : ' pr-pas-una') + (p.no[x.id] ? ' pr-pas-no' : '') + '">' + (varias ? '<input type="checkbox" id="pr-pt-' + i + '" data-pt="' + texto(x.id) + '"' + (p.no[x.id] ? '' : ' checked') + '>' : '') + (muestra(t, 'pr-barra-m') || '<span class="pr-barra-m" aria-hidden="true"></span>') +
+              '<span class="pr-reu-t"><b>' + texto(t.color || t.nombre) + '</b><span class="u-nota u-cifra">' + texto(t.id) + ', ' + enMetros(x.metros) + ' a ' + eur(x.precio) + '</span></span><b class="pr-li-d u-cifra">' + cifra(x.factura) + ' €</b></label>';
+          }).join('') + '</div>' +
+          '<div class="pr-dos pr-pas-c"><label class="u-campo"><span class="u-etiqueta">Fecha del pedido</span><input type="date" id="pr-pf" value="' + texto(p.fecha) + '"></label>' +
+          '<label class="u-campo"><span class="u-etiqueta">Anticipo</span><span class="pr-ud"><input id="pr-pa" inputmode="numeric" maxlength="3" autocomplete="off" value="' + texto(p.ant) + '"><i>%</i></span></label></div><div id="pr-pas-t" aria-live="polite"></div>' +
+          '<div class="pr-acciones pr-acc-det"><button type="button" class="u-btn u-btn-accion" id="pr-crear" data-crear>Crear el pedido</button><button type="button" class="u-btn" data-atras>Cancelar</button></div>';
+        pintarCuentas(o);
+      }
+      function pintarCuentas(o) {
+        var p = S.pas, a = ajustes(D), c = aceptada(o, p.no, a), ant = entero(p.ant, 100), mal = String(p.ant).trim() !== '' && !ant && !/^0+$/.test(String(p.ant).trim()), h = '';
+        var fila = function (q, v, cls, tdc) { return '<tr' + (cls ? ' class="' + cls + '"' : '') + '><th scope="row">' + q + '</th><td' + (tdc || '') + '>' + cifra(v) + ' €</td></tr>'; };
+        if (!c) h = '<p class="u-vacio">Deja al menos una tela.</p>';
+        else {
+          h = '<table class="pr-costes u-cifra"><tbody>' + (o.aparte ? fila('Envío aparte', o.envio) : '') + fila('Paga la marca, sin IVA', c.factura, 'pr-tot') + (ant ? fila('Anticipo, sin IVA', r2(c.factura * ant / 100)) : '') +
+            (isNaN(c.gana) ? '' : fila(c.perdida ? 'Pierdes' : 'Ganas', Math.abs(c.gana), '', c.perdida ? ' class="u-mal"' : '')) + '</tbody></table>' +
+            (mal ? '<p class="u-error">El anticipo es un número entero, de 0 a 100.</p>' : '') +
+            (c.perdida || c.poco ? '<div class="pr-aviso u-cifra' + (c.perdida ? ' pr-mal' : '') + '"><p><b>' + (c.perdida ? 'Con estas telas no cubres lo que te cuesta.' : 'Ganas menos de ' + redondo(a.minimo) + ', tu mínimo.') + '</b>' +
+              (c.menos ? ' El envío, ' + cifra(o.envio) + ' €, era para ' + enMetros(o.metros) + ': pide otra cotización o haz otra oferta.' : '') + '</p></div>' : '');
+        }
+        $('pr-pas-t').innerHTML = h;
+        $('pr-crear').disabled = !c || !p.fecha || mal || !!p.yendo;
       }
       function laQueSeMira() { return ofertas(D).filter(function (o) { return o.id === S.mirada; })[0] || null; }
 
@@ -1007,7 +1214,7 @@
         b.innerHTML = (S.ls.length > 1 || !t || t.otra ? '' : muestra(t, 'pr-barra-m')) +
           '<span class="pr-barra-c"><b class="pr-barra-p u-cifra' + (x.perdida ? ' u-mal' : '') + '">' + (x.perdida ? 'Pierdes ' : 'Ganas ') + cifra(Math.abs(x.gana)) + ' €</b>' +
           '<span class="u-nota u-cifra">' + (!x.todas ? texto(o.falta) : (x.poco ? 'Menos de ' + redondo(C.a.minimo) + '. ' : '') + 'Facturas ' + cifra(x.factura) + ' €') + '</span></span>' +
-          (hecha && hecha.id && hecha.copiada ? '<b class="u-cifra">' + texto(hecha.id) + '</b>' : sePuedeCopiar(C) && !S.yendo ? '<button type="button" class="u-btn u-btn-accion pr-barra-b" data-whatsapp>Copiar</button>' : '');
+          (hecha && hecha.id && hecha.copiada && hecha.en === ultimo.en ? '<b class="u-cifra">' + texto(hecha.id) + '</b>' : sePuedeCopiar(C) && !S.yendo ? '<button type="button" class="u-btn u-btn-accion pr-barra-b" data-whatsapp>Copiar</button>' : '');
       }
       function copiar(txt, hecho) {
         var aMano = function () {
@@ -1079,6 +1286,13 @@
         if (id === 'pr-marca') S.marca = e.target.value;
         else if (id === 'pr-tela') { una().tela = e.target.value; una().vieja = false; una().mcoste = $('pr-mcoste').value = ''; }
         else if (id === 'pr-mud') una().mud = e.target.value;
+        // T0798: la fecha, sin repintar (al escribirla a mano se perdería por dónde va); al quitar una tela, solo cambia la cuenta.
+        else if (id === 'pr-pf' && S.pas) { S.pas.fecha = e.target.value; pintarCuentas(laQueSeMira()); return; }
+        else if (e.target.hasAttribute('data-pt') && S.pas) {
+          S.pas.no[e.target.getAttribute('data-pt')] = !e.target.checked;
+          e.target.closest('label').classList.toggle('pr-pas-no', !e.target.checked);
+          pintarCuentas(laQueSeMira()); return;
+        }
         else return;
         pintar();
       });
@@ -1086,6 +1300,9 @@
         var id = e.target.id, v = e.target.value;
         if (id === 'pr-q') { S.q = v; pintar(); }
         else if (id === 'pr-etotal') { S.env = v; pintar(); }
+        else if (/^pr-k-/.test(id)) { S.con = Object.assign({}, ultimo.con); S.con[id.slice(5)] = v; pintar(); }
+        else if (e.target.hasAttribute('data-nen')) { S.nens[e.target.getAttribute('data-nen')] = v; pintar(); }
+        else if (id === 'pr-pa' && S.pas) { S.pas.ant = v; pintarCuentas(laQueSeMira()); }
         else if (CAMPOS[id] && id !== 'pr-mud') {
           una()[CAMPOS[id]] = v;
           if (id === 'pr-gana') { una().modo = 'gana'; pintar('gana'); }
@@ -1100,16 +1317,17 @@
        * otra vez (T0728). «Deshacer» la quita.
        */
       function guardar(copia) {
-        var C = ultimo.C, os = ultimo.os, clave = claveDe(C), g = paraBase(C), antes = hechaDe(C);
+        var C = ultimo.C, os = ultimo.os, clave = claveDe(C), g = paraBase(C), antes = hechaDe(C), ing = ultimo.en, ya;
         if (copia) copiar(textoDe(C), 'Copiada: pégala en WhatsApp.');
-        if (antes && antes.id) { antes.copiada = antes.copiada || copia; pintar(); return; }
+        if (antes && antes.id) { antes.copiada = antes.copiada || copia; if (copia) { antes.en = ing; apuntaIdioma(antes.id, ing); } pintar(); return; }
         if (S.yendo) return;
-        if (!g || laMisma(os, g)) { S.hecho = copia ? { clave: clave, id: '', copiada: true } : null; pintar(); return; }
+        if (!g || (ya = laMisma(os, g))) { S.hecho = copia ? { clave: clave, id: '', copiada: true, en: ing } : null; if (ya && copia) apuntaIdioma(ya.id, ing); pintar(); return; }
+        S.con = Object.assign({}, ultimo.con); S.en = ing; // las que se guardan: ya no cambian solas
         S.yendo = true; // T0728: un segundo toque mientras se guarda no crea otra
         pintar();
         Promise.resolve(T.crear('OFERTAS', { ID_MARCA: g.marca, FECHA: g.fecha, ENVIO: g.envio, COBRO_ENVIO: g.cobro_envio }, { fn: 'oferta_guardar', args: [g], callado: true })).then(function (x) {
           S.yendo = false;
-          S.hecho = { clave: clave, id: String(x.id), copiada: copia };
+          S.hecho = { clave: clave, id: String(x.id), copiada: copia, en: ing };
           ctx.aviso((copia ? 'Copiada y guardada' : 'Guardada') + ' como ' + x.id + '.');
           pintar();
         }, function (er) {
@@ -1118,16 +1336,46 @@
           pintar();
         });
       }
+      /** T0798 · Se ha mandado en ese idioma: la siguiente a esa marca sale igual. Si no se puede apuntar, el texto ya está copiado. */
+      function apuntaIdioma(id, ing) {
+        var i = ing ? 'Inglés' : 'Español', o = D.fila('OFERTAS', id);
+        if (!o || o.IDIOMA === i || (!o.IDIOMA && !ing)) return;
+        Promise.resolve(T.actualizar('OFERTAS', id, { IDIOMA: i }, { fn: 'oferta_idioma', args: [{ oferta: id, idioma: i }] })).catch(function () {});
+      }
+      /** T0798 · Hace el pedido de la que se mira (la base pone sus precios) o lo deshace. */
+      function crearPedido() {
+        var o = laQueSeMira(), p = S.pas;
+        if (!o || !p || p.yendo) return;
+        var x = paraPedido(o, p, telas(D, o.lineas.map(function (l) { return l.tela; })));
+        p.yendo = true; $('pr-crear').disabled = true;
+        Promise.resolve(T.crear('VENTAS', { NOMBRE: x.nombre, FECHA: x.fecha, ID_OFERTA: o.id }, { fn: 'oferta_pedido', args: [x], callado: true })).then(function () {
+          if (S.pas === p) S.pas = null;
+          S.recien = o.id; ctx.aviso('Pedido creado: ' + x.nombre + '.'); pintar();
+        }, function (er) { p.yendo = false; ctx.aviso('No se ha creado el pedido: ' + porque(er)); pintar(); });
+      }
+      function sinPedido(id) {
+        var v = pedidoDe(D.filas('VENTAS'), id);
+        if (!v) return Promise.reject(new Error('Ese pedido ya no está.'));
+        return Promise.resolve(T.borrar('VENTAS', v.ID, { fn: 'oferta_pedido_quitar', args: [{ oferta: id }], con: [{ tabla: 'VENTA_LINEAS', campo: 'ID_VENTA' }], callado: true }));
+      }
+      function quitarPedido(b) {
+        var o = laQueSeMira();
+        if (!o) return;
+        b.disabled = true;
+        sinPedido(o.id).then(function () {
+          S.recien = ''; ctx.aviso('Deshecho: ' + o.id + ' ya no es un pedido.'); pintar();
+        }, function (er) { b.disabled = false; ctx.aviso('No se ha deshecho: ' + porque(er)); });
+      }
       /** Quita una oferta con sus telas, en la base y aquí. */
       function quitar(id) { return Promise.resolve(T.borrar('OFERTAS', id, { fn: 'oferta_quitar', args: [{ oferta: id }], con: [{ tabla: 'PROPUESTAS', campo: 'ID_OFERTA' }], callado: true })); }
-      function ver(id) { S.vista = 'guardadas'; S.q = ''; S.ver = id; S.dentro = true; S.copiada = ''; pintar(); el.scrollIntoView({ block: 'start' }); }
+      function ver(id) { S.vista = 'guardadas'; S.q = ''; S.ver = id; S.dentro = true; S.copiada = ''; S.gen = null; S.pas = null; pintar(); el.scrollIntoView({ block: 'start' }); }
       function foco(id) { var n = $(id); if (!n) return; (n._elegir || n).focus({ preventScroll: true }); }
 
       el.addEventListener('click', function (e) {
         var de = function (q) { return e.target.closest('[data-' + q + ']'); }, b, v;
         if ((b = de('vista'))) { S.vista = b.getAttribute('data-vista'); S.dentro = false; pintar(); return; }
         if ((b = de('of'))) { ver(b.getAttribute('data-of')); return; }
-        if ((b = de('ver'))) { v = b.getAttribute('data-ver'); S.ver = v; S.dentro = true; S.copiada = ''; pintar(); if ((b = el.querySelector('[data-ver="' + v + '"]'))) b.focus({ preventScroll: true }); return; }
+        if ((b = de('ver'))) { v = b.getAttribute('data-ver'); S.ver = v; S.dentro = true; S.copiada = ''; S.gen = null; S.pas = null; pintar(); if ((b = el.querySelector('[data-ver="' + v + '"]'))) b.focus({ preventScroll: true }); return; }
         if (de('lista')) { S.dentro = false; pintar(); if ((b = el.querySelector('.pr-on'))) b.focus(); return; }
         if ((b = de('whatsapp')) && ultimo) { if (!b.disabled && sePuedeCopiar(ultimo.C)) guardar(true); return; }
         if (de('guardar') && ultimo) { guardar(false); return; }
@@ -1136,16 +1384,37 @@
           quitar(S.hecho.id).then(function () { S.hecho = null; ctx.aviso('Deshecho: ya no está guardada.'); pintar(); }, function (er) { b.disabled = false; ctx.aviso('No se ha deshecho: ' + porque(er)); });
           return;
         }
+        if (de('con')) { S.conAb = true; pintar(); foco('pr-k-ant'); return; }
+        if ((b = de('en'))) {
+          v = b.getAttribute('data-en');
+          if (S.vista === 'nueva') S.en = v === 'en'; else S.gen = v === 'en';
+          pintar();
+          if ((b = el.querySelector((S.vista === 'nueva' ? '#pr-texto' : '#pr-det') + ' [data-en="' + v + '"]'))) b.focus({ preventScroll: true });
+          return;
+        }
+        if (de('pasar') && (v = laQueSeMira())) {
+          // El anticipo, el que se le dijo; si la oferta es de antes de apuntarlo, el 50 % si su ficha dice que lo acepta.
+          S.pas = { id: v.id, no: {}, fecha: hoyISO(), ant: v.idioma ? v.con.ant : aceptaAnticipo(D, v.marca) ? '50' : '' };
+          pintar(); foco('pr-pf'); return;
+        }
+        if (de('atras')) { S.pas = null; pintar(); if ((b = el.querySelector('[data-pasar]'))) b.focus({ preventScroll: true }); return; }
+        if ((b = de('crear'))) { if (!b.disabled) crearPedido(); return; }
+        if ((b = de('despedir'))) { quitarPedido(b); return; }
         if (de('empezar')) { S = nueva(); listas(); campos(); pintar(); foco('pr-marca'); return; }
         if (de('repetir') && (v = laQueSeMira())) {
-          S = nueva({ marca: v.marca, env: v.envio > 0 ? cifra(v.envio) : '', aparte: v.aparte, ls: v.lineas.map(function (x) { return vacia({ tela: x.tela, vieja: true, m: x.metros > 0 ? cifra(x.metros, x.metros % 1 ? 2 : 0) : '', p: cifra(x.precio) }); }) });
+          S = nueva({ con: v.idioma ? v.con : null, marca: v.marca, env: v.envio > 0 ? cifra(v.envio) : '', aparte: v.aparte, ls: v.lineas.map(function (x) { return vacia({ tela: x.tela, vieja: true, m: x.metros > 0 ? cifra(x.metros, x.metros % 1 ? 2 : 0) : '', p: cifra(x.precio) }); }) });
           listas(); campos(); pintar(); el.scrollIntoView({ block: 'start' }); foco('pr-precio'); return;
         }
         if (de('recopiar') && (v = laQueSeMira())) {
-          var ts = telas(D, v.lineas.map(function (x) { return x.tela; }));
-          S.copiada = v.id;
-          copiar(mensaje(v.lineas.map(function (x) { return { tela: ts.filter(function (t) { return t.id === x.tela; })[0] || { id: x.tela, nombre: x.tela }, metros: x.metros, precio: x.precio, telas: x.factura }; }), v), 'Copiada: pégala en WhatsApp.');
+          S.copiada = v.id + enDe(v);
+          copiar(textoGuardada(v), 'Copiada: pégala en WhatsApp.');
+          apuntaIdioma(v.id, enDe(v));
           pintar(); return;
+        }
+        if (de('nopedido') && (v = laQueSeMira())) {
+          window.UN.confirmar({ titulo: '¿Quitar el pedido de ' + v.id + '?', texto: 'Se borra de Pedidos con sus telas y lo que hayas cambiado en él. La oferta se queda y puedes volver a pasarla.', accion: 'Quitar el pedido',
+            hacer: function () { return sinPedido(v.id); }, hecho: function () { ctx.aviso('Quitado: ' + v.id + ' ya no es un pedido.'); pintar(); } });
+          return;
         }
         if (de('borrar') && (v = laQueSeMira())) {
           window.UN.confirmar({ titulo: '¿Borrar la oferta ' + v.id + '?', texto: 'La de ' + nombreMarca(v.marca) + ' del ' + corta(v.fecha) + ', con ' + (v.lineas.length > 1 ? 'sus ' + v.lineas.length + ' telas' : 'su tela') + '. No se puede recuperar.', accion: 'Borrar la oferta',

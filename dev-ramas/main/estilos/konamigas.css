@@ -2433,3 +2433,17 @@ body.va-mirando .sx:not(.va-sx) { display: none; }
   .u .aj5-fab > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
   .u .aj5-fab .u-icono { width: 24px; height: 24px; margin: 0; }
 }
+
+/* ---------- T1087 · El diseño nuevo en el móvil (body.u-nuevo; lo común, en nucleo-2.css) ----------
+   Los filtros de cada día, en una fila que se desliza, con el puesto marcado. */
+@media (max-width: 699px) {
+  body.u-nuevo.n-mando .cm6-mandos { margin: 0; }
+  body.u-nuevo.n-mando .aj5 { padding-top: 0; }
+  body.u-nuevo.n-mando .aj5-barra { margin-bottom: var(--e2); }
+  body.u-nuevo .eq5-chips { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin: 0 calc(-1 * var(--e4)) var(--e2); padding: 0 var(--e4); }
+  body.u-nuevo .eq5-chips::-webkit-scrollbar { display: none; }
+  body.u-nuevo .eq5-chips > * { flex: none; min-height: 44px; }
+  body.u-nuevo .eq5-chip.n-frec { display: inline-flex; }
+  body.u-nuevo .eq5-chip.n-frec[aria-pressed=true] { background: var(--color-principal); border-color: var(--color-principal); color: var(--color-sobre-principal); }
+  body.u-nuevo .eq5-chip.n-ya { display: none; }
+}

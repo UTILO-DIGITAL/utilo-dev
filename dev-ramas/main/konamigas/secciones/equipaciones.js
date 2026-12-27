@@ -572,8 +572,8 @@
         if (S.F.comp && !comps.some(function (c) { return c.ID === S.F.comp; })) S.F.comp = '';
         var cab = '<div class="cm6-cifras">' + cifra(r.entregar, 'camisetas por entregar') + cifra(r.pedir, 'por pedir') + cifra(r.recuperar, 'por recuperar de bajas', '', r.recuperar ? 'cm6-mal' : '') +
           cifra(r.camino, 'en camino' + (r.llegan ? ', llegan el ' + fecha(r.llegan, true) : '')) + '</div>';
-        var mandos = '<div class="cm6-mandos"><label class="aj5-busca cm6-busca"><span class="u-oculto">Buscar equipo, jugadora, color o «7M»</span><input type="search" id="cm-busca" autocomplete="off" placeholder="Equipo o jugadora" value="' + texto(S.busca) + '"></label>' +
-          '<button type="button" class="u-btn" data-filtros>' + ICO.filtro + '<span>Filtros' + (nFiltros() ? ' (' + nFiltros() + ')' : '') + '</span></button></div>';
+        var mandos = '<div class="cm6-mandos"><label class="aj5-busca cm6-busca" data-cab-buscar><span class="u-oculto">Buscar equipo, jugadora, color o «7M»</span><input type="search" id="cm-busca" autocomplete="off" placeholder="Equipo o jugadora" value="' + texto(S.busca) + '"></label>' +
+          '<button type="button" class="u-btn" data-filtros data-cab-filtrar>' + ICO.filtro + '<span>Filtros' + (nFiltros() ? ' (' + nFiltros() + ')' : '') + '</span></button></div>';
         M.compsCon = comps;
         var cu = cuentas(M.equipos, S.F, S.busca, M.camsEq, h);
         mandos += '<div class="cm6-chips" role="group" aria-label="Qué enseñar">' + QUE.map(function (x) {

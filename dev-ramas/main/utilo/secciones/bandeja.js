@@ -241,8 +241,8 @@
 
       el.classList.add('kb', 'tb');
       el.innerHTML = '<div class="filtros tb-fil">' +
-          '<label class="busca"><span class="u-oculto">Buscar en la Bandeja</span><input type="search" id="bjp-busca" placeholder="Buscar en la Bandeja" autocomplete="off"></label>' +
-          '<button id="bjp-fil" class="sec en-filtros" type="button" aria-haspopup="dialog">' + ICO_FILTROS + '<span>Filtros</span><span id="bjp-fil-n" class="k-fil-n" hidden></span></button>' +
+          '<label class="busca" data-cab-buscar><span class="u-oculto">Buscar en la Bandeja</span><input type="search" id="bjp-busca" placeholder="Buscar en la Bandeja" autocomplete="off"></label>' +
+          '<button id="bjp-fil" class="sec en-filtros" data-cab-filtrar type="button" aria-haspopup="dialog">' + ICO_FILTROS + '<span>Filtros</span><span id="bjp-fil-n" class="k-fil-n" hidden></span></button>' +
         '</div><section class="pm bjp"><p id="bjp-res" class="bjp-res" aria-live="polite"></p><div id="bjp-cont"></div></section>' +
         '<div id="alta-velo"><form id="alta-form" novalidate></form></div>';
       var $ = function (id) { return el.querySelector('#' + id); };

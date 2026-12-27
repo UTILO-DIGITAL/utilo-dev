@@ -102,11 +102,7 @@ body.u { box-sizing: border-box; min-height: 100vh; min-height: 100dvh; }
 .u .li-tarjeta strong { font-weight: 700; display: flex; flex-direction: column; align-items: flex-start; gap: 0; } /* T0610: el código, encima del nombre */
 .u .li-det { display: flex; flex-wrap: wrap; gap: var(--e1) var(--e3); font-size: var(--letra); color: var(--color-suave); }
 .u .li-det .li-mini { width: 32px; height: 32px; }
-/* T0633: en el móvil, la tarjeta con foto la lleva a la izquierda; sin foto, el hueco igual para que los nombres caigan en línea. */
-.u .li-tarjeta.li-con-foto { flex-direction: row; align-items: flex-start; gap: var(--e3); }
 .u .li-t-img { flex: none; width: 64px; height: 64px; border-radius: var(--radio-peq); }
-.u .li-t-vacia { background: var(--color-fondo); border: 1px solid var(--color-linea); }
-.u .li-t-txt { min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: var(--e1); }
 /* T0633: una foto que no se puede ver (de Drive, sin compartir «con el enlace») dice por qué, en vez de dejar un hueco. */
 .u .li-nofoto { display: flex; align-items: center; justify-content: center; text-align: center; width: 40px; height: 40px;
   border-radius: var(--radio-peq); border: 1px dashed var(--color-linea); background: var(--color-fondo); color: var(--color-suave);
@@ -390,11 +386,30 @@ body.u { box-sizing: border-box; min-height: 100vh; min-height: 100dvh; }
 .u .pr-cab { display: flex; align-items: center; gap: var(--e3); }
 .u .pr-muestra, .u .pr-barra-m { flex: none; width: 64px; height: 64px; border-radius: var(--radio-peq); overflow: hidden; background: var(--color-bloque); }
 .u .pr-muestra img, .u .pr-barra-m img { display: block; width: 100%; height: 100%; object-fit: cover; }
-.u .pr-fac { width: max-content; min-height: 44px; display: inline-flex; align-items: center; color: var(--color-enlace, var(--color-principal-oscuro)); text-decoration: none; font-weight: 500; }
-@media (hover: hover) { .u .pr-fac:hover { text-decoration: underline; } }
 .u .pr-hecho { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: var(--e2); margin: 0; padding: var(--e2) var(--e3);
   border-radius: var(--radio); background: var(--color-bloque); color: var(--color-principal-oscuro); font-size: var(--letra); }
 .u .pr-hecho .u-btn-texto { min-height: 0; padding: 0; font-size: var(--letra); }
+/* T0798 · Las condiciones, el texto para la marca y pasar a pedido */
+.u .pr-hecho-b { display: flex; flex-wrap: wrap; gap: var(--e1) var(--e3); justify-content: flex-end; }
+.u .pr-con { display: grid; gap: var(--e2); border-top: 1px solid var(--color-linea); padding-top: var(--e3); }
+.u .pr-con-c, .u .pr-tx-c { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--e2); }
+.u .pr-con-c .u-btn-texto { min-height: 32px; padding: 0; font-size: var(--letra); }
+.u .pr-con ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 2px; }
+.u .pr-con p { margin: 0; }
+.u .pr-con .pr-dos { margin-bottom: var(--e2); align-items: end; }
+.u .pr-ud.pr-ud-l input:not([type=checkbox]):not([type=radio]) { padding-right: 76px; }
+.u .pr-tx { display: grid; gap: var(--e2); border-top: 1px solid var(--color-linea); margin-top: var(--e3); padding-top: var(--e3); }
+.u .pr-msj-no { color: var(--color-suave); }
+.u .u-btn-texto.pr-atras { justify-self: start; min-height: 44px; padding: 0; }
+.u #pr-det .pr-tx-c .pr-h { margin: 0; }
+@media (max-width: 480px) { .u .pr-con label:nth-child(-n+2) { grid-column: 1 / -1; } }
+.u .pr-li.pr-pas-li { grid-template-columns: 24px 44px minmax(0, 1fr) auto; }
+.u .pr-li.pr-pas-li.pr-pas-una { grid-template-columns: 44px minmax(0, 1fr) auto; cursor: default; }
+.u .pr-pas-li input { width: 20px; height: 20px; margin: 0; }
+.u .pr-pas-no > :not(input) { opacity: .5; }
+.u .pr-pas-c { align-items: end; }
+.u #pr-pas-t { display: grid; gap: var(--e2); }
+.u #pr-pas-t p { margin: 0; }
 .u .pr-h { margin: 0; font-size: var(--letra-m); font-weight: 500; }
 .u .pr-cmp { display: grid; gap: 2px; padding: var(--e2) 0; border-top: 1px solid var(--color-linea); }
 .u .pr-h + .pr-cmp { border-top: 0; padding-top: 0; }
@@ -489,7 +504,6 @@ body.u { box-sizing: border-box; min-height: 100vh; min-height: 100dvh; }
 .u .li-t-rap .li-circ { position: absolute; left: var(--e3); top: var(--e3); width: 30px; height: 30px; z-index: 1; }
 .u .li-t-rap .li-pasar { position: absolute; right: var(--e2); top: var(--e2); z-index: 1; }
 .u .li-t-ci .li-tarjeta { padding-left: calc(var(--e3) * 2 + 30px); }
-.u .li-t-pa .li-tarjeta > strong, .u .li-t-pa .li-t-txt > strong { padding-right: 84px; } /* solo el título deja sitio a «Pasar»; el resto, el ancho entero */
 .u .li-menu { position: fixed; z-index: 70; display: grid; min-width: 200px; padding: var(--e1); background: var(--color-superficie);
   border: 1px solid var(--color-linea); border-radius: var(--radio); box-shadow: var(--sombra-flota, 0 6px 18px rgba(0, 0, 0, .15)); }
 .u .li-menu button { display: flex; justify-content: space-between; gap: var(--e3); align-items: baseline; text-align: left; border: 0; background: none;
@@ -830,14 +844,8 @@ body.u-con-barra .u-cab h1 { color: var(--color-texto); }
   .u .li-grupo .n-grupo .u-cifra { font-size: var(--letra); font-weight: 500; }
   .u .li-grupo .li-tarjetas { display: block; }
   .u .li-grupo .li-tarjetas > li + li { border-top: 1px solid var(--linea-fila); }
-  .u .li-grupo .li-tarjeta { border: 0; border-radius: 0; background: transparent; padding: 10px var(--e4); min-height: 64px; }
-  .u .li-grupo .li-tarjeta:not(.li-con-foto) { justify-content: center; }
-  .u .li-grupo .li-t-img { width: 56px; height: 56px; }
-  .u .li-grupo .li-tarjeta strong { font-weight: 500; font-size: var(--letra-m); }
   .u .li-grupo .li-det { font-size: var(--letra); gap: 2px var(--e2); }
   .u .li-grupo .li-t-rap .li-circ { left: var(--e4); top: 50%; margin-top: -12px; width: 24px; height: 24px; }
-  .u .li-grupo .li-t-ci .li-tarjeta { padding-left: calc(var(--e4) + 24px + var(--e3)); }
-  .u .li-grupo .li-t-ctx .li-tarjeta { padding-bottom: 40px; }
   .u .li-grupo .li-t-ctx > .li-ctx-b { left: var(--e4); bottom: 10px; }
   .u .li-grupo .li-t-ci.li-t-ctx > .li-ctx-b { left: calc(var(--e4) + 24px + var(--e3)); }
   .u .li-grupo .li-t-rap .li-pasar { top: var(--e2); right: var(--e2); }
@@ -1018,7 +1026,6 @@ body.u-con-barra .u-cab h1 { color: var(--color-texto); }
   .u .li-tabla tr:hover .li-pasar, .u .li-tabla tr:focus-within .li-pasar, .u .li-tabla .li-pasar[aria-expanded=true] { opacity: 1; }
 }
 @media (min-width: 900px) { .u .li-pasar { width: 30px; min-height: 30px; } .u .li-pasar .u-icono { width: 18px; height: 18px; } }
-.u .li-t-pa .li-tarjeta > strong, .u .li-t-pa .li-t-txt > strong { padding-right: 44px; }
 .u .li-menu-t { margin: 0; padding: 6px var(--e3) 4px; font: 600 var(--letra-p) / 1.2 var(--fuente-texto); letter-spacing: .08em; text-transform: uppercase; color: var(--color-suave); }
 .u .li-menu { border-color: var(--linea-caja); border-radius: 12px; padding: 6px; }
 .u .li-menu button { border-radius: 8px; }
@@ -1132,7 +1139,7 @@ body.u-con-barra .u-cab h1 { color: var(--color-texto); }
 .u .u-pestanas .u-chip, .u .u-pestanas .u-chip:not(.li-estado) { background: none; padding: 0 0 0 2px; color: var(--color-suave); font-weight: 500; }
 .u .u-pestanas .u-chip::before { display: none; }
 /* El tablero: la tarea, por encima de con quién; sin la línea que repite lo atrasado (ya lo dice la fecha en teja). */
-.u .li-col .li-tarjeta > strong, .u .li-col .li-t-txt > strong { font-size: var(--letra-m); font-weight: 600; }
+.u .li-col .li-tarjeta > strong { font-size: var(--letra-m); font-weight: 600; }
 .u .li-col .li-det { font-size: var(--letra); color: var(--color-suave); }
 .u .li-col .li-marcas { display: none; }
 .u .li-col-vacia { font-size: var(--letra); }
@@ -1151,7 +1158,6 @@ body.u-con-barra .u-cab h1 { color: var(--color-texto); }
 @media (max-width: 639px) {
   .u .li-pasar { width: auto; min-height: 44px; min-width: 44px; padding: 0 10px; gap: 4px; font-size: var(--letra); font-weight: 500; color: var(--color-principal-oscuro); }
   .u .li-pasar-t { display: inline; }
-  .u .li-t-pa .li-tarjeta > strong, .u .li-t-pa .li-t-txt > strong { padding-right: 92px; }
   /* El círculo de «hecha»: el dibujo igual, la zona de toque de 44 px. */
   .u .li-circ { position: relative; }
   .u .li-circ::after { content: ""; position: absolute; inset: -10px; }
@@ -1648,3 +1654,70 @@ body.u-con-barra .u-cab h1 { color: var(--color-texto); }
 .u .li-vaviso { display: grid; gap: 2px; width: 100%; margin: 0 0 var(--e3); padding: var(--e2) var(--e3); text-align: left; cursor: pointer;
   border: 0; border-radius: 8px; background: color-mix(in srgb, var(--estado-ec, var(--color-enlace)) 9%, var(--color-superficie)); color: var(--color-texto); font: 600 var(--letra) / 1.25 var(--fuente-texto); }
 .u .li-vaviso .u-nota { font-weight: 400; }
+
+/* ---------- T1087 · El diseño nuevo en el móvil (body.u-nuevo) ----------
+   Solo con KANBAN.disenoNuevo (DEV y local; nucleo/diseno.js): sin esa clase, nada de aquí se aplica. Solo cómo funciona: la
+   cabecera en una línea con buscar y filtrar como iconos, la barra que se encoge al bajar y el «+» a su lado. Letra, colores e
+   imágenes, los de siempre. */
+.u .n-bc, .u .n-ini, .u .n-frec { display: none; }
+@media (max-width: 699px) {
+  body.u-nuevo { --barra-al-lado: 0px; --ancho-mini: 250px; }
+  body.u-nuevo.n-con-mas { --barra-al-lado: 68px; }
+
+  /* La cabecera: el título y los botones en una línea de 56 px, que no cambia de alto al bajar (si no, la lista daría un salto). */
+  body.u-nuevo .n-cab { gap: 0; min-height: 56px; box-sizing: border-box; padding: 6px var(--e2) 6px var(--e4); flex-wrap: wrap; transition: box-shadow .2s; }
+  body.u-nuevo .n-cab h1 { flex: 1 1 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; transform-origin: left center; transition: transform .2s; }
+  body.u-nuevo .n-cab .n-actualizando { margin: 0 var(--e2); }
+  body.u-nuevo.u-baja .n-cab { box-shadow: 0 1px 0 var(--color-linea); }
+  body.u-nuevo.u-baja .n-cab h1 { transform: scale(.84); }
+  body.u-nuevo .n-cab .n-lupa { margin: 0; }
+  body.u-nuevo .n-cab .n-lupa[hidden] { display: none; }
+  body.u-nuevo .n-bc { display: grid; place-items: center; position: relative; flex: none; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 12px;
+    background: transparent; color: inherit; cursor: pointer; }
+  body.u-nuevo .n-bc[hidden] { display: none; }
+  body.u-nuevo .n-bc .u-icono { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  body.u-nuevo .n-bc em { position: absolute; top: 3px; right: 1px; min-width: 18px; height: 18px; box-sizing: border-box; padding: 0 4px; border-radius: 9px;
+    background: var(--color-principal-oscuro); color: var(--color-superficie); font: 700 var(--letra-p) / 18px var(--fuente-texto); text-align: center; }
+  body.u-nuevo .n-bc em[hidden] { display: none; }
+  body.u-nuevo.n-mando .n-quien { width: 44px; max-width: none; align-items: center; }
+  body.u-nuevo.n-mando .n-quien > span, body.u-nuevo.n-mando .n-quien > small { display: none; }
+  body.u-nuevo .n-ini { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: var(--color-bloque); color: var(--color-texto);
+    font: 600 var(--letra) / 1 var(--fuente-texto); }
+
+  /* Buscar y filtrar van en la cabecera: en la sección no se ven. Al buscar, su campo (el de la sección) ocupa la línea del título. */
+  body.u-nuevo.n-mando #n-sec [data-cab-filtrar], body.u-nuevo.n-mando:not(.n-buscando) #n-sec [data-cab-buscar] { display: none !important; }
+  body.u-nuevo.n-buscando #n-sec [data-cab-buscar] { display: block; position: fixed; z-index: 31; top: calc(var(--y-cab, 0px) + 6px); left: var(--e3); right: calc(var(--e2) + 44px);
+    width: auto; max-width: none; margin: 0; padding: 0; }
+  body.u-nuevo.n-buscando.n-con-filtrar #n-sec [data-cab-buscar] { right: calc(var(--e2) + 88px); }
+  body.u-nuevo.n-buscando #n-sec [data-cab-buscar] input { width: 100%; max-width: none; height: 44px; min-height: 44px; margin: 0; box-sizing: border-box; }
+  body.u-nuevo #n-sec [data-cab-buscar] input::-webkit-search-cancel-button { display: none; } /* ya está la ✕ de la cabecera */
+  body.u-nuevo.n-buscando .n-cab h1 { visibility: hidden; }
+  body.u-nuevo.n-buscando .n-quien, body.u-nuevo.n-buscando .n-cab .n-actualizando { display: none; }
+  body.u-nuevo .n-bc.n-bc-toda { display: block; flex: 0 0 100%; width: auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: left;
+    padding: 0 var(--e2) 0 0; color: var(--color-enlace); font: 600 var(--letra) / 44px var(--fuente-texto); }
+  body.u-nuevo .n-bc.n-bc-toda[hidden] { display: none; }
+  /* Lo que queda en la barra de cada sección (las vistas, Mías / Todas) no guarda el sitio de lo que se ha ido arriba. */
+  body.u-nuevo .n-main { padding-top: 0; }
+  body.u-nuevo.n-mando .li-barra { margin: 0; gap: 0; }
+  body.u-nuevo.n-mando .li-barra > .li-mias { margin-bottom: var(--e2); }
+  body.u-nuevo.n-mando .filtros.tb-fil { min-height: 0; padding-top: 0; padding-bottom: 0; border: 0; }
+  body.u-nuevo.n-mando .filtros.tb-fil > .mp-vistas, body.u-nuevo.n-mando .filtros.tb-fil > .tk-vista { margin-bottom: var(--e2); }
+
+  /* La barra: flotante y sólida, con el «+» a su lado. Al bajar se encoge (solo los iconos) y al subir vuelve. */
+  body.u-nuevo .sx.u-sx { right: calc(max(10px, env(safe-area-inset-right, 0px)) + var(--barra-al-lado)); transition: left .22s ease-out, right .22s ease-out; }
+  body.u-nuevo .sx.u-sx .sx-in > a, body.u-nuevo .sx.u-sx .sx-mas { transition: min-height .22s ease-out; }
+  body.u-nuevo .sx.u-sx .sx-in > a > span:not(.bj-n), body.u-nuevo .sx.u-sx .sx-mas > span:not(.bj-n) { max-height: 2.3em; transition: max-height .22s ease-out, opacity .15s; }
+  body.u-nuevo .sx.u-sx .bj-n { white-space: nowrap; }
+  body.u-nuevo .sx.u-sx .sx-resto { right: calc(-1 * var(--barra-al-lado)); }
+  body.u-nuevo .sx.u-sx .sx-in > a svg, body.u-nuevo .sx.u-sx .sx-mas svg { padding: 3px 12px; }
+  body.u-nuevo #n-sec [data-barra-mas]:not([hidden]) { position: fixed; z-index: 44; left: auto; right: max(10px, env(safe-area-inset-right, 0px)); bottom: calc(8px + env(safe-area-inset-bottom, 0px)) !important;
+    width: 60px; height: 60px; min-width: 0; min-height: 0; margin: 0; padding: 0; border-radius: 50%; display: grid; place-items: center;
+    transition: right .22s ease-out, width .22s ease-out, height .22s ease-out; }
+  body.u-nuevo #n-sec [data-barra-mas] > span:not(.en-mas-mas) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  body.u-nuevo #n-sec [data-barra-mas] .u-icono { display: block; width: 26px; height: 26px; margin: 0; }
+  body.u-nuevo.u-mini .sx.u-sx { left: calc(50% - (var(--ancho-mini) + var(--mini-lado, 0px)) / 2); right: calc(50% - (var(--ancho-mini) - var(--mini-lado, 0px)) / 2); }
+  body.u-nuevo.u-mini.n-con-mas { --mini-lado: 58px; }
+  body.u-nuevo.u-mini .sx.u-sx .sx-in > a, body.u-nuevo.u-mini .sx.u-sx .sx-mas { min-height: 48px; }
+  body.u-nuevo.u-mini .sx.u-sx .sx-in > a > span:not(.bj-n), body.u-nuevo.u-mini .sx.u-sx .sx-mas > span:not(.bj-n) { max-height: 0; opacity: 0; }
+  body.u-nuevo.u-mini #n-sec [data-barra-mas]:not([hidden]) { width: 50px; height: 50px; right: calc(50% - (var(--ancho-mini) + 58px) / 2); }
+}

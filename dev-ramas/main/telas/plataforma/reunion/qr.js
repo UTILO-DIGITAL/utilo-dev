@@ -7,7 +7,7 @@
  * máscara con menos penalización, como pide la norma (ISO/IEC 18004).
  *
  *   QR.matriz(texto)        → [[true|false]] (true: negro), o null si no cabe
- *   QR.svg(texto, { margen }) → '<svg …>' con un <path>, o '' si no cabe
+ *   QR.svg(texto, { margen, nombre }) → '<svg …>' con un <path>, o '' si no cabe (nombre: lo que dice el lector de pantalla; T0807)
  *
  * Se prueba en node (probar-reunion.js) y, en el Mac, leyéndolo con el lector de QR del sistema.
  */
@@ -172,7 +172,7 @@
     var m = matriz(texto); if (!m) return '';
     var margen = (o && o.margen != null) ? o.margen : 4, n = m.length, t = n + margen * 2, d = '';
     for (var y = 0; y < n; y++) for (var x = 0; x < n; x++) if (m[y][x]) d += 'M' + (x + margen) + ' ' + (y + margen) + 'h1v1h-1z';
-    return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + t + ' ' + t + '" shape-rendering="crispEdges" role="img" aria-label="Código QR de la reunión">' +
+    return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + t + ' ' + t + '" shape-rendering="crispEdges" role="img" aria-label="' + String((o && o.nombre) || 'Código QR de la reunión').replace(/[&<>"]/g, '') + '">' +
       '<rect width="' + t + '" height="' + t + '" fill="#fff"/><path d="' + d + '" fill="#1C1B18"/></svg>';
   }
 

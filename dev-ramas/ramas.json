@@ -4,10 +4,10 @@
    "tarea": "",
    "titulo": "Lo fusionado (aún no publicado)",
    "pr": null,
-   "commit": "62196374",
-   "ultimo": "Merge pull request #757 from UTILO-DIGITAL/T1082-opciones-marcas-telas-ajustes",
+   "commit": "ee6ce8ff",
+   "ultimo": "Merge pull request #758 from UTILO-DIGITAL/T1087-gestos-cabecera-filtros",
    "quien": "",
-   "fecha": "2026-12-26T22:39:19.713Z",
+   "fecha": "2026-12-27T06:38:32.486Z",
    "toca": [],
    "comun": false,
    "paginas": [
@@ -116,8 +116,46 @@
       "web/nucleo/secciones/listado.js",
       "web/nucleo/supabase.js",
       "web/telas/ajustes/inicio.js",
+      "web/telas/catalogo/idioma.js",
       "web/telas/marca.css",
       "web/telas/plataforma/montaje.js",
+      "web/telas/secciones/catalogo.js",
+      "web/telas/secciones/precio.js"
+     ],
+     "clave": "dev-telas-plataforma",
+     "supabase": {
+      "url": "https://kwrbgqozivazacbnipnp.supabase.co",
+      "clave": "sb_publishable_J4f3mRq_JWYif1GitUVs2A_61LZ0Fcx",
+      "nombre": "telas-dev"
+     },
+     "perfiles": [
+      "admin",
+      "equipo",
+      "ayuda"
+     ],
+     "entrar": [
+      "codigo"
+     ],
+     "cambia": true
+    },
+    {
+     "ruta": "dev/telas/plataforma/qr/",
+     "nombre": "QR para imprimir · Telas",
+     "iniciativa": "telas",
+     "proyecto": "telas/plataforma",
+     "carga": [
+      "web/nucleo/acceso-supabase.js",
+      "web/nucleo/secciones/ajustes.js",
+      "web/nucleo/secciones/economia.js",
+      "web/nucleo/secciones/listado.js",
+      "web/nucleo/supabase.js",
+      "web/telas/ajustes/inicio.js",
+      "web/telas/catalogo/idioma.js",
+      "web/telas/marca.css",
+      "web/telas/plataforma/montaje.js",
+      "web/telas/plataforma/qr/qr-telas.css",
+      "web/telas/plataforma/qr/qr-telas.js",
+      "web/telas/plataforma/reunion/qr.js",
       "web/telas/secciones/catalogo.js",
       "web/telas/secciones/precio.js"
      ],
@@ -521,7 +559,9 @@
      "20261226191500_reunion_sin_cobertura.sql",
      "20261226191501_ofertas.sql",
      "20261226193000_ofertas_reglas.sql",
-     "20261226225000_ficha_publica.sql"
+     "20261226225000_ficha_publica.sql",
+     "20261227001701_oferta_a_pedido.sql",
+     "20261227001702_oferta_a_pedido_reglas.sql"
     ],
     "utilo": [
      "20261105150000_latido.sql",
