@@ -2471,7 +2471,7 @@ body.u-nuevo .hy-f { display: flex; align-items: center; }
 body.u-nuevo .hy-f > .tk-hecha { margin-left: var(--e3); }
 body.u-nuevo .hy-f > .hy-fila { flex: 1 1 0; min-width: 0; }
 @media (max-width: 699px) {
-  body.u-nuevo .cm6-deshacer { z-index: 58; }
+  body.u-nuevo .cm6-deshacer, body.u-nuevo .cm-deshacer { z-index: 58; } /* T1108: el de Equipos también; se quedaba debajo de la ficha */
   body.u-nuevo #n-sec .aj5-con > .aj5-ficha:has(> .aj5-volver) { max-height: calc(100vh - var(--tope, 0px) - 12px); max-height: calc(100dvh - var(--tope, 0px) - 12px); } /* sin velo que la mida */
   body.u-nuevo:has(#n-sec .aj5-con > .aj5-ficha > .aj5-volver) { overflow: hidden; }
   body.u-nuevo #n-sec .aj5-con:has(> .aj5-ficha > .aj5-volver)::before { content: ""; position: fixed; z-index: 55; inset: 0; background: var(--color-velo); }

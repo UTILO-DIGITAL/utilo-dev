@@ -3900,10 +3900,10 @@
    "tarea": "T1108",
    "titulo": "Encender el diseño nuevo en las tres apps",
    "pr": 769,
-   "commit": "238c47a9",
-   "ultimo": "T1108: El diseño nuevo, encendido en las tres apps",
+   "commit": "290cd238",
+   "ultimo": "T1108: «Deshacer» de Equipos, por encima de la ficha, y las pruebas del móvil buscan con la lupa",
    "quien": "Javi Canela",
-   "fecha": "2026-12-27T09:13:49.998Z",
+   "fecha": "2026-12-27T09:58:05.715Z",
    "toca": [
     "konamigas",
     "telas",
