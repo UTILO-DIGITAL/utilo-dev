@@ -6690,9 +6690,9 @@
  },
  "bases": {
   "konamigas": {
-   "rama": "T0312-supercopa-a-mano",
-   "commit": "2d924629",
-   "fecha": "2026-12-28T19:28:39.326Z",
+   "rama": "T1053-rentabilidad-temporadas",
+   "commit": "89fad324",
+   "fecha": "2026-12-28T20:11:46.992Z",
    "migraciones": [
     "20261105150000_latido.sql",
     "20261105170000_acceso.sql",
