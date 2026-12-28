@@ -5436,9 +5436,9 @@
    ]
   },
   "utilo": {
-   "rama": "T1119-uso-konamigas",
-   "commit": "2b590a76",
-   "fecha": "2026-12-27T19:23:20.118Z",
+   "rama": "main y las ramas abiertas",
+   "commit": "3c0bf803",
+   "fecha": "2026-12-28T12:26:18.612Z",
    "migraciones": [
     "20261105150000_latido.sql",
     "20261105170000_acceso.sql",
