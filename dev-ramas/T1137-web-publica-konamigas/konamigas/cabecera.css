@@ -23,10 +23,10 @@
 @media (max-width: 760px) {
   :root { --kn-abajo: calc(62px + env(safe-area-inset-bottom)); }
   body:has(> .kn-cab) { padding-bottom: var(--kn-abajo); }
-  .kn-cab { padding-block: max(3px, env(safe-area-inset-top)) 3px; font-size: 13px; }
+  .kn-cab { padding-block: max(3px, env(safe-area-inset-top)) 3px; font-size: 12px; }
   .kn-logo img { height: 18px; }
   .kn-nav { position: fixed; left: 0; right: 0; bottom: 0; z-index: 90; gap: 0; padding: 0 8px env(safe-area-inset-bottom); background: var(--color-principal); box-shadow: 0 -4px 16px rgba(2, 2, 82, .18); }
-  .kn-cab .kn-nav a { flex: 1 1 0; flex-direction: column; justify-content: center; gap: 2px; min-height: 58px; padding: 5px 2px 7px; border-bottom: 0; border-top: 3px solid transparent; font-size: 13px; text-align: center; }
+  .kn-cab .kn-nav a { flex: 1 1 0; flex-direction: column; justify-content: center; gap: 2px; min-height: 58px; padding: 5px 2px 7px; border-bottom: 0; border-top: 3px solid transparent; font-size: 12px; text-align: center; }
   .kn-nav svg { display: block; }
   .kn-idi { margin-left: 0; }
   .kn-cab .kn-idi:not(.ab) { background: none; }

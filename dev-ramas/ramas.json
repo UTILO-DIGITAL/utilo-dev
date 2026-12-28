@@ -4589,10 +4589,10 @@
    "tarea": "T1137",
    "titulo": "Rediseñar y unir la web pública de Konamigas",
    "pr": 801,
-   "commit": "091ca1d3",
-   "ultimo": "T1137: La web de Konamigas, rediseñada y unida: Competiciones, Inscripciones y Mi portal",
+   "commit": "aad0bfb4",
+   "ultimo": "T1137: El menú del móvil, con la letra de 12 px de la escala; dos casos de pantalla esperan a que acabe lo que miran",
    "quien": "Javi Canela",
-   "fecha": "2026-12-28T11:58:22.104Z",
+   "fecha": "2026-12-28T12:25:37.442Z",
    "toca": [
     "konamigas"
    ],
