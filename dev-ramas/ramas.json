@@ -3944,10 +3944,10 @@
    "tarea": "T1140",
    "titulo": "En la ficha de tu partido en el Sagrado Corazón, un plano animado te lleva a tu pista",
    "pr": 814,
-   "commit": "4545e1f6",
-   "ultimo": "Merge remote-tracking branch 'origin/main' into T1140-animar-instalaciones",
+   "commit": "de53c36d",
+   "ultimo": "T1140: Un toque no se pierde si llegan datos con el dedo puesto en un enlace",
    "quien": "Javi Canela",
-   "fecha": "2026-12-28T22:18:27.687Z",
+   "fecha": "2026-12-28T22:42:43.268Z",
    "toca": [
     "konamigas"
    ],

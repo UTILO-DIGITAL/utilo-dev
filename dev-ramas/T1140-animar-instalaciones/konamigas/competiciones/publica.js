@@ -594,13 +594,15 @@
     else if (x.pista && PLN) $('#pista').scrollIntoView({ block: 'center' });
   }
   /** Han llegado datos: se vuelve a pintar sin mover nada; si se está escribiendo en el buscador, al acabar. */
-  var pend = null;
+  var pend = null, dedo = 0; // dedo: hasta cuándo se espera a que acabe un toque (T1140)
   function alDia() {
     clearTimeout(pend);
     pend = setTimeout(function () {
       var q = document.getElementById('q');
       modelo();
       if (q && (q.value || document.activeElement === q)) { if (q.value) sugerir(); pend = setTimeout(alDia, 4000); return; }
+      // Con el dedo en un enlace no se pinta: el enlace se cambiaría por otro y el toque se perdería.
+      if (Date.now() < dedo) { pend = setTimeout(alDia, 60); return; }
       if (arrastra || /^SELECT$/.test((document.activeElement || {}).tagName || '')) { pend = setTimeout(alDia, 1500); return; }
       pinta(true);
     }, 60);
@@ -688,6 +690,10 @@
       }
       if (R && ev.target.closest('.rack') && /^Arrow(Left|Right)$/.test(ev.key)) { ev.preventDefault(); cuelga(R.k + (ev.key === 'ArrowLeft' ? -1 : 1)); }
     });
+    // Un toque dura hasta que llega su clic, un poco después de soltar; si no se sabe cuándo se suelta, segundo y medio.
+    document.addEventListener('pointerdown', function () { dedo = Date.now() + 1500; }, true);
+    document.addEventListener('pointerup', function () { dedo = Date.now() + 100; }, true);
+    document.addEventListener('pointercancel', function () { dedo = 0; }, true);
     // El perchero, arrastrando con el dedo o el ratón; al soltar no cuenta como un toque.
     m.addEventListener('pointerdown', function (ev) { arrastra = R && ev.target.closest('.rack') ? { x: ev.clientX, k: R.k, mov: false } : null; });
     document.addEventListener('pointermove', function (ev) { if (!arrastra || !R) return; var n = arrastra.k - Math.round((ev.clientX - arrastra.x) / 46); if (n !== R.k) { arrastra.mov = true; cuelga(n); } });
