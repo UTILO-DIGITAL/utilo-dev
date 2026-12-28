@@ -309,6 +309,10 @@ window.NUCLEO_MONTAJE = {
      {
       "nombre": "CATEGORIA",
       "tipo": "texto"
+     },
+     {
+      "nombre": "PARTIDOS_SIN_EQUIPOS",
+      "tipo": "numero"
      }
     ],
     "restricciones": {

@@ -1966,6 +1966,15 @@ html.gs-sin-scroll, html.gs-sin-scroll body { overflow: hidden !important; }
 .u .ec5-hmodo button { min-height: 32px; padding: 4px 12px; }
 .u .ec5-graf svg { display: block; width: 100%; height: auto; overflow: visible; }
 .u .ec5-graf svg text { font-family: var(--fuente-texto); fill: var(--color-suave); } /* el tamaño, en el SVG (font-size="11"), que se estira con él */
+/* T1053 · Ligas › Todas: un punto por liga y la media de cada temporada */
+.u .ec5-g-pt { fill: var(--color-principal); stroke: var(--color-principal); stroke-width: 1.5; cursor: pointer; }
+.u .ec5-g-hueco { fill: var(--color-superficie); }
+.u .ec5-g-on { fill: var(--color-accion, #FF1B8C); stroke: var(--color-accion, #FF1B8C); }
+.u .ec5-g-media { stroke: var(--color-accion, #FF1B8C); stroke-width: 3; }
+.u .ec5-graf svg .ec5-g-tap:focus-visible { outline: 2px solid var(--color-principal); outline-offset: -2px; }
+.u .ec5-ley .ec5-l-pt { border-radius: 50%; background: var(--color-principal); border: 1.5px solid var(--color-principal); }
+.u .ec5-ley .ec5-l-hueco { background: var(--color-superficie); }
+.u .ec5-ley .ec5-l-media { width: 16px; height: 3px; background: var(--color-accion, #FF1B8C); vertical-align: 3px; }
 .u .ec5-graf svg .ec5-g-v { fill: var(--color-texto); font-weight: 600; }
 .u .ec5-graf svg .ec5-g-dentro { fill: var(--color-sobre-principal); font-weight: 600; }
 .u .ec5-g-eje { stroke: var(--color-linea); }

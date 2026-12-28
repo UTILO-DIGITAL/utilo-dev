@@ -354,11 +354,12 @@
     return sb;
   }
 
-  /** Las secciones del montaje que ve quien tiene esos roles (sin «menuSi»). */
+  /** Las secciones del montaje que ve quien tiene esos roles (sin «menuSi»). La administración, todas menos las «soloSuRol» (T1145:
+   *  lo de quien juega en Konamigas, que a quien no juega le saldría vacío). */
   function seccionesDe(mios) {
     var admin = mios.indexOf('admin') >= 0;
     return (M.secciones || []).filter(function (s) {
-      return admin || s.perfiles === 'todos' || (Array.isArray(s.perfiles) && s.perfiles.some(function (p) { return mios.indexOf(p) >= 0; }));
+      return (admin && !s.soloSuRol) || s.perfiles === 'todos' || (Array.isArray(s.perfiles) && s.perfiles.some(function (p) { return mios.indexOf(p) >= 0; }));
     });
   }
   /**
@@ -418,6 +419,9 @@
       var secciones = x[6].map(function (s) {
         var o = { id: s.id, titulo: tituloDe(s, mios), icono: s.icono, web: s.web, version: s.version, config: s.config || {} };
         if (s.corto && o.titulo === s.titulo) o.corto = s.corto; // T1118: en la barra del móvil
+        var enMenu = menuDe(alto.rol).filter(function (m) { return m.id === s.id; })[0];
+        if (enMenu && enMenu.titulo) { o.titulo = enMenu.titulo; if (enMenu.corto) o.corto = enMenu.corto; else delete o.corto; } // T1145
+        else if (enMenu && enMenu.corto && o.titulo !== s.titulo) o.corto = enMenu.corto; // el de su otro nombre: «Mis partidos», «Partidos»
         if (s.base) o.base = s.base; // T0775: una sección de otro módulo (Mis telas y Ferias, las dos de Listado) carga el JS de ese y se registra con su id
         if (s.enPerfil) o.enPerfil = true;
         if (s.perfil) o.perfil = true; // T0823: pinta también su bloque en el Perfil del marco (perfil(el, ctx) de su JS)
@@ -426,6 +430,7 @@
         if (s.cifra) o.cifra = s.cifra; // T0412: el número del menú (nucleo.js · cifras)
         return o;
       }).filter(function (s) { return s.menu !== false; });
+      secciones = ordenar(secciones, menuDe(alto.rol));
       if (avisos) avisos.refrescar(); // T0432: sin esperar
       return {
         persona: yo.nombre, correo: bajo(yo.correo || correo), perfil: alto.nombre + (alto.ambito !== 'todo' && alto.ambito_id && !/^[A-Z]{1,4}\d{3,}$/.test(alto.ambito_id) ? ' en ' + alto.ambito_id : ''), // T0823: sin códigos («Árbitro», no «Árbitro en PAR000001»)
@@ -467,6 +472,15 @@
   function tituloDe(s, mios) {
     var t = s.titulos || {}, x = t[mios[0]];
     return x && mios.every(function (r) { return t[r] === x; }) ? x : s.titulo;
+  }
+  /** T1145 · El menú del papel más alto de quien entra (nucleo.menu del montaje): [{ id, titulo?, corto? }], en su orden. Sin él, []. */
+  function menuDe(rol) { return (M.menu && M.menu[rol]) || []; }
+  /** T1145 · Las secciones en ese orden; las que no nombra, detrás y como venían. */
+  function ordenar(secciones, menu) {
+    var ids = menu.map(function (m) { return m.id; });
+    function va(s) { return ids.indexOf(s.id) >= 0; }
+    return secciones.filter(va).sort(function (a, b) { return ids.indexOf(a.id) - ids.indexOf(b.id); })
+      .concat(secciones.filter(function (s) { return !va(s); }));
   }
   function pos(orden, rol) { var i = orden.indexOf(rol); return i < 0 ? 99 : i; }
 

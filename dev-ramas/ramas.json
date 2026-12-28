@@ -3943,10 +3943,10 @@
    "tarea": "T0312",
    "titulo": "Organizar la Supercopa a mano",
    "pr": 811,
-   "commit": "bf9f04b0",
-   "ultimo": "Merge remote-tracking branch 'origin/main' into T0312-supercopa-a-mano",
+   "commit": "c359b254",
+   "ultimo": "Merge branch 'main' of https://github.com/UTILO-DIGITAL/utilo-apps into T0312-supercopa-a-mano",
    "quien": "Javi Canela",
-   "fecha": "2026-12-28T20:09:08.617Z",
+   "fecha": "2026-12-28T21:19:45.756Z",
    "toca": [
     "konamigas"
    ],
@@ -4485,7 +4485,9 @@
      "20261228090000_dia_aviso_en_madrid.sql",
      "20261228120000_ver_como.sql",
      "20261228120100_unir_fichas.sql",
-     "20261228150000_supercopa.sql"
+     "20261228150000_supercopa.sql",
+     "20261228191501_partidos_sin_equipos.sql",
+     "20261228191502_rentabilidad_temporadas.sql"
     ],
     "telas": [
      "20261105150000_latido.sql",

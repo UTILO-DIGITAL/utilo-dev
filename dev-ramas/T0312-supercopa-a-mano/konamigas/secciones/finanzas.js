@@ -12,7 +12,8 @@
  *   recuperar), Facturas (por emitir, emitidas con anular y devolver dinero, recibidas y tickets) e IVA (por trimestre y su 303).
  * - Caja, con dos vistas: quién tiene el dinero (pasar al banco; la caja de quien ya no está) y el Staff (lo que se le debe y «Pagar»).
  * - Presupuesto, con dos vistas: avisos y partidas (de dónde sale cada una; lo de a mano se cambia aquí; «Preparar») e Histórico.
- * - Ligas: lo que deja cada liga (cinco columnas; lo demás, en su ficha).
+ * - Ligas, con dos vistas: esta temporada (cinco columnas; lo demás, en su ficha) y Todas (T1053, maqueta aprobada el 28/12/2026:
+ *   https://claude.ai/artifact/48MmiDBPTtXWKLeSrNXVYE): un punto por liga y la media de cada temporada, y las ligas de la elegida.
  * Lo calcula la base (vistas economia_* y staff_*) y escriben sus funciones economia_*; la pantalla cambia al acabar, volviendo a
  * leer lo que cambia. Los cálculos de presentar (CALC) se prueban en node: herramientas/probar-finanzas.js.
  * Estilos: los de lista y ficha de Ajustes (.aj5-*) y los suyos (.ec5-*), los de Konamigas de estilos/base.css.
@@ -35,7 +36,7 @@
     economia_extracto_leer: [], economia_extracto_apuntar: CUENTAS.concat(['CONTRAPARTES']), economia_extracto_completar: CUENTAS.concat(['CONTRAPARTES']), economia_extracto_deshacer: CUENTAS
   };
   var PESTANAS = { resumen: 'Resumen', pendientes: 'Pendientes', movimientos: 'Movimientos', caja: 'Caja', presupuesto: 'Presupuesto', ligas: 'Ligas' };
-  var VISTAS = { movimientos: ['Movimientos', 'Facturas', 'IVA'], caja: ['Cajas', 'Staff'], presupuesto: ['Presupuesto', 'Histórico'] };
+  var VISTAS = { movimientos: ['Movimientos', 'Facturas', 'IVA'], caja: ['Cajas', 'Staff'], presupuesto: ['Presupuesto', 'Histórico'], ligas: ['Esta temporada', 'Todas'] };
   var IVAS = ['21%', '10%', '4%', '0%'];
   var TIPOS_ALTA = ['Proveedor', 'Instalación', 'Sponsor', 'Gestoría', 'Otro'];
   var PIDE_DIAS = 14; // dinero en una caja del staff más de dos semanas: sale en Pendientes (como Ajustes › Personas)
@@ -342,6 +343,39 @@
     });
   }
 
+  /** T1053 · Una liga que no es de la Liga (la Sénior, la Kopa): en el gráfico, su punto va hueco. */
+  function otraLiga(r) { return /senior|kopa|\bkbl\b|\bkdm\b|copa/.test(sinAcentos(r.COMPETICION)); }
+  /** T1053 · Lo que deja por equipo un grupo de ligas (de ECONOMIA_RENTABILIDAD): su media, contando equipos. null sin equipos. */
+  function mediaEquipo(filas) { var e = suma(filas, 'EQUIPOS'); return e ? suma(filas, 'RESULTADO') / e : null; }
+  /**
+   * T1053 · Las ligas de cada temporada con dinero, de la más antigua a la más nueva: [{ id, nombre, marcha, media, equipos, filas }],
+   * las filas de la que más deja por equipo a la que menos. Sin las ligas sin equipos ni las temporadas que aún no han cobrado nada.
+   */
+  function rentabilidades(filas, temps) {
+    return temporadas(temps).reverse().map(function (t) {
+      var l = (filas || []).filter(function (r) { return r.ID_TEMPORADA === t.ID && num(r.EQUIPOS) > 0; })
+        .sort(function (a, b) { return num(b.RESULTADO_EQUIPO) - num(a.RESULTADO_EQUIPO) || orden(String(a.LIGA), String(b.LIGA)); });
+      return { id: t.ID, nombre: t.NOMBRE, marcha: l.some(function (r) { return !si(r.ACABADA); }), media: mediaEquipo(l), equipos: suma(l, 'EQUIPOS'), ingresos: suma(l, 'INGRESOS'), filas: l };
+    }).filter(function (t) { return t.filas.length && t.ingresos > 0; });
+  }
+  /** T1053 · «25 € más que la media de su temporada»; a menos de 5 €, «Como la media…»; la única liga de su temporada, nada. */
+  function frenteMedia(r, filas) {
+    var l = (filas || []).filter(function (x) { return x.ID_TEMPORADA === r.ID_TEMPORADA && num(x.EQUIPOS) > 0; }), m = mediaEquipo(l), d = num(r.RESULTADO_EQUIPO) - m;
+    if (l.length < 2 || m === null || isNaN(d)) return '';
+    return Math.abs(d) < 5 ? 'Como la media de su temporada' : euros(Math.abs(d), { sinCent: true }) + (d > 0 ? ' más' : ' menos') + ' que la media de su temporada';
+  }
+  /** T1053 · De dónde sale lo que cuesta jugar una liga: el calendario entero o lo pagado ese año. */
+  function deDonde(r) {
+    var n = num(r.EQUIPOS), p = num(r.PARTIDOS), e = n + (n === 1 ? ' equipo' : ' equipos');
+    if (!si(r.ACABADA)) return e + '. Con el calendario entero: ' + num(r.JUGADOS) + ' partidos jugados de ' + p + '.';
+    var sin = String(r.SIN_PAGOS || '').split(', ').filter(Boolean), todo = ['campos', 'árbitros', 'gestión'], pagado = todo.filter(function (x) { return sin.indexOf(x) < 0; });
+    var une = function (l) { return l.length > 1 ? l.slice(0, -1).join(', ') + ' y ' + l[l.length - 1] : l.join(''); };
+    var dice = une(pagado);
+    return e + (p ? ' y ' + p + (p === 1 ? ' partido. ' : ' partidos. ') : '. No consta cuántos partidos jugó: cuentan los que tocan a sus equipos. ') +
+      (dice ? dice.charAt(0).toUpperCase() + dice.slice(1) + ', lo que se pagó ese año.' : '') +
+      (sin.length ? (dice ? ' ' : '') + 'Sin pagos apuntados de ' + une(sin) + ': va lo calculado con sus tarifas.' : '');
+  }
+
   /** Las partidas del Presupuesto de una temporada (todas las competiciones), de economia_presupuesto: [{ id, nombre, origen, previsto, real, queda, pasa, comps }]. */
   function presupuesto(filas, temp) {
     var o = {};
@@ -604,7 +638,7 @@
   }
 
   var CALC = { premiosTemp: premiosTemp, avisoTipo: avisoTipo, euros: euros, gasto: gasto, hace: hace, sinIva: sinIva, conIva: conIva, pct: pct, fecha: fecha, temporadaDe: temporadaDe, cifras: cifras, partidas: partidas,
-    pendientes: pendientes, cajas: cajas, categoria: categoria, quien: quien, importe: importe, movimientos: movimientos, staff: staff, niveles: niveles, ligas: ligas, presupuesto: presupuesto,
+    pendientes: pendientes, cajas: cajas, categoria: categoria, quien: quien, importe: importe, movimientos: movimientos, staff: staff, niveles: niveles, ligas: ligas, rentabilidades: rentabilidades, otraLiga: otraLiga, frenteMedia: frenteMedia, deDonde: deDonde, presupuesto: presupuesto,
     origen: origen, historico: historico, cuentaHistorica: cuentaHistorica, temporadaHistorica: temporadaHistorica, parte: parte, limpio: limpio, importeBanco: importeBanco, fechaBanco: fechaBanco, filasDeTexto: filasDeTexto,
     lineasExtracto: lineasExtracto, filasXlsx: filasXlsx, hacerDePropuesta: hacerDePropuesta, TABLAS: TABLAS, CAMBIA: CAMBIA, PESTANAS: PESTANAS, VISTAS: VISTAS };
   if (typeof module !== 'undefined' && module.exports) { module.exports = CALC; return; }
@@ -631,8 +665,8 @@
   window.UN.registrar('ECONOMIA', {
     abrir: function (el, ctx) {
       var T = ctx.tablas;
-      var S = { tab: leerLocal('tab') || 'resumen', vista: {}, temp: '', comp: '', sel: '', busca: '', abiertas: {}, f: {}, gest: {}, hsel: '', hmodo: 'eur' };
-      if (ctx.recordar) ctx.recordar(S, ['tab', 'vista', 'temp', 'comp', 'sel', 'busca', 'abiertas', 'f', 'hsel', 'hmodo']); // T1085
+      var S = { tab: leerLocal('tab') || 'resumen', vista: {}, temp: '', comp: '', sel: '', busca: '', abiertas: {}, f: {}, gest: {}, hsel: '', hmodo: 'eur', lt: '' };
+      if (ctx.recordar) ctx.recordar(S, ['tab', 'vista', 'temp', 'comp', 'sel', 'busca', 'abiertas', 'f', 'hsel', 'hmodo', 'lt']); // T1085
       if (!PESTANAS[S.tab]) S.tab = 'resumen';
       function leerLocal(k) { try { return localStorage.getItem(CLAVE + '_' + k) || ''; } catch (e) { return ''; } }
       function guardarLocal(k, v) { try { localStorage.setItem(CLAVE + '_' + k, v); } catch (e) {} }
@@ -707,15 +741,15 @@
         // T1103 · En el diseño nuevo, la temporada va dentro de Filtros (como Equipos); si no es la de ahora, cuenta y se ve su nombre.
         var deOtra = !!ctx.disenoNuevo && !!M.temp && M.temp.ID !== (temporadaDe(M.temps, hoy()) || {}).ID;
         // T1115 · En Movimientos, además, sus filtros: cada uno puesto, con su ✕.
-        var enMov = enLista(), chips = (deOtra && S.tab !== 'pendientes' ? [['Temporada ' + M.temp.NOMBRE, 'data-quitar-temp']] : []).concat(enMov ? puestos() : []);
-        $('ec-filtros').hidden = !enMov && (!ctx.disenoNuevo || M.temps.length < 2 || S.tab === 'pendientes'); // lo pendiente es siempre de ahora
+        var enMov = enLista(), todas = S.tab === 'ligas' && vista() === 'Todas', chips = (deOtra && S.tab !== 'pendientes' && !todas ? [['Temporada ' + M.temp.NOMBRE, 'data-quitar-temp']] : []).concat(enMov ? puestos() : []);
+        $('ec-filtros').hidden = !enMov && (!ctx.disenoNuevo || M.temps.length < 2 || S.tab === 'pendientes' || todas); // lo pendiente es siempre de ahora
         $('ec-filtros-t').textContent = 'Filtros' + (chips.length ? ' (' + chips.length + ')' : '');
         $('ec-chips').innerHTML = chips.map(function (c) { return '<button type="button" class="eq5-chip" ' + c[1] + '>' + texto(c[0]) + ' <span aria-hidden="true">' + window.UN.icono('x') + '</span></button>'; }).join('');
         if (!M.temp) { cuerpo.innerHTML = vacio('Todavía no hay temporadas', 'Créala en Temporada: la Economía va por temporadas.'); return; }
         var h = { resumen: htmlResumen, movimientos: htmlMovimientos, caja: htmlCaja, pendientes: htmlPendientes, presupuesto: htmlPresupuesto, ligas: htmlLigas }[S.tab]();
         var vs = VISTAS[S.tab];
         cuerpo.innerHTML = (vs ? '<div class="ec5-vistas" role="group" aria-label="Vista">' + vs.map(function (v) {
-          return '<button type="button" data-vista="' + texto(v) + '" aria-pressed="' + (v === vista()) + '">' + texto(v) + '</button>'; }).join('') + '</div>' : '') + h;
+          return '<button type="button" data-vista="' + texto(v) + '" aria-pressed="' + (v === vista()) + '">' + texto(v === 'Esta temporada' && M.temp.ID !== (temporadaDe(M.temps, hoy()) || {}).ID ? M.temp.NOMBRE : v) + '</button>'; }).join('') + '</div>' : '') + h;
         el.classList.toggle('aj5-con-ficha', !!S.sel && !!cuerpo.querySelector('.aj5-ficha'));
       }
       function enLista() { return S.tab === 'movimientos' && vista() === 'Movimientos' && !S.ext; }
@@ -1291,6 +1325,7 @@
       /* ---------- Ligas ---------- */
 
       function htmlLigas() {
+        if (vista() === 'Todas') return htmlTodas();
         var g = ligas(M.rent, S.temp);
         var l = tabla([{ t: 'Liga' }, { t: 'Equipos', r: 1, m: 1 }, { t: 'Ingresos', r: 1, m: 1 }, { t: 'Jugarla cuesta', r: 1, m: 1 }, { t: 'Deja por equipo', r: 1 }, { t: '%', r: 1 }], g, function (r) {
           return '<tr tabindex="0" data-sel="' + texto(r.ID_LIGA) + '"' + (S.sel === r.ID_LIGA ? ' aria-current="true"' : '') + '><td><b>' + texto(r.LIGA) + '</b><small>' + texto(r.DIA || '') + '</small></td>' +
@@ -1298,17 +1333,67 @@
             '<td class="num' + (r._peor || num(r.RESULTADO_EQUIPO) < 0 ? ' ec5-neg' : '') + '">' + euros(r.RESULTADO_EQUIPO, { sinCent: true }) + '</td><td class="num' + (r._peor ? ' ec5-neg' : '') + '">' + (r.MARGEN_PCT === '' || r.MARGEN_PCT == null ? '' : Math.round(num(r.MARGEN_PCT))) + '</td></tr>';
         }, vacio('Aún no hay ligas en ' + M.temp.NOMBRE, ''));
         var r = M.rent.filter(function (x) { return x.ID_LIGA === S.sel; })[0];
-        return '<p class="aj5-nota">Con el calendario entero: lo que acabará dejando cada liga. Lo que más deja por equipo, primero.</p>' + marco(l, r ? fichaLiga(r) : '');
+        var acabada = g.some(function (x) { return x.filas.some(function (y) { return si(y.ACABADA); }); });
+        return '<p class="aj5-nota">' + (acabada ? 'Lo que dejó cada liga, con lo que se pagó esa temporada en campos, árbitros y gestión.' : 'Con el calendario entero: lo que acabará dejando cada liga.') + ' Lo que más deja por equipo, primero.</p>' + marco(l, r ? fichaLiga(r) : '');
+      }
+      /** T1053 · Todas las temporadas: el gráfico y, debajo, las ligas de la elegida (al entrar, la última acabada). */
+      function htmlTodas() {
+        var ts = rentabilidades(M.rent, M.temps);
+        if (!ts.length) return vacio('Aún no hay ligas que comparar', 'Salen en cuanto haya equipos inscritos y algún cobro.');
+        var r = M.rent.filter(function (x) { return x.ID_LIGA === S.sel; })[0];
+        if (r && ts.some(function (t) { return t.id === r.ID_TEMPORADA; })) S.lt = r.ID_TEMPORADA; else r = null;
+        var t = ts.filter(function (x) { return x.id === S.lt; })[0];
+        if (!t) { t = ts.filter(function (x) { return !x.marcha; }).pop() || ts[ts.length - 1]; S.lt = t.id; }
+        var l = tabla([{ t: 'Liga' }, { t: 'Equipos', r: 1, m: 1 }, { t: 'Ingresos', r: 1, m: 1 }, { t: 'Jugarla cuesta', r: 1, m: 1 }, { t: 'Por equipo', r: 1 }],
+          [{ titulo: t.nombre, sub: t.filas.length + (t.filas.length === 1 ? ' liga, ' : ' ligas, ') + t.equipos + ' equipos' + (t.marcha ? ', en marcha' : ''), filas: t.filas }], function (x) {
+            return '<tr tabindex="0" data-sel="' + texto(x.ID_LIGA) + '"' + (r === x ? ' aria-current="true"' : '') + '><td><b>' + texto(x.LIGA) + '</b><small>' + texto(otraLiga(x) ? [x.COMPETICION, String(x.DIA || '').toLowerCase()].filter(Boolean).join(', ') : x.DIA || '') + '</small></td>' +
+              '<td class="num">' + num(x.EQUIPOS) + '</td><td class="num">' + euros(x.INGRESOS, { sinCent: true }) + '</td><td class="num">' + euros(num(x.CAMPOS) + num(x.ARBITROS) + num(x.GESTION), { sinCent: true }) + '</td>' +
+              '<td class="num' + (num(x.RESULTADO_EQUIPO) < 0 ? ' ec5-neg' : '') + '"><b>' + euros(x.RESULTADO_EQUIPO, { sinCent: true }) + '</b></td></tr>';
+          }, '');
+        return graficoLigas(ts, t) + marco(l, r ? fichaLiga(r) : '');
+      }
+      /** Un punto por liga (lleno, la Liga; hueco, la Sénior y la Kopa) y la media de cada temporada; la columna entera se toca. */
+      function graficoLigas(ts, elegida) {
+        // El ancho del SVG, el que tendrá en pantalla (como en el Histórico): así la letra sale a su tamaño.
+        var vw = window.innerWidth || 1024, W = Math.max(320, Math.min(1000, vw - (vw >= 900 ? 300 : 48))), movil = W < 520;
+        var marcha = ts.some(function (t) { return t.marcha; }), H = movil ? 240 : 280, pl = 40, pr = 6, pt = 24, pb = marcha && !movil ? 38 : 24, ih = H - pt - pb, bw = (W - pl - pr) / ts.length;
+        var vs = [0]; ts.forEach(function (t) { t.filas.forEach(function (r) { vs.push(num(r.RESULTADO_EQUIPO)); }); });
+        var mx = Math.max.apply(null, vs), mn = Math.min.apply(null, vs), paso = pasoEje(mx - mn), marcas = [];
+        for (var v = Math.floor(mn / paso) * paso; v <= Math.ceil(mx / paso) * paso; v += paso) marcas.push(v);
+        var abajo = marcas[0], arriba = Math.max(marcas[marcas.length - 1], abajo + paso), y = function (n) { return Math.round((pt + ih * (arriba - n) / (arriba - abajo)) * 10) / 10; };
+        var s = '';
+        ts.forEach(function (t, i) {
+          var sel = t === elegida;
+          if (sel) s += '<rect x="' + (pl + i * bw + 2) + '" y="0" width="' + (bw - 4) + '" height="' + H + '" rx="3" class="ec5-g-sel"/>';
+        });
+        s += svgEje(W, H, pl, pr, y, marcas, function (n) { return euros(n, { sinCent: true, sinEuro: true }); });
+        ts.forEach(function (t, i) {
+          var x0 = pl + i * bw, cx = x0 + bw / 2, sel = t === elegida, an = bw * 0.66;
+          s += '<text x="' + cx + '" y="' + (pt + ih + 18) + '" text-anchor="middle"' + (sel ? ' class="ec5-g-v"' : '') + '>' + texto(movil ? corta(t.nombre) : t.nombre) + '</text>' +
+            (t.marcha && !movil ? '<text x="' + cx + '" y="' + (pt + ih + 32) + '" text-anchor="middle">en marcha</text>' : '') +
+            (!movil || sel ? '<text x="' + cx + '" y="14" text-anchor="middle" class="ec5-g-v">' + euros(t.media, { sinCent: true }) + '</text>' : '') +
+            '<line x1="' + (cx - bw * 0.42) + '" x2="' + (cx + bw * 0.42) + '" y1="' + y(t.media) + '" y2="' + y(t.media) + '" class="ec5-g-media"/>' +
+            '<rect data-lt="' + texto(t.id) + '" tabindex="0" role="button" aria-pressed="' + sel + '" aria-label="' + texto(t.nombre + ': ' + euros(t.media, { sinCent: true }) + ' de media por equipo') + '" x="' + x0 + '" y="0" width="' + bw + '" height="' + H + '" class="ec5-g-tap"><title>' + texto(t.nombre) + '</title></rect>';
+          // De izquierda a derecha, por su nombre: así cada liga queda en su sitio y no se tapan.
+          t.filas.slice().sort(function (a, b) { return orden(String(a.LIGA), String(b.LIGA)); }).forEach(function (r, k) {
+            var on = r.ID_LIGA === S.sel;
+            s += '<circle data-sel="' + texto(r.ID_LIGA) + '" cx="' + (Math.round((cx - an / 2 + an * (k + 0.5) / t.filas.length) * 10) / 10) + '" cy="' + y(num(r.RESULTADO_EQUIPO)) + '" r="' + (on ? (movil ? 5 : 7) : movil ? 3 : 4.5) + '" class="ec5-g-pt' + (otraLiga(r) ? ' ec5-g-hueco' : '') + (on ? ' ec5-g-on' : '') + '"><title>' +
+              texto(r.LIGA + ': ' + euros(r.RESULTADO_EQUIPO, { sinCent: true }) + ' por equipo') + '</title></circle>';
+          });
+        });
+        return '<div class="ec5-graf"><h3>Lo que deja cada liga por equipo</h3><p class="aj5-nota">Después de campos, árbitros, gestión y su parte de los gastos comunes. Sin IVA.</p>' +
+          '<svg viewBox="0 0 ' + W + ' ' + H + '" font-size="11" role="group" aria-label="Lo que deja por equipo cada liga de cada temporada">' + s + '</svg>' +
+          '<div class="ec5-ley"><span><i class="ec5-l-pt"></i>Liga</span>' + (ts.some(function (t) { return t.filas.some(otraLiga); }) ? '<span><i class="ec5-l-pt ec5-l-hueco"></i>Sénior y Kopa</span>' : '') + '<span><i class="ec5-l-media"></i>Media de la temporada</span></div></div>';
       }
       function fichaLiga(r) {
-        return '<div class="aj5-fcab"><div><span class="aj5-cod">' + texto(r.COMPETICION) + '</span><h2>' + texto(r.LIGA) + '</h2><span class="aj5-suave">' + texto(num(r.EQUIPOS) + ' equipos y ' + num(r.PARTIDOS) + ' partidos, ' + num(r.JUGADOS) + ' jugados') + '</span></div></div>' +
+        return '<div class="aj5-fcab"><div><span class="aj5-cod">' + texto(r.COMPETICION) + '</span><h2>' + texto(r.LIGA) + '</h2><span class="ec5-fi' + (num(r.RESULTADO_EQUIPO) < 0 ? ' ec5-neg' : '') + '">' + euros(r.RESULTADO_EQUIPO, { sinCent: true }) + ' por equipo</span><span class="aj5-suave">' + texto(frenteMedia(r, M.rent)) + '</span></div></div>' +
           ap('Lo que deja', '', fila('Ingresos', euros(r.INGRESOS)) + fila('Campos', gasto(r.CAMPOS)) +
             (num(r.CAMPOS_COPA) ? fila('&nbsp;&nbsp;de ellos, de copas', euros(r.CAMPOS_COPA), 'ec5-suave') : '') +
             fila('Árbitros', gasto(r.ARBITROS)) + fila('Gestión', gasto(r.GESTION)) +
             fila('<b>Margen directo</b><small>' + euros(r.MARGEN_EQUIPO) + ' por equipo</small>', '<b>' + euros(r.MARGEN) + '</b>') +
             fila('Otros de la competición', gasto(r.OTROS)) + fila('Gastos generales', gasto(r.GENERALES)) +
             fila('<b>Resultado</b><small>' + euros(r.RESULTADO_EQUIPO) + ' por equipo</small>', '<b class="' + (num(r.RESULTADO) < 0 ? 'ec5-neg' : '') + '">' + euros(r.RESULTADO) + '</b>')) +
-          '<p class="aj5-nota">Los gastos comunes se reparten por equipos; los partidos de las copas incluidas, a la liga de origen de sus equipos.</p>';
+          '<p class="aj5-nota">' + texto(deDonde(r)) + '</p><p class="aj5-nota">Los gastos comunes se reparten por equipos; los partidos de las copas incluidas, a la liga de origen de sus equipos.</p>';
       }
 
       /* ---------- ventanas ---------- */
@@ -1832,6 +1917,8 @@
         }
         // T0306 · El Histórico: elegir temporada en un gráfico y ver en € o en %.
         if ((b = t.closest('[data-hsel]'))) { S.hsel = b.getAttribute('data-hsel'); pintar(); return; }
+        // T1053 · Ligas › Todas: elegir una temporada en el gráfico.
+        if ((b = t.closest('[data-lt]'))) { S.lt = b.getAttribute('data-lt'); S.sel = ''; pintar(); return; }
         if ((b = t.closest('[data-hmodo]'))) { S.hmodo = b.getAttribute('data-hmodo'); pintar(); return; }
         if ((b = t.closest('[data-partida]'))) { var k = b.getAttribute('data-partida'); S.abiertas[k] = !S.abiertas[k]; pintar(); return; }
         if ((b = t.closest('[data-cat]'))) { S.f = { categorias: [b.getAttribute('data-cat')], competicion: S.comp, desde: 1 }; S.busca = ''; ir('movimientos', 'Movimientos'); return; }
@@ -1880,6 +1967,10 @@
       });
       el.addEventListener('keydown', function (e) {
         if (e.key === 'Enter' && e.target.matches && e.target.matches('tr[data-sel], tr[data-abre], tr[data-partida], tr[data-cat]')) e.target.click();
+        if ((e.key === 'Enter' || e.key === ' ') && e.target.matches && e.target.matches('[data-lt]')) {
+          e.preventDefault(); var lt = e.target.getAttribute('data-lt'); S.lt = lt; S.sel = ''; pintar();
+          var col = cuerpo.querySelector('[data-lt="' + lt + '"]'); if (col) col.focus();
+        }
         if (e.key === 'Escape' && velo.classList.contains('abierto')) cerrar();
       });
       el.addEventListener('input', function (e) { if (e.target.id === 'ec-busca') { S.busca = e.target.value; var pos = e.target.selectionStart; pintar(); var b = $('ec-busca'); if (b) { b.focus(); try { b.setSelectionRange(pos, pos); } catch (x) {} } } });
