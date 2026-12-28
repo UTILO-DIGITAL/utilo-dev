@@ -207,16 +207,19 @@
   function segmento(v, xs) {
     return '<div class="linea seg" role="group">' + xs.map(function (x) { return '<button type="button" data-kopa="' + x[0] + '" aria-pressed="' + (v === x[0]) + '">' + esc(x[1]) + '</button>'; }).join('') + '</div>';
   }
+  /** T0312 · La Supercopa es solo su cuadro: no tiene grupos. */
+  function soloCuadro(x) { return x.comp.TIPO === 'Supercopa'; }
   /** La Kopa entera: el cuadro (cada ronda con su día) o los grupos y la clasificación conjunta de cada día, que dice quién pasa. */
   function kopa(x) {
-    var Q = M.kopa(x.id), v = S.kopa || (Q.dias.length && Q.dias.every(function (d) { return d.acabado; }) ? 'cuadro' : 'grupos'), h = '<h2 class="h">' + esc(x.nombre) + '</h2>' + segmento(v, [['grupos', L.grupos], ['cuadro', L.cuadro]]);
+    var Q = M.kopa(x.id), solo = soloCuadro(x), v = solo ? 'cuadro' : S.kopa || (Q.dias.length && Q.dias.every(function (d) { return d.acabado; }) ? 'cuadro' : 'grupos'), h = '<h2 class="h">' + esc(x.nombre) + '</h2>' + (solo ? '' : segmento(v, [['grupos', L.grupos], ['cuadro', L.cuadro]]));
     if (v === 'cuadro') {
       var cam = campeonas(x.id), cu = M.cuadro(x.id);
       if (!cu.length) return h + panel('', nada(L.sinCuadro));
       return h + (cam ? panel('', cam, '', 'camp') : '') + cu.map(function (f) {
         var d = f.dia ? mayus(M.diaDicho(f.dia)) : '';
-        return panel(f.fase === 'Consolación' ? (d ? di(L.diaCons, { DIA: d }) : L.consolacion) : d ? di(L.hastaSemis, { DIA: d }) : L.faseFinal, '<div class="cuadro">' + f.rondas.map(function (r) {
-          return '<div><h3 class="fe">' + esc(M.ronda(r.ronda, r.ps.length > 1)) + '<small>' + esc(unicos(r.ps.map(function (p) { return p.FECHA ? M.corto(p.FECHA) : L.sinFecha; })).join(', ')) + '</small></h3>' + r.ps.map(cruce).join('') + '</div>';
+        return panel(solo ? '' : f.fase === 'Consolación' ? (d ? di(L.diaCons, { DIA: d }) : L.consolacion) : d ? di(L.hastaSemis, { DIA: d }) : L.faseFinal, '<div class="cuadro">' + f.rondas.map(function (r) {
+          var fs = unicos(r.ps.map(function (p) { return p.FECHA ? M.corto(p.FECHA) : L.sinFecha; }));
+          return '<div><h3 class="fe">' + esc(M.ronda(r.ronda, r.ps.length > 1)) + '<small>' + esc(fs.join(', ')) + '</small></h3>' + r.ps.map(function (p) { return cruce(p, solo && fs.length > 1); }).join('') + '</div>';
         }).join('') + '</div>');
       }).join('');
     }
@@ -237,11 +240,11 @@
       }).join('') + '</tbody></table>');
   }
   /** Un cruce del cuadro: los dos equipos, uno encima del otro, con sus goles. */
-  function cruce(p) {
+  function cruce(p, conDia) {
     var g = M.gana(p).lado, l = function (k) {
       var x = M.lado(p, k), n = M.conMarcador(p) ? D.num(k === 'l' ? p.GOLES_LOCAL : p.GOLES_VISITANTE) : '';
       return '<span class="' + (!x.id ? 'hueco' : g === k ? 'gana' : g ? 'pierde' : '') + '">' + (x.id ? color(x.id) + '<span>' + esc(M.nombre(x.id)) + '</span>' : '<span>' + esc(x.txt) + (x.hoy ? '<small>' + esc(di(L.hoySeria, { X: M.nombre(x.hoy) })) + '</small>' : '') + '</span>') + '<b>' + n + '</b></span>';
-    }, pie = p.ESTADO === 'Libre' ? L.pasaSin : M.penaltis(p) || M.aviso(p) || (M.porJugar(p) ? M.hora(p) + (M.campo(p) ? ', ' + M.campo(p) : '') : '');
+    }, pie = p.ESTADO === 'Libre' ? L.pasaSin : M.penaltis(p) || M.aviso(p) || (M.porJugar(p) ? (conDia ? M.corto(p.FECHA) + ', ' : '') + M.hora(p) + (M.campo(p) ? ', ' + M.campo(p) : '') : '');
     return '<a class="cruce" href="#partido-' + esc(p.ID) + '">' + l('l') + l('v') + (pie ? '<small>' + esc(pie) + '</small>' : '') + '</a>';
   }
   function faseFinal(x) {
@@ -263,7 +266,7 @@
       return h + panel(una.nombre, (campeonas(una.id) || lider(una.id)) + (jugado(una) || !t.length ? '' : nada(L.nadaJugado)) + tabla(una.id) + enlaceEq(suyoEn(una), 'clasificacion'), M.nombreComp(una.comp)) + faseFinal(una) + (t.length ? leyenda() + '<p class="ej">' + esc(L.reglas + (t.some(function (e) { return e.provisional && !e.baja; }) ? ' ' + L.provisional : '') + (t.some(function (e) { return e.baja; }) ? ' ' + L.bajas : '')) + '</p>' : '') + '</div>';
     }
     return h + '<div class="dos">' + ls.map(function (x) {
-      if (x.kopa) return panel(x.nombre, campeonas(x.id) + '<div class="fila"><button type="button" class="btn" data-cl="' + esc(x.id) + '" data-kopa="grupos">' + esc(L.grupos) + '</button><button type="button" class="btn" data-cl="' + esc(x.id) + '" data-kopa="cuadro">' + esc(L.cuadro) + '</button></div>');
+      if (x.kopa) return panel(x.nombre, campeonas(x.id) + '<div class="fila">' + (soloCuadro(x) ? '' : '<button type="button" class="btn" data-cl="' + esc(x.id) + '" data-kopa="grupos">' + esc(L.grupos) + '</button>') + '<button type="button" class="btn" data-cl="' + esc(x.id) + '" data-kopa="cuadro">' + esc(L.cuadro) + '</button></div>');
       if (x.copa) return panel(x.nombre, campeonas(x.id) + nada(L.sinClas));
       return panel(x.nombre, lider(x.id) + (jugado(x) || !M.tabla(x.id).length ? '' : nada(L.nadaJugado)) + tabla(x.id, { corta: true }) + (M.tabla(x.id).length ? '<button type="button" class="lnk" data-cl="' + esc(x.id) + '">' + esc(L.verEntera) + '</button> ' + enlaceEq(suyoEn(x), 'clasificacion', 'lnk his-l') : ''));
     }).join('') + '</div>' + leyenda() + '</div>';

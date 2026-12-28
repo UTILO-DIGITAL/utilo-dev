@@ -241,7 +241,7 @@ window.NUCLEO_MONTAJE = {
    "titulo": "Ligas",
    "icono": "<path d=\"M8 4h8v5a4 4 0 0 1-8 0z\"/><path d=\"M8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4\"/><path d=\"M12 13v4M9 20h6\"/>",
    "web": "konamigas/secciones/competicion.js",
-   "version": "c945ff9582",
+   "version": "081bf9b5d8",
    "perfiles": "todos",
    "config": {},
    "api": [
@@ -287,7 +287,7 @@ window.NUCLEO_MONTAJE = {
    "titulo": "Temporada",
    "icono": "<circle cx=\"5.5\" cy=\"18\" r=\"2\"/><circle cx=\"18.5\" cy=\"6\" r=\"2\"/><path d=\"M7.5 18h7a3 3 0 0 0 0-6h-5a3 3 0 0 1 0-6h7\"/>",
    "web": "konamigas/secciones/temporada.js",
-   "version": "a006c1dc22",
+   "version": "99b141e054",
    "perfiles": [
     "socio"
    ],
@@ -309,7 +309,10 @@ window.NUCLEO_MONTAJE = {
     "kopa_grupos",
     "kopa_calendario",
     "kopa_calendario_quitar",
-    "kopa_mover_dia"
+    "kopa_mover_dia",
+    "supercopa_ver",
+    "supercopa_guardar",
+    "supercopa_publicar"
    ]
   },
   {

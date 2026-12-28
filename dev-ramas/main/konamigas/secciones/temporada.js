@@ -43,7 +43,9 @@
     temporada_calendario_deshacer: ['PARTIDOS', 'TEMPORADA_CALENDARIOS_ANTERIORES'],
     temporada_avisar: ['INSCRIPCIONES_EQUIPOS'],
     temporada_traer_equipos: ['INSCRIPCIONES_EQUIPOS', 'CONTACTOS_CAPITANAS', 'TEMPORADA_NIVELES'], // T0909
-    kopa_grupos: ['LIGAS', 'INSCRIPCIONES_EQUIPOS'], kopa_calendario: ['PARTIDOS'], kopa_calendario_quitar: ['PARTIDOS'], kopa_mover_dia: ['PARTIDOS', 'DIAS_COMPETICION']
+    kopa_grupos: ['LIGAS', 'INSCRIPCIONES_EQUIPOS'], kopa_calendario: ['PARTIDOS'], kopa_calendario_quitar: ['PARTIDOS'], kopa_mover_dia: ['PARTIDOS', 'DIAS_COMPETICION'],
+    // T0312 · la Supercopa: ver y guardar el borrador no cambian tablas (si ya está publicada, la pantalla las trae)
+    supercopa_ver: [], supercopa_guardar: [], supercopa_publicar: ['COMPETICIONES', 'LIGAS', 'INSCRIPCIONES_EQUIPOS', 'PARTIDOS']
   };
   var DIAS = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo'];
   var TIPOS = ['Liga', 'Copa', 'Supercopa', 'Kopa di Mondo', 'Torneo'];
@@ -1353,7 +1355,144 @@
   /** El día de la semana de un origen o un cruce («S3@2», «2C1»): 'Martes', o ''. */
   function diaDe(s) { var m = /@(\d)$/.exec(String(s || '')) || /^(\d)/.exec(String(s || '')); return m ? DIAS[+m[1] - 1] : ''; }
 
-  var CALC = { euros: euros, pagoFinal: pagoFinal, cuando: cuando, moverAnos: moverAnos, anoDespues: anoDespues, diasSinPartidos: diasSinPartidos, rango: rango, pasos: pasos,
+  /* ----- T0312 · la Supercopa: un mini torneo aparte con los equipos elegidos a mano. El cuadro es el de la Kopa (rondasKopa,
+   *  como supercopa.cuadro en la base). d: { equipos, sitios, tercer, horas: { C1: { fecha, hora, campo, arbitro } } } ----- */
+
+  var SC_MAX = 16, SC_MIN = 45; // equipos como mucho y minutos de cada partido
+  var SC_RONDAS = { Final: 'Final', Semifinal: 'Semifinales', Cuartos: 'Cuartos', Octavos: 'Octavos' };
+  /** ¿Se organiza a mano? Las Supercopas; no una de antes que se jugó como una liga. */
+  function esSupercopa(c, M) { return !!c && c.TIPO === 'Supercopa' && !(M.ligas || []).some(function (l) { return l.ID_COMPETICION === c.ID && !esElim(l); }); }
+  function scCuadro(d) { return (d.sitios || []).length ? rondasKopa(d.sitios, '', 'Eliminatoria', !!d.tercer, 1, 0, 1).cruces : []; }
+  /** Las columnas del cuadro: [{ ronda, nivel, ps: [{ cruce… } o, en la primera, { solo: equipo, sitio }] }], con su sitio en la primera. */
+  function scRondas(d) {
+    var cr = scCuadro(d), out = [], n = 0, prim = { nivel: 1, ps: [] };
+    if (!cr.length) return out;
+    for (var i = 0; i < d.sitios.length; i += 2) {
+      var a = d.sitios[i], b = d.sitios[i + 1];
+      if (a && b) prim.ps.push(Object.assign({ sl: i, sv: i + 1 }, cr[n++])); else prim.ps.push({ solo: a || b, sitio: a ? i : i + 1 });
+    }
+    prim.ronda = RONDA_DE[d.sitios.length / 2]; out.push(prim);
+    cr.slice(n).forEach(function (x) {
+      var u = out[out.length - 1];
+      if (u.nivel !== x.nivel) { u = { nivel: x.nivel, ronda: x.ronda, ps: [] }; out.push(u); }
+      u.ps.push(x);
+    });
+    return out;
+  }
+  /** «Cuartos, semifinales y final: 8 partidos». */
+  function scResumen(d) {
+    var rs = scRondas(d);
+    if (!rs.length) return '';
+    var t = enLista(rs.map(function (r) { return SC_RONDAS[r.ronda].toLowerCase(); }));
+    return t.charAt(0).toUpperCase() + t.slice(1) + ': ' + pl(scCuadro(d).length, 'partido', 'partidos');
+  }
+  /** El sorteo: los sitios del cuadro, con los que pasan sin jugar repartidos y, si se puede, sin dos de la misma liga en la
+   *  primera ronda. ligaDe(equipo); azar: Math.random. */
+  function scSortear(equipos, ligaDe, azar) {
+    var n = equipos.length, b = 2, mejor = [], menos = Infinity;
+    if (n < 2 || n > SC_MAX) return [];
+    while (b < n) b *= 2;
+    var k = b / 2, orden1 = [];
+    for (var o = 0; o < k; o++) orden1.push(o);
+    orden1.sort(function (x, y) { return (x % 2) - (y % 2) || x - y; });
+    for (var t = 0; t < 80 && menos > 0; t++) {
+      var e = equipos.slice(), s = [], choca = 0;
+      for (var i = e.length - 1; i > 0; i--) { var j = Math.floor(azar() * (i + 1)), z = e[i]; e[i] = e[j]; e[j] = z; }
+      for (i = 0; i < b; i++) s.push(null);
+      e.forEach(function (x, q) { s[q < k ? 2 * q : 2 * orden1[q - k] + 1] = x; });
+      for (i = 0; i < k; i++) if (s[2 * i] && s[2 * i + 1] && ligaDe(s[2 * i]) === ligaDe(s[2 * i + 1])) choca++;
+      if (choca < menos) { menos = choca; mejor = s; }
+    }
+    return mejor;
+  }
+  /** Un momento en minutos, para comparar horas de días distintos. */
+  function scMin(h) { var d = deIso(h.fecha); return Math.round(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 60000) + (+h.hora.slice(0, 2)) * 60 + (+h.hora.slice(3, 5)); }
+  function scAntes(x) { return [x.l, x.v].filter(function (o) { return /^[GP]:/.test(o); }).map(function (o) { return o.slice(2); }); }
+  /** Las horas libres para un cruce: después de los partidos de los que sale, antes de los que salen de él y sin otro en el campo. */
+  function scLibres(d, cruce, huecos) {
+    var cr = scCuadro(d), hs = d.horas || {}, yo = cr.filter(function (x) { return x.cruce === cruce; })[0], a = -Infinity, b = Infinity;
+    if (!yo) return [];
+    scAntes(yo).forEach(function (k) { if (hs[k]) a = Math.max(a, scMin(hs[k]) + SC_MIN); });
+    cr.forEach(function (x) { if (hs[x.cruce] && scAntes(x).indexOf(cruce) >= 0) b = Math.min(b, scMin(hs[x.cruce]) - SC_MIN); });
+    var otros = cr.filter(function (x) { return x.cruce !== cruce && hs[x.cruce]; }).map(function (x) { return { campo: hs[x.cruce].campo, m: scMin(hs[x.cruce]) }; });
+    return (huecos || []).filter(function (h) {
+      var m = scMin(h);
+      return m >= a && m <= b && !otros.some(function (o) { return o.campo === h.campo && Math.abs(o.m - m) < SC_MIN; });
+    });
+  }
+  /** Los días en los que se podría empezar: desde el de la competición si queda alguno; si no, desde el primero libre. */
+  function scDias(huecos, desde) {
+    var ds = [];
+    (huecos || []).forEach(function (h) { if (ds[ds.length - 1] !== h.fecha) ds.push(h.fecha); });
+    var x = ds.filter(function (f) { return !desde || f >= desde; });
+    return x.length ? x : ds;
+  }
+  /** La hora a la que empieza la primera noche: con una ronda por semana, las 20:00 (o la primera, si ese día no hay). */
+  function scPrimera(huecos, dia, modo) {
+    var hs = (huecos || []).filter(function (h) { return h.fecha === dia; }).map(function (h) { return h.hora; }).sort();
+    return (modo === 'semana' && hs.filter(function (h) { return h >= '20:00'; })[0]) || hs[0] || '';
+  }
+  /**
+   * Rellena todas las horas. modo: 'semana' (una ronda por semana, el mismo día) o 'dia' (todo el mismo día).
+   * { horas, partida (la ronda que no cabe en una noche o '' ), otro (el día al que pasa el resto, en «todo el mismo día»), faltan }.
+   */
+  function scProponer(d, huecos, modo, desde) {
+    var r = { horas: {}, partida: '', otro: '', faltan: 0 }, dias = scDias(huecos, desde), rs = scRondas(d), arb = {};
+    var tras = function (f) { // una semana después, el mismo día de la semana si se puede
+      var x = dias.filter(function (y) { return y >= sumarDias(f, 7); });
+      return x.filter(function (y) { return diaSemana(y) === diaSemana(f) && y < sumarDias(f, 29); })[0] || x[0] || '';
+    };
+    var cabenDos = function (f) {
+      var ls = scLibres(Object.assign({}, d, { horas: r.horas }), 'T', huecos).filter(function (h) { return h.fecha === f && h.hora >= scPrimera(huecos, f, modo); });
+      return ls.length > 1 && scMin(ls[ls.length - 1]) - scMin(ls[0]) >= SC_MIN;
+    };
+    var dia = dias[0] || '';
+    rs.forEach(function (ro, i) {
+      var ps = ro.ps.filter(function (p) { return p.cruce; });
+      if (ro.ronda === 'Final') ps = ps.slice().sort(function (a, b) { return a.cruce === 'T' ? -1 : b.cruce === 'T' ? 1 : 0; });
+      if (i && modo === 'semana' && Object.keys(r.horas).length) dia = tras(dia);
+      var hoyD = dia, juntos = ro.ronda === 'Final' && ps.length === 2;
+      // La final y el tercer puesto, la misma noche: si no caben los dos, los dos a la siguiente.
+      if (juntos) {
+        while (hoyD && !cabenDos(hoyD)) { if (modo === 'semana') hoyD = dias.filter(function (y) { return y > hoyD; })[0] || ''; else { hoyD = tras(hoyD); r.otro = r.otro || hoyD; } }
+        hoyD = hoyD || dia;
+      }
+      ps.forEach(function (p) {
+        var x = null, prueba = Object.assign({}, d, { horas: r.horas });
+        while (hoyD && !x) {
+          var libres = scLibres(prueba, p.cruce, huecos).filter(function (h) { return h.fecha === hoyD && h.hora >= scPrimera(huecos, hoyD, modo); });
+          // La final, después del tercer puesto y en su mismo campo, si se puede.
+          if (p.cruce === 'F' && r.horas.T && r.horas.T.fecha === hoyD) {
+            var t = r.horas.T, luego = libres.filter(function (h) { return scMin(h) >= scMin(t) + SC_MIN; });
+            libres = luego.filter(function (h) { return h.campo === t.campo; }).concat(luego);
+          }
+          x = libres[0] || null;
+          if (x) break;
+          if (modo === 'semana') { r.partida = r.partida || ro.ronda; hoyD = dias.filter(function (y) { return y > hoyD; })[0] || ''; }
+          else { hoyD = tras(hoyD); r.otro = r.otro || hoyD; }
+        }
+        if (!x) { r.faltan++; return; }
+        var k = x.fecha + ' ' + x.hora, a = x.arbitro && !(arb[k] || {})[x.arbitro] ? x.arbitro : '';
+        if (a) (arb[k] = arb[k] || {})[a] = 1;
+        r.horas[p.cruce] = { fecha: x.fecha, hora: x.hora, campo: x.campo, arbitro: a };
+      });
+      if (modo !== 'semana') dia = hoyD || dia;
+    });
+    return r;
+  }
+  /** Los pasos de su tarjeta. v: lo de supercopa_ver con lo que se está tocando. */
+  function scPasos(v) {
+    var n = (v.equipos || []).length, cr = scCuadro(v), np = cr.length, con = cr.filter(function (x) { return (v.horas || {})[x.cruce]; }).length;
+    var ju = (v.partidos || []).filter(function (p) { return p.gana; }).length;
+    return {
+      equipos: { ok: n > 1 && n <= SC_MAX, texto: n ? pl(n, 'equipo elegido', 'equipos elegidos') : 'Sin elegir' },
+      cruces: { no: !np, ok: np > 0 && con === np, texto: !np ? 'Cuando estén los equipos' : con < np ? con + ' de ' + np + ' partidos con hora' : np === 1 ? '1 partido con hora' : np + ' partidos con hora' },
+      publicar: { no: !np && !v.publicada, ok: !!v.publicada, texto: !v.publicada ? 'Aún no la ve nadie más' : ju ? ju + ' de ' + pl(np, 'partido jugado', 'partidos jugados') : 'Publicada' }
+    };
+  }
+
+  var CALC = { esSupercopa: esSupercopa, scCuadro: scCuadro, scRondas: scRondas, scResumen: scResumen, scSortear: scSortear, scLibres: scLibres, scProponer: scProponer, scDias: scDias, scPrimera: scPrimera, scPasos: scPasos,
+    euros: euros, pagoFinal: pagoFinal, cuando: cuando, moverAnos: moverAnos, anoDespues: anoDespues, diasSinPartidos: diasSinPartidos, rango: rango, pasos: pasos,
     porGrupos: porGrupos, esElim: esElim, resumenDias: resumenDias, formatoKopa: formatoKopa, categoriasKopa: categoriasKopa, sortearKopa: sortearKopa, resumenFormato: resumenFormato, tamanosGrupos: tamanosGrupos, sortearGrupos: sortearGrupos,
     posiciones: posiciones, enLista: enLista, rondasKopa: rondasKopa, bandera: bandera, seleccionLimpia: seleccionLimpia, conBandera: conBandera, sitiosKopa: sitiosKopa, cuadroNivel: cuadroNivel, porDia: porDia, repartirDias: repartirDias, diasKopaSemana: diasKopaSemana, diaDe: diaDe, horariosKopa: horariosKopa, generarKopa: generarKopa, paraGuardarKopa: paraGuardarKopa,
     nombreCruce: nombreCruce, origenKopa: origenKopa,
@@ -1386,13 +1525,15 @@
       var T = ctx.tablas;
       // S.vista: '' (los pasos), 'fechas', 'ligas' (con S.comp y S.liga) o 'nueva' (traer o empezar de cero). T0818: 'semana', 'repartir'
       // (S.comp y S.dia), 'cuadrante' (S.comp, S.dia y S.liga), 'calendario' (S.liga), 'avisar' y 'colores' (S.comp y S.liga).
+      var SC = {}; // T0312 · lo de cada Supercopa: { id: { v, pick, bus, ab, … } }
       var S = { temp: '', vista: '', comp: '', liga: '', deshacer: '', dia: '', prop: null, desRep: null, cal: null, mes: '', diaMes: '', cuFecha: '', semLiga: '', per: '', modoCu: '', hue: '', fra: '' };
       if (ctx.recordar) ctx.recordar(S, ['temp', 'vista', 'comp', 'liga', 'dia', 'mes', 'diaMes', 'cuFecha', 'semLiga', 'per', 'modoCu']); // T1085
+      // T0312 · Con &paso=sc-cruces (desde un partido de la Supercopa en Ligas), sus cruces y horas.
       // T0864 · Desde Hoy («Kopa di Mondo: faltan 2 pasos»): ?temporada=…&comp=…, esa temporada y su tarjeta a la vista.
-      var urlT = new URL(location.href), irComp = urlT.searchParams.get('comp') || '';
+      var urlT = new URL(location.href), irComp = urlT.searchParams.get('comp') || '', irPaso = urlT.searchParams.get('paso') || '';
       if (urlT.searchParams.get('temporada')) S.temp = urlT.searchParams.get('temporada');
       if (urlT.searchParams.has('temporada') || irComp) {
-        urlT.searchParams.delete('temporada'); urlT.searchParams.delete('comp'); history.replaceState(history.state, '', urlT.pathname + urlT.search);
+        urlT.searchParams.delete('temporada'); urlT.searchParams.delete('comp'); urlT.searchParams.delete('paso'); history.replaceState(history.state, '', urlT.pathname + urlT.search);
       }
 
       el.classList.add('aj5');
@@ -1427,16 +1568,18 @@
         preparar();
         $('tp-temp').innerHTML = opciones(M.temps.map(function (t) { return [t.ID, 'Temporada ' + t.NOMBRE]; }), S.temp);
         $('tp-temp').parentNode.hidden = !M.temps.length;
-        var V = { fechas: htmlFechas, semana: htmlSemana, repartir: htmlRepartir, cuadrante: htmlCampos, calendario: htmlCalendario, avisar: htmlAvisar, colores: htmlColores };
+        var V = { fechas: htmlFechas, semana: htmlSemana, repartir: htmlRepartir, cuadrante: htmlCampos, calendario: htmlCalendario, avisar: htmlAvisar, colores: htmlColores, 'sc-equipos': htmlScEquipos, 'sc-cruces': htmlScCruces };
         var html = !M.temp || S.vista === 'nueva' ? htmlNueva() : S.vista === 'ligas' && M.ixComp[S.comp] ? htmlLigas() : V[S.vista] ? V[S.vista]() : htmlPasos();
         $('tp-modo').hidden = !M.temp || ['', 'semana', 'cuadrante'].indexOf(S.vista) < 0;
         $('tp-nueva').hidden = S.vista === 'cuadrante';
         [].forEach.call($('tp-modo').querySelectorAll('button'), function (b) { b.setAttribute('aria-selected', b.getAttribute('data-vista') === S.vista ? 'true' : 'false'); });
+        var foco = S.vista.indexOf('sc-') === 0 && cuerpo.contains(document.activeElement) ? document.activeElement.id : ''; // T0312
         // El cuadro y las ligas, donde se habían dejado de lado (en el móvil no caben todos los campos).
         var lados = ['.tp-cp-w', '.tp-cp-ligas'].map(function (q) { var e = cuerpo.querySelector(q); return e ? e.scrollLeft : 0; });
         cuerpo.innerHTML = (M.temp && acabada(M.temp) && S.vista !== 'nueva' ? '<div class="aj5-toca"><span><b>La temporada ' + texto(M.temp.NOMBRE) + ' ya acabó</b>' +
           'Se puede corregir, pero lo que cambies aquí cambia lo que pasó.</span></div>' : '') + html;
         ['.tp-cp-w', '.tp-cp-ligas'].forEach(function (q, i) { var e = cuerpo.querySelector(q); if (e && lados[i]) e.scrollLeft = lados[i]; });
+        if (foco) enfocar(foco);
         botonTraer();
         el.classList.toggle('aj5-con-ficha', S.vista === 'ligas' && !!S.liga && !!cuerpo.querySelector('.aj5-ficha'));
       }
@@ -1457,6 +1600,7 @@
             '<button type="button" class="u-btn" data-vista="fechas">Fechas y festivos</button></div>');
         }
         return aviso + '<div class="aj5-pasos-l">' + comps.map(function (c) {
+          if (esSupercopa(c, M)) return tarjetaSc(c);
           var p = pasos(c, M);
           var paso = function (k, nombre, href) {
             var x = p[k];
@@ -1567,7 +1711,7 @@
         return atras() + '<div class="aj5-fcab"><div><h2>' + texto(titulo) + '</h2>' + (sub ? '<span class="aj5-suave">' + texto(sub) + '</span>' : '') + '</div>' + (extra || '') + '</div>';
       }
       function compsTemp() {
-        return M.comps.filter(function (c) { return c.ID_TEMPORADA === M.temp.ID && M.ligas.some(function (l) { return l.ID_COMPETICION === c.ID; }); })
+        return M.comps.filter(function (c) { return c.ID_TEMPORADA === M.temp.ID && !esSupercopa(c, M) && M.ligas.some(function (l) { return l.ID_COMPETICION === c.ID; }); })
           .sort(function (a, b) { return orden(a.FECHA_INICIO, b.FECHA_INICIO); });
       }
       function compDe() { var c = M.ixComp[S.comp]; if (c && c.ID_TEMPORADA === M.temp.ID) return c; c = compsTemp()[0]; if (c) S.comp = c.ID; return c || null; }
@@ -2280,6 +2424,275 @@
         return false;
       }
 
+      /* ---------- T0312 · la Supercopa: equipos, cruces y horas, publicar (maqueta con el visto bueno de Javi, 28/12/2026) ---------- */
+
+      /** Lo de una Supercopa, traído de la base la primera vez (se pinta al llegar). */
+      function sc(id) {
+        if (!SC[id]) {
+          var x = SC[id] = { v: null, pick: null, bus: '', ab: {}, version: 0, cola: Promise.resolve(), espera: 0 };
+          traerSc(id).catch(function (e) { x.fallo = limpio(e); if (ctx.abierta()) pintar(); });
+        }
+        return SC[id];
+      }
+      function traerSc(id) { return ctx.llamar('supercopa_ver', [{ competicion: id }]).then(function (r) { SC[id].v = r; SC[id].fallo = ''; if (ctx.abierta()) pintar(); }); }
+      function datosSc(v) { return { equipos: v.equipos, sitios: v.sitios, tercer: v.tercer, horas: v.horas }; }
+      /** Guarda lo que se ha tocado, un poco después para juntar toques seguidos. Si la base dice que no, se dice y se vuelve a lo guardado. */
+      function guardarSc(id, ya) {
+        var x = SC[id]; x.version++; x.porGuardar = true;
+        clearTimeout(x.espera);
+        if (ya) return mandarSc(id);
+        x.espera = setTimeout(function () { mandarSc(id); }, 500);
+      }
+      function mandarSc(id) {
+        var x = SC[id]; clearTimeout(x.espera);
+        x.cola = x.cola.then(function () {
+          if (!x.porGuardar) return;
+          x.porGuardar = false;
+          var ver = x.version, pub = x.v.publicada;
+          return ctx.llamar('supercopa_guardar', [{ competicion: id, datos: datosSc(x.v) }]).then(function (r) {
+            if (x.version === ver) { x.v = r; if (ctx.abierta()) pintar(); }
+            if (pub) T.refrescar(CAMBIA.supercopa_publicar, true).catch(nada);
+          }, function (e) { x.porGuardar = false; ctx.aviso(limpio(e)); return traerSc(id).catch(nada); });
+        });
+        return x.cola;
+      }
+      function mandarPendientes() { Object.keys(SC).forEach(function (id) { if (SC[id].porGuardar) mandarSc(id); }); }
+      function enfocar(id) {
+        var e = id && cuerpo.querySelector('#' + id);
+        if (!e) return;
+        e.focus({ preventScroll: true });
+        if (e.id === 'sc-bus') e.setSelectionRange(e.value.length, e.value.length);
+      }
+      function ligaSc(v) { var o = {}; v.ligas.forEach(function (l) { l.equipos.forEach(function (e) { o[e.ie] = { id: l.id, n: e.equipo }; }); }); return o; }
+      function nomEqSc(v, ie) { return (ligaSc(v)[ie] || {}).n || (M.ixInsc[ie] || {}).NOMBRE_EQUIPO || ie; }
+      function sortearSc(v) { var l = ligaSc(v); v.sitios = scSortear(v.equipos, function (e) { return (l[e] || {}).id; }, Math.random); v.horas = {}; }
+      function cuandoSc(h) { return diaSemana(h.fecha) + ' ' + fecha(h.fecha, true) + ' a las ' + hora(h.hora); }
+      function dondeSc(h) { return ((M.ixCampos[h.campo] || {}).NOMBRE || h.campo) + ', ' + (h.arbitro ? (M.ixStaff[h.arbitro] || {}).APODO || h.arbitro : 'sin árbitro'); }
+      function ladoSc(v, o) {
+        var m = /^([GP]):(.+)$/.exec(o);
+        return m ? (m[1] === 'G' ? 'Ganadora de ' : 'La que pierde la ') + nombreCruce(m[2]).toLowerCase() : nomEqSc(v, o);
+      }
+      function cargandoSc(x) { return x.fallo ? vacio('No se ha podido traer la Supercopa', x.fallo) : window.UN.esqueleto('bloques', ['t', 56, 56, 56], 'Buscando los equipos…'); }
+
+      function tarjetaSc(c) {
+        var x = sc(c.ID), p = x.v && scPasos(x.v);
+        var paso = function (k, vista, nombre) {
+          var y = p ? p[k] : { no: true, texto: x.fallo || 'Un momento…' };
+          return '<button type="button" class="aj5-paso' + (y.ok ? ' ok' : y.no ? ' tp-nada' : '') + '"' + (y.no ? ' disabled' : '') + ' data-paso="' + vista + '" data-comp="' + texto(c.ID) + '">' + (y.ok ? ICO_OK : ICO_FALTA) +
+            '<span><b>' + texto(nombre) + '</b>' + texto(y.texto) + '</span></button>';
+        };
+        var ci = cierre(c, M.premios, hoy());
+        return '<section class="aj5-comp" data-tp-comp="' + texto(c.ID) + '"><div class="aj5-comp-cab"><div><h2>' + texto(nomComp(c)) + '</h2><span class="aj5-suave">Un mini torneo aparte, cuando acaben las ligas</span></div>' +
+          '<button type="button" class="u-btn" data-comp-editar="' + texto(c.ID) + '">Editar la competición</button></div><div class="aj5-pasos">' +
+          paso('equipos', 'sc-equipos', 'Equipos') + paso('cruces', 'sc-cruces', 'Cruces y horas') + paso('publicar', 'sc-cruces', 'Publicar') +
+          '<a class="aj5-paso tp-cierre' + (ci.estado === 'ok' ? ' ok' : ' tp-' + ci.estado) + '" href="?s=ligas&pestana=premios&temporada=' + encodeURIComponent(c.ID_TEMPORADA) + '&comp=' + encodeURIComponent(c.ID) + '" data-sx="LIGAS">' +
+          (ci.estado === 'ok' ? ICO_OK : ICO_FALTA) + '<span><b>Premios</b>' + texto(ci.texto) + '</span></a></div></section>';
+      }
+
+      function sinTildes(t) { return String(t).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase(); }
+      function htmlScEquipos() {
+        var c = M.ixComp[S.comp];
+        if (!c || !esSupercopa(c, M)) { S.vista = ''; return htmlPasos(); }
+        var x = sc(c.ID), v = x.v;
+        if (!v) return cab('Quién va a la ' + nomComp(c)) + cargandoSc(x);
+        var n = v.equipos.length, bu = sinTildes(x.bus.trim());
+        var html = v.ligas.map(function (l) {
+          var ver = l.equipos.filter(function (e, i) { return bu ? sinTildes(e.equipo).indexOf(bu) >= 0 : x.ab[l.id] || i < 2 || v.equipos.indexOf(e.ie) >= 0; }), mas = l.equipos.length - ver.length;
+          if (!ver.length) return '';
+          return '<section class="tp-sc-liga"><h3>' + texto(l.nombre) + '</h3>' +
+            (l.acaba ? '<small class="tp-sc-ojo">' + texto(l.acaba < hoy() ? 'Le faltan resultados por apuntar' : 'Aún se juega: ' + (l.final ? 'la final es' : 'el último partido es') + ' el ' + diaSemana(l.acaba).toLowerCase() + ' ' + fecha(l.acaba, true)) + '</small>' : '') +
+            ver.map(function (e) {
+              return '<label class="tp-sc-eq"><input type="checkbox" id="sc-' + texto(e.ie) + '" data-sc-eq="' + texto(e.ie) + '"' + (v.equipos.indexOf(e.ie) >= 0 ? ' checked' : '') + (v.empezada ? ' disabled' : '') + '>' +
+                '<span><b>' + texto(e.equipo) + '</b><small>' + texto(e.puesto) + '</small></span></label>';
+            }).join('') +
+            (!bu && (x.ab[l.id] || mas) ? '<button type="button" class="tp-sc-mas" id="sc-ab-' + texto(l.id) + '" data-sc-ab="' + texto(l.id) + '" aria-expanded="' + !!x.ab[l.id] + '">' + (x.ab[l.id] ? 'Ver menos' : mas === 1 ? 'Ver el otro' : 'Ver los otros ' + mas) + '</button>' : '') + '</section>';
+        }).join('');
+        var malo = n < 2 ? 'Hacen falta dos o más' : n > SC_MAX ? 'Como mucho, ' + SC_MAX : '';
+        return cab('Quién va a la ' + nomComp(c), v.empezada ? 'Ya se ha jugado un partido: los equipos no cambian.' : 'Marca los equipos que queráis, de cualquier liga.',
+          v.empezada || !v.ligas.length ? '' : '<button type="button" class="u-btn" id="sc-camp" data-sc-camp>Marcar las campeonas</button>') +
+          (v.ligas.length ? '<label class="aj5-busca"><span class="u-oculto">Buscar un equipo</span><input type="search" id="sc-bus" placeholder="Buscar un equipo" autocomplete="off" value="' + texto(x.bus) + '"></label>' +
+            '<div class="tp-sc-ligas">' + (html || '<p>Ningún equipo se llama así.</p>') + '</div>'
+            : vacio('Aún no hay equipos en las ligas', 'Cuando las ligas de esta temporada tengan sus equipos, se eligen aquí.')) +
+          (v.empezada || !v.ligas.length ? '' : '<div class="tp-sc-pie"><div role="status"><b>' + texto(pl(n, 'equipo elegido', 'equipos elegidos')) + '</b><small' + (n > SC_MAX ? ' class="tp-sc-ojo"' : '') + '>' + texto(malo || scResumen(v)) + '</small></div>' +
+            '<button type="button" class="u-btn u-btn-accion" data-sc-ver' + (malo ? ' disabled' : '') + '>Ver los cruces</button></div>');
+      }
+
+      function htmlScCruces() {
+        var c = M.ixComp[S.comp];
+        if (!c || !esSupercopa(c, M)) { S.vista = ''; return htmlPasos(); }
+        var x = sc(c.ID), v = x.v;
+        if (!v) return cab('Cruces y horas', nomComp(c)) + cargandoSc(x);
+        var rs = scRondas(v), bl = v.empezada, ix = {}, faltan = scCuadro(v).filter(function (k) { return !v.horas[k.cruce]; }).length;
+        if (!rs.length) return cab('Cruces y horas', nomComp(c)) + vacio('Aún no hay equipos', 'Los cruces salen al elegir dos o más.', '<button type="button" class="u-btn" data-paso="sc-equipos" data-comp="' + texto(c.ID) + '">Elegir los equipos</button>');
+        v.partidos.forEach(function (p) { ix[p.cruce] = p; });
+        var boton = function (ie, sitio, solo) {
+          return bl ? '<div class="lg-cu-l' + (solo ? ' tp-sc-solo' : '') + '"><span>' + texto(nomEqSc(v, ie)) + '</span></div>'
+            : '<button type="button" class="lg-cu-l' + (solo ? ' tp-sc-solo' : '') + '" id="sc-s' + sitio + '" data-sc-sitio="' + sitio + '" aria-pressed="' + (x.pick === sitio) + '"><span>' + texto(nomEqSc(v, ie)) + '</span></button>';
+        };
+        var lado = function (k, p, cual, sitio) {
+          var o = cual === 'l' ? k.l : k.v, ie = p && (cual === 'l' ? p.local : p.visitante);
+          if (sitio !== undefined && !bl) return boton(o, sitio);
+          if (!ie && /^[GP]:/.test(o)) return '<div class="lg-cu-l lg-cu-fut"><span>' + texto(ladoSc(v, o)) + '</span></div>';
+          ie = ie || o;
+          var g = p && (cual === 'l' ? p.goles_local : p.goles_visitante);
+          return '<div class="lg-cu-l' + (p && p.gana === ie ? ' lg-gana' : '') + '"><span>' + texto(nomEqSc(v, ie)) + '</span>' + (g === null || g === undefined ? '' : '<b>' + texto(g) + '</b>') + '</div>';
+        };
+        var cruce = function (k) {
+          if (k.solo) return '<div class="tp-sc-p">' + boton(k.solo, k.sitio, true) + '<small class="tp-sc-cu">Pasa sin jugar esta ronda</small></div>';
+          var p = ix[k.cruce], h = v.horas[k.cruce], hecho = p && p.gana, n = nombreCruce(k.cruce);
+          var estado = !p ? '' : hecho && p.penaltis_local != null ? 'Penaltis: ' + p.penaltis_local + '-' + p.penaltis_visitante : hecho ? (p.estado === 'Anulado' ? 'Sin jugar: un equipo se retiró' : 'Jugado') : '';
+          var pend = p && !p.recupera && (p.estado === 'Aplazado' || p.estado === 'Suspendido') ? p.estado : '';
+          return '<div class="tp-sc-p">' + (k.cruce === 'T' ? '<h4>Tercer puesto</h4>' : '') + lado(k, p, 'l', k.sl) + lado(k, p, 'v', k.sv) +
+            (hecho ? '<small class="tp-sc-cu">' + texto(estado) + (h && p.estado !== 'Anulado' ? '<br>' + texto(cuandoSc(h)) : '') + '</small>'
+              : '<button type="button" class="tp-sc-cu' + (h && !pend ? '' : ' tp-sc-ojo') + '" id="sc-h' + k.cruce + '" data-sc-hora="' + k.cruce + '" aria-label="' + texto(n + ': ' + (pend ? pend.toLowerCase() + ', poner otro día' : h ? cuandoSc(h) + ', cambiar' : 'poner día y hora')) + '">' +
+                (pend ? pend + ': poner otro día' : h ? texto(cuandoSc(h)) + '<small>' + texto(dondeSc(h)) + '</small>' : 'Poner día y hora') + '</button>') + '</div>';
+        };
+        var avisoSc = x.pick !== null ? toca(nomEqSc(v, v.sitios[x.pick]), 'Toca el equipo con el que se cambia el sitio.', '', true)
+          : !v.publicada ? '' : (ix.F || {}).gana ? toca('Campeona: ' + nomEqSc(v, ix.F.gana), 'Ya se ha jugado la final.', '', true) : bl ? toca('En juego', 'Quien gana pasa sola a la siguiente ronda. Los días se pueden cambiar.', '', true)
+          : toca('Publicada', 'Se ve en Ligas, en la web y en los partidos de cada jugadora. Hasta que se juegue el primero, puedes cambiar los cruces.', '', true);
+        return cab('Cruces y horas', bl ? scResumen(v) : 'Toca dos equipos para cambiarlos de sitio.', bl ? '' : '<span class="n-botones">' +
+            (v.publicada ? '' : '<button type="button" class="u-btn" id="sc-sortear" data-sc-sortear>Sortear otra vez</button>') + '<button type="button" class="u-btn" id="sc-proponer" data-sc-proponer>Proponer las horas</button></span>') +
+          '<div role="status">' + avisoSc + '</div><div class="tp-sc-cuadro">' + rs.map(function (r) {
+            return '<section class="tp-sc-r"><h3>' + texto(SC_RONDAS[r.ronda]) + '</h3><div>' + r.ps.map(cruce).join('') + '</div></section>';
+          }).join('') + '</div>' +
+          (bl || !conTercero(v) ? '' : '<label class="aj5-check"><input type="checkbox" id="sc-tercer" data-sc-tercer' + (v.tercer ? ' checked' : '') + '><span>Jugar también el tercer puesto</span></label>') +
+          (v.publicada ? '' : '<div class="tp-sc-pie"><div role="status"><b>' + (faltan ? pl(faltan, 'partido sin hora', 'partidos sin hora') : 'Todo con día y hora') + '</b><small>Aún no lo ve nadie más</small></div>' +
+            '<button type="button" class="u-btn u-btn-accion" id="sc-publicar" data-sc-publicar' + (faltan ? ' disabled' : '') + '><span>Publicar<span class="tp-sc-largo"> la Supercopa</span></span></button></div>');
+      }
+      /** ¿Hay dos semifinales? Con tres equipos, una pasa sola y no hay tercer puesto. */
+      function conTercero(v) { return scCuadro(Object.assign({}, v, { tercer: true })).some(function (k) { return k.cruce === 'T'; }); }
+
+      /* La hora de un partido. */
+      function formHoraSc(id, k) {
+        var x = SC[id], v = x.v, cr = scCuadro(v).filter(function (y) { return y.cruce === k; })[0], h = v.horas[k];
+        var libres = scLibres(v, k, v.huecos), campoN = function (a) { return (M.ixCampos[a] || {}).NOMBRE || a; };
+        // La suya cuenta como libre aunque ya no salga entre los horarios (lo que se quedó puesto no se pierde al abrirla).
+        if (h && !libres.some(function (q) { return q.fecha === h.fecha && q.hora === h.hora && q.campo === h.campo; })) libres = libres.concat([h]);
+        var dias = libres.map(function (q) { return q.fecha; }).sort().filter(function (f, i, a) { return a[i - 1] !== f; });
+        var p = v.partidos.filter(function (y) { return y.cruce === k; })[0] || {};
+        if (!dias.length) { ctx.aviso('No queda ninguna hora libre para ' + nombreCruce(k).toLowerCase() + '.'); return; }
+        var dia = h && dias.indexOf(h.fecha) >= 0 ? h.fecha : scDias(libres, (M.ixComp[id] || {}).FECHA_INICIO)[0] || dias[0];
+        var horas = function (f) {
+          var ls = libres.filter(function (q) { return q.fecha === f; }).sort(function (a, b) { return orden(a.hora, b.hora) || orden(campoN(a.campo), campoN(b.campo)); });
+          return ls.map(function (q, i) {
+            return '<label><input type="radio" name="sc-hu" value="' + texto(q.hora + '|' + q.campo) + '"' + (h && h.fecha === f && h.hora === q.hora && h.campo === q.campo ? ' checked' : '') + '><span>' + texto(hora(q.hora) + ', ' + campoN(q.campo)) + '</span></label>';
+          }).join('') || '<p>Ese día no queda ninguna.</p>';
+        };
+        var lados = [p.local ? nomEqSc(v, p.local) : ladoSc(v, cr.l), p.visitante ? nomEqSc(v, p.visitante) : ladoSc(v, cr.v)].map(function (t, i) { return /^(Ganadora|La que)/.test(t) ? (i ? (/^G/.test(t) ? 'la g' + t.slice(1) : 'l' + t.slice(1)) : (/^G/.test(t) ? 'La g' + t.slice(1) : t)) : t; });
+        var tocado = !!h;
+        formulario(nombreCruce(k), lados.join(' contra '),
+          campo('Día', sel('sc-dia', dias.map(function (f) { return [f, diaSemana(f) + ' ' + fecha(f, true)]; }), dia)) +
+          '<div class="u-campo"><span class="u-etiqueta" id="sc-lh">Horas libres</span><div class="tp-sc-hu" id="sc-horas" role="radiogroup" aria-labelledby="sc-lh">' + horas(dia) + '</div>' +
+            (scAntes(cr).length ? '<small class="aj5-ayuda">Siempre después de los partidos de los que sale.</small>' : '') + '</div>' +
+          campo('Árbitro', sel('sc-arb', staffOps('arbitro'), h && h.arbitro, 'Sin árbitro')), 'Guardar la hora', function () {
+            var r = vent.querySelector('[name=sc-hu]:checked');
+            if (!r) { var u = vent.querySelector('[name=sc-hu]'); if (u) u.focus(); throw new Error('Elige una hora.'); }
+            var q = r.value.split('|');
+            v = x.v; v.horas = Object.assign({}, v.horas); v.horas[k] = { fecha: val('sc-dia'), hora: q[0], campo: q[1], arbitro: val('sc-arb') };
+            // Publicada, se espera a la base: si dice que no, no se dice «guardada».
+            if (!v.publicada) { guardarSc(id); return 'Hora guardada'; }
+            return ctx.llamar('supercopa_guardar', [{ competicion: id, datos: datosSc(v) }]).then(function (n) { x.v = n; T.refrescar(CAMBIA.supercopa_publicar, true).catch(nada); return 'Hora guardada'; },
+              function (e) { traerSc(id).catch(nada); throw e; });
+          });
+        vent.onchange = function (e) {
+          if (e.target.id === 'sc-dia') vent.querySelector('#sc-horas').innerHTML = horas(e.target.value);
+          if (e.target.id === 'sc-arb') tocado = true;
+          // Al elegir hora, su árbitro de siempre, si aún no se ha elegido otro.
+          if (e.target.name === 'sc-hu' && !tocado) {
+            var q = e.target.value.split('|'), hu = libres.filter(function (y) { return y.fecha === val('sc-dia') && y.hora === q[0] && y.campo === q[1]; })[0];
+            vent.querySelector('#sc-arb').value = (hu && hu.arbitro) || '';
+          }
+        };
+      }
+      function formProponerSc(id) {
+        var x = SC[id], v = x.v, desde = (M.ixComp[id] || {}).FECHA_INICIO, d0 = scDias(v.huecos, desde)[0];
+        if (!d0) { ctx.aviso('No queda ningún horario libre cuando acaban las ligas. Añádelos en los horarios de una liga o alarga la temporada.'); return; }
+        var dt = diaSemana(d0).toLowerCase() + ' ' + fecha(d0, true);
+        formulario('Proponer las horas', 'Rellena todos los partidos y luego cambias los que quieras.' + (Object.keys(v.horas).length ? ' Las horas que ya has puesto se pierden.' : ''),
+          '<div class="tp-sc-modos" role="radiogroup" aria-label="Cómo repartirlas"><label class="aj5-check"><input type="radio" name="sc-modo" value="semana" checked><span>Una ronda por semana<small>Desde el ' + texto(dt) + ', a partir de las ' + texto(scPrimera(v.huecos, d0, 'semana')) + '</small></span></label>' +
+          '<label class="aj5-check"><input type="radio" name="sc-modo" value="dia"><span>Todo el mismo día<small>El ' + texto(dt) + ', desde las ' + texto(scPrimera(v.huecos, d0, 'dia')) + '</small></span></label></div>',
+          'Proponer las horas', function () {
+            var modo = vent.querySelector('[name=sc-modo]:checked').value;
+            v = x.v;
+            var r = scProponer(v, v.huecos, modo, desde);
+            if (r.faltan && v.publicada) throw new Error('No caben todos los partidos antes de que acabe la temporada.');
+            v.horas = r.horas; guardarSc(id);
+            return r.faltan ? 'No caben todos antes de que acabe la temporada: ' + pl(r.faltan, 'partido se queda', 'partidos se quedan') + ' sin hora'
+              : r.otro ? 'No cabía todo en un día: el resto, el ' + diaSemana(r.otro).toLowerCase() + ' ' + fecha(r.otro, true)
+              : r.partida ? (r.partida === 'Final' ? 'La final no cabe' : (r.partida === 'Semifinal' ? 'Las ' : 'Los ') + SC_RONDAS[r.partida].toLowerCase() + ' no caben') + ' en una noche: ' + (r.partida === 'Final' ? 'sigue' : 'siguen') + ' al día siguiente'
+              : 'Horas propuestas para todos los partidos';
+          });
+      }
+      function formPublicarSc(id) {
+        var x = SC[id], n = x.v.equipos.length;
+        formulario('¿Publicar la Supercopa?', 'Sale en Ligas' + (si((M.ixComp[id] || {}).OCULTA_WEB) ? '' : ', en la web') + ' y en los partidos de cada jugadora.',
+          '<label class="aj5-check"><input type="checkbox" id="sc-correo" checked><span>Avisar por correo a las ' + n + ' capitanas</span></label>', 'Publicar la Supercopa', function () {
+            var avisar = val('sc-correo');
+            return mandarSc(id).then(function () { return llamar('supercopa_publicar', { competicion: id, avisar: avisar }); }).then(function (r) {
+              x.v = r;
+              if (!avisar) return 'Publicada, sin avisar por correo';
+              return r.enviados ? 'Publicada. Correo enviado a ' + pl(r.enviados, 'capitana', 'capitanas') + (r.sinCorreo ? '; ' + r.sinCorreo + ' sin correo' : '') : 'Publicada. Ninguna capitana tiene correo: avísalas tú';
+            });
+          });
+      }
+      /** Cambia quién va: sorteo nuevo y sin horas. Si ya está publicada, se pregunta antes: vuelve a estar sin publicar. */
+      function cambiarEquiposSc(id, equipos, aviso1) {
+        var x = SC[id], hacer = function (ya) {
+          x.v.equipos = equipos; x.pick = null; sortearSc(x.v);
+          return guardarSc(id, ya);
+        };
+        if (!x.v.publicada) { hacer(); if (aviso1) ctx.aviso(aviso1); pintar(); return; }
+        pintar(); // la casilla, como estaba hasta que diga que sí
+        confirmar('¿Cambiar los equipos?', 'Ya está publicada: deja de verse, con cruces nuevos y sin horas, hasta que la publiques otra vez.', 'Cambiar los equipos', function () {
+          return hacer(true).then(function () { return x.v.publicada ? '' : 'Al cambiar los equipos, vuelve a estar sin publicar'; });
+        });
+      }
+      function clicSupercopa(t) {
+        var b, id = S.comp, x = SC[id], v = x && x.v;
+        if (t.closest('[data-vista], [data-paso], #tp-nueva')) { mandarPendientes(); if (x) x.pick = null; return false; }
+        if (!v || S.vista.indexOf('sc-') !== 0) return false;
+        if ((b = t.closest('[data-sc-ab]'))) { b = b.getAttribute('data-sc-ab'); x.ab[b] = !x.ab[b]; pintar(); return true; }
+        if (t.closest('[data-sc-camp]')) {
+          // La primera de cada liga: su campeona o, si no ha acabado o no tiene final, quien va primera.
+          var ya = v.equipos, c = v.ligas.filter(function (l) { return l.equipos[0] && l.equipos[0].puesto; }).map(function (l) { return l.equipos[0].ie; }).filter(function (e) { return ya.indexOf(e) < 0; });
+          if (!c.length) ctx.aviso('Ya estaban todas'); else cambiarEquiposSc(id, ya.concat(c), pl(c.length, 'campeona marcada', 'campeonas marcadas'));
+          return true;
+        }
+        if (t.closest('[data-sc-ver]')) { mandarPendientes(); S.vista = 'sc-cruces'; pintar(); window.scrollTo(0, 0); return true; }
+        if (t.closest('[data-sc-sortear]')) { x.pick = null; sortearSc(v); guardarSc(id); ctx.aviso('Cruces nuevos. Las horas se vuelven a poner.'); pintar(); return true; }
+        if (t.closest('[data-sc-proponer]')) { formProponerSc(id); return true; }
+        if (t.closest('[data-sc-publicar]')) { formPublicarSc(id); return true; }
+        if ((b = t.closest('[data-sc-hora]'))) { formHoraSc(id, b.getAttribute('data-sc-hora')); return true; }
+        if ((b = t.closest('[data-sc-sitio]'))) {
+          var i = +b.getAttribute('data-sc-sitio'), j = x.pick;
+          x.pick = j === null ? i : null;
+          if (j !== null && j !== i) {
+            var A = v.sitios[i], B = v.sitios[j];
+            v.sitios = v.sitios.slice(); v.sitios[i] = B; v.sitios[j] = A; guardarSc(id);
+            ctx.aviso(nomEqSc(v, A) + ' y ' + nomEqSc(v, B) + ', cambiadas de sitio');
+          }
+          pintar(); return true;
+        }
+        return false;
+      }
+      function cambioSupercopa(t) {
+        var id = S.comp, x = SC[id], v = x && x.v, e = t.getAttribute && t.getAttribute('data-sc-eq');
+        if (!v || S.vista.indexOf('sc-') !== 0) return false;
+        if (e) { cambiarEquiposSc(id, t.checked ? v.equipos.concat(e) : v.equipos.filter(function (y) { return y !== e; })); return true; }
+        if (t.hasAttribute('data-sc-tercer')) {
+          v.tercer = t.checked; v.horas = Object.assign({}, v.horas);
+          if (!t.checked) delete v.horas.T;
+          else if (v.publicada) { // publicada, todos los partidos llevan hora: la primera libre del día de la final, o la que haya
+            var ls = scLibres(v, 'T', v.huecos), h = ls.filter(function (q) { return v.horas.F && q.fecha === v.horas.F.fecha; })[0] || ls[0];
+            if (!h) { v.tercer = false; ctx.aviso('No queda ninguna hora libre para el tercer puesto.'); pintar(); return true; }
+            v.horas.T = { fecha: h.fecha, hora: h.hora, campo: h.campo, arbitro: h.arbitro || '' };
+            ctx.aviso('Tercer puesto, el ' + cuandoSc(h).toLowerCase());
+          }
+          guardarSc(id); pintar(); return true;
+        }
+        return false;
+      }
+
       /* ---------- Avisar a las capitanas (L50 y L51) ---------- */
 
       function eligeLiga(c, f) {
@@ -2622,6 +3035,7 @@
           });
       }
       function formCompeticion(c) {
+        var esSc = function () { return val('f-tipo') === 'Supercopa' && (!c || c.TIPO !== 'Supercopa' || esSupercopa(c, M)); }; // T0312
         var otras = M.comps.filter(function (x) { return x.ID_TEMPORADA === M.temp.ID && (!c || x.ID !== c.ID) && !si(x.INCLUIDA); }).map(function (x) { return [x.ID, x.NOMBRE_COMERCIAL || x.NOMBRE]; });
         var orig = c ? (M.origen.filter(function (o) { return o.ID_COMPETICION === c.ID; })[0] || {}).ID_COMPETICION_ORIGEN : '';
         formulario(c ? 'Editar ' + (c.NOMBRE_COMERCIAL || c.NOMBRE) : 'Competición nueva', 'Temporada ' + M.temp.NOMBRE,
@@ -2629,43 +3043,59 @@
           // T0871 · Si sale en konamigas.com (OCULTA_WEB, al revés): sin marcar, ni inscripción ni consulta pública.
           '<div class="u-campo"><label class="aj5-check"><input type="checkbox" id="f-web"' + (c && si(c.OCULTA_WEB) ? '' : ' checked') + '><span>Sale en konamigas.com</span></label>' +
             '<small class="aj5-ayuda">Sin marcar, no sale en la web: ni para inscribirse, ni con su enlace, ni en los resultados. Para prepararla con calma.</small></div>' +
-          '<div class="aj5-dos">' + campo('Qué es', sel('f-tipo', TIPOS, c ? c.TIPO : 'Liga')) + campo('Cómo se juega', sel('f-formato', M.formatos.map(function (f) { return [f.ID, f.NOMBRE]; }), c && c.ID_FORMATO)) + '</div>' +
+          '<div class="aj5-dos">' + campo('Qué es', sel('f-tipo', TIPOS, c ? c.TIPO : 'Liga')) + '<div id="f-como">' + campo('Cómo se juega', sel('f-formato', M.formatos.map(function (f) { return [f.ID, f.NOMBRE]; }), c && c.ID_FORMATO)) + '</div></div>' +
+          // T0312 · La Supercopa no pide nada más: sus equipos se eligen a mano en su tarjeta.
+          '<p class="aj5-nota" id="f-sc" hidden>Un mini torneo aparte, sin cobro. Al añadirla, eliges los equipos, los cruces y sus horas.</p><div id="f-pagar">' +
           '<div class="u-campo"><span class="u-etiqueta">¿Se paga?</span><div class="aj5-seg" role="radiogroup"><label><input type="radio" name="f-paga" value="aparte"' + (!c || !si(c.INCLUIDA) ? ' checked' : '') + '><span>Aparte</span></label>' +
             '<label><input type="radio" name="f-paga" value="incluida"' + (c && si(c.INCLUIDA) ? ' checked' : '') + '><span>Incluida en otra</span></label></div></div>' +
           '<div id="f-inc">' + campo('Sus equipos salen de', sel('f-orig', otras, orig, otras.length ? undefined : 'No hay otra competición'), 'No pagan inscripción.') + '</div>' +
           '<div id="f-apa"><div class="aj5-dos">' + campo('Señal', inp('f-senal', c ? c.SENAL : 100, 'number', ' min="0" step="0.01" inputmode="decimal"'), 'Para confirmar un equipo.') +
             campo('Pago final, días antes de empezar', inp('f-pago', c && c.DIAS_PAGO_FINAL !== '' && c.DIAS_PAGO_FINAL != null ? c.DIAS_PAGO_FINAL : 14, 'number', ' min="0" step="1" inputmode="numeric"'),
               'El resto de la inscripción. Quien se inscribe más tarde, 14 días desde que se inscribe.') + '</div>' +
-            campo('Partidos por equipo', inp('f-partidos', c && c.PARTIDOS_EQUIPO, 'number', ' min="1"')) + '</div>' +
+            campo('Partidos por equipo', inp('f-partidos', c && c.PARTIDOS_EQUIPO, 'number', ' min="1"')) + '</div></div>' +
           '<div class="aj5-dos">' + campo('Empieza', inp('f-inicio', c ? c.FECHA_INICIO : M.temp.FECHA_INICIO, 'date', ' min="' + M.temp.FECHA_INICIO + '" max="' + M.temp.FECHA_FIN + '"')) +
             campo('Acaba', inp('f-fin', c ? c.FECHA_FIN : M.temp.FECHA_FIN, 'date', ' min="' + M.temp.FECHA_INICIO + '" max="' + M.temp.FECHA_FIN + '"')) + '</div>' +
-          campo('Semana para recuperar aplazados', inp('f-desc', c && c.DESCANSO_CADA, 'number', ' min="1"'), 'Cada cuántas jornadas. Vacía: ninguna.') +
+          '<div id="f-solo-liga">' + campo('Semana para recuperar aplazados', inp('f-desc', c && c.DESCANSO_CADA, 'number', ' min="1"'), 'Cada cuántas jornadas. Vacía: ninguna.') +
           // T0972 · Si tiene carta de aplazamiento (SIN_CARTA, al revés). Nueva: marcada si es una Liga, y sigue al tipo hasta que se toca.
           '<div class="u-campo"><label class="aj5-check"><input type="checkbox" id="f-carta"' + ((c ? !si(c.SIN_CARTA) : true) ? ' checked' : '') + '><span>Con carta de aplazamiento</span></label>' +
-            '<small class="aj5-ayuda">Cada equipo puede aplazar un partido por temporada avisando a tiempo. Sin marcar, un partido que no se juega se sanciona como no presentado (60 €).</small></div>',
+            '<small class="aj5-ayuda">Cada equipo puede aplazar un partido por temporada avisando a tiempo. Sin marcar, un partido que no se juega se sanciona como no presentado (60 €).</small></div></div>',
           c ? 'Guardar la competición' : 'Añadir la competición', function () {
-            var inc = vent.querySelector('[name=f-paga]:checked').value === 'incluida';
+            var sc = esSc(), inc = sc || vent.querySelector('[name=f-paga]:checked').value === 'incluida';
             var v = { ID_TEMPORADA: M.temp.ID, NOMBRE: val('f-nombre'), NOMBRE_COMERCIAL: val('f-com'), TIPO: val('f-tipo'), ID_FORMATO: val('f-formato'), INCLUIDA: inc,
               SENAL: inc || val('f-senal') === '' ? '' : num(val('f-senal')), DIAS_PAGO_FINAL: inc || val('f-pago') === '' ? '' : num(val('f-pago')), PARTIDOS_EQUIPO: val('f-partidos') === '' ? '' : num(val('f-partidos')),
               FECHA_INICIO: val('f-inicio'), FECHA_FIN: val('f-fin'), DESCANSO_CADA: val('f-desc') === '' ? '' : num(val('f-desc')), OCULTA_WEB: !val('f-web'), SIN_CARTA: !val('f-carta') };
+            if (sc) Object.assign(v, { ID_FORMATO: (c && c.ID_FORMATO) || (M.formatos.filter(function (f) { return /eliminatoria/i.test(f.NOMBRE); })[0] || M.formatos[0] || {}).ID, PARTIDOS_EQUIPO: '', DESCANSO_CADA: '', SIN_CARTA: true });
             if (!v.NOMBRE) throw new Error('Escribe su nombre.');
             if (!v.ID_FORMATO) throw new Error('Di cómo se juega.');
             if (v.DIAS_PAGO_FINAL !== '' && !(v.DIAS_PAGO_FINAL >= 0 && v.DIAS_PAGO_FINAL % 1 === 0)) throw new Error('El pago final, en días enteros (0 o más).');
-            if (inc && !val('f-orig')) throw new Error('Di de qué competición salen sus equipos.');
+            if (inc && !sc && !val('f-orig')) throw new Error('Di de qué competición salen sus equipos.');
             var h = c ? T.actualizar('COMPETICIONES', c.ID, v).then(function () { return c.ID; })
               : T.crear('COMPETICIONES', v).then(function () { return (T.filas('COMPETICIONES').filter(function (x) { return x.ID_TEMPORADA === v.ID_TEMPORADA && x.NOMBRE === v.NOMBRE; })[0] || {}).ID; });
             return h.then(function (id) {
               var ya = M.origen.filter(function (o) { return o.ID_COMPETICION === id; })[0];
-              if (inc && id && (!ya || ya.ID_COMPETICION_ORIGEN !== val('f-orig'))) {
+              if (inc && !sc && id && (!ya || ya.ID_COMPETICION_ORIGEN !== val('f-orig'))) {
                 return (ya ? T.actualizar('COMPETICIONES_ORIGEN', ya.ID, { ID_COMPETICION_ORIGEN: val('f-orig') }) : T.crear('COMPETICIONES_ORIGEN', { ID_COMPETICION: id, ID_COMPETICION_ORIGEN: val('f-orig'), CRITERIO: 'Todos' }));
               }
             }).then(function () { return c ? 'Guardado' : 'Competición añadida'; });
           });
-        var ver = function () { var inc = vent.querySelector('[name=f-paga]:checked').value === 'incluida'; vent.querySelector('#f-inc').hidden = !inc; vent.querySelector('#f-apa').hidden = inc; };
+        var ver = function () {
+          var inc = vent.querySelector('[name=f-paga]:checked').value === 'incluida', sc = esSc();
+          ['f-como', 'f-pagar', 'f-solo-liga'].forEach(function (k) { vent.querySelector('#' + k).hidden = sc; });
+          vent.querySelector('#f-sc').hidden = !sc;
+          vent.querySelector('#f-inc').hidden = !inc; vent.querySelector('#f-apa').hidden = inc;
+        };
         var carta = vent.querySelector('#f-carta'), tocada = !!c; // T0972 · la carta sigue al tipo en una nueva, hasta que se toca
         vent.onchange = function (e) {
           if (e && e.target === carta) tocada = true;
           if (e && e.target.id === 'f-tipo' && !tocada) carta.checked = val('f-tipo') === 'Liga';
+          // T0312 · La Supercopa se juega al acabar las ligas: las fechas, las dos semanas de después (al publicarla se ajustan solas).
+          if (e && e.target.id === 'f-tipo' && !c && esSc()) {
+            var fin = M.comps.filter(function (x) { return x.ID_TEMPORADA === M.temp.ID && x.TIPO === 'Liga'; }).map(function (x) { return x.FECHA_FIN; }).sort().pop();
+            if (fin && sumarDias(fin, 1) <= M.temp.FECHA_FIN) {
+              vent.querySelector('#f-inicio').value = sumarDias(fin, 1);
+              vent.querySelector('#f-fin').value = [sumarDias(fin, 15), M.temp.FECHA_FIN].sort()[0];
+            }
+          }
           ver();
         };
         ver();
@@ -2735,6 +3165,7 @@
       el.addEventListener('click', function (e) {
         var t = e.target, b;
         if (velo.contains(t)) { if (t === velo || t.closest('[data-cerrar]')) cerrar(); return; }
+        if (clicSupercopa(t)) return;
         if (clicKopa(t)) return;
         if (clicCampos(t) || clicDespues(t)) return;
         if ((b = t.closest('[data-traer-equipos]'))) { traerEquipos(b); return; }
@@ -2810,14 +3241,16 @@
           S.sorteo.grupos.forEach(function (g) { g.equipos = g.equipos.filter(function (x) { return x !== mv; }); });
           S.sorteo.grupos[+e.target.value].equipos.push(mv); S.sorteo.tocado = true; pintar(); return;
         }
+        if (cambioSupercopa(e.target)) return;
         if (cambioCampos(e.target) || cambioDespues(e)) return;
         if (e.target.id === 'tp-temp') { S.temp = e.target.value; if (S.vista !== 'cuadrante') S.vista = ''; S.liga = S.per = S.cuFecha = S.hue = S.fra = ''; pintar(); return; }
         if (e.target.name === 't-comp' || e.target.name === 't-campo') botonTraer();
       });
+      el.addEventListener('input', function (e) { if (e.target.id === 'sc-bus') { SC[S.comp].bus = e.target.value; pintar(); } });
       el.addEventListener('keydown', function (e) { if (e.key === 'Enter' && e.target.matches && e.target.matches('tr[data-liga], tr[data-tp-liga]')) e.target.click(); if (e.key === 'Escape' && velo.classList.contains('abierto')) cerrar(); });
 
       ctx.alCambiar(function (t) { if (TABLAS.indexOf(t) >= 0 && !velo.classList.contains('abierto')) pintar(); });
-      T.leer(TABLAS).then(function () { pintar(); irAComp(); }, function (e) { cuerpo.innerHTML = vacio('No se ha podido traer la temporada', limpio(e)); });
+      T.leer(TABLAS).then(function () { if (irComp && irPaso === 'sc-cruces') { S.comp = irComp; S.vista = irPaso; irComp = ''; } pintar(); irAComp(); }, function (e) { cuerpo.innerHTML = vacio('No se ha podido traer la temporada', limpio(e)); });
       /** T0864 · La tarjeta de la competición del enlace, a la vista y marcada un momento. */
       function irAComp() {
         var t = irComp && cuerpo.querySelector('[data-tp-comp="' + irComp.replace(/["\\]/g, '') + '"]');
