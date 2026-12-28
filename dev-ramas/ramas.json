@@ -4,10 +4,10 @@
    "tarea": "",
    "titulo": "Lo fusionado (aún no publicado)",
    "pr": null,
-   "commit": "91bd94fd",
-   "ultimo": "Merge pull request #794 from UTILO-DIGITAL/T1132-enlaces-inscripcion",
+   "commit": "8a352c9f",
+   "ultimo": "Merge pull request #796 from UTILO-DIGITAL/T1133-dia-aviso-aplazamiento",
    "quien": "",
-   "fecha": "2026-12-28T08:22:44.383Z",
+   "fecha": "2026-12-28T08:25:05.185Z",
    "toca": [],
    "comun": false,
    "paginas": [
@@ -524,7 +524,8 @@
      "20261227221711_diseno_camiseta.sql",
      "20261227221712_disenos_camiseta.sql",
      "20261227223000_horarios_con_fechas.sql",
-     "20261227223001_campos_por_periodos.sql"
+     "20261227223001_campos_por_periodos.sql",
+     "20261228090000_dia_aviso_en_madrid.sql"
     ],
     "telas": [
      "20261105150000_latido.sql",
