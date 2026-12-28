@@ -4600,9 +4600,9 @@
  },
  "bases": {
   "konamigas": {
-   "rama": "T1133-dia-aviso-aplazamiento",
-   "commit": "90417b1c",
-   "fecha": "2026-12-28T07:25:36.707Z",
+   "rama": "main y las ramas abiertas",
+   "commit": "3c0bf803",
+   "fecha": "2026-12-28T12:29:10.316Z",
    "migraciones": [
     "20261105150000_latido.sql",
     "20261105170000_acceso.sql",
