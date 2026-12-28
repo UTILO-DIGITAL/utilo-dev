@@ -4572,10 +4572,10 @@
    "tarea": "T1130",
    "titulo": "Arreglar el borrado, Ajustes y avisos de Telas",
    "pr": 793,
-   "commit": "9d6e6efa",
-   "ultimo": "Merge remote-tracking branch 'origin/main' into T1130-borrado-ajustes-avisos-telas",
+   "commit": "2b21196b",
+   "ultimo": "T1130: Al día con main (T0311)",
    "quien": "Javi Canela",
-   "fecha": "2026-12-27T23:19:47.582Z",
+   "fecha": "2026-12-28T07:09:01.197Z",
    "toca": [
     "telas"
    ],
@@ -5086,7 +5086,9 @@
      "20261227152324_sin_factura.sql",
      "20261227152325_pendientes_ordenados.sql",
      "20261227210000_deuda_anterior.sql",
-     "20261227220000_hoy_avisos_equipos.sql"
+     "20261227220000_hoy_avisos_equipos.sql",
+     "20261227223000_horarios_con_fechas.sql",
+     "20261227223001_campos_por_periodos.sql"
     ],
     "telas": [
      "20261105150000_latido.sql",

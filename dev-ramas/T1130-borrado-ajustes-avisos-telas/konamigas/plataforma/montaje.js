@@ -281,7 +281,7 @@ window.NUCLEO_MONTAJE = {
    "titulo": "Temporada",
    "icono": "<circle cx=\"5.5\" cy=\"18\" r=\"2\"/><circle cx=\"18.5\" cy=\"6\" r=\"2\"/><path d=\"M7.5 18h7a3 3 0 0 0 0-6h-5a3 3 0 0 1 0-6h7\"/>",
    "web": "konamigas/secciones/temporada.js",
-   "version": "ef98788dff",
+   "version": "cc9bcb9836",
    "perfiles": [
     "socio"
    ],
@@ -297,6 +297,9 @@ window.NUCLEO_MONTAJE = {
     "temporada_calendario_deshacer",
     "temporada_avisar",
     "temporada_traer_equipos",
+    "temporada_horario",
+    "temporada_franja",
+    "temporada_campos_deshacer",
     "kopa_grupos",
     "kopa_calendario",
     "kopa_calendario_quitar",
@@ -309,7 +312,7 @@ window.NUCLEO_MONTAJE = {
    "titulo": "Ajustes",
    "icono": "<path d=\"M4 7h10M18 7h2M4 17h4M12 17h8\"/><circle cx=\"16\" cy=\"7\" r=\"2\"/><circle cx=\"10\" cy=\"17\" r=\"2\"/>",
    "web": "konamigas/secciones/configuracion.js",
-   "version": "c60b815330",
+   "version": "586f255b86",
    "perfiles": [
     "socio"
    ],
@@ -1615,6 +1618,14 @@ window.NUCLEO_MONTAJE = {
      {
       "nombre": "LOG",
       "tipo": "log"
+     },
+     {
+      "nombre": "FECHA_DESDE",
+      "tipo": "fecha"
+     },
+     {
+      "nombre": "FECHA_HASTA",
+      "tipo": "fecha"
      }
     ],
     "restricciones": {
@@ -1635,11 +1646,6 @@ window.NUCLEO_MONTAJE = {
      ],
      "huecos_id_arbitro_fkey": [
       "ID_ARBITRO"
-     ],
-     "huecos_id_liga_hora_id_campo_key": [
-      "ID_LIGA",
-      "HORA",
-      "ID_CAMPO"
      ]
     }
    },

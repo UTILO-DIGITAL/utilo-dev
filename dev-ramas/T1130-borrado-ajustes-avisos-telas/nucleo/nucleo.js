@@ -1665,19 +1665,21 @@
   }
 
   var tAviso = 0;
-  /** deshacer (T1103): una función; el aviso lleva entonces su botón «Deshacer» y se queda 8 segundos. */
+  /** deshacer (T1103): una función; el aviso lleva entonces su botón «Deshacer» y se queda 8 segundos. O varios botones (T0311):
+   *  [{ t, f }], con su texto y lo que hacen, y 12 segundos para elegir. */
   function aviso(t, deshacer) {
     var a = $('n-aviso');
     if (!a) return;
     a.textContent = dicho(t, true); a.hidden = false;
-    if (typeof deshacer === 'function') {
+    var botones = typeof deshacer === 'function' ? [{ t: 'Deshacer', f: deshacer }] : Array.isArray(deshacer) ? deshacer : [];
+    botones.forEach(function (x) {
       var b = document.createElement('button');
-      b.type = 'button'; b.textContent = 'Deshacer';
-      b.onclick = function () { a.hidden = true; deshacer(); };
+      b.type = 'button'; b.textContent = x.t;
+      b.onclick = function () { a.hidden = true; x.f(); };
       a.appendChild(b);
-    }
+    });
     clearTimeout(tAviso);
-    tAviso = setTimeout(function () { a.hidden = true; }, typeof deshacer === 'function' ? 8000 : 5000);
+    tAviso = setTimeout(function () { a.hidden = true; }, botones.length > 1 ? 12000 : botones.length ? 8000 : 5000);
   }
 
   /** T0644 · Si quien ha entrado personaliza esta sección (Listado: quien administra o su perfil en PERSONALIZAN). Lo usan el
