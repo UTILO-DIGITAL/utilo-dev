@@ -1,0 +1,81 @@
+/*
+ * La cabecera común de las webs de Konamigas · T1137 · web/konamigas/cabecera.js de utilo-apps
+ *
+ * El logo, Competiciones, Inscripciones y Mi portal, y el idioma: lo mismo en la web de las ligas y en la inscripción, para ir de
+ * una a otra. En el móvil, el menú va en una barra abajo y el idioma se despliega. Los enlaces salen de direcciones.js (la
+ * inscripción no está en el mismo sitio en todas partes) y el idioma es uno para todas (localStorage, ins_lang; o ?lang=).
+ *
+ * En el HTML: <header id="kn-cab" class="kn-cab" data-activa="ligas"></header> y, detrás, este archivo. data-idioma="fuera": el
+ * idioma lo lleva la página (inscripciones.js, en #ins-idioma), que avisa aquí con KN_CABECERA.poner(idioma). La entrada de Mi portal la pone con montar().
+ * El logotipo va en su <img> del HTML, para que «Publicar» se lo lleve.
+ */
+(function () {
+  'use strict';
+  var T = {
+    es: { ligas: 'Competiciones', inscripcion: 'Inscripciones', portal: 'Mi portal', menu: 'Principal', idioma: 'Idioma' },
+    ca: { ligas: 'Competicions', inscripcion: 'Inscripcions', portal: 'El meu portal', menu: 'Principal', idioma: 'Idioma' },
+    en: { ligas: 'Competitions', inscripcion: 'Registration', portal: 'My portal', menu: 'Main', idioma: 'Language' }
+  };
+  var NOMBRES = { es: 'Castellano', ca: 'Català', en: 'English' };
+  var ICO = {
+    ligas: '<path d="M7 4h10v5a5 5 0 0 1-10 0zM7 5H4v2a3 3 0 0 0 3 3M17 5h3v2a3 3 0 0 1-3 3M12 14v4M8 20h8"/>',
+    inscripcion: '<path d="M4 20l1-4L16 5l3 3L8 19zM13 20h7"/>',
+    portal: '<circle cx="12" cy="8" r="4"/><path d="M4 20c1-4 4-6 8-6s7 2 8 6"/>'
+  };
+  var D = window.DIRECCIONES || {}, el = document.getElementById('kn-cab'), oyentes = [];
+
+  function guardado(v) { try { if (v) localStorage.setItem('ins_lang', v); return localStorage.getItem('ins_lang') || ''; } catch (e) { return ''; } }
+  var lang = (function () {
+    var q = (/[?&]lang=(es|ca|en)\b/.exec(location.search) || [])[1];
+    if (q) guardado(q);
+    var g = q || guardado(), n = String(navigator.language || '').slice(0, 2).toLowerCase();
+    return T[g] ? g : T[n] ? n : 'es';
+  })();
+
+  function pintar() {
+    if (!el) return;
+    var t = T[lang], activa = el.getAttribute('data-activa'), nav = el.querySelector('nav'), idi = el.querySelector('.kn-idi');
+    if (!nav) {
+      el.insertAdjacentHTML('beforeend', '<nav class="kn-nav"></nav><div class="kn-idi" role="group"' + (el.getAttribute('data-idioma') === 'fuera' ? ' id="ins-idioma"' : '') + '></div>');
+      nav = el.querySelector('nav'); idi = el.querySelector('.kn-idi');
+    }
+    nav.setAttribute('aria-label', t.menu);
+    nav.innerHTML = ['ligas', 'inscripcion', 'portal'].map(function (k) {
+      return '<a href="' + String(D[k] || './').replace(/"/g, '&quot;') + '"' + (k === activa ? ' aria-current="page"' : '') + '><svg viewBox="0 0 24 24" aria-hidden="true">' + ICO[k] + '</svg>' + t[k] + '</a>';
+    }).join('');
+    idi.setAttribute('aria-label', t.idioma);
+    if (el.getAttribute('data-idioma') !== 'fuera') idi.innerHTML = Object.keys(T).map(function (k) {
+      return '<button type="button" data-lang="' + k + '" aria-pressed="' + (k === lang) + '" title="' + NOMBRES[k] + '">' + k.toUpperCase() + '</button>';
+    }).join('');
+    document.documentElement.lang = lang;
+  }
+  function poner(k) {
+    if (!T[k]) return;
+    var otro = k !== lang;
+    lang = k;
+    pintar();
+    if (otro) oyentes.forEach(function (f) { f(lang); });
+  }
+  // En el móvil solo se ve el idioma puesto: el primer toque despliega los tres (antes de que la página lo oiga) y el segundo elige.
+  document.addEventListener('click', function (ev) {
+    var idi = el && el.querySelector('.kn-idi'), b = ev.target.closest && ev.target.closest('.kn-idi [data-lang]');
+    if (!idi) return;
+    if (!b) { idi.classList.remove('ab'); return; }
+    if (window.matchMedia('(max-width: 760px)').matches && !idi.classList.contains('ab')) { idi.classList.add('ab'); ev.stopPropagation(); return; }
+    idi.classList.remove('ab');
+    if (el.getAttribute('data-idioma') === 'fuera') return;
+    guardado(b.getAttribute('data-lang'));
+    poner(b.getAttribute('data-lang'));
+  }, true);
+
+  pintar();
+  /** Pone la cabecera en una página que se pinta entera (la entrada del portal, entrada.js); logo: la dirección del logotipo. */
+  function montar(activa, logo) {
+    el = document.createElement('header');
+    el.id = 'kn-cab'; el.className = 'kn-cab'; el.setAttribute('data-activa', activa);
+    el.innerHTML = '<a class="kn-logo" href="' + String(D.ligas || './').replace(/"/g, '&quot;') + '"><img src="' + logo + '" alt="Konamigas" width="190" height="22"></a>';
+    document.body.insertAdjacentElement('afterbegin', el);
+    pintar();
+  }
+  window.KN_CABECERA = { montar: montar, idioma: function () { return lang; }, poner: poner, alCambiar: function (f) { oyentes.push(f); } };
+})();
