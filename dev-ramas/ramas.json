@@ -4,10 +4,10 @@
    "tarea": "",
    "titulo": "Lo fusionado (aún no publicado)",
    "pr": null,
-   "commit": "90417b1c",
-   "ultimo": "Merge pull request #792 from UTILO-DIGITAL/T1129-reunion-catalogo-qr-telas",
+   "commit": "0802e672",
+   "ultimo": "Merge pull request #788 from UTILO-DIGITAL/T1124-la-web",
    "quien": "",
-   "fecha": "2026-12-28T07:09:04.290Z",
+   "fecha": "2026-12-28T07:39:07.516Z",
    "toca": [],
    "comun": false,
    "paginas": [
@@ -29,6 +29,7 @@
       "web/konamigas/secciones/finanzas.js",
       "web/konamigas/secciones/guias.js",
       "web/konamigas/secciones/hoy.js",
+      "web/konamigas/secciones/laweb.js",
       "web/konamigas/secciones/miarea.js",
       "web/konamigas/secciones/miequipo.js",
       "web/konamigas/secciones/tablero.js",
@@ -579,7 +580,8 @@
      "20261227001701_oferta_a_pedido.sql",
      "20261227001702_oferta_a_pedido_reglas.sql",
      "20261227220001_decimales_dinero.sql",
-     "20261227220002_factura_sin_fecha_futura.sql"
+     "20261227220002_factura_sin_fecha_futura.sql",
+     "20261227230000_borrar_con.sql"
     ],
     "utilo": [
      "20261105150000_latido.sql",

@@ -16,7 +16,7 @@ window.NUCLEO_MONTAJE = {
    "titulo": "Para mí",
    "icono": "<path d=\"M4 13h4l2 3h4l2-3h4\"/><path d=\"M6.5 5h11L20 13v6H4v-6z\"/>",
    "web": "utilo/secciones/parami.js",
-   "version": "9a4ba1572a",
+   "version": "9b85a868c3",
    "perfiles": "todos",
    "config": {},
    "api": [
@@ -42,7 +42,7 @@ window.NUCLEO_MONTAJE = {
    "titulo": "Tareas",
    "icono": "<rect x=\"3\" y=\"4\" width=\"5\" height=\"16\" rx=\"1\"/><rect x=\"10\" y=\"4\" width=\"5\" height=\"11\" rx=\"1\"/><rect x=\"17\" y=\"4\" width=\"4\" height=\"7\" rx=\"1\"/>",
    "web": "utilo/secciones/tablero.js",
-   "version": "20f5109230",
+   "version": "7f1509d151",
    "perfiles": "todos",
    "config": {
     "VISTA": "ocho",
@@ -70,7 +70,7 @@ window.NUCLEO_MONTAJE = {
    "titulo": "Entregas",
    "icono": "<path d=\"M3 7l9-4 9 4-9 4-9-4z\"/><path d=\"M3 7v10l9 4 9-4V7\"/><path d=\"M12 11v10\"/>",
    "web": "utilo/secciones/entregas.js",
-   "version": "969d9ce7a2",
+   "version": "246ac4deec",
    "perfiles": "todos",
    "config": {
     "VISTA": "Mapa",
@@ -89,7 +89,7 @@ window.NUCLEO_MONTAJE = {
    "titulo": "Bandeja",
    "icono": "<rect x=\"3\" y=\"5\" width=\"18\" height=\"14\" rx=\"2\"/><path d=\"M3 7l9 6 9-6\"/>",
    "web": "utilo/secciones/bandeja.js",
-   "version": "0f67f9de3e",
+   "version": "680c24e55c",
    "perfiles": [
     "admin",
     "responsable",
@@ -122,7 +122,7 @@ window.NUCLEO_MONTAJE = {
    "titulo": "Avance",
    "icono": "<path d=\"M3 17l6-6 4 4 8-8\"/><path d=\"M15 7h6v6\"/>",
    "web": "utilo/secciones/avance.js",
-   "version": "28cb9d0b82",
+   "version": "36904b60e5",
    "perfiles": "todos",
    "config": {
     "DIAS": 60
@@ -137,7 +137,7 @@ window.NUCLEO_MONTAJE = {
    "titulo": "Comercial",
    "icono": "<path d=\"M3 5h18l-7 8v6l-4 2v-8z\"/>",
    "web": "utilo/secciones/comercial.js",
-   "version": "82286d4391",
+   "version": "b2f129a7df",
    "perfiles": [
     "admin",
     "responsable",
@@ -154,7 +154,7 @@ window.NUCLEO_MONTAJE = {
    "titulo": "Uso",
    "icono": "<path d=\"M4 20V10\"/><path d=\"M10 20V4\"/><path d=\"M16 20v-7\"/><path d=\"M22 20H2\"/>",
    "web": "utilo/secciones/uso.js",
-   "version": "297c968861",
+   "version": "bc2e6b8b24",
    "perfiles": [
     "admin",
     "responsable"
@@ -187,7 +187,8 @@ window.NUCLEO_MONTAJE = {
       "Ligas",
       "Economía",
       "Temporada",
-      "Ajustes"
+      "Ajustes",
+      "La web"
      ]
     }
    },
@@ -202,7 +203,7 @@ window.NUCLEO_MONTAJE = {
    "titulo": "Lecciones",
    "icono": "<path d=\"M4 19.5V5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2.5z\"/><path d=\"M9 7h6\"/><path d=\"M9 11h4\"/>",
    "web": "utilo/secciones/lecciones.js",
-   "version": "2c84ca02e6",
+   "version": "4569f5210b",
    "perfiles": [
     "admin"
    ],

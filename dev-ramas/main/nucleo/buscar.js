@@ -221,6 +221,7 @@
       a.espera = setTimeout(function () { a.espera = 0; if (A === a) pintar(); }, ESPERA);
     });
     A.q.addEventListener('keydown', teclas);
+    document.addEventListener('keydown', escapa, true); // T1130
     velo.addEventListener('click', function (e) {
       if (e.target === velo || (e.target.closest && e.target.closest('#bu-cerrar'))) { cerrar(); return; }
       var mas = e.target.closest && e.target.closest('[data-bu-mas]');
@@ -302,11 +303,14 @@
     a.q.setAttribute('aria-activedescendant', n ? 'bu-f' + a.activa : '');
   }
 
+  /** T1130 · Escape cierra solo el buscador, esté donde esté el foco: no sigue hacia la ficha que hay debajo (que también se
+   *  cierra con Escape, escuchando en todo el documento). */
+  function escapa(e) { if (e.key === 'Escape' && A) { e.preventDefault(); e.stopPropagation(); cerrar(); } }
+
   function teclas(e) {
     var a = A;
     // Con una búsqueda a la espera, las flechas e Intro van sobre lo último escrito.
     if (a.espera && (e.key === 'ArrowDown' || e.key === 'ArrowUp' || e.key === 'Enter')) { clearTimeout(a.espera); a.espera = 0; pintar(); }
-    if (e.key === 'Escape') { e.preventDefault(); cerrar(); return; }
     if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
       if (!a.total) return;
       e.preventDefault();
@@ -325,6 +329,7 @@
     if (!a) return;
     clearTimeout(a.espera);
     A = null;
+    document.removeEventListener('keydown', escapa, true);
     a.velo.remove();
     document.body.style.overflow = a.bloqueo || '';
     if (!yendo && a.antes && a.antes.focus) try { a.antes.focus(); } catch (e) {}

@@ -69,6 +69,7 @@
   --color-principal: #ECEBE6;
   --color-principal-oscuro: #B9C98A; /* oliva claro · contornos, foco, etiquetas y botones secundarios */
   --color-sobre-principal: #171815;
+  --color-accion-letra: #B9C98A;     /* T1130: el oliva del botón, cuando es letra o icono («De dónde sale»): sobre el fondo oscuro no se leía (2,8:1) */
   --color-destacado: #8C7550;        /* arena apagada · subrayado de una cifra clave */
   --color-enlace: #9DB4DE;           /* índigo claro */
   --color-menu: #22281E;

@@ -57,14 +57,17 @@
   var UNT = null;
   function plano(s) { return (UNT || (UNT = typeof module !== 'undefined' && module.exports ? require('../../nucleo/nucleo.js') : window.UN)).plano(s); }
   function norm(s) { return plano(s).trim(); }
+  function conNombre(f) { return !!f && !!String(f.NOMBRE == null ? '' : f.NOMBRE).trim(); }
   /** Las opciones de una lista, en su orden (ORDEN; si no tiene, por nombre). */
   function ordenadas(fs) {
-    return (fs || []).filter(function (f) { return f && String(f.NOMBRE == null ? '' : f.NOMBRE).trim(); }).slice().sort(function (a, b) {
+    return (fs || []).filter(conNombre).slice().sort(function (a, b) {
       var x = Number(a.ORDEN), y = Number(b.ORDEN);
       if (!isNaN(x) && !isNaN(y) && a.ORDEN !== '' && b.ORDEN !== '' && x !== y) return x - y;
       return String(a.NOMBRE).localeCompare(String(b.NOMBRE), 'es');
     });
   }
+  /** T1130 · Las de la pantalla: en su orden y, al final, las que se quedaron sin nombre, para ponérselo o quitarlas. */
+  function aLaVista(fs) { return ordenadas(fs).concat((fs || []).filter(function (f) { return f && !conNombre(f); })); }
   /**
    * Lo que se da de alta al añadir una opción, o { mal }. Sin repetidos (sin mirar mayúsculas ni tildes: «algodon» es
    * Algodón) y, si la lista tiene ORDEN, al final. vistos: cómo se ve cada nombre ({ IG: 'Instagram' }), que también cuenta.
@@ -115,7 +118,7 @@
     return r;
   }
 
-  var CALC = { leerNumero: leerNumero, valorAjuste: valorAjuste, verAjuste: verAjuste, ordenadas: ordenadas, nuevaOpcion: nuevaOpcion,
+  var CALC = { leerNumero: leerNumero, valorAjuste: valorAjuste, verAjuste: verAjuste, ordenadas: ordenadas, aLaVista: aLaVista, nuevaOpcion: nuevaOpcion,
     valorGramaje: valorGramaje, cambioProducto: cambioProducto, nuevoProducto: nuevoProducto };
   if (typeof window === 'undefined' || !window.UN || !window.UN.ajustes) { if (typeof module !== 'undefined') module.exports = CALC; return; }
 
@@ -161,7 +164,8 @@
         if (b.titulo === 'Tus listas') listas = b.tablas;
         (b.tablas || []).forEach(function (t) { if (t.tabla === 'PRODUCTOS') prods = t; else if (t.tabla === 'AJUSTES') editar = t.editar || []; }); // T0786
       });
-      var estado = {}, abierta = '', aviso = {};
+      var estado = {}, abierta = '', aviso = {}, escrito = {}; // T1130: escrito, lo que no se ha podido guardar, que no se pierda
+      function enClaro(e, o) { return e && e.message ? (window.UN.enClaro ? window.UN.enClaro(e) : e.message) : o; } // T1130
       function conOrden(t) { var e = (cfg._tablas || {})[t]; return !!(e && e.columnas.some(function (c) { return c.n === 'ORDEN'; })); }
       function fila() { return (T.filas('AJUSTES') || []).filter(function (f) { return String(f.ID) === 'AJUSTES'; })[0] || null; }
 
@@ -172,23 +176,23 @@
         el.innerHTML = '<div class="ta-aj">' +
           '<p class="u-nota">Solo tú. Lo que usa la app para calcular lo que te cuesta cada tela.</p>' +
           // La fila AJUSTES viene de la copia (T0716); sin ella no hay dónde guardar: que se vea, no que falle al escribir.
-          (f ? '' : '<p class="u-aviso">No encuentro la fila de tus ajustes. Avisa a Javi para que la ponga.</p>') +
+          (f ? '' : '<p class="u-bloque">No encuentro la fila de tus ajustes. Avisa a Javi para que la ponga.</p>') +
           '<section class="ta-aj-caja">' + CAMPOS.filter(function (x) { return editar.indexOf(x.c) >= 0; }).map(function (x) { // T0796: solo los de esta app (la del Excel no tiene el límite)
-            var v = f ? verAjuste(x.c, f[x.c]) : '';
+            var v = escrito[x.c] !== undefined ? escrito[x.c] : f ? verAjuste(x.c, f[x.c]) : '';
             return '<label class="u-campo"><span class="u-etiqueta">' + texto(x.t) + '</span><span class="ta-aj-cifra">' +
               '<input id="ta-' + x.c + '" data-ajuste="' + x.c + '" inputmode="decimal" autocomplete="off" value="' + texto(v) + '"' + (ctx.soloLeer || !f ? ' disabled' : '') + '>' +
               '<span>' + texto(x.tras) + '</span><span class="u-nota" role="status">' + texto(estado[x.c] || '') + '</span></span>' +
               (x.nota ? '<span class="u-nota">' + texto(x.nota) + '</span>' : '') + (aviso[x.c] ? '<span class="u-mal">' + texto(aviso[x.c]) + '</span>' : '') + '</label>';
           }).join('') +
-          (f && !(ara > 0) ? '<p class="u-aviso">Sin el arancel, Mis telas, la Comparativa y Hacer oferta dicen «Falta el arancel».</p>' : '') +
+          (f && !(ara > 0) ? '<p class="u-bloque">Sin el arancel, Mis telas, la Comparativa y Hacer oferta dicen «Falta el arancel».</p>' : '') +
           '<p class="u-nota">El arancel va sobre lo que pagas al proveedor. El envío lo pones en cada pedido, en Hacer oferta.</p></section>' +
           (prods ? cajaProductos() : '') +
           (listas.length ? '<section class="ta-aj-caja"><h2>Tus listas</h2><p class="u-nota">Lo que te ofrece la app al elegir. Toca una para cambiarle el nombre o quitarla.</p>' +
             listas.map(function (sp) {
               var vs = VISTOS[sp.tabla] || {};
               return '<div class="ta-aj-lista"><span class="u-etiqueta">' + texto(sp.titulo || sp.tabla) + '</span><div class="ta-aj-chips">' +
-                ordenadas(T.filas(sp.tabla)).map(function (o) {
-                  return '<button type="button" class="ta-aj-chip" data-lista="' + texto(sp.tabla) + '" data-id="' + texto(o.ID) + '">' + texto(vs[o.NOMBRE] || o.NOMBRE) + '</button>';
+                aLaVista(T.filas(sp.tabla)).map(function (o) {
+                  return '<button type="button" class="ta-aj-chip" data-lista="' + texto(sp.tabla) + '" data-id="' + texto(o.ID) + '">' + (conNombre(o) ? texto(vs[o.NOMBRE] || o.NOMBRE) : '<span class="u-mal">Sin nombre</span>') + '</button>';
                 }).join('') +
                 (ctx.soloLeer ? '' : abierta === sp.tabla ? '' : '<button type="button" class="ta-aj-chip ta-aj-mas" data-anadir="' + texto(sp.tabla) + '">+ Añadir</button>') + '</div>' +
                 (abierta === sp.tabla ? '<div class="ta-aj-nueva"><input id="ta-nueva" aria-label="Nueva opción de ' + texto(sp.titulo || sp.tabla) + '" autocomplete="off" placeholder="Cómo se llama">' +
@@ -207,16 +211,17 @@
         var dis = ctx.soloLeer ? ' disabled' : '';
         var inp = function (f, c, t) {
           var n = c !== 'NOMBRE';
+          var v = escrito[f.ID + c] !== undefined ? escrito[f.ID + c] : f[c];
           return '<input id="ta-p-' + texto(f.ID) + '-' + c + '" data-prod="' + texto(f.ID) + '" data-campo="' + c + '" aria-label="' + texto(t) + '"' +
-            (n ? ' class="ta-aj-n" inputmode="numeric"' : '') + ' autocomplete="off" value="' + texto(f[c] == null ? '' : f[c]) + '"' + dis + '>';
+            (n ? ' class="ta-aj-n" inputmode="numeric"' : '') + ' autocomplete="off" value="' + texto(v == null ? '' : v) + '"' + (c === 'NOMBRE' && !conNombre(f) ? ' placeholder="Sin nombre"' : '') + dis + '>';
         };
         return '<section class="ta-aj-caja"><h2>' + texto(prods.titulo || 'Gramaje por producto') + '</h2>' +
           '<p class="u-nota">Una tela sirve para un producto si su peso está entre estos dos, ambos incluidos. Con esto, Mis telas dice para qué sirve cada una.</p>' +
-          ordenadas(T.filas('PRODUCTOS')).map(function (f) {
+          aLaVista(T.filas('PRODUCTOS')).map(function (f) {
             var k = 'P' + f.ID;
-            return '<div class="ta-aj-prod">' + inp(f, 'NOMBRE', 'Producto') + inp(f, 'GSM_DESDE', 'De, en g/m², ' + f.NOMBRE) + '<span>–</span>' +
-              inp(f, 'GSM_HASTA', 'A, en g/m², ' + f.NOMBRE) + '<span class="ta-aj-u u-nota">g/m²</span>' +
-              (ctx.soloLeer ? '<span></span>' : '<button type="button" class="ta-aj-quitar" data-quitar-prod="' + texto(f.ID) + '" aria-label="Quitar ' + texto(f.NOMBRE) + '">' + window.UN.icono('x') + '</button>') +
+            return '<div class="ta-aj-prod">' + inp(f, 'NOMBRE', 'Producto') + inp(f, 'GSM_DESDE', 'De, en g/m², ' + (f.NOMBRE || 'sin nombre')) + '<span>–</span>' +
+              inp(f, 'GSM_HASTA', 'A, en g/m², ' + (f.NOMBRE || 'sin nombre')) + '<span class="ta-aj-u u-nota">g/m²</span>' +
+              (ctx.soloLeer ? '<span></span>' : '<button type="button" class="ta-aj-quitar" data-quitar-prod="' + texto(f.ID) + '" aria-label="Quitar ' + texto(f.NOMBRE || 'el producto sin nombre') + '">' + window.UN.icono('x') + '</button>') +
               '<div class="ta-aj-pista" aria-hidden="true"><div class="ta-aj-rango" style="left:' + pc(f.GSM_DESDE) + ';right:calc(100% - ' + pc(f.GSM_HASTA) + ')"></div></div>' +
               (estado[k] ? '<span class="u-nota" role="status" style="grid-column:1/-1">' + texto(estado[k]) + '</span>' : '') +
               (aviso[k] ? '<span class="u-mal" style="grid-column:1/-1">' + texto(aviso[k]) + '</span>' : '') + '</div>';
@@ -235,11 +240,12 @@
         if (!f) return;
         var r = cambioProducto(fs, f, c, i.value);
         aviso[k] = r.mal || '';
-        if (r.mal) { estado[k] = ''; pintar(); var i2 = el.querySelector('#' + i.id); if (i2) i2.value = i.value; return; }
+        if (r.mal) { estado[k] = ''; escrito[id + c] = i.value; pintar(); return; }
+        delete escrito[id + c];
         if (String(f[c] == null ? '' : f[c]) === String(r.valor)) { pintar(); return; }
         estado[k] = 'Guardando…'; pintar();
         var cambio = {}; cambio[c] = r.valor;
-        A.cambiar('PRODUCTOS', id, cambio).then(function () { estado[k] = 'Guardado'; pintar(); }, function (e) { estado[k] = ''; aviso[k] = (e && e.message) || 'No se ha podido guardar.'; pintar(); });
+        A.cambiar('PRODUCTOS', id, cambio).then(function () { estado[k] = 'Guardado'; pintar(); }, function (e) { estado[k] = ''; escrito[id + c] = String(r.valor); aviso[k] = enClaro(e, 'No se ha podido guardar.'); pintar(); });
       }
       function anadirProducto() {
         var v = function (id) { var x = el.querySelector('#' + id); return x ? x.value : ''; };
@@ -251,25 +257,26 @@
           return;
         }
         aviso.PRODUCTOS = ''; abierta = '';
-        A.crear('PRODUCTOS', r.valores).then(function () { pintar(); }, function (e) { aviso.PRODUCTOS = (e && e.message) || 'No se ha podido añadir.'; pintar(); });
+        A.crear('PRODUCTOS', r.valores).then(function () { pintar(); }, function (e) { aviso.PRODUCTOS = enClaro(e, 'No se ha podido añadir.'); pintar(); });
         pintar();
       }
 
       function guardarAjuste(inp) {
         var c = inp.getAttribute('data-ajuste'), r = valorAjuste(c, inp.value), f = fila();
         aviso[c] = r.mal || '';
-        if (r.mal || !f) { estado[c] = ''; pintar(); return; }
+        if (r.mal || !f) { estado[c] = ''; escrito[c] = inp.value; pintar(); return; }
+        delete escrito[c];
         if (f && String(f[c] == null ? '' : f[c]) === String(r.valor)) { pintar(); return; }
         estado[c] = 'Guardando…'; pintar();
         var cambio = {}; cambio[c] = r.valor;
-        A.cambiar('AJUSTES', 'AJUSTES', cambio).then(function () { estado[c] = 'Guardado'; pintar(); }, function (e) { estado[c] = ''; aviso[c] = (e && e.message) || 'No se ha podido guardar.'; pintar(); });
+        A.cambiar('AJUSTES', 'AJUSTES', cambio).then(function () { estado[c] = 'Guardado'; pintar(); }, function (e) { estado[c] = ''; escrito[c] = verAjuste(c, r.valor); aviso[c] = enClaro(e, 'No se ha podido guardar.'); pintar(); });
       }
       function anadir(t) {
         var inp = el.querySelector('#ta-nueva');
         var r = nuevaOpcion(T.filas(t), inp ? inp.value : '', conOrden(t), VISTOS[t]);
         if (r.mal) { aviso[t] = r.mal; pintar(); var i2 = el.querySelector('#ta-nueva'); if (i2) { i2.value = inp ? inp.value : ''; i2.focus(); } return; }
         aviso[t] = ''; abierta = '';
-        A.crear(t, r.valores).then(function () { pintar(); }, function (e) { aviso[t] = (e && e.message) || 'No se ha podido añadir.'; pintar(); });
+        A.crear(t, r.valores).then(function () { pintar(); }, function (e) { aviso[t] = enClaro(e, 'No se ha podido añadir.'); pintar(); });
         pintar();
       }
 
@@ -286,8 +293,12 @@
         var b = e.target.closest('[data-lista], [data-anadir], [data-guardar], [data-cancelar], [data-quitar-prod]');
         if (!b) return;
         if (b.hasAttribute('data-quitar-prod')) { // T0786: quitarlo no deja nada que limpiar (en las telas no se guarda)
-          var id = b.getAttribute('data-quitar-prod'), k = 'P' + id;
-          A.quitar('PRODUCTOS', id).then(function () { pintar(); }, function (er) { aviso[k] = (er && er.message) || 'No se ha podido quitar.'; pintar(); });
+          var id = b.getAttribute('data-quitar-prod'), k = 'P' + id, p = (T.filas('PRODUCTOS') || []).filter(function (x) { return String(x.ID) === id; })[0] || {};
+          var nom = conNombre(p) ? '«' + p.NOMBRE + '»' : 'este producto';
+          // T1130: antes se pregunta; borrarlo no tiene vuelta atrás y el ✕ está al lado de los gramajes.
+          window.UN.confirmar({ titulo: '¿Quitar ' + nom + '?', texto: 'Mis telas dejará de decir qué telas sirven para ' + nom + '.', accion: 'Quitar', hacer: function () {
+            return A.quitar('PRODUCTOS', id).then(function () { pintar(); }, function (er) { aviso[k] = enClaro(er, 'No se ha podido quitar.'); pintar(); });
+          } });
           return;
         }
         if (b.getAttribute('data-guardar') === 'PRODUCTOS') { anadirProducto(); return; }

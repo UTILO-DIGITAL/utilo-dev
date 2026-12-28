@@ -97,11 +97,21 @@
     clase('n-buscando', buscando); clase('n-con-filtrar', !!filtro);
     clase('n-con-mas', [].some.call(sec.querySelectorAll('[data-barra-mas]'), function (x) { return x.getClientRects().length; }));
     if (buscando) sitio();
-    hojas();
+    hojas(); pie();
   }
   function pedir() { if (!pedido) pedido = raiz.requestAnimationFrame(alDia); }
   /** El buscador va fijo encima de la cabecera: a la altura a la que esté (debajo de la franja «Viendo como», si la hay). */
   function sitio() { body.style.setProperty('--y-cab', Math.round(cab.getBoundingClientRect().top) + 'px'); }
+
+  /**
+   * T1130 · Lo que ocupa el pie fijo de la ficha abierta («Nueva tarea», «Hacer una factura»), en --alto-pie: el aviso con
+   * «Deshacer» sale encima (estilos/nucleo-2.css), no sobre sus botones.
+   */
+  function pie() {
+    var ps = [].filter.call(sec.querySelectorAll('.u-velo.abierto .li-pie, #eco-velo.abierto .eco-fbotones'), function (x) { return x.offsetHeight && raiz.getComputedStyle(x).position === 'sticky'; });
+    var alto = ps.length ? ps[ps.length - 1].offsetHeight + 'px' : '';
+    if (body.style.getPropertyValue('--alto-pie') !== alto) { if (alto) body.style.setProperty('--alto-pie', alto); else body.style.removeProperty('--alto-pie'); }
+  }
 
   function abrirBusca() {
     var q = campo();

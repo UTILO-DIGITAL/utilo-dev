@@ -115,6 +115,14 @@
   }
 
   /**
+   * T1130 · El nombre de una opción (su columna NOMBRE) no se deja vacío ni con solo espacios, aunque en la base no sea
+   * obligatorio: sin él desaparece de su lista. Si es obligatorio, vacío ya lo dice «Falta nombre.».
+   */
+  function sinNombre(e, n, c, x) {
+    return n === 'NOMBRE' && e.nombre === n && n !== e.clave && c.tipo === 'texto' && !(vacio(x) && c.ob) && !String(vacio(x) ? '' : x).trim();
+  }
+
+  /**
    * Lo que falta o está mal antes de guardar (lo mismo vuelve a mirar el motor): obligatorias, números, fechas y que no se
    * repita una columna única (unicas del YAML) con otra fila. v: los valores de la ficha; id: el de la fila ('' si es nueva).
    */
@@ -124,6 +132,7 @@
       var c = colDe(e, n), x = v[n];
       if (!c) return;
       var et = etiqueta(spec, n);
+      if (sinNombre(e, n, c, x)) { mal.push('Escribe cómo se llama.'); return; } // T1130
       if (vacio(x)) { if (c.ob && !(n === e.clave && e.prefijo)) mal.push('Falta ' + et.toLowerCase() + '.'); return; }
       if ((c.tipo === 'numero' || c.tipo === 'importe') && typeof x !== 'number') mal.push(et + ': «' + x + '» no es un número.');
       if (c.tipo === 'fecha' && !/^\d{4}-\d\d-\d\d$/.test(x)) mal.push(et + ': no es una fecha.');
@@ -621,7 +630,7 @@
 
       /** El campo de una columna para editarla. */
       function entrada(t, spec, c, v, nueva) {
-        var id = 'aj-c-' + c.n, et = texto(etiqueta(spec, c.n)) + (c.ob ? '' : ' <span class="eco-opc">(opcional)</span>');
+        var id = 'aj-c-' + c.n, et = texto(etiqueta(spec, c.n)) + (c.ob || sinNombre(E[t], c.n, c, '') ? '' : ' <span class="eco-opc">(opcional)</span>');
         var ancho = c.tipo === 'texto' && LARGO.test(c.n);
         var html;
         // T0294: una clave que es una fecha (CALENDARIO: el día) se elige en el calendario; las demás, texto (sin la descripción del YAML de ejemplo).
@@ -674,12 +683,12 @@
         if (id && !f) { var x = pila.pop(); if (x) ficha(x.spec, x.id, x.madre); else cerrar(); return; } // la han borrado mientras
         op = op || {};
         pila.push({ spec: spec, id: id, madre: madre, pre: pre, op: op });
-        var nueva = !f, v = f || Object.assign({}, pre || {});
+        var nueva = !f, v = f ? (op.escrito ? Object.assign({}, f, pre) : f) : Object.assign({}, pre || {});
         if (nueva) {
           if (madre) v[spec.por] = madre.id;
           // Una tabla que va directa al periodo (ID_TEMPORADA) empieza con el que se está mirando.
           if (spec.periodo && spec.periodo.length === 1 && S.per && S.per !== '-') v[spec.periodo[0]] = S.per;
-          e.columnas.forEach(function (c) { if (c.tipo === 'booleano' && c.n === 'ACTIVO') v[c.n] = true; });
+          e.columnas.forEach(function (c) { if (c.tipo === 'booleano' && c.n === 'ACTIVO' && !op.escrito) v[c.n] = true; });
         }
         var baja = !nueva && deBaja(spec, f);
         var edita = puede && (nueva || spec.editar.length > 0);
@@ -694,7 +703,7 @@
         var nomMadre = madre ? nombreFila(madre.spec.tabla, fila(madre.spec.tabla, madre.id)) : '';
         var ant = pila[pila.length - 2], nomAnt = !ant ? '' : ant.id ? nombreFila(ant.spec.tabla, fila(ant.spec.tabla, ant.id)) : 'Añadir · ' + tituloTabla(ant.spec);
         var html = (ant ? '<button type="button" class="u-btn u-btn-texto aj-volver" data-atras>‹ ' + texto(nomAnt) + '</button>' : '') +
-          '<h2 id="aj-vt">' + (nueva ? 'Añadir · ' + texto(tituloTabla(spec)) : texto(nombreFila(t, f))) + '</h2>' +
+          '<h2 id="aj-vt">' + (nueva ? 'Añadir · ' + texto(tituloTabla(spec)) : texto(e.nombre === 'NOMBRE' && !String(vacio(f.NOMBRE) ? '' : f.NOMBRE).trim() && e.columnas.some(function (c) { return sinNombre(e, c.n, c, ''); }) ? 'Sin nombre' : nombreFila(t, f))) + '</h2>' +
           (madre && pila.length < 2 ? '<p class="u-nota">' + texto(tituloTabla(spec)) + ' de ' + texto(nomMadre) + '</p>' : '') +
           // T0294 (Javi): recién añadida, se queda abierta para añadir sus hijas; que se vea que ya está guardada.
           (op.recien && !nueva ? '<p class="aj-recien" role="status">' + window.UN.icono('ok') + ' Guardada' + EXCEL + '. Ahora puedes añadir ' + texto((spec.hijas || []).map(function (h) { return tituloTabla(h).toLowerCase(); })
@@ -865,6 +874,13 @@
         return mal;
       }
 
+      /** T1130 · No se ha guardado: la ficha vuelve con lo que se había escrito y por qué, si no se ha abierto otra mientras. */
+      function otraVez(spec, id, madre, v, er, accion) {
+        if (!ctx.abierta() || velo.classList.contains('abierto')) return;
+        ficha(spec, id, madre, v, { escrito: true, accion: accion });
+        if (vent.querySelector('.u-error')) verError([window.UN.enClaro ? window.UN.enClaro(er) : String((er && er.message) || er)]);
+      }
+
       function guardar(spec, f, madre, cols) {
         var t = spec.tabla, e = E[t], v = {};
         cols.forEach(function (c) {
@@ -879,7 +895,7 @@
           var c = cambios(f, v);
           if (!Object.keys(c).length) { atras(); return; }
           atras();
-          T.actualizar(t, f[e.clave], c).then(function () { if (ctx.abierta()) ctx.aviso('Guardado' + EXCEL + '.'); }, function () {});
+          T.actualizar(t, f[e.clave], c).then(function () { if (ctx.abierta()) ctx.aviso('Guardado' + EXCEL + '.'); }, function (er) { otraVez(spec, f[e.clave], madre, v, er); });
           return;
         }
         var conHijas = spec.hijas && spec.hijas.length, top = pila[pila.length - 1], desdeAccion = !!(top && top.op && top.op.accion);
@@ -890,7 +906,7 @@
           // Con hijas, se abre su ficha para seguir con ellas (si no se ha abierto otra cosa mientras).
           // Desde una acción (el asistente), no: se cierra y la acción dice lo que sigue (T0294).
           if (conHijas && !desdeAccion && r && r.id && !velo.classList.contains('abierto')) { pila = []; ficha(spec, r.id, madre, null, { recien: true }); }
-        }, function () {});
+        }, function (er) { otraVez(spec, '', madre, v, er, desdeAccion); });
       }
 
       /* ---------- clics ---------- */

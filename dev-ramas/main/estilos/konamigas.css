@@ -2668,6 +2668,31 @@ body.va-mirando .sx:not(.va-sx) { display: none; }
 .u .gu-ojo { margin: 0 0 var(--e5); padding: var(--e3); background: var(--color-bloque); border-radius: var(--radio); }
 .u .gu-ir { display: flex; justify-content: center; }
 
+/* T1124 · La web: los accesos de los socios a la inscripción, la web de Ligas y el área de una jugadora. */
+.u .lw-caja { max-width: 760px; background: var(--color-superficie); border: 1px solid var(--color-linea); border-radius: 8px; }
+.u .lw-fila { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--e2) var(--e4); padding: var(--e3) var(--e4); border-bottom: 1px solid var(--color-linea); }
+.u .lw-fila > div:first-child { flex: 1 1 240px; }
+.u .lw-caja b { display: block; font-weight: 600; }
+.u .lw-caja small, .u .lw-nota { display: block; font-size: var(--letra-p); color: var(--color-suave); }
+.u .lw-bots { display: flex; gap: var(--e2); }
+.u .lw-bots .u-btn { display: inline-flex; align-items: center; justify-content: center; gap: var(--e2); }
+.u .lw-buscar { padding: var(--e3) var(--e4); }
+.u .lw-buscar label { display: block; margin-bottom: var(--e2); }
+.u .lw-buscar input { width: 100%; min-height: 44px; padding: 0 var(--e3); border: 1.5px solid var(--color-borde-campo); border-radius: var(--radio); font: inherit; }
+.u .lw-lista { list-style: none; margin: var(--e2) 0 0; padding: 0; }
+.u .lw-lista > li + li { border-top: 1px solid var(--color-linea); }
+.u .lw-lista button { display: flex; align-items: center; justify-content: space-between; gap: var(--e3); width: 100%; min-height: 52px; padding: var(--e1); border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+@media (hover: hover) { .u .lw-lista button:hover { background: var(--color-bloque); } }
+.u .lw-lista mark { background: var(--color-bloque); color: inherit; }
+.u .lw-lista .u-icono { flex: none; }
+.u .lw-nota { margin: var(--e2) 0 0; }
+.u .lw.lw-mirando > :not(.lw-area) { display: none; }
+@media (max-width: 699px) {
+  .u .lw-caja { border-radius: 12px; }
+  .u .lw-bots { width: 100%; }
+  .u .lw-bots .u-btn { flex: 1; min-height: 44px; }
+}
+
 /* T1123 · Ligas de un socio: la semana, con cada liga debajo de su día (y su día y lo pendiente, dentro) */
 .u .lg-viendo:empty { display: none; }
 .u .lg-cuerpo > .u-pestanas[hidden], .u .lg-cuerpo .u-pestanas [hidden] { display: none; }

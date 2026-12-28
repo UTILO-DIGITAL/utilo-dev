@@ -30,7 +30,8 @@
  * - Actualizar con antes (lo que había en la pantalla): solo cambia la fila si sigue así; si otra persona la ha cambiado,
  *   CAMBIADO (tablas.js la vuelve a leer). Una fila que no se puede cambiar no da error en la API (las reglas por fila la
  *   esconden): se mira la fila para decir por qué.
- * - Borrar: si su ESTADO tiene «Eliminada», se marca así (como el motor); si no, se borra.
+ * - Borrar: si su ESTADO tiene «Eliminada», se marca así (como el motor); si no, se borra. T1130: con { con: [{ tabla, campo }] },
+ *   ella y lo que cuelga de ella (las personas de una marca), todo o nada, con la función borrar_con de la base.
  * - Sin LOG, despues, refrescar ni otras: lo que pasa después de escribir lo hace la base (disparadores).
  * - T0386 · Vistas (TABLERO, de supabase/vistas.json): se leen como una tabla y no se escriben (SECCION:); se cambia su tabla.
  * - T0386 · Funciones de la base (o.funciones: las de la «api» de la sección, como mover_tarea): llamar(fn, [{ args }]) va a
@@ -245,6 +246,7 @@
     else if (c === 'P0001' || c === 'P0002' || /^22/.test(c)) e = 'VALIDAR: ' + msg;
     else if (/^PGRST30/.test(c) || status === 401) e = 'ACCESO: la sesión ha caducado: vuelve a entrar.';
     else if (c === 'PGRST204' || c === '42703') e = 'La tabla ' + T.nombre + ' de Supabase no tiene las columnas de su YAML: falta aplicar su migración (' + msg + ').';
+    else if (c === 'PGRST202' || c === '42883') e = 'Supabase no puede ' + verbo + ' en ' + T.nombre + ': falta aplicar su migración.';
     else if (c === '42P01' || c === 'PGRST205') e = 'Supabase no tiene la tabla ' + T.nombre + ': falta aplicar su migración.';
     else e = 'Supabase no ha podido ' + verbo + ' en ' + T.nombre + ': ' + (msg || ('responde ' + status)) + '.';
     var err = new Error(e);
@@ -418,13 +420,26 @@
       }).then(function (fs) { return { fila: objeto(T, fs[0]), cambios: cuenta, v: '' }; });
     }
 
-    function tablasBorrar(n, id) {
-      var T = tabla(n), est = T.pos.ESTADO;
+    function seMarca(T) { var e = T.pos.ESTADO; return !!e && e.tipo === 'lista' && (e.valores || []).indexOf('Eliminada') >= 0; }
+    /** op.con (T1130): [{ tabla, campo }], lo que se va con ella, como en el motor: todo en una llamada (borrar_con de la base). */
+    function tablasBorrar(n, id, op) {
+      var T = tabla(n), con = (op && op.con) || [];
       id = String(id);
-      if (est && est.tipo === 'lista' && (est.valores || []).indexOf('Eliminada') >= 0) {
+      if (seMarca(T)) {
         return tablasActualizar(n, id, { ESTADO: 'Eliminada' }).then(function (r) { return { eliminada: true, fila: r.fila, v: '' }; });
       }
       var cl = {}; cl[T.clave] = id;
+      if (con.length) {
+        con = con.map(function (x) {
+          var Tc = tabla(String((x && x.tabla) || '')), c = Tc.pos[String((x && x.campo) || '')];
+          if (!c || c.ref !== n || Tc === T) throw new Error('VALIDAR: ' + Tc.nombre + '.' + (x && x.campo) + ' no apunta a ' + n + ': no se puede borrar con ella.');
+          if (Tc.soloLeer || seMarca(Tc)) throw new Error('VALIDAR: ' + Tc.nombre + ' no se borra con ' + n + '.');
+          return { tabla: Tc.db, campo: c.db };
+        });
+        return pedir(T, 'borrar', 'POST', 'rpc/borrar_con', { tabla: T.db, id: id, con: con }, undefined, cl).then(function (r) {
+          return { borrada: true, con: (r && r.con) || {}, v: '' };
+        });
+      }
       return pedir(T, 'borrar', 'DELETE', T.db + '?' + sel(T) + '&' + q(T, T.clave, id), undefined, 'return=representation', cl).then(function (fs) {
         if (fs && fs.length) return { borrada: true, v: '' };
         return filaDe(T, id).then(function () { throw new Error('SECCION: no tienes permiso para borrar ' + id + ' en ' + T.nombre + '.'); });

@@ -437,12 +437,12 @@ body.ver-entregas .filtros, body.ver-entregas #tablero, body.ver-entregas .bj { 
 .u .pm-ses:focus-visible { outline: 2px solid var(--color-accion); outline-offset: 1px; }
 .u .pm-ses svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .u .pm-enl { display: flex; flex-wrap: wrap; gap: 0 var(--e4); padding: 0 var(--e4) var(--e1); font-size: var(--letra); }
-.u .pm-enl a { display: inline-flex; align-items: center; gap: var(--e1); min-height: 32px; color: var(--color-accion); }
+.u .pm-enl a { display: inline-flex; align-items: center; gap: var(--e1); min-height: 32px; color: var(--color-accion-letra, var(--color-accion)); }
 .u .pm-enl svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2; }
 .u .pm-enl .pm-fuerte { font-weight: 700; }
 .u .pm-dec textarea { resize: none; max-height: 160px; font-size: var(--letra-m); }
 .u .pm-dec .u-btn { flex: none; min-height: 44px; white-space: nowrap; }
-.u .pm-dec .u-btn.pm-lleno { background: transparent; color: var(--color-accion); border-color: var(--color-accion); }
+.u .pm-dec .u-btn.pm-lleno { background: transparent; color: var(--color-accion-letra, var(--color-accion)); border-color: var(--color-accion); }
 .u .pm-dec .u-btn.pm-confirmar { background: var(--color-bien); border-color: var(--color-bien); color: #fff; }
 @media (max-width: 480px) { .u .pm-dec .u-btn { width: 100%; } }
 .u .pm-chips { display: flex; flex-wrap: wrap; gap: var(--e2); padding: 0 var(--e4) var(--e2); }
@@ -817,7 +817,7 @@ html.fv-abierta, html.fv-abierta body { overflow: hidden; }
   display: flex; align-items: center; justify-content: center; border-radius: 50%; pointer-events: none;
   background: var(--color-superficie); color: var(--color-principal-oscuro); box-shadow: var(--sombra-flota); }
 .f-tirar svg { width: 22px; height: 22px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-.f-tirar.listo { color: var(--color-accion); }
+.f-tirar.listo { color: var(--color-accion-letra, var(--color-accion)); }
 
 /* ===================== Kanban del núcleo 5.0 (T0254, nucleo/secciones/kanban.js) =====================
  * El tablero y la ficha de arriba, dentro del marco del núcleo: el tablero ocupa el ancho del marco y la ficha se abre

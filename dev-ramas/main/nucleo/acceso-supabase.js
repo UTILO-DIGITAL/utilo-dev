@@ -355,10 +355,12 @@
   }
 
   /** Quién eres y qué ves, como lo da «entrar» del motor (lo que lee credDe de nucleo.js). */
-  /** T0386: la versión publicada y sus novedades (versiones.json, que deja «Publicar» junto a la página). Sin él (local, DEV), ninguna. */
+  /** T0386: la versión publicada y sus novedades (versiones.json, que deja «Publicar» en la carpeta principal de la plataforma, la de
+   *  montaje.js: T1130, también desde sus páginas de dentro, /qr/, /catalogo/…). Sin él (local, DEV), ninguna. */
   function versiones() {
     try {
-      return fetch(new URL('versiones.json', location.href).href, { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; })
+      var m = typeof document !== 'undefined' && document.querySelector('script[src*="montaje.js"]');
+      return fetch(new URL('versiones.json', (m && m.src) || location.href).href, { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; })
         .then(function (j) { return j && Array.isArray(j.versiones) ? j : null; }, function () { return null; });
     } catch (e) { return Promise.resolve(null); }
   }
