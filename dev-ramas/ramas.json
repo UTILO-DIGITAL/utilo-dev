@@ -6675,9 +6675,9 @@
  },
  "bases": {
   "konamigas": {
-   "rama": "T1125-ver-partidos-ver-lo-que-ve",
-   "commit": "ae6c4ac6",
-   "fecha": "2026-12-28T15:16:48.352Z",
+   "rama": "T1053-rentabilidad-temporadas",
+   "commit": "2d924629",
+   "fecha": "2026-12-28T19:25:50.212Z",
    "migraciones": [
     "20261105150000_latido.sql",
     "20261105170000_acceso.sql",
@@ -6841,7 +6841,9 @@
     "20261227223001_campos_por_periodos.sql",
     "20261228090000_dia_aviso_en_madrid.sql",
     "20261228120000_ver_como.sql",
-    "20261228120100_unir_fichas.sql"
+    "20261228120100_unir_fichas.sql",
+    "20261228191501_partidos_sin_equipos.sql",
+    "20261228191502_rentabilidad_temporadas.sql"
    ]
   },
   "utilo": {
