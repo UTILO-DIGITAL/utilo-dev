@@ -149,17 +149,20 @@
   /** T0724 (R38) · «Todas» o «Todos» delante de las opciones de un filtro, según el campo («genero»: "f" en CAMPOS: Fase, Prioridad). */
   function palabraTodos(cp) { return cp && cp.genero === 'f' ? 'Todas' : 'Todos'; }
   function primeraMay(s) { s = String(s || ''); return s.charAt(0).toUpperCase() + s.slice(1); }
+  /** T1127 · El código que dice el motor que ya existe («ya hay un BOR-005 en DISENOS», «ya hay una fila con «BOR-005» en DISENOS»); '' si no es eso. */
+  function codigoYa(m) { var x = /ya hay una? (.+?) en [A-Z0-9_]+\.?$/.exec(String((m && m.message) || m || '')); return x ? x[1].replace(/^fila con «(.*)»$/, '$1') : ''; }
   /**
    * T0724 (R35) · El «ID: ya hay un BOR-004 en DISENOS» del motor, en palabras de la sección: «BOR-004 ya está en sus diseños.»
    * o, si el código no lo ha escrito quien añade (sale de la plantilla: «DIS-001·FIB-002»), con el nombre de lo elegido: «Lino
    * ya está en composición.». o: { escritos: lo del formulario, nombre, donde: el título de lo relacionado }. Los demás
-   * errores, sin su prefijo (VALIDAR:).
+   * errores, sin su prefijo (VALIDAR:). T1127 · aqui: false si lo que ya está no es de esta ficha (el código es de otro proveedor).
    */
-  function yaEsta(msg, o) {
+  function yaEsta(msg, o) { // T1127: con Supabase, «ya hay una fila con «BOR-005» en …»
     o = o || {};
     var m = String((msg && msg.message) || msg || ''), x = /ya hay una? (.+?) en [A-Z0-9_]+\.?$/.exec(m);
     if (!x) return m.replace(/^[A-Z]+:\s*/, '');
-    var cod = x[1], escrito = Object.keys(o.escritos || {}).some(function (k) { return String(o.escritos[k]).trim() === cod; });
+    var cod = codigoYa(m), escrito = Object.keys(o.escritos || {}).some(function (k) { return String(o.escritos[k]).trim() === cod; });
+    if (escrito && o.aqui === false) return cod + ' ya existe: tiene que ser otro código.'; // T1127: es de otro proveedor, no de este
     return primeraMay(escrito || !o.nombre ? cod : o.nombre) + ' ya está' + (o.donde ? ' en ' + String(o.donde).toLowerCase() : '') + '.';
   }
   /**
@@ -235,9 +238,16 @@
   function paraElegir(ap, D, r, ya, q, max) {
     var e = relEdicion(r), t = e.elegir ? refDe(ap, r.tabla, e.elegir) : '';
     if (!t) return [];
-    var tiene = lista(ya).map(String), b = norm(q || '');
+    var tiene = lista(ya).map(String), b = norm(q || ''), ents = null;
     var mas = lista(r.columnas).filter(function (c) { return c.indexOf(e.elegir + '.') === 0; }).map(function (c) { return c.slice(e.elegir.length + 1); });
-    var out = [];
+    var out = [], cs = ['id', 'nom'].concat(mas, lista(r.buscar));
+    // T1127: se busca como en Mis telas y en la lupa («bor41», «taupe crudo»), también en lo de «buscar» (la técnica).
+    var comoFila = function (x) {
+      var id = x.ID !== undefined ? x.ID : x[Object.keys(x)[0]], y = { id: id, nom: nombreDe(D, t, id) };
+      mas.concat(lista(r.buscar)).forEach(function (c) { y[c] = seguir(ap, D, t, x, c); });
+      return y;
+    };
+    if (b) ents = enterosDe((D.filas(t) || []).map(comoFila), cs, b);
     (D.filas(t) || []).some(function (x) {
       var id = x.ID !== undefined ? x.ID : x[Object.keys(x)[0]];
       if (vacio(id) || tiene.indexOf(String(id)) >= 0) return false;
@@ -245,7 +255,7 @@
       var nom = nombreDe(D, t, id), partes = [String(id)].concat(nom !== String(id) ? [nom] : [], resto);
       partes = partes.filter(function (s, i) { return partes.indexOf(s) === i; });
       var txt = partes.join(' ');
-      if (b && norm(txt).indexOf(b) < 0) return false;
+      if (b && norm(txt).indexOf(b) < 0 && !casaBusqueda(comoFila(x), cs, b, ents)) return false;
       // T1011: sin «·»: lo que manda (el nombre) y, debajo, el código y lo demás.
       var tit = nom !== String(id) ? nom : String(id);
       out.push({ id: id, texto: txt, titulo: tit, debajo: partes.filter(function (s) { return s !== tit; }).join(', ') });
@@ -256,7 +266,27 @@
   /** T0651 · La palabra pequeña junto a la etiqueta de lo que no se edita en una ficha que sí: «calculado» o la del «ir» de un «de». */
   function sufijoFijo(cp) { return cp.calculo ? 'calculado' : (cp.de && cp.ir && cp.ir.texto ? String(cp.ir.texto) : ''); }
 
-  var CALC = { pctVer: pctVer, pctEscrito: pctEscrito, deEscrito: deEscrito, nuevoId: nuevoId, altaNuevoDe: altaNuevoDe, codigoAltaNuevo: codigoAltaNuevo, plantillaPrefijo: plantillaPrefijo, codigoNuevo: codigoNuevo, esRuta: esRuta, destinoDe: destinoDe, avisoRuta: avisoRuta, borrarDe: borrarDe, queBorra: queBorra, borrarCon: borrarCon, seccionDeFila: seccionDeFila, seccionesRel: seccionesRel, plantillaPara: plantillaPara, sinMarcas: sinMarcas, sinComunes: sinComunes, palabraTodos: palabraTodos, yaEsta: yaEsta, yaPuestos: yaPuestos, esSoporte: esSoporte, htmlErrores: htmlErrores, cuantas: cuantas, conCifra: conCifra, vacioBuscando: vacioBuscando, yJuntos: yJuntos, relEdicion: relEdicion, altaRelacionada: altaRelacionada, paraElegir: paraElegir, sufijoFijo: sufijoFijo, dosOpciones: dosOpciones,
+  /** T1127 · «suma» de lo relacionado ({ campo, total }): lo que suman sus filas cuando no es el total («Suma 130 %, tiene que
+   *  dar 100 %.»), con pasa: true si se pasa. null si cuadra o no se puede saber. */
+  function sumaMal(r, filas) {
+    var s = r.suma; if (!s || !s.campo || !lista(filas).length) return null;
+    var ns = filas.map(function (x) { return pctVer(((x && x.__crudo) || x)[s.campo]); });
+    if (ns.some(isNaN)) return null;
+    var t = Math.round(ns.reduce(function (a, b) { return a + b; }, 0) * 10) / 10, q = Number(s.total) || 100;
+    return Math.abs(t - q) <= 0.5 ? null : { pasa: t > q, texto: 'Suma ' + num(t, t % 1 ? 1 : 0) + ' %: tiene que dar ' + num(q, 0) + ' %.' };
+  }
+
+  /** T1127 · Por qué no vale «nuevo» (como se guarda) en «suma» si con él se pasa del total, con medio punto de margen por el redondeo;
+   *  '' si vale. filas: las demás de la lista; antes: lo que había (bajarlo siempre se puede). */
+  function sePasa(r, filas, nuevo, antes) {
+    var s = r.suma, v = pctVer(nuevo); if (!s || !s.campo || vacio(nuevo) || isNaN(v)) return '';
+    if (!vacio(antes) && v <= pctVer(antes)) return '';
+    var t = lista(filas).reduce(function (n, x) { var p = pctVer(((x && x.__crudo) || x)[s.campo]); return n + (isNaN(p) ? 0 : p); }, v), q = Number(s.total) || 100;
+    t = Math.round(t * 10) / 10;
+    return t <= q + 0.5 ? '' : 'Así suma ' + num(t, t % 1 ? 1 : 0) + ' %, y no puede pasar de ' + num(q, 0) + ' %.' + (t - v > 0 ? ' Baja antes otra parte.' : '');
+  }
+
+  var CALC = { sePasa: sePasa, noVale: noVale, webDe: webDe, enPalabras: enPalabras, alReves: alReves, sumaMal: sumaMal, sinDe: sinDe, pctVer: pctVer, pctEscrito: pctEscrito, deEscrito: deEscrito, nuevoId: nuevoId, altaNuevoDe: altaNuevoDe, codigoAltaNuevo: codigoAltaNuevo, plantillaPrefijo: plantillaPrefijo, codigoNuevo: codigoNuevo, esRuta: esRuta, destinoDe: destinoDe, avisoRuta: avisoRuta, borrarDe: borrarDe, queBorra: queBorra, borrarCon: borrarCon, seccionDeFila: seccionDeFila, seccionesRel: seccionesRel, plantillaPara: plantillaPara, sinMarcas: sinMarcas, sinComunes: sinComunes, palabraTodos: palabraTodos, yaEsta: yaEsta, yaPuestos: yaPuestos, esSoporte: esSoporte, htmlErrores: htmlErrores, cuantas: cuantas, conCifra: conCifra, vacioBuscando: vacioBuscando, yJuntos: yJuntos, relEdicion: relEdicion, altaRelacionada: altaRelacionada, paraElegir: paraElegir, sufijoFijo: sufijoFijo, dosOpciones: dosOpciones,
     fechaDia: fechaDia, webCorta: webCorta, webSitio: webSitio, textoCorto: textoCorto, gruposConQuien: gruposConQuien, nombreCorto: nombreCorto, deshacerEnOrden: deshacerEnOrden, guardadoSolo: guardadoSolo, loDiceUnAviso: loDiceUnAviso, contextoCol: contextoCol, resumenDe: resumenDe, opcionesPasar: opcionesPasar, fechasSiguiente: fechasSiguiente, rapidaEn: rapidaEn, siguienteCon: siguienteCon, queHacerAtras: queHacerAtras, dirFicha: dirFicha, cambiosHecha: cambiosHecha, conHablado: conHablado, deducidos: deducidos, filaSiguiente: filaSiguiente, codigoDe: codigoDe, diaCorto: diaCorto, masDias: masDias,
     textoVuelta: textoVuelta, QUITAR_DE_VUELTA: QUITAR_DE_VUELTA, conFicha: conFicha, mostrar: mostrar, cuentaInstagram: cuentaInstagram, instagramUrl: instagramUrl, imagen: imagen, fotoDeTarjeta: fotoDeTarjeta, SIN_FOTO: SIN_FOTO, sinRepetir: sinRepetir, franja: franja, nivelDeCampo: nivelDeCampo, columnaDelGrupo: columnaDelGrupo, titulo: titulo, aFecha: aFecha, diasHasta: diasHasta, aNumero: aNumero, esTelefono: esTelefono, telDe: telDe, cumple: cumple, calcular: calcular, usa: usa,
     valoresDe: valoresDe, resumenCifras: resumenCifras, arribaDe: arribaDe, filasArriba: filasArriba, rangoFechas: rangoFechas, lineaArriba: lineaArriba, cifrasResumen: cifrasResumen, seguirCrudo: seguirCrudo, tablasDeRuta: tablasDeRuta, conCamposPropios: conCamposPropios, prohibido: prohibido, tapar: tapar, num: num, textoProhibido: textoProhibido, apartado: apartado, sinOcultas: sinOcultas, soloMirar: soloMirar, listasAnadir: listasAnadir, ordenNuevo: ordenNuevo, conOpcion: conOpcion, campo: campo,

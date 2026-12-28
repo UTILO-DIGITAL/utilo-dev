@@ -64,7 +64,8 @@
         function contar() {
           var l = leer(), n = filtrar(a, vista, todas, { hoy: hoy, q: S.q, aviso: S.aviso, filtros: l.filtros, valores: VAL }).length;
           err.textContent = l.error; err.hidden = !l.error;
-          boton.textContent = n ? 'Ver ' + cuenta(a, vista, n) : 'Nada con estos filtros';
+          var tb = n ? 'Ver ' + cuenta(a, vista, n) : 'Nada con estos filtros';
+          if (boton.textContent !== tb) boton.textContent = tb; // T1127: en Safari, cambiarlo mientras se toca se come el toque
           return l;
         }
         contar();

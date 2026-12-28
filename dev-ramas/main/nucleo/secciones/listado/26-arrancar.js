@@ -1,6 +1,6 @@
       velo.addEventListener('click', function (ev) {
         if (ev.target === velo || ev.target.closest('[data-cerrar]')) { cerrarVentana(); return; }
-        if (ev.target.closest('[data-volver]')) { velo.classList.remove('abierto'); partir(null); fichaVent = ''; ctx.volver(); return; }
+        if (ev.target.closest('[data-volver]')) { salir(); velo.classList.remove('abierto'); partir(null); fichaVent = ''; ctx.volver(); return; }
         // T0642: al saltar de esta ficha a otra (lo relacionado, «+ Nueva tarea»), la dirección de ahora se queda con la ficha
         // abierta, para que «Volver» o el atrás del móvil la vuelvan a abrir, y la siguiente dice «‹ Volver a <esta>».
         var sx = ev.target.closest('a[data-sx]');
@@ -49,7 +49,7 @@
           return;
         }
         // Un enlace a otra sección (lo relacionado): el marco lo abre; aquí solo se cierra la ventana.
-        if (ev.target.closest('a[data-sx]')) { velo.classList.remove('abierto'); partir(null); }
+        if (ev.target.closest('a[data-sx]')) { salir(); velo.classList.remove('abierto'); partir(null); }
       });
       // T0652: el resumen. Una tarea de la lista abre su ficha; «Abrir en Clientes», la otra sección (la abre el marco).
       pCtx.addEventListener('click', function (ev) {
@@ -67,7 +67,7 @@
       };
       document.addEventListener('click', alTocarFuera, true);
       teclaEsc = function (ev) {
-        if (ev.key !== 'Escape' || !ctx.abierta()) return;
+        if (ev.key !== 'Escape' || !ctx.abierta() || ev.defaultPrevented) return; // T1127: el Esc que ya ha cerrado la lupa no cierra también la ficha
         if (S.altaMenu) { S.altaMenu = false; pintar(); var bn = cont.querySelector('[data-nueva]'); if (bn) bn.focus(); return; } // T0792
         if (velo.classList.contains('abierto')) { if (escDato && escDato()) return; cerrarVentana(); return; }
         if (S.ctx) { cerrarCtx(); return; }
@@ -86,7 +86,7 @@
         // T0724 (R16): una tabla de la sección que llega del motor trae sus columnas de ahora: la configuración se vuelve a comprobar.
         if (info && info.refresco && tablas.indexOf(t) >= 0) errores = null;
         if (t === PREF && window.UN.ordenMenu) { var m = prefDe(MENU); if (Array.isArray(m)) window.UN.ordenMenu(m); }
-        if (tablas.indexOf(t) >= 0) pintar();
+        if (tablas.indexOf(t) >= 0) { pintar(); if (alDiaFicha) alDiaFicha(); } // T1127: la ficha abierta, también
       });
       T.leer(tablas).then(function () {
         S.leido = true;
@@ -115,6 +115,7 @@
     },
     cerrar: function () {
       atrasDe = null;
+      if (alIrse) alIrse(); alIrse = null; // T1127: lo escrito a medias
       document.body.classList.remove('li-partida');
       if (teclaEsc) document.removeEventListener('keydown', teclaEsc); teclaEsc = null;
       if (alMover) document.removeEventListener('pointermove', alMover);

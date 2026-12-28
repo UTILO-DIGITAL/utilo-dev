@@ -102,7 +102,7 @@ window.NUCLEO_MONTAJE = {
    "titulo": "Equipos",
    "icono": "<circle cx=\"9\" cy=\"8\" r=\"3.2\"/><path d=\"M3 19.5c.6-3.3 3-5.2 6-5.2s5.4 1.9 6 5.2\"/><circle cx=\"17\" cy=\"9\" r=\"2.5\"/><path d=\"M16.5 14.3c2.4.1 4 1.7 4.5 4.6\"/>",
    "web": "konamigas/secciones/equipos.js",
-   "version": "9e5af95fc9",
+   "version": "cf5686a6f9",
    "perfiles": [
     "socio",
     "gestor"
@@ -159,12 +159,52 @@ window.NUCLEO_MONTAJE = {
    ]
   },
   {
+   "id": "ECONOMIA",
+   "modulo": "finanzas",
+   "titulo": "Economía",
+   "icono": "<path d=\"M17.5 6.2A7 7 0 1 0 17.5 17.8\"/><path d=\"M4.5 10.5h9M4.5 13.5h9\"/>",
+   "web": "konamigas/secciones/finanzas.js",
+   "version": "150f7784d7",
+   "perfiles": [
+    "socio"
+   ],
+   "config": {},
+   "api": [
+    "economia_apuntar",
+    "economia_contraparte_nueva",
+    "economia_borrar",
+    "economia_recuperar",
+    "economia_emitir",
+    "economia_anular",
+    "economia_rectificar",
+    "economia_pasar",
+    "economia_resolver_caja",
+    "economia_pagar_staff",
+    "economia_preparar_presupuesto",
+    "economia_reparto",
+    "economia_repartir",
+    "economia_papel",
+    "economia_gestoria",
+    "economia_extracto_leer",
+    "economia_extracto_apuntar",
+    "economia_extracto_completar",
+    "economia_extracto_deshacer",
+    "economia_sin_factura"
+   ],
+   "servidor": [
+    "factura"
+   ],
+   "cubos": [
+    "facturas"
+   ]
+  },
+  {
    "id": "CAMISETAS",
    "modulo": "equipaciones",
    "titulo": "Camisetas",
    "icono": "<path d=\"M9 3.5L4 6l-1.5 4.5 3 1V20.5h13V11.5l3-1L20 6l-5-2.5c-.4 1.5-1.6 2.5-3 2.5s-2.6-1-3-2.5z\"/>",
    "web": "konamigas/secciones/equipaciones.js",
-   "version": "2bbb6b6220",
+   "version": "9fa6bdae52",
    "perfiles": [
     "socio",
     "arbitro",
@@ -187,7 +227,11 @@ window.NUCLEO_MONTAJE = {
     "camisetas_competicion",
     "camisetas_quitar_cambio",
     "historial_fila"
-   ]
+   ],
+   "cubos": [
+    "disenos"
+   ],
+   "corto": "Camis"
   },
   {
    "id": "LIGAS",
@@ -236,52 +280,12 @@ window.NUCLEO_MONTAJE = {
    }
   },
   {
-   "id": "ECONOMIA",
-   "modulo": "finanzas",
-   "titulo": "Economía",
-   "icono": "<path d=\"M17.5 6.2A7 7 0 1 0 17.5 17.8\"/><path d=\"M4.5 10.5h9M4.5 13.5h9\"/>",
-   "web": "konamigas/secciones/finanzas.js",
-   "version": "150f7784d7",
-   "perfiles": [
-    "socio"
-   ],
-   "config": {},
-   "api": [
-    "economia_apuntar",
-    "economia_contraparte_nueva",
-    "economia_borrar",
-    "economia_recuperar",
-    "economia_emitir",
-    "economia_anular",
-    "economia_rectificar",
-    "economia_pasar",
-    "economia_resolver_caja",
-    "economia_pagar_staff",
-    "economia_preparar_presupuesto",
-    "economia_reparto",
-    "economia_repartir",
-    "economia_papel",
-    "economia_gestoria",
-    "economia_extracto_leer",
-    "economia_extracto_apuntar",
-    "economia_extracto_completar",
-    "economia_extracto_deshacer",
-    "economia_sin_factura"
-   ],
-   "servidor": [
-    "factura"
-   ],
-   "cubos": [
-    "facturas"
-   ]
-  },
-  {
    "id": "TEMPORADA",
    "modulo": "temporada",
    "titulo": "Temporada",
    "icono": "<circle cx=\"5.5\" cy=\"18\" r=\"2\"/><circle cx=\"18.5\" cy=\"6\" r=\"2\"/><path d=\"M7.5 18h7a3 3 0 0 0 0-6h-5a3 3 0 0 1 0-6h7\"/>",
    "web": "konamigas/secciones/temporada.js",
-   "version": "e675d43c50",
+   "version": "76e6ecb9d5",
    "perfiles": [
     "socio"
    ],
@@ -297,6 +301,9 @@ window.NUCLEO_MONTAJE = {
     "temporada_calendario_deshacer",
     "temporada_avisar",
     "temporada_traer_equipos",
+    "temporada_horario",
+    "temporada_franja",
+    "temporada_campos_deshacer",
     "kopa_grupos",
     "kopa_calendario",
     "kopa_calendario_quitar",
@@ -309,7 +316,7 @@ window.NUCLEO_MONTAJE = {
    "titulo": "Ajustes",
    "icono": "<path d=\"M4 7h10M18 7h2M4 17h4M12 17h8\"/><circle cx=\"16\" cy=\"7\" r=\"2\"/><circle cx=\"10\" cy=\"17\" r=\"2\"/>",
    "web": "konamigas/secciones/configuracion.js",
-   "version": "4c7e224eae",
+   "version": "6712600eaa",
    "perfiles": [
     "socio"
    ],
@@ -443,6 +450,10 @@ window.NUCLEO_MONTAJE = {
      {
       "nombre": "DIAS_ENTREGA",
       "tipo": "numero"
+     },
+     {
+      "nombre": "DISENO",
+      "tipo": "texto"
      }
     ],
     "restricciones": {
@@ -1615,6 +1626,14 @@ window.NUCLEO_MONTAJE = {
      {
       "nombre": "LOG",
       "tipo": "log"
+     },
+     {
+      "nombre": "FECHA_DESDE",
+      "tipo": "fecha"
+     },
+     {
+      "nombre": "FECHA_HASTA",
+      "tipo": "fecha"
      }
     ],
     "restricciones": {
@@ -1635,11 +1654,6 @@ window.NUCLEO_MONTAJE = {
      ],
      "huecos_id_arbitro_fkey": [
       "ID_ARBITRO"
-     ],
-     "huecos_id_liga_hora_id_campo_key": [
-      "ID_LIGA",
-      "HORA",
-      "ID_CAMPO"
      ]
     }
    },
@@ -7232,6 +7246,14 @@ window.NUCLEO_MONTAJE = {
      {
       "nombre": "COLOR_HEX",
       "tipo": "texto"
+     },
+     {
+      "nombre": "ID_MODELO",
+      "tipo": "texto"
+     },
+     {
+      "nombre": "ESTAMPADO",
+      "tipo": "texto"
      }
     ],
     "restricciones": {}
@@ -7504,6 +7526,30 @@ window.NUCLEO_MONTAJE = {
      {
       "nombre": "BASE",
       "tipo": "importe"
+     }
+    ],
+    "restricciones": {}
+   },
+   "CAMISETAS_DISENOS": {
+    "db": "camisetas_disenos",
+    "clave": "ID",
+    "soloLeer": true,
+    "columnas": [
+     {
+      "nombre": "ID",
+      "tipo": "texto"
+     },
+     {
+      "nombre": "NOMBRE",
+      "tipo": "texto"
+     },
+     {
+      "nombre": "DISENO",
+      "tipo": "texto"
+     },
+     {
+      "nombre": "COMPETICIONES",
+      "tipo": "texto"
      }
     ],
     "restricciones": {}

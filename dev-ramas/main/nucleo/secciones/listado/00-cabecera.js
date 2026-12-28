@@ -87,9 +87,47 @@
   /** T0714 · Lo escrito en un campo, como se guarda: un número, como número; un porcentaje, como parte; lo demás, tal cual. */
   function deEscrito(cp, s) {
     s = String(s == null ? '' : s).trim();
+    if (cp.valida === 'codigo') return s.replace(/\s+/g, '').toUpperCase(); // T1127: «bor-004» es BOR-004
     if (s === '' || !/^(importe|numero|porcentaje)$/.test(cp.tipo || '')) return s;
+    // T1127: en euros la coma es de decimales también con tres cifras («25,555» es 25,555 €, no 25.555 €); en rupias, de miles (T0645).
+    var eu = cp.tipo === 'importe' && !/₹/.test((cp.unidad || '') + s) && /^(-?\d{1,3}),(\d{3})\s*(€.*)?$/.exec(s);
+    if (eu) return Number(eu[1] + '.' + eu[2]);
     var n = cp.tipo === 'porcentaje' ? pctEscrito(s) : aNumero(s);
     return isNaN(n) ? s : n;
+  }
+
+  /**
+   * T1127 · Por qué no vale lo escrito en un campo ('' si vale). Un año imposible, siempre; lo demás, solo con «valida» en CAMPOS:
+   * true (según su tipo: un correo con su @, un número que no sea negativo, un porcentaje de 0 a 100), «mas0» (un número de
+   * más de 0), «cifra» (un texto que lleva alguna: «450», «400–500») o «codigo» («BOR-005»; se guarda en mayúsculas).
+   */
+  function noVale(cp, s) {
+    s = String(s == null ? '' : s).trim();
+    if (s === '') return '';
+    if (cp.tipo === 'fecha') { var y = /^(\d{4,6})-/.exec(s); return y && (+y[1] < 1900 || +y[1] > 2200) ? 'Mira el año: pone ' + y[1] + '.' : ''; }
+    if (!cp.valida) return '';
+    if (cp.valida === 'codigo') return /^[A-Z0-9]+(-[A-Z0-9]+)+$/.test(deEscrito(cp, s)) ? '' : 'Escribe un código como BOR-005.';
+    if (cp.valida === 'cifra') return /^-/.test(s) ? 'No puede ser negativo.' : /\d/.test(s) ? '' : 'Escribe una cifra: 450, por ejemplo.';
+    if (cp.tipo === 'email') return s.split(/[\s,;\/]+/).filter(Boolean).every(function (x) { return /^[^@]+@[^@.]+(\.[^@.]+)+$/.test(x); }) ? '' : 'Ese correo no está bien escrito.';
+    if (!/^(importe|numero|porcentaje)$/.test(cp.tipo || '')) return '';
+    var n = deEscrito(cp, s);
+    if (typeof n !== 'number') return 'Escribe solo un número.';
+    if (n < 0) return 'No puede ser negativo.';
+    if (cp.valida === 'mas0' && n === 0) return 'Tiene que ser más de 0. Si aún no lo sabes, déjalo vacío.';
+    return cp.tipo === 'porcentaje' && n > 1 ? 'No puede pasar de 100 %.' : '';
+  }
+  /** T1127 · Una web escrita sin «https://» («www.ejemplo.com», «ejemplo.com/hoja»), con él; '' si no parece una dirección. */
+  function webDe(v) {
+    var s = String(v == null ? '' : v).trim();
+    if (/^https?:\/\//i.test(s)) return s;
+    return /^[a-z0-9-]+(\.[a-z0-9-]+)*\.[a-z]{2,}(:\d+)?([\/?#]\S*)?$/i.test(s) ? 'https://' + s : '';
+  }
+  /** T1127 · Un error del motor en palabras: sin su prefijo («VALIDAR:»), con el título de la columna y no su nombre, y sin conexión, solo eso. */
+  function enPalabras(e, tituloDe) {
+    var m = String((e && e.message) || e || '').replace(/^(VALIDAR|CAMBIADO|SECCION|ACCESO):\s*/, '');
+    if (/^No hay conexión|Failed to fetch|Load failed|NetworkError/i.test(m)) return 'No hay conexión.';
+    var x = /^([A-Z][A-Z0-9_]+): /.exec(m);
+    return x ? (tituloDe ? tituloDe(x[1]) : titulo(x[1])) + ': ' + m.slice(x[0].length) : m;
   }
 
   /**

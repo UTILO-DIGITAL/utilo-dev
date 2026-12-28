@@ -53,10 +53,13 @@
     return (id && D.fila('MARCAS', id)) || (nombre && D.filas('MARCAS').filter(function (m) { return plano(m.NOMBRE) === nombre; })[0]) || null;
   }
 
+  /** T1127 · La fase como se dice en Marcas («2 Interesado» → «Interesada»). */
+  function faseEn(n) { var s = String(n || '').replace(/^\d+\s+/, ''); return { Interesado: 'Interesada', Contactado: 'Contactada', Descartado: 'Descartada' }[s] || s; }
+
   /** El mensaje empezado, en su idioma; con telas que ya no están, le ofrece una parecida. */
   function mensaje(f, telas) {
     var en = f.IDIOMA === 'en', nombre = String(f.NOMBRE || '').trim().split(' ')[0];
-    var lista = function (ts) { return ts.map(function (x) { return x.diseno ? x.diseno + ' (' + x.codigo + ')' : x.codigo; }).join(', ').replace(/, ([^,]*)$/, (en ? ' and ' : ' y ') + '$1'); };
+    var lista = function (ts) { return ts.map(function (x) { var n = x.diseno || (en ? '' : x.nombre); /* T1127: sin nombre de diseño, su color (en castellano) */ return n ? n + ' (' + x.codigo + ')' : x.codigo; }).join(', ').replace(/, ([^,]*)$/, (en ? ' and ' : ' y ') + '$1'); };
     var estan = telas.filter(function (x) { return !x.retirada; }), no = telas.filter(function (x) { return x.retirada; });
     var l = [en ? 'Hi ' + nombre + ', this is Marta Canela.' : 'Hola, ' + nombre + '. Soy Marta Canela.'];
     if (estan.length) l.push((en ? 'Thank you for your interest in ' : 'Gracias por interesarte por ') + lista(estan) + '.');
@@ -70,15 +73,15 @@
     return 'mailto:' + encodeURIComponent(f.CORREO || '').replace('%40', '@') + '?subject=' + encodeURIComponent(telas.map(function (x) { return x.codigo; }).join(', ')) + '&body=' + m;
   }
 
-  var calculos = { cuando: cuando, tela: tela, marcaDe: marcaDe, mensaje: mensaje, escribir: escribir, codigos: codigos, cifras: cifras };
+  var calculos = { cuando: cuando, tela: tela, marcaDe: marcaDe, mensaje: mensaje, faseEn: faseEn, escribir: escribir, codigos: codigos, cifras: cifras };
   if (typeof document === 'undefined') { module.exports = calculos; return; }
 
-  var CSS = '.u .qr-f{display:grid;grid-template-columns:72px minmax(0,1fr) auto;gap:4px 16px;align-items:center;padding:16px 0;border-top:1px solid var(--color-linea)}' +
-    '.u .qr-fo{display:flex;gap:4px;align-self:start}.u .qr-fo img,.u .qr-fo i{width:72px;height:72px;object-fit:cover;border-radius:4px;display:block;background:var(--color-linea)}.u .qr-fo.dos img,.u .qr-fo.dos i{width:34px}' +
-    '.u .qr-t{display:flex;flex-direction:column;gap:2px;overflow-wrap:anywhere}.u .qr-t strong{font-size:var(--letra-m)}.u .qr-t q{quotes:"«" "»";white-space:pre-line}.u .qr-co{white-space:nowrap}' +
+  var CSS = '.u .qr-f{display:flex;flex-wrap:wrap;gap:4px 16px;align-items:center;padding:16px 0;border-top:1px solid var(--color-linea)}' +
+    '.u .qr-f .li-arriba-bt{margin-left:auto}.u .qr-fo{flex:none;width:72px;display:flex;gap:4px;align-self:start}.u .qr-fo img,.u .qr-fo i{width:72px;height:72px;object-fit:cover;border-radius:4px;display:block;background:var(--color-linea)}.u .qr-fo.dos img,.u .qr-fo.dos i{width:34px}' +
+    '.u .qr-t{flex:1 1 280px;min-width:0;display:flex;flex-direction:column;gap:2px;overflow-wrap:anywhere}.u .qr-t strong{font-size:var(--letra-m)}.u .qr-t q{quotes:"«" "»";white-space:pre-line}.u .qr-co{white-space:nowrap}' +
     '.u .qr-t a{color:var(--color-enlace);text-decoration:none;align-self:flex-start}' +
     '.u .qr-nueva{animation:qr-nueva 1.6s ease-out}@keyframes qr-nueva{from{background:var(--color-destacado)}}@media(prefers-reduced-motion:reduce){.u .qr-nueva{animation:none}}' +
-    '@media(max-width:640px){.u .qr-f{grid-template-columns:72px minmax(0,1fr)}.u .qr-f .li-arriba-bt{grid-column:1/-1;margin-top:8px;flex-wrap:nowrap}.u .qr-f .u-btn{padding:0 12px;white-space:nowrap}.u .qr-t a{min-height:44px;display:flex;align-items:center}}' +
+    '@media(max-width:640px){.u .qr-f{display:grid;grid-template-columns:72px minmax(0,1fr)}.u .qr-f .li-arriba-bt{grid-column:1/-1;margin:8px 0 0;flex-wrap:nowrap}.u .qr-f .u-btn{padding:0 12px;white-space:nowrap}.u .qr-t a{min-height:44px;display:flex;align-items:center}}' +
     'dialog.qr-d{border:0;border-radius:12px;padding:20px;width:min(460px,calc(100vw - 32px));background:var(--color-superficie);color:var(--color-texto);font-family:var(--fuente-texto);font-size:15px}' +
     '.qr-d::backdrop{background:rgba(28,27,24,.45)}.qr-d h2{font:400 26px/1.15 var(--fuente-display);margin:0 0 12px}' +
     '.qr-d label{display:flex;gap:12px;padding:12px 0;border-top:1px solid var(--color-linea);cursor:pointer;min-height:44px;overflow-wrap:anywhere}.qr-d label b{display:block;font-weight:600}.qr-d input{accent-color:var(--color-accion);width:20px;height:20px;flex:none;margin:1px 0 0}' +
@@ -86,6 +89,8 @@
   function estilos() {
     if (document.getElementById('qr-css')) return;
     var st = document.createElement('style'); st.id = 'qr-css'; st.textContent = CSS; document.head.appendChild(st);
+    // T1127: una foto que no carga deja su hueco gris, no el icono de imagen rota.
+    document.addEventListener('error', function (e) { var i = e.target; if (i && i.hasAttribute && i.hasAttribute('data-qr-foto')) i.replaceWith(document.createElement('i')); }, true);
   }
   function datos(c) { return { filas: function (t) { return c.tablas.filas(t) || []; }, fila: function (t, id) { return c.tablas.fila(t, id); } }; }
 
@@ -100,7 +105,7 @@
   function fila(f, c) {
     estilos();
     var D = datos(c), ts = codigos(f).map(function (x) { return tela(x, D); }), ret = ts.filter(function (x) { return x.retirada; });
-    var foto = function (x) { var u = x.foto && c.imagen(x.foto, true); return u ? '<img src="' + esc(u) + '" alt="" loading="lazy" referrerpolicy="no-referrer">' : '<i></i>'; };
+    var foto = function (x) { var u = x.foto && c.imagen(x.foto, true); return u ? '<img src="' + esc(u) + '" alt="" loading="lazy" referrerpolicy="no-referrer" data-qr-foto>' : '<i></i>'; };
     var con = [f.CORREO ? '<a href="mailto:' + esc(encodeURIComponent(f.CORREO).replace('%40', '@')) + '">' + esc(f.CORREO) + '</a>' : '',
       f.TELEFONO ? '<a href="tel:' + esc(String(f.TELEFONO).replace(/[^\d+]/g, '')) + '">' + esc(f.TELEFONO) + '</a>' : ''].join('');
     return '<div class="qr-f' + (nueva(f) ? ' qr-nueva' : '') + '" role="group" aria-label="' + esc(f.NOMBRE) + '"><div class="qr-fo' + (ts.length > 1 ? ' dos' : '') + '">' + ts.slice(0, 2).map(foto).join('') + '</div>' +
@@ -129,8 +134,8 @@
     var fase = m && m.ID_FASE && D.fila('FASES', m.ID_FASE);
     d.className = 'qr-d u'; d.setAttribute('aria-labelledby', 'qr-d-t');
     d.innerHTML = '<h2 id="qr-d-t">Pasar a Marcas</h2>' +
-      (m ? '<label><input type="radio" name="qr-m" value="' + esc(m.ID) + '" checked><span><b>Es ' + esc(m.NOMBRE) + ', que ya tienes</b><span class="u-nota">' + esc([m.LISTA ? 'En ' + m.LISTA : '', fase && fase.NOMBRE].filter(Boolean).join(', ')) + '</span></span></label>' : '') +
-      '<label><input type="radio" name="qr-m" value=""' + (m ? '' : ' checked') + '><span><b>Es una marca nueva</b><span class="u-nota">' + esc(f.MARCA || f.NOMBRE) + ', en Prospección, 2 Interesado</span></span></label>' +
+      (m ? '<label><input type="radio" name="qr-m" value="' + esc(m.ID) + '" checked><span><b>Es ' + esc(m.NOMBRE) + ', que ya tienes</b><span class="u-nota">' + esc([m.LISTA ? 'En ' + m.LISTA : '', faseEn(fase && fase.NOMBRE)].filter(Boolean).join(', ')) + '</span></span></label>' : '') +
+      '<label><input type="radio" name="qr-m" value=""' + (m ? '' : ' checked') + '><span><b>Es una marca nueva</b><span class="u-nota">' + esc(f.MARCA || f.NOMBRE) + ', en Prospección, Interesada</span></span></label>' +
       '<ul><li>' + (varias ? 'Sus telas quedan' : 'Su tela queda') + ' en «Telas que le interesan»</li><li>' + esc(f.NOMBRE) + ' y su contacto, en «Hablar con»</li><li>En Hoy, la tarea «Contestar a ' + esc(f.NOMBRE) + '», para hoy</li></ul>' +
       '<div class="qr-d-bs"><button type="button" class="u-btn" data-no>Cancelar</button><button type="button" class="u-btn u-btn-accion" data-si>Pasar a Marcas</button></div>';
     document.body.appendChild(d);

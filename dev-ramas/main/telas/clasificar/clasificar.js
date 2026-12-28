@@ -197,7 +197,7 @@
         var c = b.getAttribute('data-c'), v = b.getAttribute('data-v');
         sel[c] = v;
         pintar();
-        var nb = h.querySelector('[data-c="' + c + '"][data-v="' + v.replace(/"/g, '') + '"]'); if (nb) nb.focus();
+        var nb = h.querySelector('[data-c="' + c + '"][data-v="' + v.replace(/"/g, '') + '"]'); if (nb) nb.focus({ preventScroll: true });
         return;
       }
       if (b.hasAttribute('data-ok')) {
@@ -215,7 +215,9 @@
       }
     });
     pintar();
-    var f = h.querySelector('[aria-pressed="true"]') || h.querySelector('.tc-chip'); if (f) f.focus();
+    // T1127: sin desplazar: la hoja se abre por arriba (la foto y el código), no por el primer dato elegido.
+    var f = h.querySelector('[aria-pressed="true"]') || h.querySelector('.tc-chip'); if (f) f.focus({ preventScroll: true });
+    h.scrollTop = 0;
   }
 
   /** La cuadrícula de las que quedan por confirmar. */

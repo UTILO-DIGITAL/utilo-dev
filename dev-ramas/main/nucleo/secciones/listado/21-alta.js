@@ -17,8 +17,8 @@
       function altaConNuevo(a, c, crudo, ed, hoy) {
         var nv = a.alta.nuevo, cp = campo(a, c), hay = cp.ids && Object.keys(cp.ids).length > 0, nuevoYa = !hay;
         var bot = function (k, t) { return '<button type="button" class="li-dia" data-nuevo-modo="' + k + '" aria-pressed="' + ((k === 'nuevo') === nuevoYa) + '">' + texto(t) + '</button>'; };
-        // Con su unidad en la etiqueta («Ancho (cm)»): aquí no hay un valor al lado que la diga.
-        var nc = function (r) { var u = campo(a, r).unidad; return entrada(a, r, {}).replace(/(id|for)="li-c-/g, '$1="li-n-').replace(/ data-c="/g, ' data-nc="').replace(/(<label class="u-etiqueta"[^>]*>)([^<]*)</, function (m, l, t) { return l + t + (u ? ' (' + texto(u) + ')' : '') + '<'; }); };
+        // Con su unidad en la etiqueta («Ancho (cm)»): aquí no hay un valor al lado que la diga; si el título ya la dice, no se repite (T1127).
+        var nc = function (r) { var u = campo(a, r).unidad; return entrada(a, r, {}).replace(/(id|for)="li-c-/g, '$1="li-n-').replace(/ data-c="/g, ' data-nc="').replace(/(<label class="u-etiqueta"[^>]*>)([^<]*)</, function (m, l, t) { return l + t + (u && t.indexOf('(' + texto(u) + ')') < 0 ? ' (' + texto(u) + ')' : '') + '<'; }); };
         return '<div class="u-campo u-ancho li-nuevo" data-nuevo="' + texto(c) + '"><span class="u-etiqueta">' + texto(cp.titulo) + '</span>' +
           (hay ? '<div class="li-dias" role="group" aria-label="' + texto(cp.titulo) + '">' + bot('ya', nv.ya) + bot('nuevo', nv.titulo) + '</div>' : '') +
           '<div data-nuevo-ya' + (nuevoYa ? ' hidden' : '') + '>' + entradaAlta(a, c, crudo, ed, hoy).replace('<label class="u-etiqueta"', '<label class="u-etiqueta u-oculto"') + '</div>' +

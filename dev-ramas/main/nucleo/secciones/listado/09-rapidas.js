@@ -57,14 +57,14 @@
   /**
    * T0736 (R99) · El guardado de una ficha que guarda sola (T0689), sin pantalla, para probarlo de verdad. Cada campo: lo que
    * no vale se dice y no se guarda; el mismo valor, nada; un cambio, «Guardando…» y, al acabar, «Guardado» y el aviso con
-   * «Deshacer» (si falla, vuelve a como estaba y lo dice). Dos cambios del mismo campo, en orden: el segundo espera al
+   * «Deshacer» (si falla, lo guardado sigue como estaba, se dice y lo escrito no se pierde: T1127). Dos cambios del mismo campo, en orden: el segundo espera al
    * primero (lo de antes se coge al cambiar, no al ejecutarse: si no, se esperaba a sí mismo). Un texto, tras «espera» ms sin
    * escribir; al cerrar, lo que quede pendiente.
    * o: { apartado, prohib (los de cambioCampo), actual (la fila como está; se cambia aquí),
    *      escritor(c) → function (cambios) → promesa (el motor) o un texto si no se puede, reloj: { poner(fn, ms), quitar(t) },
    *      espera (1500) y lo de la pantalla, con «que» (lo que dio quien llama: el campo): invalido(que, sí/no),
    *      igual(que), empieza(que, c, cambios) → info, estado(que, texto, mal), hecho(que, info, deshacer),
-   *      volver(que, columna, valor), fallo(que, c, error) }.
+   *      volver(que, columna, valor, escrito), fallo(que, c, error, escrito) }.
    * → { guardar(c, valor, que) → 'mal' | 'igual' | 'guarda', esperar(c, valorDe, que) (valorDe() → el valor, o undefined si el
    *     campo ya no está), olvidar(c), cerrar(queDe, valorDe) (lo pendiente: queDe(c) → que, o null si ya no está;
    *     valorDe(que) → su valor), pendientes() }.
@@ -85,7 +85,8 @@
       var antes = {}; ks.forEach(function (k) { antes[k] = vacio(actual[k]) ? '' : actual[k]; actual[k] = r.cambios[k]; });
       var info = avisa('empieza')(que, c, r.cambios);
       avisa('estado')(que, 'Guardando…');
-      function aAntes() { ks.forEach(function (k) { actual[k] = antes[k]; avisa('volver')(que, k, antes[k]); }); }
+      // T1127: al fallar, «escrito» lleva lo que se había escrito en c: la pantalla lo conserva en vez de poner lo de antes.
+      function aAntes(escrito) { ks.forEach(function (k) { if (actual[k] === r.cambios[k]) actual[k] = antes[k]; avisa('volver')(que, k, antes[k], k === c ? escrito : undefined); }); }
       var previo = (enCurso[c] || Promise.resolve()).then(null, nada);
       var ch = deshacerEnOrden(function () { return previo.then(function () { return escribir(r.cambios); }); },
         function () { return escribir(antes); });
@@ -96,9 +97,9 @@
           return Promise.resolve(ch.deshacer()).then(function () { aAntes(); avisa('estado')(que, ''); });
         });
       }, function (e) {
-        aAntes();
+        aAntes(valor);
         avisa('estado')(que, 'No se ha guardado', true);
-        avisa('fallo')(que, c, e);
+        avisa('fallo')(que, c, e, valor);
       });
       return 'guarda';
     }

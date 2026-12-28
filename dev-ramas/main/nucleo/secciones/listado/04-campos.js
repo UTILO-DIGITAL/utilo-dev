@@ -10,6 +10,7 @@
       palabras: Array.isArray(d.palabras) && d.palabras.length >= 2 ? d.palabras : null,
       ir: d.ir && d.ir.seccion ? { seccion: String(d.ir.seccion), texto: d.ir.texto || '' } : null, // T0651: un «de» que lleva a su fila
       genero: d.genero === 'f' ? 'f' : '', // T0724 (R38): «Todas» en su filtro (Fase, Prioridad)
+      valida: d.valida || '', // T1127: lo escrito se comprueba (noVale)
       sin: d.sin ? String(d.sin) : '', // T0786: cómo se dicen las filas sin valor en Filtrar y en los grupos («Sin gramaje»); sin él, «Sin » y su título
       siVacio: d.siVacio ? String(d.siVacio) : '', // T0731 (R67, R71): lo que dice en una lista si está vacío («Contacto», «Sin nada pendiente»)
       // T0775 (revisión T0844): en una lista, una fecha con su fin en otra columna sale como «Del 6 al 9 de enero» y debajo

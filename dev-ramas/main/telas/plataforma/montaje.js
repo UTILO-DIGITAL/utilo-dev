@@ -15,7 +15,7 @@ window.NUCLEO_MONTAJE = {
    "titulo": "Hoy",
    "icono": "<circle cx=\"12\" cy=\"12\" r=\"4\"/><path d=\"M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4\"/>",
    "web": "nucleo/secciones/listado.js",
-   "version": "9c56bbac26",
+   "version": "b1e70f553f",
    "perfiles": "todos",
    "config": {
     "TABLA": "SEGUIMIENTO",
@@ -285,7 +285,8 @@ window.NUCLEO_MONTAJE = {
        "ID_MARCA",
        "ID_PROVEEDOR",
        "ID_OTRO",
-       "ID_TEMA"
+       "ID_TEMA",
+       "PARA"
       ],
       "pone": {
        "ID_TIPO": "Tarea",
@@ -453,7 +454,7 @@ window.NUCLEO_MONTAJE = {
        "interesado_volver"
       ],
       "abierta": true,
-      "version": "73021cf386"
+      "version": "10574d1b39"
      },
      {
       "tabla": "FERIAS",
@@ -685,7 +686,7 @@ window.NUCLEO_MONTAJE = {
    "titulo": "Marcas",
    "icono": "<circle cx=\"9\" cy=\"8\" r=\"3.5\"/><path d=\"M2.5 20c.8-3.5 3.4-5.5 6.5-5.5s5.7 2 6.5 5.5M16 4.5a3.5 3.5 0 0 1 0 7M18.5 14.8c1.6.9 2.6 2.6 3 5.2\"/>",
    "web": "nucleo/secciones/listado.js",
-   "version": "9c56bbac26",
+   "version": "b1e70f553f",
    "perfiles": "todos",
    "config": {
     "TABLA": "MARCAS",
@@ -835,7 +836,8 @@ window.NUCLEO_MONTAJE = {
        "Cliente",
        "Prospección",
        "Competencia"
-      ]
+      ],
+      "sin": "Sin clasificar"
      }
     },
     "FICHA": [
@@ -878,7 +880,8 @@ window.NUCLEO_MONTAJE = {
       "nombre": "NOMBRE",
       "campos": {
        "EMAIL": {
-        "tipo": "email"
+        "tipo": "email",
+        "valida": true
        },
        "TELEFONO": {
         "titulo": "Teléfono / WhatsApp",
@@ -1095,7 +1098,8 @@ window.NUCLEO_MONTAJE = {
        "PRECIO_A_BATIR": {
         "titulo": "Su precio",
         "tipo": "importe",
-        "unidad": "€/m"
+        "unidad": "€/m",
+        "valida": "mas0"
        },
        "ID_ESTADO": {
         "titulo": "Estado"
@@ -1321,7 +1325,8 @@ window.NUCLEO_MONTAJE = {
        "METROS": {
         "titulo": "Metros",
         "tipo": "numero",
-        "unidad": "m"
+        "unidad": "m",
+        "valida": true
        }
       },
       "vacio": "Ninguna todavía.",
@@ -1340,7 +1345,11 @@ window.NUCLEO_MONTAJE = {
        "tela que le interesa",
        "telas que le interesan"
       ],
-      "max": 5
+      "max": 5,
+      "buscar": [
+       "ID_DISENO.NOMBRE_DISENO",
+       "ID_DISENO.ID_TECNICA"
+      ]
      },
      {
       "titulo": "Su seguimiento",
@@ -1582,7 +1591,7 @@ window.NUCLEO_MONTAJE = {
     "AVISOS": [
      {
       "id": "PASO_PASADO",
-      "titulo": "Lo más urgente, con la fecha pasada",
+      "titulo": "Con la fecha pasada",
       "nivel": "alto",
       "si": [
        {
@@ -1654,7 +1663,8 @@ window.NUCLEO_MONTAJE = {
      },
      {
       "id": "INTERESADA_SIN_PASO",
-      "titulo": "Interesadas sin nada pendiente",
+      "titulo": "Interesada sin nada pendiente",
+      "plural": "Interesadas sin nada pendiente",
       "nivel": "medio",
       "si": [
        {
@@ -2247,7 +2257,7 @@ window.NUCLEO_MONTAJE = {
    "titulo": "Mis telas",
    "icono": "<path d=\"M4 5h12a3 3 0 0 1 0 6H8a3 3 0 0 0 0 6h12\"/><path d=\"M4 5v14\"/>",
    "web": "nucleo/secciones/listado.js",
-   "version": "9c56bbac26",
+   "version": "b1e70f553f",
    "perfiles": [
     "equipo"
    ],
@@ -2316,15 +2326,18 @@ window.NUCLEO_MONTAJE = {
       "plantilla": "[{ID_DISENO.NOMBRE_DISENO} · ]{COLOR}"
      },
      "ID_DISENO.ID_TECNICA": {
-      "titulo": "Técnica"
+      "titulo": "Técnica",
+      "genero": "f"
      },
      "ID_DISENO.ANCHO": {
       "titulo": "Ancho (cm)",
-      "unidad": "cm"
+      "unidad": "cm",
+      "valida": "cifra"
      },
      "ID_DISENO.GSM": {
       "titulo": "Peso (g/m²)",
-      "unidad": "g/m²"
+      "unidad": "g/m²",
+      "valida": "cifra"
      },
      "ID_DISENO.MARTINDALE": {
       "titulo": "Martindale"
@@ -2356,14 +2369,16 @@ window.NUCLEO_MONTAJE = {
       "tipo": "numero",
       "unidad": "₹/m",
       "privado": true,
-      "ayuda": "Lo que cobra el proveedor por metro, sin arancel ni envío. Vale para todos sus colores."
+      "ayuda": "Lo que cobra el proveedor por metro, sin arancel ni envío. Vale para todos sus colores.",
+      "valida": "mas0"
      },
      "COSTE_INR": {
       "titulo": "Este color cuesta",
       "tipo": "numero",
       "unidad": "₹/m",
       "privado": true,
-      "ayuda": "Solo si este color cuesta distinto de su diseño; vacío, el del diseño."
+      "ayuda": "Solo si este color cuesta distinto de su diseño; vacío, el del diseño.",
+      "valida": "mas0"
      },
      "ID_DISENO.LIMPIEZA_SECO": {
       "titulo": "Limpieza en seco"
@@ -2593,7 +2608,8 @@ window.NUCLEO_MONTAJE = {
        "columnas": [
         "ID_FIBRA"
        ]
-      }
+      },
+      "genero": "f"
      },
      "SIRVE_PARA": {
       "titulo": "Sirve para",
@@ -2683,7 +2699,8 @@ window.NUCLEO_MONTAJE = {
       "campos": {
        "PARTE": {
         "titulo": "Parte",
-        "tipo": "porcentaje"
+        "tipo": "porcentaje",
+        "valida": "mas0"
        },
        "ID_FIBRA": {
         "titulo": "Fibra"
@@ -2707,7 +2724,11 @@ window.NUCLEO_MONTAJE = {
       "filas": [
        "fibra",
        "fibras"
-      ]
+      ],
+      "suma": {
+       "campo": "PARTE",
+       "total": 100
+      }
      },
      {
       "titulo": "Ofertas",
@@ -2908,7 +2929,8 @@ window.NUCLEO_MONTAJE = {
     "AVISOS": [
      {
       "id": "SIN_COSTE",
-      "titulo": "Sin coste",
+      "titulo": "Interesa y no tiene coste",
+      "plural": "Interesan y no tienen coste",
       "texto": "Le interesa a una marca y no tiene coste del proveedor.",
       "nivel": "medio",
       "fila": false,
@@ -3100,7 +3122,7 @@ window.NUCLEO_MONTAJE = {
         ]
        }
       ],
-      "version": "77ca604664"
+      "version": "f5cae375c6"
      },
      {
       "titulo": "Parecidas",
@@ -3323,7 +3345,7 @@ window.NUCLEO_MONTAJE = {
    "titulo": "Hacer oferta",
    "icono": "<rect x=\"5\" y=\"3\" width=\"14\" height=\"18\" rx=\"2\"/><path d=\"M8 7h8\"/><path d=\"M8 11h.01M12 11h.01M16 11h.01M8 15h.01M12 15h.01M16 15h.01M8 18h.01M12 18h4\"/>",
    "web": "telas/secciones/precio.js",
-   "version": "439681622b",
+   "version": "73df246a44",
    "perfiles": [
     "equipo"
    ],
@@ -3350,7 +3372,7 @@ window.NUCLEO_MONTAJE = {
    "titulo": "Historial",
    "icono": "<rect x=\"4\" y=\"4\" width=\"16\" height=\"16\" rx=\"2\"/><path d=\"M8 9l2 2 4-4M8 15h8\"/>",
    "web": "nucleo/secciones/listado.js",
-   "version": "9c56bbac26",
+   "version": "b1e70f553f",
    "perfiles": "todos",
    "config": {
     "TABLA": "SEGUIMIENTO",
@@ -3777,7 +3799,7 @@ window.NUCLEO_MONTAJE = {
    "titulo": "Proveedores",
    "icono": "<path d=\"M3 7l9-4 9 4v10l-9 4-9-4z\"/><path d=\"M3 7l9 4 9-4M12 11v10\"/>",
    "web": "nucleo/secciones/listado.js",
-   "version": "9c56bbac26",
+   "version": "b1e70f553f",
    "perfiles": [
     "equipo"
    ],
@@ -3858,11 +3880,13 @@ window.NUCLEO_MONTAJE = {
      },
      "PRECIO_30": {
       "titulo": "Precio a 30 m (₹/m, sin envío)",
-      "privado": true
+      "privado": true,
+      "valida": "cifra"
      },
      "PRECIO_100": {
       "titulo": "Precio a 100 m (₹/m, sin envío)",
-      "privado": true
+      "privado": true,
+      "valida": "cifra"
      },
      "MUESTRAS": {
       "titulo": "Muestras (coste)"
@@ -4040,12 +4064,14 @@ window.NUCLEO_MONTAJE = {
        },
        "GSM": {
         "titulo": "Peso (g/m²)",
-        "unidad": "g/m²"
+        "unidad": "g/m²",
+        "valida": "cifra"
        },
        "COSTE_INR": {
         "titulo": "Coste (sin envío)",
         "tipo": "numero",
-        "unidad": "₹/m"
+        "unidad": "₹/m",
+        "valida": "mas0"
        },
        "N_COLORES": {
         "titulo": "Colores",
@@ -4059,11 +4085,13 @@ window.NUCLEO_MONTAJE = {
         ]
        },
        "ID": {
-        "titulo": "Código (como BOR-005)"
+        "titulo": "Código (como BOR-005)",
+        "valida": "codigo"
        },
        "ANCHO": {
         "titulo": "Ancho (cm)",
-        "unidad": "cm"
+        "unidad": "cm",
+        "valida": "cifra"
        }
       },
       "editar": [
@@ -4124,7 +4152,8 @@ window.NUCLEO_MONTAJE = {
       "nombre": "NOMBRE",
       "campos": {
        "EMAIL": {
-        "tipo": "email"
+        "tipo": "email",
+        "valida": true
        },
        "TELEFONO": {
         "titulo": "Teléfono / WhatsApp",
@@ -4515,7 +4544,7 @@ window.NUCLEO_MONTAJE = {
    "titulo": "Ferias",
    "icono": "<rect x=\"3\" y=\"5\" width=\"18\" height=\"16\" rx=\"2\"/><path d=\"M3 10h18M8 3v4M16 3v4\"/>",
    "web": "nucleo/secciones/listado.js",
-   "version": "9c56bbac26",
+   "version": "b1e70f553f",
    "perfiles": [
     "equipo"
    ],
@@ -4573,7 +4602,8 @@ window.NUCLEO_MONTAJE = {
        "Sí": "bien",
        "No": "apagado"
       },
-      "enBlanco": true
+      "enBlanco": true,
+      "sin": "Sin decidir"
      },
      "CONFIRMADA": {
       "titulo": "Fecha confirmada",
@@ -4794,7 +4824,7 @@ window.NUCLEO_MONTAJE = {
    "titulo": "Documentos",
    "icono": "<path d=\"M6 3h8l4 4v14H6z\"/><path d=\"M14 3v4h4M9 12h6M9 16h6\"/>",
    "web": "nucleo/secciones/listado.js",
-   "version": "9c56bbac26",
+   "version": "b1e70f553f",
    "perfiles": [
     "equipo"
    ],
@@ -4924,7 +4954,7 @@ window.NUCLEO_MONTAJE = {
    "titulo": "Referentes",
    "icono": "<path d=\"M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z\"/>",
    "web": "nucleo/secciones/listado.js",
-   "version": "9c56bbac26",
+   "version": "b1e70f553f",
    "perfiles": [
     "equipo"
    ],
@@ -5082,7 +5112,7 @@ window.NUCLEO_MONTAJE = {
    "titulo": "Pedidos",
    "icono": "<path d=\"M9 4h6v3H9z\"/><path d=\"M7 5.5H5v15h14v-15h-2M8.5 11.5h7M8.5 15.5h5\"/>",
    "web": "nucleo/secciones/economia.js",
-   "version": "3e5a45410c",
+   "version": "9cdc241be2",
    "perfiles": [
     "equipo"
    ],
@@ -5207,7 +5237,7 @@ window.NUCLEO_MONTAJE = {
    "titulo": "Economía",
    "icono": "<circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M15.5 8.6a4 4 0 1 0 0 6.8M7.5 10.5h6M7.5 13.5h6\"/>",
    "web": "nucleo/secciones/economia.js",
-   "version": "3e5a45410c",
+   "version": "9cdc241be2",
    "perfiles": [
     "equipo"
    ],

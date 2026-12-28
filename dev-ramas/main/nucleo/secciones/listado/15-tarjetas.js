@@ -30,8 +30,8 @@
         var de = pa ? '' : cs.filter(function (c) { return /importe|numero|porcentaje/.test(campo(a, c).tipo); })[0] || cs.filter(function (c) { return campo(a, c).tipo === 'fecha'; })[0] || '';
         var dato = de ? celda(a, de, f, false, cli) : '', niv = de && campo(a, de).tipo === 'fecha' ? nivelDeCampo(avs, de) : '';
         if (!hay(dato)) dato = '';
-        /* Un periodo («Del 14 al 17 de enero de 2027») no cabe a la derecha: se queda en la línea. */
-        if (dato && campo(a, de).tipo === 'fecha' && /(^|>)\s*Del /.test(dato)) { dato = ''; de = ''; }
+        /* Un periodo («Del 14 al 17 de enero de 2027») no cabe a la derecha: se queda en la línea. T1127: ni un día con su año («El 22 de septiembre de 2027»), que pisaba el nombre. */
+        if (dato && campo(a, de).tipo === 'fecha' && /(^|>)\s*(Del|El) /.test(dato)) { dato = ''; de = ''; }
         var linea = cs.filter(function (c) { return c !== de; }).map(function (c) { return fechaAviso(a, c, celda(a, c, f, false, cli), avs); })
           .filter(function (h) { return hay(h) && !loDiceUnAviso(h.replace(/<[^>]*>/g, ''), mar); });
         // T0633: la foto, a la izquierda; sin foto, un hueco igual, para que los nombres caigan en línea.

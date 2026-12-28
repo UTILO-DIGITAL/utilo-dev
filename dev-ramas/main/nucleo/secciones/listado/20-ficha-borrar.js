@@ -12,6 +12,7 @@
           }
           bb.hidden = true;
           var pri = sitio.querySelector('button'); if (pri) pri.focus();
+          if (sitio.scrollIntoView) sitio.scrollIntoView({ block: 'nearest' }); // T1127: la pregunta, a la vista
           sitio.onclick = function (ev) {
             if (ev.target.closest('[data-no]')) { sitio.innerHTML = ''; bb.hidden = false; bb.focus(); return; }
             if (ev.target.closest('[data-borrar-sino]')) {
@@ -36,14 +37,26 @@
             if (ca) { if (tocar && ae.closest('[data-abierto]')) { cerrarDato(ca); var dd = datoDe(ca); if (dd) dd.focus(); } else guardarCampo(ae); }
             return;
           }
-          var err = vent.querySelector('#li-err'), cambios = {}, malos = [], faltan = [];
+          var err = vent.querySelector('#li-err'), cambios = {}, malos = [], faltan = [], novale = '';
+          var bt = vent.querySelector('.li-pie [type=submit]'), cuandoToca = Date.now();
+          if (bt && bt.disabled) return; // T1127: ya se está guardando
+          /** T1127 · Lo que pasa, junto al primer campo que está mal (y a la vista), no al final de la ventana. */
+          var dice = function (txt) {
+            var i = [].filter.call(form.querySelectorAll('[aria-invalid]'), function (x) { return !x.closest('[hidden]'); })[0];
+            if (i) { var u = i.closest('.u-campo') || i.parentNode; u.appendChild(err); var mas = i.closest('details'); if (mas) mas.open = true; }
+            else form.appendChild(err);
+            err.textContent = txt; err.hidden = false;
+            if (i) { if (i.tagName !== 'SELECT' || !i._elegir) i.focus({ preventScroll: true }); else i._elegir.focus({ preventScroll: true }); }
+            if (err.scrollIntoView) err.scrollIntoView({ block: 'center' });
+          };
           // T0714: con «Diseño nuevo», el diseño no se elige: se crea antes que la tela, con su código.
           var nvo = nueva && a.alta && a.alta.nuevo && enNuevo(form) ? a.alta.nuevo : null, tNueva = '', filaNueva = null;
           [].forEach.call(form.querySelectorAll('[data-c]'), function (i) {
             var c = i.getAttribute('data-c'), v = i.value.trim(), cp = campo(a, c);
-            if (nvo && c === nvo.campo) return;
+            if (nvo && c === nvo.campo) { i.removeAttribute('aria-invalid'); return; }
             var p = prohibido(v, PROHIB); if (p.length) { malos = malos.concat(p); i.setAttribute('aria-invalid', 'true'); } else i.removeAttribute('aria-invalid');
             if (v === '' && a.obligatorias.indexOf(c) >= 0) { faltan.push(cp.titulo); i.setAttribute('aria-invalid', 'true'); }
+            var nv = v !== String(inicial(i)).trim() || nueva ? noVale(cp, v) : ''; if (nv) { novale = novale || cp.titulo + ': ' + nv; i.setAttribute('aria-invalid', 'true'); } // T1127
             // Al añadir, todo lo que tiene valor (también lo que viene puesto); al editar, solo lo que ha cambiado.
             if (nueva ? v !== '' : v !== String(inicial(i)).trim()) cambios[c] = deEscrito(cp, v);
           });
@@ -53,9 +66,11 @@
               var r = i.getAttribute('data-nc'), v = i.value.trim(), p = prohibido(v, PROHIB), mal = p.length > 0 || (v === '' && nvo.obligatorias.indexOf(r) >= 0);
               if (p.length) malos = malos.concat(p);
               if (v === '' && nvo.obligatorias.indexOf(r) >= 0) faltan.push(campo(a, r).titulo);
+              var nv = noVale(campo(a, r), v); if (nv) { novale = novale || campo(a, r).titulo + ': ' + nv; mal = true; } // T1127
               if (mal) i.setAttribute('aria-invalid', 'true'); else i.removeAttribute('aria-invalid');
             });
             var le = form.querySelector('[data-letras]'), cd = codigoAltaNuevo(nvo, filas(tNueva), filaNueva, le ? le.value : '');
+            if (yaCreado) cd = { codigo: yaCreado }; // T1127: el diseño se creó y la tela no: se sigue con él
             // Sin código: si no ha elegido técnica, que la elija; si es la primera de su técnica, las letras.
             var segV = nvo.codigo.segun ? filaNueva[nvo.codigo.segun] : '';
             if (cd.codigo) { filaNueva.ID = cd.codigo; cambios[nvo.campo] = cd.codigo; } else faltan.push(nvo.codigo.segun && vacio(segV) ? campo(a, nvo.campo + '.' + nvo.codigo.segun).titulo : nvo.codigo.titulo);
@@ -77,20 +92,44 @@
           // T0643: lo que se pone solo (el área por con quién es), si está vacío y no se ha tocado.
           var ded = deducidos(a, nueva ? cambios : mezclar(crudo, cambios));
           Object.keys(ded).forEach(function (c) { if (nueva ? vacio(cambios[c]) : vacio(crudo[c]) && !(c in cambios)) cambios[c] = ded[c]; });
-          if (malos.length) { err.textContent = textoProhibido(malos.filter(function (k, i) { return malos.indexOf(k) === i; })); err.hidden = false; return; }
-          if (faltan.length) { err.textContent = 'Falta ' + faltan.join(', ').replace(/, ([^,]*)$/, ' y $1') + '.'; err.hidden = false; return; }
+          if (malos.length) { dice(textoProhibido(malos.filter(function (k, i) { return malos.indexOf(k) === i; }))); return; }
+          if (faltan.length) { dice('Falta ' + faltan.join(', ').replace(/, ([^,]*)$/, ' y $1') + '.'); return; }
+          if (!novale) novale = alReves(a, '', '', nueva ? cambios : mezclar(crudo, cambios));
+          if (novale) { dice(novale); return; }
           if (!Object.keys(cambios).length) { cerrarVentana(); return; }
           // T0714: primero el diseño nuevo y, cuando está, la tela con su código.
-          var p = filaNueva ? Promise.resolve(T.crear(tNueva, filaNueva)).then(function () { return T.crear(a.tabla, cambios); })
-            : nueva ? T.crear(a.tabla, cambios) : T.actualizar(a.tabla, id, cambios);
-          cerrarVentana();
+          // T1127: la ventana se queda, con todo lo escrito, hasta que el motor dice que sí. Si la tela falla, el diseño que se
+          // acaba de crear para ella se quita (y, si tampoco se puede, se usa ese al volver a probar: no quedan diseños vacíos).
+          var op = nueva ? { callado: true } : undefined, texBt = bt ? bt.textContent : '';
+          if (bt) { bt.disabled = true; bt.textContent = nueva ? 'Añadiendo…' : 'Guardando…'; }
+          err.hidden = true;
+          var sinId = filaNueva && mezclar(filaNueva, {}); if (sinId) delete sinId.ID;
+          var p = filaNueva ? Promise.resolve(yaCreado ? T.actualizar(tNueva, yaCreado, sinId) : T.crear(tNueva, filaNueva, op)).then(function () {
+            yaCreado = creados[a.tabla] = filaNueva.ID;
+            return Promise.resolve(T.crear(a.tabla, cambios, op)).then(null, function (e) {
+              return Promise.resolve(T.borrar(tNueva, yaCreado, { callado: true })).then(function () { yaCreado = ''; delete creados[a.tabla]; }, function () {}).then(function () { throw e; });
+            });
+          }) : nueva ? T.crear(a.tabla, cambios, op) : T.actualizar(a.tabla, id, cambios);
           Promise.resolve(p).then(function (out) {
+            var aqui = form.isConnected;
+            if (clAlta) delete borradores[clAlta];
+            if (filaNueva) delete creados[a.tabla];
+            if (aqui) { alSalir = null; cerrarVentana(); tragarToque(cuandoToca); }
             ctx.aviso(nueva ? 'Añadido.' : 'Guardado.');
             // T0651: una fila nueva (sin ALTA, o con «abrir») abre su ficha, para seguir con lo demás (sus personas…); una tarea, no.
-            var nid = nueva && (!a.alta || a.alta.abrir) && out && (out.id || (out.fila && out.fila[a.clave]));
+            var nid = aqui && nueva && (!a.alta || a.alta.abrir) && out && (out.id || (out.fila && out.fila[a.clave]));
             if (nid && !velo.classList.contains('abierto') && filaVista(ap(), nid)) ficha(nid);
-          }, function (e) { ctx.aviso('No se ha guardado: ' + ((e && e.message) || e)); });
+          }, function (e) {
+            var m = (nueva ? 'No se ha añadido: ' : 'No se ha guardado: ') + enPal(a, yaEsta(e, { escritos: cambios }));
+            if (!form.isConnected) { ctx.aviso(m + (nueva ? ' Lo que has escrito sigue en «Añadir».' : '')); return; }
+            if (bt) { bt.disabled = false; bt.textContent = texBt; }
+            dice(m + ' Lo que has escrito sigue aquí.');
+          });
         });
+        // T1127: el código del diseño nuevo que ya está creado, si la tela no (también si se cerró el alta con la red cortada).
+        var yaCreado = nueva && a.alta && a.alta.nuevo && creados[a.tabla] || '';
+        if (yaCreado && (!filas(refDe(a, a.tabla, a.alta.nuevo.campo)).some(function (x) { return x.ID === yaCreado; }) ||
+          filas(a.tabla).some(function (x) { return x[a.alta.nuevo.campo] === yaCreado; }))) { yaCreado = ''; delete creados[a.tabla]; }
         if (nueva && vent.querySelector('[data-cod-nuevo]')) {
           // T0651: «Tendrá el código M-220» (con NUEVO_ID, según lo elegido: el diseño de una tela nueva).
           var ponerCodigo = function () {
@@ -104,6 +143,7 @@
               cd = codigoAltaNuevo(nv, filas(refDe(a, a.tabla, nv.campo)), vn, le ? le.value : '');
               // Las letras, solo si hacen falta: la primera de una técnica ya elegida (sin técnica, primero la técnica).
               form.querySelector('[data-nuevo-letras]').hidden = !cd.pedir || (!!nv.codigo.segun && vacio(vn[nv.codigo.segun]));
+              if (yaCreado) cd = { codigo: yaCreado };
               v[nv.campo] = cd.codigo;
             }
             var cn = codigoNuevo(a.nuevoId, a.prefijos, a.tabla, v, filas(a.tabla).map(function (x) { return x[a.clave]; }));
@@ -163,4 +203,7 @@
           ponerDeducidos();
           var pri = form.querySelector('textarea,input,select'); if (pri) pri.focus();
         }
+        // T1127: cerrar un alta a medias no pierde lo escrito: sigue ahí al volver a «Añadir».
+        var clAlta = nueva ? 'alta|' + ctx.id + '|' + a.tabla + '|' + (YO.correo || '') + '|' + JSON.stringify(puesto || {}) : '';
+        if (nueva) conBorrador(form, clAlta, 'No se ha añadido. Lo que has escrito sigue en «Añadir».');
       }

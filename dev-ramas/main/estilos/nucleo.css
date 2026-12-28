@@ -249,6 +249,9 @@ body.u-con-barra { padding-bottom: calc(var(--alto-barra) + var(--e1) + env(safe
   .sx.u-sx .sx-resto a[aria-current=page] { color: var(--color-principal-oscuro); border-left-color: var(--color-principal); background: var(--color-bloque); }
   .sx.u-sx .sx-resto a .bj-n { position: static; margin-left: auto; }
 }
+/* T1118: el nombre corto de una sección (seccion.corto), solo en la barra de abajo; en «Más» y en el menú del ordenador, entero. */
+.sx.u-sx .sx-corto { display: none; }
+@media (max-width: 699px) { .sx.u-sx .sx-in > a .sx-largo { display: none; } .sx.u-sx .sx-in > a .sx-corto { display: inline; } }
 @media (min-width: 700px) { .sx.u-sx .sx-resto { display: contents; } .sx.u-sx .sx-mas { display: none; } }
 /* T0723: se desplaza la página (html), no el body (T0224 lo hacía al revés). Así, como en una app de Apple, tocar arriba
    (sobre la hora) sube hasta arriba y Safari esconde sus barras al bajar. La barra va fija y por encima de la zona segura. */

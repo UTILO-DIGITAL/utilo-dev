@@ -47,8 +47,10 @@
           if (!bb) return;
           var fa = filaDe(xa.tabla, ida) || {}, nom = xa.titulo.map(function (c) { return fa[c]; }).filter(Boolean)[0] || ida;
           ab.disabled = true;
+          var antesA = {}; Object.keys(bb.poner).forEach(function (k) { antesA[k] = vacio(fa[k]) ? '' : fa[k]; });
           Promise.resolve(T.actualizar(xa.tabla, ida, bb.poner)).then(function () {
-            ctx.aviso(String(bb.hecho || 'Apuntado.').replace(/\{nombre\}/g, nom)); pintar();
+            // T1127: con «Deshacer», como los demás toques que cambian algo.
+            deshacible(String(bb.hecho || 'Apuntado.').replace(/\{nombre\}/g, nom), function () { return Promise.resolve(T.actualizar(xa.tabla, ida, antesA)).then(function () { pintar(); }); }); pintar();
           }, function (e) { ab.disabled = false; ctx.aviso('No se ha apuntado: ' + ((e && e.message) || e)); });
           return;
         }

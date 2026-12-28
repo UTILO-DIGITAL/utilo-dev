@@ -25,7 +25,7 @@
   var ICONO_MOVER = '<svg class="u-icono" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="13" height="14" rx="2"/><path d="M3.5 9.5h13M7.5 3v4M12.5 3v4M15 15h6M18.5 12.5L21 15l-2.5 2.5"/></svg>';
   var ICONO_RELOJ = '<svg class="u-icono" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg>';
   var MENU = 'MENU'; // la fila de PREFERENCIAS con el orden del menú
-  var teclaEsc = null, alMover = null, alSoltar = null, alCancelar = null, alDesplazar = null, alTocarFuera = null; // oyentes del documento, para quitarlos al cerrar
+  var teclaEsc = null, alMover = null, alSoltar = null, alCancelar = null, alDesplazar = null, alTocarFuera = null, alIrse = null; // oyentes del documento, para quitarlos al cerrar
 
   window.UN.registrar('LISTADO', {
     // T0732 (R50): el marco pregunta aquí antes de volver a abrir la sección con atrás (true: ya está hecho).
@@ -163,7 +163,8 @@
         if (cp.calculo && cp.envio && t.indexOf('Falta') === 0) return cliente ? 'Precio a consultar' : '<span class="u-mal">' + texto(t) + '</span>';
         if (cp.signo) { var sv = calcular(cp.calculo, f, VAL); return '<span class="' + (sv > 0.00001 ? 'li-signo-mas' : (sv < -0.00001 ? 'li-signo-menos' : '')) + '">' + texto(t) + '</span>'; }
         if (conEnlaces && !cp.calculo && !prohibido(v, PROHIB).length) {
-          if (cp.tipo === 'enlace' && /^https?:\/\//i.test(String(v))) return '<a class="li-enl" href="' + texto(v) + '" target="_blank" rel="noopener"' + (enTabla ? ' title="' + texto(v) + '"' : '') + '>' + ICONO_WEB + '<span>' + texto(enTabla ? webSitio(v) : webCorta(v)) + '</span></a>';
+          var web = cp.tipo === 'enlace' ? webDe(v) : ''; // T1127: también «www.ejemplo.com», sin https
+          if (web) return '<a class="li-enl" href="' + texto(web) + '" target="_blank" rel="noopener"' + (enTabla ? ' title="' + texto(v) + '"' : '') + '>' + ICONO_WEB + '<span>' + texto(enTabla ? webSitio(web) : webCorta(web)) + '</span></a>';
           if (cp.tipo === 'instagram' && instagramUrl(v)) return '<a class="li-enl" href="' + texto(instagramUrl(v)) + '" target="_blank" rel="noopener">' + ICONO_IG + '<span>' + texto(cuentaInstagram(v)) + '</span></a>';
           if (cp.tipo === 'email' && /@/.test(String(v))) return '<a class="li-enl" href="mailto:' + texto(v) + '">' + ICONO_MAIL + '<span>' + texto(v) + '</span></a>';
           if (cp.tipo === 'telefono' && esTelefono(v)) return '<a class="li-enl" href="tel:' + texto(telDe(v)) + '">' + ICONO_TEL + '<span>' + texto(v) + '</span></a>';
@@ -171,7 +172,7 @@
             (/^https?:/i.test(String(v)) ? ' <a class="li-enl li-verfoto" href="' + texto(v) + '" target="_blank" rel="noopener">' + ICONO_FOTO + '<span>Ver foto</span></a>' : '');
         }
         // T1055: donde no puede ir el enlace (la tarjeta del móvil es un botón), el sitio y no la dirección entera partida.
-        if (cp.tipo === 'enlace' && !conEnlaces && !cp.calculo && !prohibido(v, PROHIB).length && /^https?:\/\//i.test(String(v))) return texto(webSitio(v));
+        if (cp.tipo === 'enlace' && !conEnlaces && !cp.calculo && !prohibido(v, PROHIB).length && webDe(v)) return texto(webSitio(webDe(v)));
         if (cp.tipo === 'foto') return imagen(v) ? '<img class="li-mini" src="' + texto(imagen(v, true)) + '" alt="" referrerpolicy="no-referrer" data-li-foto>' : texto(t);
         if (cp.tipo === 'estado' || cp.colores) {
           var col = (cp.colores || {})[String(v)] || '';

@@ -88,9 +88,47 @@
   /** T0714 · Lo escrito en un campo, como se guarda: un número, como número; un porcentaje, como parte; lo demás, tal cual. */
   function deEscrito(cp, s) {
     s = String(s == null ? '' : s).trim();
+    if (cp.valida === 'codigo') return s.replace(/\s+/g, '').toUpperCase(); // T1127: «bor-004» es BOR-004
     if (s === '' || !/^(importe|numero|porcentaje)$/.test(cp.tipo || '')) return s;
+    // T1127: en euros la coma es de decimales también con tres cifras («25,555» es 25,555 €, no 25.555 €); en rupias, de miles (T0645).
+    var eu = cp.tipo === 'importe' && !/₹/.test((cp.unidad || '') + s) && /^(-?\d{1,3}),(\d{3})\s*(€.*)?$/.exec(s);
+    if (eu) return Number(eu[1] + '.' + eu[2]);
     var n = cp.tipo === 'porcentaje' ? pctEscrito(s) : aNumero(s);
     return isNaN(n) ? s : n;
+  }
+
+  /**
+   * T1127 · Por qué no vale lo escrito en un campo ('' si vale). Un año imposible, siempre; lo demás, solo con «valida» en CAMPOS:
+   * true (según su tipo: un correo con su @, un número que no sea negativo, un porcentaje de 0 a 100), «mas0» (un número de
+   * más de 0), «cifra» (un texto que lleva alguna: «450», «400–500») o «codigo» («BOR-005»; se guarda en mayúsculas).
+   */
+  function noVale(cp, s) {
+    s = String(s == null ? '' : s).trim();
+    if (s === '') return '';
+    if (cp.tipo === 'fecha') { var y = /^(\d{4,6})-/.exec(s); return y && (+y[1] < 1900 || +y[1] > 2200) ? 'Mira el año: pone ' + y[1] + '.' : ''; }
+    if (!cp.valida) return '';
+    if (cp.valida === 'codigo') return /^[A-Z0-9]+(-[A-Z0-9]+)+$/.test(deEscrito(cp, s)) ? '' : 'Escribe un código como BOR-005.';
+    if (cp.valida === 'cifra') return /^-/.test(s) ? 'No puede ser negativo.' : /\d/.test(s) ? '' : 'Escribe una cifra: 450, por ejemplo.';
+    if (cp.tipo === 'email') return s.split(/[\s,;\/]+/).filter(Boolean).every(function (x) { return /^[^@]+@[^@.]+(\.[^@.]+)+$/.test(x); }) ? '' : 'Ese correo no está bien escrito.';
+    if (!/^(importe|numero|porcentaje)$/.test(cp.tipo || '')) return '';
+    var n = deEscrito(cp, s);
+    if (typeof n !== 'number') return 'Escribe solo un número.';
+    if (n < 0) return 'No puede ser negativo.';
+    if (cp.valida === 'mas0' && n === 0) return 'Tiene que ser más de 0. Si aún no lo sabes, déjalo vacío.';
+    return cp.tipo === 'porcentaje' && n > 1 ? 'No puede pasar de 100 %.' : '';
+  }
+  /** T1127 · Una web escrita sin «https://» («www.ejemplo.com», «ejemplo.com/hoja»), con él; '' si no parece una dirección. */
+  function webDe(v) {
+    var s = String(v == null ? '' : v).trim();
+    if (/^https?:\/\//i.test(s)) return s;
+    return /^[a-z0-9-]+(\.[a-z0-9-]+)*\.[a-z]{2,}(:\d+)?([\/?#]\S*)?$/i.test(s) ? 'https://' + s : '';
+  }
+  /** T1127 · Un error del motor en palabras: sin su prefijo («VALIDAR:»), con el título de la columna y no su nombre, y sin conexión, solo eso. */
+  function enPalabras(e, tituloDe) {
+    var m = String((e && e.message) || e || '').replace(/^(VALIDAR|CAMBIADO|SECCION|ACCESO):\s*/, '');
+    if (/^No hay conexión|Failed to fetch|Load failed|NetworkError/i.test(m)) return 'No hay conexión.';
+    var x = /^([A-Z][A-Z0-9_]+): /.exec(m);
+    return x ? (tituloDe ? tituloDe(x[1]) : titulo(x[1])) + ': ' + m.slice(x[0].length) : m;
   }
 
   /**
@@ -594,6 +632,7 @@
       palabras: Array.isArray(d.palabras) && d.palabras.length >= 2 ? d.palabras : null,
       ir: d.ir && d.ir.seccion ? { seccion: String(d.ir.seccion), texto: d.ir.texto || '' } : null, // T0651: un «de» que lleva a su fila
       genero: d.genero === 'f' ? 'f' : '', // T0724 (R38): «Todas» en su filtro (Fase, Prioridad)
+      valida: d.valida || '', // T1127: lo escrito se comprueba (noVale)
       sin: d.sin ? String(d.sin) : '', // T0786: cómo se dicen las filas sin valor en Filtrar y en los grupos («Sin gramaje»); sin él, «Sin » y su título
       siVacio: d.siVacio ? String(d.siVacio) : '', // T0731 (R67, R71): lo que dice en una lista si está vacío («Contacto», «Sin nada pendiente»)
       // T0775 (revisión T0844): en una lista, una fecha con su fin en otra columna sale como «Del 6 al 9 de enero» y debajo
@@ -1140,8 +1179,21 @@
         });
       });
     }
+    // T1127: «valida», en los campos de la sección y en los de lo relacionado.
+    var malValida = function (cs, q) {
+      Object.keys(cs || {}).forEach(function (c) {
+        var v = (cs[c] || {}).valida, num = /^(importe|numero|porcentaje)$/.test(cs[c].tipo || '');
+        if (v === undefined || v === 'cifra' || v === 'codigo') return;
+        if (v !== true && v !== 'mas0') errores.push(donde + q + c + '.valida tiene que ser true, "mas0", "cifra" o "codigo".');
+        else if (!num && !(v === true && cs[c].tipo === 'email')) errores.push(donde + q + c + '.valida: ' + JSON.stringify(v) + ' es para un número' + (v === true ? ' o un correo' : '') + ' (su tipo).');
+      });
+    };
+    malValida(ap.campos, 'CAMPOS.');
     ap.relacionados.forEach(function (r) {
       var q = 'lo relacionado «' + (r.titulo || r.tabla) + '»';
+      malValida(r.campos, q + ', ');
+      if (r.suma && (!r.suma.campo || (r.columnas || []).indexOf(r.suma.campo) < 0)) errores.push(donde + q + ': suma.campo tiene que ser una de sus columnas.');
+      if (r.buscar && (!Array.isArray(r.buscar) || !r.elegir)) errores.push(donde + q + ': buscar es una lista de columnas y va con elegir.');
       // T0691: «juntar», cada fuente con su tabla, su campo, con quién y la columna de esta con la que se cruza.
       if (r.juntar) {
         lista(r.juntar).forEach(function (j, i) {
@@ -1221,7 +1273,12 @@
 
   /** T0641 · Si quien ha entrado ve lo relacionado: sin «perfiles», todos; con ellos, esos perfiles y quien administra (la
    *  comparativa de una marca lleva lo que le cuesta a Marta: no para el perfil Ayuda, que no ve costes). */
-  function veRelacionado(r, quien) { return !r.perfiles || !!(quien && quien.admin) || lista(r.perfiles).indexOf(quien && quien.perfil) >= 0; }
+  function veRelacionado(r, quien) {
+    if (!r.perfiles || (quien && quien.admin)) return true;
+    // T1127: también por sus roles («equipo»): con Supabase, «perfil» es el nombre del rol («Equipo»). Como listasAnadir (T0791).
+    var ps = lista(r.perfiles), mios = [quien && quien.perfil].concat(lista(quien && quien.roles).map(function (x) { return x && x.rol ? x.rol : x; }));
+    return mios.some(function (p) { return p && ps.indexOf(p) >= 0; });
+  }
   /** T0641 · Lo que enseña la tarjeta de lo relacionado: la línea, lo de debajo, el cara a cara y el detalle. */
   function camposTarjeta(r) {
     var t = r.tarjeta || {}, cs = [].concat(lista(t.titulo), t.linea || [], t.debajo || [], t.detalle || []);
@@ -1302,6 +1359,17 @@
 
   /* ---------- T0689 · la ficha guarda sola, campo a campo ---------- */
 
+  /** T1127 · Un campo de fecha con «fin» (Empieza y Termina): por qué no valen juntos ('' si valen): termina antes de empezar. */
+  function alReves(a, c, s, fila) {
+    var r = '';
+    Object.keys(a.campos || {}).forEach(function (ini) {
+      var fin = a.campos[ini].fin; if (!fin || r || (c && c !== ini && c !== fin)) return;
+      var d1 = aFecha(c === ini ? s : (fila || {})[ini]), d2 = aFecha(c === fin ? s : (fila || {})[fin]);
+      if (d1 && d2 && d2 < d1) r = 'Termina (' + fechaCorta(d2) + ') antes de empezar (' + fechaCorta(d1) + '). Mira las dos fechas.';
+    });
+    return r;
+  }
+
   /**
    * Lo que se guarda al cambiar el campo c de una ficha que ya está (crudo: lo que tiene la fila) al valor v (lo de la
    * entrada) → { cambios, error }. Las reglas que tenía «Guardar»: lo prohibido no se guarda, una obligatoria no se queda
@@ -1314,6 +1382,8 @@
     var p = prohibido(s, prohib || []);
     if (p.length) return { cambios: {}, error: textoProhibido(p) };
     if (s === '' && (a.obligatorias || []).indexOf(c) >= 0) return { cambios: {}, error: 'Falta ' + cp.titulo + ': no se puede quedar vacío.' };
+    var nv0 = noVale(cp, s) || alReves(a, c, s, crudo); // T1127
+    if (nv0 && s !== antes) return { cambios: {}, error: nv0 };
     var esNum = /^(importe|numero|porcentaje)$/.test(cp.tipo || '');
     var nv = deEscrito(cp, s), pc = cp.tipo === 'porcentaje'; // T0714: un porcentaje, escrito en % y guardado como parte
     var igual = esNum && typeof nv === 'number' && antes !== '' && !isNaN(aNumero(antes)) ? (pc ? pctVer(nv) === pctVer(antes) : nv === aNumero(antes)) : s === antes;
@@ -1330,7 +1400,7 @@
    */
   function textoCambio(a, c, v, valores, prohib) {
     var cp = campo(a, c), s = String(v == null ? '' : v).trim(), x = {}; x[c] = s;
-    if (!s) return cp.titulo + ': sin ' + String(cp.titulo).toLowerCase();
+    if (!s) return cp.titulo + ': ' + sinDe(cp).charAt(0).toLowerCase() + sinDe(cp).slice(1); // T1127: con su «sin» («Es: sin clasificar»)
     if (cp.ids || cp.opciones) return cp.titulo + ': ' + s;
     return cp.titulo + ': ' + (cp.tipo === 'nota' || cp.tipo === 'texto' ? textoCorto(s, 40) : verTexto(cp, x, valores || {}, prohib || []));
   }
@@ -1883,6 +1953,11 @@
   // T0642: el nombre de la ficha desde la que se salta a otra (una tela, una tarea, «+ Nueva tarea»), hasta que la abre la
   // sección a la que se va (todas las de Listado comparten este archivo).
   var vueltaPendiente = null;
+  // T1127: lo escrito que no ha llegado a guardarse, en memoria (hasta recargar): los borradores de «Añadir» y del siguiente
+  // paso, y los campos de una ficha cuyo guardado ha fallado («tabla|código|columna» → lo escrito).
+  var borradores = {}, porGuardar = {};
+  // T1127: el diseño nuevo ya creado cuya tela no ha entrado ni él se ha podido quitar (por tabla): lo usa el próximo «Añadir».
+  var creados = {};
 
   /** T0610 · Los avisos de una fila sin el que ya dice el título de su grupo: en «Con la fecha pasada», cada fila no repite
    *  «Con la fecha pasada» (la franja de color de la fila sigue). Sin grupo, todos. */
@@ -1988,14 +2063,14 @@
   /**
    * T0736 (R99) · El guardado de una ficha que guarda sola (T0689), sin pantalla, para probarlo de verdad. Cada campo: lo que
    * no vale se dice y no se guarda; el mismo valor, nada; un cambio, «Guardando…» y, al acabar, «Guardado» y el aviso con
-   * «Deshacer» (si falla, vuelve a como estaba y lo dice). Dos cambios del mismo campo, en orden: el segundo espera al
+   * «Deshacer» (si falla, lo guardado sigue como estaba, se dice y lo escrito no se pierde: T1127). Dos cambios del mismo campo, en orden: el segundo espera al
    * primero (lo de antes se coge al cambiar, no al ejecutarse: si no, se esperaba a sí mismo). Un texto, tras «espera» ms sin
    * escribir; al cerrar, lo que quede pendiente.
    * o: { apartado, prohib (los de cambioCampo), actual (la fila como está; se cambia aquí),
    *      escritor(c) → function (cambios) → promesa (el motor) o un texto si no se puede, reloj: { poner(fn, ms), quitar(t) },
    *      espera (1500) y lo de la pantalla, con «que» (lo que dio quien llama: el campo): invalido(que, sí/no),
    *      igual(que), empieza(que, c, cambios) → info, estado(que, texto, mal), hecho(que, info, deshacer),
-   *      volver(que, columna, valor), fallo(que, c, error) }.
+   *      volver(que, columna, valor, escrito), fallo(que, c, error, escrito) }.
    * → { guardar(c, valor, que) → 'mal' | 'igual' | 'guarda', esperar(c, valorDe, que) (valorDe() → el valor, o undefined si el
    *     campo ya no está), olvidar(c), cerrar(queDe, valorDe) (lo pendiente: queDe(c) → que, o null si ya no está;
    *     valorDe(que) → su valor), pendientes() }.
@@ -2016,7 +2091,8 @@
       var antes = {}; ks.forEach(function (k) { antes[k] = vacio(actual[k]) ? '' : actual[k]; actual[k] = r.cambios[k]; });
       var info = avisa('empieza')(que, c, r.cambios);
       avisa('estado')(que, 'Guardando…');
-      function aAntes() { ks.forEach(function (k) { actual[k] = antes[k]; avisa('volver')(que, k, antes[k]); }); }
+      // T1127: al fallar, «escrito» lleva lo que se había escrito en c: la pantalla lo conserva en vez de poner lo de antes.
+      function aAntes(escrito) { ks.forEach(function (k) { if (actual[k] === r.cambios[k]) actual[k] = antes[k]; avisa('volver')(que, k, antes[k], k === c ? escrito : undefined); }); }
       var previo = (enCurso[c] || Promise.resolve()).then(null, nada);
       var ch = deshacerEnOrden(function () { return previo.then(function () { return escribir(r.cambios); }); },
         function () { return escribir(antes); });
@@ -2027,9 +2103,9 @@
           return Promise.resolve(ch.deshacer()).then(function () { aAntes(); avisa('estado')(que, ''); });
         });
       }, function (e) {
-        aAntes();
+        aAntes(valor);
         avisa('estado')(que, 'No se ha guardado', true);
-        avisa('fallo')(que, c, e);
+        avisa('fallo')(que, c, e, valor);
       });
       return 'guarda';
     }
@@ -2256,7 +2332,9 @@
   }
   /** Lo que da historial_fila (del más nuevo al más viejo: { cuando, que, quien, sistema, antes, despues }), como entradas. */
   function historialDeBase(filas) {
-    return lista(filas).map(function (r) {
+    // T1127: un código que se vuelve a usar (la marca M-033, borrada, y otra M-033) no trae lo de la anterior: hasta su alta.
+    var fs = lista(filas), alta = fs.map(function (r) { return r.que; }).indexOf('Alta');
+    return (alta < 0 ? fs : fs.slice(0, alta + 1)).map(function (r) {
       var a = r.antes || {}, d = r.despues || {};
       var e = { cuando: String(r.cuando || ''), quien: String(r.quien || ''), sistema: !!r.sistema, alta: r.que === 'Alta', cambios: [], texto: '' };
       if (r.que === 'Cambio') Object.keys(d).concat(Object.keys(a).filter(function (k) { return !(k in d); })).forEach(function (k) {
@@ -2287,7 +2365,7 @@
   /**
    * Las líneas del historial como se enseñan, de la más nueva a la más vieja. Solo lo que se ve en la ficha: cols, las
    * columnas que enseña (lo demás, el LOG, lo de otras vistas, lo que no ve su perfil, no sale); tituloDe(c), su nombre
-   * («Primer contacto por»); val(c, v), un valor de esa columna como en la ficha (el nombre de una referencia, la fecha, el
+   * («Primer contacto por»); val(c, v, deAntes), un valor de esa columna como en la ficha (el nombre de una referencia, la fecha, el
    * importe). Un cambio de lo que no se ve no deja línea; un alta, sí («La añadió»). Lo que hizo el sistema sale sin quién.
    * → [{ dia, hora, quien, alta, cambios: [{ titulo, antes, despues }], texto }]
    */
@@ -2297,7 +2375,7 @@
     var out = [];
     lista(entradas).forEach(function (e) {
       var cs = e.cambios.filter(function (x) { return ver[x[0]]; }).map(function (x) {
-        return { titulo: tituloDe(x[0]), antes: vacio(x[1]) ? '' : val(x[0], x[1]), despues: vacio(x[2]) ? '' : val(x[0], x[2]) };
+        return { titulo: tituloDe(x[0]), antes: vacio(x[1]) ? '' : val(x[0], x[1], true), despues: vacio(x[2]) ? '' : val(x[0], x[2]) };
       }).filter(function (x) { return x.antes !== x.despues; });
       if (!e.alta && !cs.length && !e.texto) return;
       // El LOG puede traer un texto libre con nombres de columna (una carga, Claude): sale tal cual solo si no hay nada más.
@@ -2459,17 +2537,20 @@
   /** T0724 (R38) · «Todas» o «Todos» delante de las opciones de un filtro, según el campo («genero»: "f" en CAMPOS: Fase, Prioridad). */
   function palabraTodos(cp) { return cp && cp.genero === 'f' ? 'Todas' : 'Todos'; }
   function primeraMay(s) { s = String(s || ''); return s.charAt(0).toUpperCase() + s.slice(1); }
+  /** T1127 · El código que dice el motor que ya existe («ya hay un BOR-005 en DISENOS», «ya hay una fila con «BOR-005» en DISENOS»); '' si no es eso. */
+  function codigoYa(m) { var x = /ya hay una? (.+?) en [A-Z0-9_]+\.?$/.exec(String((m && m.message) || m || '')); return x ? x[1].replace(/^fila con «(.*)»$/, '$1') : ''; }
   /**
    * T0724 (R35) · El «ID: ya hay un BOR-004 en DISENOS» del motor, en palabras de la sección: «BOR-004 ya está en sus diseños.»
    * o, si el código no lo ha escrito quien añade (sale de la plantilla: «DIS-001·FIB-002»), con el nombre de lo elegido: «Lino
    * ya está en composición.». o: { escritos: lo del formulario, nombre, donde: el título de lo relacionado }. Los demás
-   * errores, sin su prefijo (VALIDAR:).
+   * errores, sin su prefijo (VALIDAR:). T1127 · aqui: false si lo que ya está no es de esta ficha (el código es de otro proveedor).
    */
-  function yaEsta(msg, o) {
+  function yaEsta(msg, o) { // T1127: con Supabase, «ya hay una fila con «BOR-005» en …»
     o = o || {};
     var m = String((msg && msg.message) || msg || ''), x = /ya hay una? (.+?) en [A-Z0-9_]+\.?$/.exec(m);
     if (!x) return m.replace(/^[A-Z]+:\s*/, '');
-    var cod = x[1], escrito = Object.keys(o.escritos || {}).some(function (k) { return String(o.escritos[k]).trim() === cod; });
+    var cod = codigoYa(m), escrito = Object.keys(o.escritos || {}).some(function (k) { return String(o.escritos[k]).trim() === cod; });
+    if (escrito && o.aqui === false) return cod + ' ya existe: tiene que ser otro código.'; // T1127: es de otro proveedor, no de este
     return primeraMay(escrito || !o.nombre ? cod : o.nombre) + ' ya está' + (o.donde ? ' en ' + String(o.donde).toLowerCase() : '') + '.';
   }
   /**
@@ -2545,9 +2626,16 @@
   function paraElegir(ap, D, r, ya, q, max) {
     var e = relEdicion(r), t = e.elegir ? refDe(ap, r.tabla, e.elegir) : '';
     if (!t) return [];
-    var tiene = lista(ya).map(String), b = norm(q || '');
+    var tiene = lista(ya).map(String), b = norm(q || ''), ents = null;
     var mas = lista(r.columnas).filter(function (c) { return c.indexOf(e.elegir + '.') === 0; }).map(function (c) { return c.slice(e.elegir.length + 1); });
-    var out = [];
+    var out = [], cs = ['id', 'nom'].concat(mas, lista(r.buscar));
+    // T1127: se busca como en Mis telas y en la lupa («bor41», «taupe crudo»), también en lo de «buscar» (la técnica).
+    var comoFila = function (x) {
+      var id = x.ID !== undefined ? x.ID : x[Object.keys(x)[0]], y = { id: id, nom: nombreDe(D, t, id) };
+      mas.concat(lista(r.buscar)).forEach(function (c) { y[c] = seguir(ap, D, t, x, c); });
+      return y;
+    };
+    if (b) ents = enterosDe((D.filas(t) || []).map(comoFila), cs, b);
     (D.filas(t) || []).some(function (x) {
       var id = x.ID !== undefined ? x.ID : x[Object.keys(x)[0]];
       if (vacio(id) || tiene.indexOf(String(id)) >= 0) return false;
@@ -2555,7 +2643,7 @@
       var nom = nombreDe(D, t, id), partes = [String(id)].concat(nom !== String(id) ? [nom] : [], resto);
       partes = partes.filter(function (s, i) { return partes.indexOf(s) === i; });
       var txt = partes.join(' ');
-      if (b && norm(txt).indexOf(b) < 0) return false;
+      if (b && norm(txt).indexOf(b) < 0 && !casaBusqueda(comoFila(x), cs, b, ents)) return false;
       // T1011: sin «·»: lo que manda (el nombre) y, debajo, el código y lo demás.
       var tit = nom !== String(id) ? nom : String(id);
       out.push({ id: id, texto: txt, titulo: tit, debajo: partes.filter(function (s) { return s !== tit; }).join(', ') });
@@ -2566,7 +2654,27 @@
   /** T0651 · La palabra pequeña junto a la etiqueta de lo que no se edita en una ficha que sí: «calculado» o la del «ir» de un «de». */
   function sufijoFijo(cp) { return cp.calculo ? 'calculado' : (cp.de && cp.ir && cp.ir.texto ? String(cp.ir.texto) : ''); }
 
-  var CALC = { pctVer: pctVer, pctEscrito: pctEscrito, deEscrito: deEscrito, nuevoId: nuevoId, altaNuevoDe: altaNuevoDe, codigoAltaNuevo: codigoAltaNuevo, plantillaPrefijo: plantillaPrefijo, codigoNuevo: codigoNuevo, esRuta: esRuta, destinoDe: destinoDe, avisoRuta: avisoRuta, borrarDe: borrarDe, queBorra: queBorra, borrarCon: borrarCon, seccionDeFila: seccionDeFila, seccionesRel: seccionesRel, plantillaPara: plantillaPara, sinMarcas: sinMarcas, sinComunes: sinComunes, palabraTodos: palabraTodos, yaEsta: yaEsta, yaPuestos: yaPuestos, esSoporte: esSoporte, htmlErrores: htmlErrores, cuantas: cuantas, conCifra: conCifra, vacioBuscando: vacioBuscando, yJuntos: yJuntos, relEdicion: relEdicion, altaRelacionada: altaRelacionada, paraElegir: paraElegir, sufijoFijo: sufijoFijo, dosOpciones: dosOpciones,
+  /** T1127 · «suma» de lo relacionado ({ campo, total }): lo que suman sus filas cuando no es el total («Suma 130 %, tiene que
+   *  dar 100 %.»), con pasa: true si se pasa. null si cuadra o no se puede saber. */
+  function sumaMal(r, filas) {
+    var s = r.suma; if (!s || !s.campo || !lista(filas).length) return null;
+    var ns = filas.map(function (x) { return pctVer(((x && x.__crudo) || x)[s.campo]); });
+    if (ns.some(isNaN)) return null;
+    var t = Math.round(ns.reduce(function (a, b) { return a + b; }, 0) * 10) / 10, q = Number(s.total) || 100;
+    return Math.abs(t - q) <= 0.5 ? null : { pasa: t > q, texto: 'Suma ' + num(t, t % 1 ? 1 : 0) + ' %: tiene que dar ' + num(q, 0) + ' %.' };
+  }
+
+  /** T1127 · Por qué no vale «nuevo» (como se guarda) en «suma» si con él se pasa del total, con medio punto de margen por el redondeo;
+   *  '' si vale. filas: las demás de la lista; antes: lo que había (bajarlo siempre se puede). */
+  function sePasa(r, filas, nuevo, antes) {
+    var s = r.suma, v = pctVer(nuevo); if (!s || !s.campo || vacio(nuevo) || isNaN(v)) return '';
+    if (!vacio(antes) && v <= pctVer(antes)) return '';
+    var t = lista(filas).reduce(function (n, x) { var p = pctVer(((x && x.__crudo) || x)[s.campo]); return n + (isNaN(p) ? 0 : p); }, v), q = Number(s.total) || 100;
+    t = Math.round(t * 10) / 10;
+    return t <= q + 0.5 ? '' : 'Así suma ' + num(t, t % 1 ? 1 : 0) + ' %, y no puede pasar de ' + num(q, 0) + ' %.' + (t - v > 0 ? ' Baja antes otra parte.' : '');
+  }
+
+  var CALC = { sePasa: sePasa, noVale: noVale, webDe: webDe, enPalabras: enPalabras, alReves: alReves, sumaMal: sumaMal, sinDe: sinDe, pctVer: pctVer, pctEscrito: pctEscrito, deEscrito: deEscrito, nuevoId: nuevoId, altaNuevoDe: altaNuevoDe, codigoAltaNuevo: codigoAltaNuevo, plantillaPrefijo: plantillaPrefijo, codigoNuevo: codigoNuevo, esRuta: esRuta, destinoDe: destinoDe, avisoRuta: avisoRuta, borrarDe: borrarDe, queBorra: queBorra, borrarCon: borrarCon, seccionDeFila: seccionDeFila, seccionesRel: seccionesRel, plantillaPara: plantillaPara, sinMarcas: sinMarcas, sinComunes: sinComunes, palabraTodos: palabraTodos, yaEsta: yaEsta, yaPuestos: yaPuestos, esSoporte: esSoporte, htmlErrores: htmlErrores, cuantas: cuantas, conCifra: conCifra, vacioBuscando: vacioBuscando, yJuntos: yJuntos, relEdicion: relEdicion, altaRelacionada: altaRelacionada, paraElegir: paraElegir, sufijoFijo: sufijoFijo, dosOpciones: dosOpciones,
     fechaDia: fechaDia, webCorta: webCorta, webSitio: webSitio, textoCorto: textoCorto, gruposConQuien: gruposConQuien, nombreCorto: nombreCorto, deshacerEnOrden: deshacerEnOrden, guardadoSolo: guardadoSolo, loDiceUnAviso: loDiceUnAviso, contextoCol: contextoCol, resumenDe: resumenDe, opcionesPasar: opcionesPasar, fechasSiguiente: fechasSiguiente, rapidaEn: rapidaEn, siguienteCon: siguienteCon, queHacerAtras: queHacerAtras, dirFicha: dirFicha, cambiosHecha: cambiosHecha, conHablado: conHablado, deducidos: deducidos, filaSiguiente: filaSiguiente, codigoDe: codigoDe, diaCorto: diaCorto, masDias: masDias,
     textoVuelta: textoVuelta, QUITAR_DE_VUELTA: QUITAR_DE_VUELTA, conFicha: conFicha, mostrar: mostrar, cuentaInstagram: cuentaInstagram, instagramUrl: instagramUrl, imagen: imagen, fotoDeTarjeta: fotoDeTarjeta, SIN_FOTO: SIN_FOTO, sinRepetir: sinRepetir, franja: franja, nivelDeCampo: nivelDeCampo, columnaDelGrupo: columnaDelGrupo, titulo: titulo, aFecha: aFecha, diasHasta: diasHasta, aNumero: aNumero, esTelefono: esTelefono, telDe: telDe, cumple: cumple, calcular: calcular, usa: usa,
     valoresDe: valoresDe, resumenCifras: resumenCifras, arribaDe: arribaDe, filasArriba: filasArriba, rangoFechas: rangoFechas, lineaArriba: lineaArriba, cifrasResumen: cifrasResumen, seguirCrudo: seguirCrudo, tablasDeRuta: tablasDeRuta, conCamposPropios: conCamposPropios, prohibido: prohibido, tapar: tapar, num: num, textoProhibido: textoProhibido, apartado: apartado, sinOcultas: sinOcultas, soloMirar: soloMirar, listasAnadir: listasAnadir, ordenNuevo: ordenNuevo, conOpcion: conOpcion, campo: campo,
@@ -2605,7 +2713,7 @@
   var ICONO_MOVER = '<svg class="u-icono" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="13" height="14" rx="2"/><path d="M3.5 9.5h13M7.5 3v4M12.5 3v4M15 15h6M18.5 12.5L21 15l-2.5 2.5"/></svg>';
   var ICONO_RELOJ = '<svg class="u-icono" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg>';
   var MENU = 'MENU'; // la fila de PREFERENCIAS con el orden del menú
-  var teclaEsc = null, alMover = null, alSoltar = null, alCancelar = null, alDesplazar = null, alTocarFuera = null; // oyentes del documento, para quitarlos al cerrar
+  var teclaEsc = null, alMover = null, alSoltar = null, alCancelar = null, alDesplazar = null, alTocarFuera = null, alIrse = null; // oyentes del documento, para quitarlos al cerrar
 
   window.UN.registrar('LISTADO', {
     // T0732 (R50): el marco pregunta aquí antes de volver a abrir la sección con atrás (true: ya está hecho).
@@ -2743,7 +2851,8 @@
         if (cp.calculo && cp.envio && t.indexOf('Falta') === 0) return cliente ? 'Precio a consultar' : '<span class="u-mal">' + texto(t) + '</span>';
         if (cp.signo) { var sv = calcular(cp.calculo, f, VAL); return '<span class="' + (sv > 0.00001 ? 'li-signo-mas' : (sv < -0.00001 ? 'li-signo-menos' : '')) + '">' + texto(t) + '</span>'; }
         if (conEnlaces && !cp.calculo && !prohibido(v, PROHIB).length) {
-          if (cp.tipo === 'enlace' && /^https?:\/\//i.test(String(v))) return '<a class="li-enl" href="' + texto(v) + '" target="_blank" rel="noopener"' + (enTabla ? ' title="' + texto(v) + '"' : '') + '>' + ICONO_WEB + '<span>' + texto(enTabla ? webSitio(v) : webCorta(v)) + '</span></a>';
+          var web = cp.tipo === 'enlace' ? webDe(v) : ''; // T1127: también «www.ejemplo.com», sin https
+          if (web) return '<a class="li-enl" href="' + texto(web) + '" target="_blank" rel="noopener"' + (enTabla ? ' title="' + texto(v) + '"' : '') + '>' + ICONO_WEB + '<span>' + texto(enTabla ? webSitio(web) : webCorta(web)) + '</span></a>';
           if (cp.tipo === 'instagram' && instagramUrl(v)) return '<a class="li-enl" href="' + texto(instagramUrl(v)) + '" target="_blank" rel="noopener">' + ICONO_IG + '<span>' + texto(cuentaInstagram(v)) + '</span></a>';
           if (cp.tipo === 'email' && /@/.test(String(v))) return '<a class="li-enl" href="mailto:' + texto(v) + '">' + ICONO_MAIL + '<span>' + texto(v) + '</span></a>';
           if (cp.tipo === 'telefono' && esTelefono(v)) return '<a class="li-enl" href="tel:' + texto(telDe(v)) + '">' + ICONO_TEL + '<span>' + texto(v) + '</span></a>';
@@ -2751,7 +2860,7 @@
             (/^https?:/i.test(String(v)) ? ' <a class="li-enl li-verfoto" href="' + texto(v) + '" target="_blank" rel="noopener">' + ICONO_FOTO + '<span>Ver foto</span></a>' : '');
         }
         // T1055: donde no puede ir el enlace (la tarjeta del móvil es un botón), el sitio y no la dirección entera partida.
-        if (cp.tipo === 'enlace' && !conEnlaces && !cp.calculo && !prohibido(v, PROHIB).length && /^https?:\/\//i.test(String(v))) return texto(webSitio(v));
+        if (cp.tipo === 'enlace' && !conEnlaces && !cp.calculo && !prohibido(v, PROHIB).length && webDe(v)) return texto(webSitio(webDe(v)));
         if (cp.tipo === 'foto') return imagen(v) ? '<img class="li-mini" src="' + texto(imagen(v, true)) + '" alt="" referrerpolicy="no-referrer" data-li-foto>' : texto(t);
         if (cp.tipo === 'estado' || cp.colores) {
           var col = (cp.colores || {})[String(v)] || '';
@@ -2906,7 +3015,8 @@
         // de la cabecera (vistas, buscar y avisos), justo encima de la lista: la cabecera es igual en todas las secciones.
         // T0774 (T0844): plegadas en una línea («3 ferias por decidir»), abierta de entrada en el ordenador y cerrada en el móvil,
         // para que no tapen lo que viene a hacer; sin el color de acción en sus botones (ese es el de «Añadir»).
-        if (!vista.cliente) a.arriba.forEach(function (x, ix) {
+        // T1127: buscando o filtrando, no sale (tapaba el resultado, que quedaba fuera de la pantalla).
+        if (!vista.cliente && !S.todo) a.arriba.forEach(function (x, ix) {
           var fsa = filasArriba(x, filas(x.tabla), hoy);
           if (!fsa.length) return;
           var fnv = x.vista ? vistaArriba(x) : null; // T0808: mientras carga su JS, no sale
@@ -2956,13 +3066,17 @@
         tDes = setTimeout(function () { avDes.hidden = true; avDes._deshacer = null; }, 8000);
       }
       function sinDeshacer() { clearTimeout(tDes); avDes.hidden = true; avDes._deshacer = null; }
+      /** T1127 · Un error del motor en palabras, con los títulos de esta sección. */
+      function enPal(a, e) { return enPalabras(e, function (c) { return campo(a, c).titulo; }); }
       function mal(que) { return function (e) { ctx.aviso('No se ha ' + que + ': ' + ((e && e.message) || e)); }; }
       /** El nombre de una fila para un aviso: su texto, cortado (T0677: no su código, que no dice nada a quien la usa). */
       function quien(a, f) { return nombreCorto(a, f, PROHIB); }
       /** T0677 · Guarda un cambio de la fila id y da cómo deshacerlo: el deshacer espera al cambio y falla si falla. */
       function cambioDeshacible(a, id, cambios, antes) {
         var c = deshacerEnOrden(function () { return T.actualizar(a.tabla, id, cambios); }, function () { return T.actualizar(a.tabla, id, antes); });
-        c.hecho.then(null, mal('guardado'));
+        // T1127: si no se ha guardado, no se queda a la vista un «Deshacer» de algo que no ha pasado.
+        c.hecho.then(null, function (e) { if (avDes._deshacer === c.deshacer) sinDeshacer(); mal('guardado')(e); });
+        c.deshacer.hecho = c.hecho;
         return c.deshacer;
       }
       /** Deshace y lo dice: «Deshecho.» solo si de verdad se ha deshecho. */
@@ -2973,28 +3087,37 @@
         var a = ap(), r = a.rapidas, f = filaVista(a, id);
         if (!f || !r || !r.hecha) return;
         var crudo = f.__crudo || f, ch = cambiosHecha(a, crudo, hoyIso()); // T0732 (R23): antes de tiempo, con la fecha de hoy
-        var volver = cambioDeshacible(a, id, ch.cambios, ch.antes);
         var con = siguienteCon(a, crudo);
-        if (con) { sinDeshacer(); siguientePaso(a, f, con, volver); }
-        else deshacible(r.hecha.valor + ': ' + quien(a, f), volver);
+        // T1127: con quien sigue, se cierra al guardar esa ventana (la tarea y lo hablado, juntos), no antes.
+        if (con) { sinDeshacer(); siguientePaso(a, f, con, ch); }
+        else deshacible(r.hecha.valor + ': ' + quien(a, f), cambioDeshacible(a, id, ch.cambios, ch.antes));
       }
       function pasar(id, fecha) {
         var a = ap(), c = a.rapidas && a.rapidas.pasar, f = filaVista(a, id);
-        if (!f || !c || !fecha) return;
+        if (!f || !c || !fecha) return Promise.resolve();
         var crudo = f.__crudo || f, antes = {}, cambios = {};
         antes[c] = vacio(crudo[c]) ? '' : crudo[c]; cambios[c] = fecha;
-        deshacible(quien(a, f) + ' pasa al ' + diaCorto(fecha), cambioDeshacible(a, id, cambios, antes));
+        var d = cambioDeshacible(a, id, cambios, antes);
+        deshacible(quien(a, f) + ' pasa al ' + diaCorto(fecha), d);
+        return d.hecho;
       }
       /** «Otro día…»: una ventana con el calendario. */
       function pasarOtroDia(id) {
         var a = ap(), f = filaVista(a, id); if (!f) return;
         abrirVentana('<div class="li-ficha-cab"><h2 id="li-vt">Pasar a otro día</h2><button type="button" class="u-btn u-btn-icono" data-cerrar aria-label="Cerrar">' + ICONO_X + '</button></div>' +
           '<p class="u-nota">' + texto(quien(a, f)) + '</p><form id="li-fotro" class="li-form" novalidate><div class="u-campo"><label class="u-etiqueta" for="li-otro">Día</label>' +
-          '<input id="li-otro" type="date" value="' + texto(masDias(hoyIso(), 1)) + '"></div><div class="n-botones"><button type="submit" class="u-btn u-btn-accion">Pasar</button></div></form>', true);
+          '<input id="li-otro" type="date" value="' + texto(masDias(hoyIso(), 1)) + '" aria-describedby="li-otro-err"><p class="u-error" id="li-otro-err" role="alert" hidden></p></div><div class="n-botones"><button type="submit" class="u-btn u-btn-accion">Pasar</button></div></form>', true);
         vent.querySelector('#li-fotro').addEventListener('submit', function (ev) {
           ev.preventDefault();
-          var v = vent.querySelector('#li-otro').value; if (!v) return;
-          cerrarVentana(); pasar(id, v);
+          var v = vent.querySelector('#li-otro').value, err = vent.querySelector('#li-otro-err'), bt = vent.querySelector('#li-fotro [type=submit]');
+          if (!v || bt.disabled) return;
+          var nv = noVale({ tipo: 'fecha' }, v);
+          if (nv) { err.textContent = nv; err.hidden = false; return; }
+          // T1127: la ventana se queda hasta que esté guardado.
+          bt.disabled = true; err.hidden = true;
+          pasar(id, v).then(function () { if (err.isConnected) cerrarVentana(); }, function (e) {
+            bt.disabled = false; err.textContent = 'No se ha guardado: ' + enPal(a, e); err.hidden = false;
+          });
         });
       }
       /** Al cerrar una fila que es con alguien (una marca, un proveedor): ¿cuál es el siguiente paso con él? La ✕, tocar fuera
@@ -3003,7 +3126,7 @@
        *  era, y lo que ya hay pendiente con ellos (para no apuntar dos veces lo mismo). */
       function ctxSiguiente(a, f, con) {
         var crudo = f.__crudo || f, fc = a.rapidas && a.rapidas.pasar, dia = fc && !vacio(crudo[fc]) ? fechaDia(crudo[fc], hoyIso()) : '';
-        var h = '<div class="li-sig-ctx"><p class="li-sig-t">' + texto(verTexto(campo(a, a.nombre), f, VAL, PROHIB) || quien(a, f)) + '</p>' +
+        var h = '<div class="li-sig-ctx" style="overflow-wrap:anywhere"><p class="li-sig-t">' + texto(verTexto(campo(a, a.nombre), f, VAL, PROHIB) || quien(a, f)) + '</p>' +
           '<p class="u-nota">' + [f[con] ? 'Con ' + texto(f[con]) : '', dia ? 'era para el ' + texto(dia) : ''].filter(String).join(' · ') + '</p>';
         var rc = null;
         try { rc = a.contexto ? resumenDe(a, D, crudo, vistas(a), { hoy: hoyIso(), prohib: PROHIB, sin: f[a.clave] }) : null; } catch (e) { rc = null; }
@@ -3012,8 +3135,8 @@
         }).join('') + '</ul>';
         return h + '</div>';
       }
-      function siguientePaso(a, f, con, volver) {
-        var hoy = hoyIso(), fs = fechasSiguiente(hoy), crudo = f.__crudo || f;
+      function siguientePaso(a, f, con, ch) {
+        var hoy = hoyIso(), fs = fechasSiguiente(hoy), crudo = mezclar(f.__crudo || f, {}); // T1127: una copia; la fila cambia al guardar y lo hablado saldría dos veces
         // Viene marcado «En 3 días»; si cae en fin de semana, el primer día de trabajo.
         var d3 = aFecha(fs[1].fecha).getDay(), marcado = d3 === 0 || d3 === 6 ? 0 : 1;
         var h = '<div class="li-ficha-cab"><p class="li-sig-ok">' + ICONO_OK + texto(a.rapidas.hecha.valor) + ': ' + texto(quien(a, f)) + '</p>' +
@@ -3033,41 +3156,63 @@
           '<div class="n-botones"><button type="submit" class="u-btn u-btn-accion">Guardar próximo paso</button><button type="button" class="u-btn u-btn-texto" data-sig-no>No hay próximo paso</button></div>' +
           '<p class="u-nota">¿Te has equivocado? Cierra esta ventana y la tarea seguirá pendiente.</p></form>';
         abrirVentana(h, true);
-        // Volver atrás (la ✕, fuera o Esc): sin «Deshecho», pero con su aviso si falla (T0677).
-        alCerrar = function () { return Promise.resolve().then(volver).then(null, mal('deshecho')); };
-        var form = vent.querySelector('#li-fsig'), inp = vent.querySelector('#li-sig'), hab = vent.querySelector('#li-hab');
+        var form = vent.querySelector('#li-fsig'), inp = vent.querySelector('#li-sig'), hab = vent.querySelector('#li-hab'), err = vent.querySelector('#li-sig-err');
+        var id = f[a.clave], clBor = 'sig|' + a.tabla + '|' + id, puesto = '', deshacerCierre = null, saliendo = false, guardando = false;
+        // T1127: cerrar la ventana (la ✕, fuera o Esc) deja la tarea pendiente (si ya se había cerrado y solo falló el próximo
+        // paso, se vuelve atrás) y lo escrito no se pierde: al volver a cerrarla, sigue ahí (conBorrador, abajo).
+        alCerrar = function () {
+          saliendo = true;
+          if (deshacerCierre && !guardando) Promise.resolve().then(deshacerCierre).then(null, mal('deshecho'));
+        };
         (hab || inp).focus();
-        /** T0732 (R74): guarda lo hablado (si hay) y da cómo deshacerlo junto con el cierre; false si lleva algo que no se guarda. */
-        function guardarHablado() {
-          var t = hab ? hab.value.trim() : '', p = prohibido(t, PROHIB), err = vent.querySelector('#li-sig-err');
-          if (p.length) { err.textContent = textoProhibido(p); err.hidden = false; hab.setAttribute('aria-invalid', 'true'); hab.focus(); return false; }
-          var ch = conHablado(a, crudo, t);
-          if (!ch) return volver;
-          var antes = {}; antes[a.rapidas.hablado] = vacio(crudo[a.rapidas.hablado]) ? '' : crudo[a.rapidas.hablado];
-          var dh = cambioDeshacible(a, f[a.clave], ch, antes);
-          return function () { return Promise.all([dh(), volver()]); };
+        function dice(txt, i) { err.textContent = txt; err.hidden = false; if (i) { i.setAttribute('aria-invalid', 'true'); i.focus(); } if (err.scrollIntoView) err.scrollIntoView({ block: 'nearest' }); }
+        function espera(si) {
+          guardando = si;
+          [].forEach.call(form.querySelectorAll('.n-botones button'), function (x) { x.disabled = si; });
+          form.querySelector('[type=submit]').textContent = si ? 'Guardando…' : 'Guardar próximo paso';
+        }
+        /** T1127 · Cierra la tarea con lo hablado en un solo cambio (T0732, R74) y, con t, apunta el próximo paso. La ventana, con todo lo
+         *  escrito, se queda hasta que las dos cosas están guardadas. */
+        function cerrarTarea(t, dia) {
+          var h = hab ? hab.value.trim() : '', p = prohibido(h, PROHIB);
+          if (p.length) { dice(textoProhibido(p), hab); return; }
+          var cs = Object.assign({}, ch.cambios, conHablado(a, crudo, h) || {}), antes = Object.assign({}, ch.antes), firma = JSON.stringify(cs);
+          if (a.rapidas.hablado && a.rapidas.hablado in cs) antes[a.rapidas.hablado] = vacio(crudo[a.rapidas.hablado]) ? '' : crudo[a.rapidas.hablado];
+          var txt = a.rapidas.hecha.valor + ': ' + quien(a, f), aqui = function () { return form.isConnected; };
+          err.hidden = true; espera(true);
+          (puesto === firma ? Promise.resolve() : Promise.resolve(T.actualizar(a.tabla, id, cs)).then(function () {
+            puesto = firma; deshacerCierre = function () { return T.actualizar(a.tabla, id, antes); };
+          })).then(function () {
+            if (!t || saliendo) return null;
+            return T.crear(a.tabla, filaSiguiente(a, crudo, t, dia), { callado: true });
+          }).then(function () {
+            guardando = false;
+            if (saliendo && !t) { Promise.resolve().then(deshacerCierre).then(null, mal('deshecho')); return; }
+            delete borradores[clBor];
+            if (aqui()) { alSalir = null; alCerrar = null; cerrarVentana(); }
+            if (t) ctx.aviso('Guardado el próximo paso con ' + (f[con] || '') + '.');
+            else deshacible(txt, deshacerCierre);
+          }, function (e) {
+            if (!aqui()) { guardando = false; if (deshacerCierre) Promise.resolve().then(deshacerCierre).then(null, mal('deshecho')); ctx.aviso('No se ha guardado. Lo que has escrito te espera al cerrar la tarea.'); return; }
+            espera(false);
+            dice((deshacerCierre ? 'La tarea está cerrada, pero el próximo paso no se ha guardado: ' : 'No se ha guardado: ') + enPal(a, e) + ' Lo que has escrito sigue aquí: prueba otra vez.');
+          });
         }
         form.addEventListener('click', function (ev) {
           var d = ev.target.closest('[data-dia]');
           if (d) { [].forEach.call(form.querySelectorAll('[data-dia]'), function (x) { x.setAttribute('aria-pressed', String(x === d)); }); return; }
-          if (ev.target.closest('[data-sig-no]')) {
-            var todo = guardarHablado(); if (!todo) return;
-            alCerrar = null; cerrarVentana();
-            deshacible(a.rapidas.hecha.valor + ': ' + quien(a, f), todo);
-          }
+          if (ev.target.closest('[data-sig-no]')) cerrarTarea('', '');
         });
         form.addEventListener('submit', function (ev) {
           ev.preventDefault();
-          var t = inp.value.trim(), err = vent.querySelector('#li-sig-err'), p = prohibido(t, PROHIB);
-          if (!t) { err.textContent = 'Escribe el próximo paso, o pulsa «No hay próximo paso».'; err.hidden = false; inp.setAttribute('aria-invalid', 'true'); inp.focus(); return; }
-          if (p.length) { err.textContent = textoProhibido(p); err.hidden = false; inp.setAttribute('aria-invalid', 'true'); return; }
+          if (guardando) return;
+          var t = inp.value.trim(), p = prohibido(t, PROHIB);
+          if (!t) { dice('Escribe el próximo paso, o pulsa «No hay próximo paso».', inp); return; }
+          if (p.length) { dice(textoProhibido(p), inp); return; }
           var d = form.querySelector('[data-dia][aria-pressed="true"]');
-          if (!guardarHablado()) return;
-          alCerrar = null; cerrarVentana();
-          Promise.resolve(T.crear(a.tabla, filaSiguiente(a, crudo, t, d ? d.getAttribute('data-dia') : ''))).then(function () {
-            ctx.aviso('Guardado el próximo paso con ' + (f[con] || '') + '.');
-          }, mal('guardado el próximo paso'));
+          cerrarTarea(t, d ? d.getAttribute('data-dia') : '');
         });
+        conBorrador(form, clBor, 'La tarea sigue pendiente. Lo que has escrito te espera al cerrarla.');
       }
       /** T0643 · Si la sección cierra y pasa en un toque en esta vista (no en la de clientes; su columna se edita). */
       function conRapidas(a, vista) {
@@ -3113,7 +3258,7 @@
         if (r.nota) h += '<p class="li-ctx-nota">' + texto(r.nota) + '</p>';
         h += '<section class="li-ctx-bl"><h4 class="u-etiqueta">Lo último que has hecho</h4>' + (r.ultimas.length ? '<ul class="li-ctx-l">' + r.ultimas.map(function (e) { return ev(e, true); }).join('') + '</ul>' : '<p class="u-nota">Aún no has hecho nada con él.</p>') + '</section>';
         h += '<section class="li-ctx-bl"><h4 class="u-etiqueta">' + (enFicha ? 'Lo demás pendiente' : 'Lo que tienes pendiente') + '</h4>' + (r.pendientes.length ? '<ul class="li-ctx-l">' + r.pendientes.map(function (e) { return ev(e, false); }).join('') + '</ul>' +
-          (r.masPendientes ? '<p class="u-nota">Y ' + r.masPendientes + ' más.</p>' : '') : '<p class="u-nota">Nada ' + (enFicha ? 'más ' : '') + 'pendiente con ellos.</p>') + '</section>';
+          (r.masPendientes ? '<p class="u-nota">Y ' + r.masPendientes + ' más.</p>' : '') : '<p class="u-nota">Nada ' + (enFicha ? 'más ' : '') + 'pendiente con él.</p>') + '</section>';
         r.lineas.forEach(function (l) { h += '<p class="li-ctx-lin"><span class="u-etiqueta">' + texto(l.titulo) + '</span> ' + texto(l.texto) + '</p>'; });
         if (va) h += '<p><a class="u-btn li-ctx-ir" href="?s=' + encodeURIComponent(sec.toLowerCase()) + '&ficha=' + encodeURIComponent(r.id) + '" data-sx="' + texto(sec) + '">Abrir en ' + texto(va) + ' ›</a></p>';
         return enFicha ? '<section class="li-fgrupo li-ctx-ficha">' + h + '</section>' : h;
@@ -3208,8 +3353,8 @@
         var de = pa ? '' : cs.filter(function (c) { return /importe|numero|porcentaje/.test(campo(a, c).tipo); })[0] || cs.filter(function (c) { return campo(a, c).tipo === 'fecha'; })[0] || '';
         var dato = de ? celda(a, de, f, false, cli) : '', niv = de && campo(a, de).tipo === 'fecha' ? nivelDeCampo(avs, de) : '';
         if (!hay(dato)) dato = '';
-        /* Un periodo («Del 14 al 17 de enero de 2027») no cabe a la derecha: se queda en la línea. */
-        if (dato && campo(a, de).tipo === 'fecha' && /(^|>)\s*Del /.test(dato)) { dato = ''; de = ''; }
+        /* Un periodo («Del 14 al 17 de enero de 2027») no cabe a la derecha: se queda en la línea. T1127: ni un día con su año («El 22 de septiembre de 2027»), que pisaba el nombre. */
+        if (dato && campo(a, de).tipo === 'fecha' && /(^|>)\s*(Del|El) /.test(dato)) { dato = ''; de = ''; }
         var linea = cs.filter(function (c) { return c !== de; }).map(function (c) { return fechaAviso(a, c, celda(a, c, f, false, cli), avs); })
           .filter(function (h) { return hay(h) && !loDiceUnAviso(h.replace(/<[^>]*>/g, ''), mar); });
         // T0633: la foto, a la izquierda; sin foto, un hueco igual, para que los nombres caigan en línea.
@@ -3417,11 +3562,63 @@
       function abrirVentana(html, corta) {
         partir(null);
         velo.classList.remove('li-es-ficha'); velo.classList.toggle('li-v-corta', !!corta); // T0679: una ventana corta, en el móvil, sale desde abajo (no a pantalla completa)
+        salir(); alDiaFicha = null;
         alCerrar = null; escDato = null; S.menu = ''; fichaVent = '';
         opcionNueva = null; // T0791
         vent.innerHTML = html;
         velo.classList.add('abierto');
         var h = vent.querySelector('h2'); if (h) { h.setAttribute('tabindex', '-1'); h.focus(); }
+      }
+      /* T1127 · Lo escrito en una ventana que se cierra a medias (la ✕, Esc, atrás, bajar la hoja, otra sección): un borrador en
+       * memoria, que vuelve al abrirla otra vez, con «Empezar de cero». cl dice de qué es («alta|TELAS|…»). */
+      var alSalir = null, alDiaFicha = null; // alDiaFicha: la ficha abierta se pone al día cuando cambian los datos
+      alIrse = salir;
+      function salir() { var s = alSalir; alSalir = null; if (s) s(); }
+      function leerForm(form) {
+        return { campos: [].map.call(form.querySelectorAll('input,select,textarea'), function (i) { return [i.id, i.value, i.hasAttribute('data-tocado')]; }),
+          botones: [].map.call(form.querySelectorAll('[data-dia],[data-nuevo-modo]'), function (b) { return b.getAttribute('aria-pressed') === 'true'; }) };
+      }
+      function ponerForm(form, x) {
+        [].forEach.call(form.querySelectorAll('[data-dia],[data-nuevo-modo]'), function (b, i) { if (x.botones[i] && b.getAttribute('aria-pressed') !== 'true') b.click(); });
+        [].forEach.call(form.querySelectorAll('input,select,textarea'), function (i, k) {
+          var y = x.campos[k]; if (!y || y[0] !== i.id) return;
+          i.value = y[1]; if (y[2]) i.setAttribute('data-tocado', '');
+          if (i.hasAttribute('data-pil')) i.dispatchEvent(new Event('change'));
+          if (i.hasAttribute('data-dos')) pintarDos(i);
+          var ds = i.type === 'date' && i.closest('.u-campo');
+          if (ds) [].forEach.call(ds.querySelectorAll('[data-poner-fecha]'), function (b) { b.setAttribute('aria-pressed', String(b.getAttribute('data-poner-fecha') === i.value)); });
+        });
+        form.dispatchEvent(new Event('input'));
+      }
+      function conBorrador(form, cl, aviso, alCero) {
+        var limpio = leerForm(form), l = JSON.stringify(limpio), b = borradores[cl];
+        if (b) {
+          ponerForm(form, b);
+          var n = document.createElement('p'); n.className = 'u-nota';
+          n.innerHTML = 'Sigue lo que habías escrito. <button type="button" class="u-btn u-btn-texto" data-de-cero>Empezar de cero</button>';
+          form.insertBefore(n, form.firstChild);
+          n.querySelector('button').addEventListener('click', function () { delete borradores[cl]; n.remove(); ponerForm(form, limpio); if (alCero) alCero(); var p = form.querySelector('textarea,input,select'); if (p) p.focus(); });
+        }
+        alSalir = function () {
+          var x = leerForm(form);
+          if (JSON.stringify(x) === l) { delete borradores[cl]; return; }
+          borradores[cl] = x; ctx.aviso(aviso);
+        };
+      }
+      /* T1127 · Un toque que empieza cuando se está saliendo de un campo no se pierde: lo que cerraría o repintaría ese campo
+       * espera a que acabe el toque (en el iPhone, el foco se va después de levantar el dedo). */
+      var tocando = false, tToque = 0, trasElToque = [];
+      function acabaToque() { clearTimeout(tToque); tocando = false; var fs = trasElToque; trasElToque = []; fs.forEach(function (fn) { fn(); }); }
+      function trasToque(fn) { trasElToque.push(fn); if (!tocando) setTimeout(function () { if (!tocando) acabaToque(); }, 0); }
+      velo.addEventListener('pointerdown', function () { tocando = true; clearTimeout(tToque); tToque = setTimeout(acabaToque, 1500); }, true);
+      ['pointerup', 'pointercancel'].forEach(function (t) { velo.addEventListener(t, function () { if (tocando) { clearTimeout(tToque); tToque = setTimeout(acabaToque, 350); } }, true); });
+      velo.addEventListener('click', function () { if (tocando) { clearTimeout(tToque); tToque = setTimeout(acabaToque, 0); } }, true);
+      /** T1127 · El segundo toque de un doble toque en «Añadir», con la ventana ya cerrada, no abre lo que había debajo. */
+      function tragarToque(desde) {
+        var queda = 600 - (Date.now() - desde); if (queda <= 0) return;
+        var no = function (ev) { ev.stopPropagation(); ev.preventDefault(); };
+        document.addEventListener('click', no, true);
+        setTimeout(function () { document.removeEventListener('click', no, true); }, queda);
       }
       var alCerrar = null; // T0643: lo que se hace si la ventana se cierra sin terminar (el siguiente paso: volver atrás)
       var relAps = {}, relAbiertas = {}, relDeFicha = ''; // T0651: lo de dentro de la ficha abierta (cada uno, como apartado) y las filas abiertas
@@ -3446,6 +3643,13 @@
       }
       atrasDe = function (st) {
         if (saltarPop) { saltarPop--; if (!saltarPop && tras) { var t = tras; tras = ''; apuntarFicha(t); } return true; }
+        // T1127: con algo abierto encima de la ficha (ambientes, la cámara, clasificar), atrás cierra eso y la ficha sigue.
+        // Si ese paso lo ha puesto lo de encima (vuelve a esta misma ficha), lo cierra lo de encima.
+        if (fichaVent && String((st && st.fichaLi) || '') !== fichaVent && document.querySelector('.amb-velo,.tf-velo,.tc-velo')) {
+          document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
+          try { history.pushState(Object.assign({}, history.state || {}, { fichaLi: fichaVent }), '', location.pathname + dirFicha(location.search, fichaVent, editables(BASE)) + location.hash); } catch (e) {}
+          return true;
+        }
         var q = queHacerAtras(st, velo.classList.contains('abierto') ? fichaVent : '');
         if (!q) return false;
         if (q.hacer === 'cerrar') cerrarVentana(true);
@@ -3455,6 +3659,7 @@
       /** Cierra la ventana; si es una ficha abierta desde la lista, también su entrada del historial (salvo con «seguir»: la
        *  cierra atrás, o se abre otra en su lugar). */
       function cerrarVentana(seguir) {
+        salir(); alDiaFicha = null; // T1127
         var al = alCerrar; alCerrar = null;
         if (al) al();
         var eraFicha = fichaVent; fichaVent = '';
@@ -3522,6 +3727,7 @@
         if (cp.ids) {
           // Una columna que apunta a otra tabla: se elige por el nombre y se guarda el código.
           var ns = Object.keys(cp.ids);
+          if (cp.ref === a.tabla && f && !vacio(f[a.clave])) ns = ns.filter(function (n) { return String(cp.ids[n]) !== String(f[a.clave]); }); // T1127: nadie va «a través de» sí mismo
           // T0679: un campo con colores (la fase, el estado) se elige en una pastilla de su color, no en un desplegable gris.
           var nv = ns.filter(function (n) { return String(cp.ids[n]) === String(v); })[0];
           var mp = {}; if (cp.colores) ns.forEach(function (n) { if (cp.colores[n]) mp[cp.ids[n]] = cp.colores[n]; });
@@ -3553,6 +3759,7 @@
         if (i.tagName === 'SELECT') { var o = [].filter.call(i.options, function (x) { return x.defaultSelected; })[0]; return o ? o.value : ''; }
         return i.defaultValue;
       }
+      var SIN_SALIRSE = ' style="overflow-wrap:anywhere;min-width:0;max-width:100%"'; // T1127: un enlace larguísimo se parte, no empuja la fila
       var abierta = null; // { id } de la ficha abierta, para «Copiar para Claude»
       /**
        * T1003 · Abre la vista de un botón de ACCIONES con «vista»: carga su JS (una vez, de web/), que se registra en
@@ -3616,7 +3823,9 @@
       function pintarHistorial(a, id, crudo, cols) {
         var sitio = vent.querySelector('#li-hist');
         if (!sitio) return;
-        var val = function (c, v) { var cp = campo(a, c), x = {}; x[c] = cp.ref ? nombreDe(D, cp.ref, v) : v; return verTexto(cp, x, VAL, PROHIB) || String(v); };
+        var val = function (c, v, deAntes) { var cp = campo(a, c), x = {}; x[c] = cp.ref ? nombreDe(D, cp.ref, v) : v;
+          if (cp.tipo === 'foto' && !vacio(v)) return deAntes ? 'la de antes' : 'una foto'; // T1127: no la dirección de la foto
+          return verTexto(cp, x, VAL, PROHIB) || String(v); };
         var pintar = function (ents) {
           if (!sitio.isConnected || fichaVent !== String(id)) return;
           var ls = lineasHistorial(ents, cols, function (c) { return campo(a, c).titulo; }, val);
@@ -3670,8 +3879,8 @@
         var vuelta = tv ? '<button type="button" class="u-btn u-btn-texto li-volver" data-volver>' + texto(tv) + '</button>' : '';
         // T0651: con la ficha que se edita tocando, el nombre se cambia tocando el título (no sale abajo como un campo más).
         var nomTit = tocar && ed.indexOf(a.nombre) >= 0 && !campo(a, a.nombre).colores;
-        var h = vuelta + '<div class="li-ficha-cab"><h2 id="li-vt">' + (nueva ? texto(a.alta && a.alta.titulo ? a.alta.titulo : 'Añadir · ' + a.titulo) : nomTit ? (a.codigo && a.codigo !== a.nombre && !vacio(f[a.codigo]) ? '<span class="li-cod">' + texto(f[a.codigo]) + '</span> ' : '') + datoTocar(a, a.nombre, f, cli) : titulo2(a, f, cli, true)) + '</h2>' +
-          '<button type="button" class="u-btn u-btn-icono" data-cerrar aria-label="Cerrar">' + ICONO_X + '</button></div>';
+        var h = vuelta + '<div class="li-ficha-cab"><h2 id="li-vt" style="min-width:0">' + (nueva ? texto(a.alta && a.alta.titulo ? a.alta.titulo : 'Añadir · ' + a.titulo) : nomTit ? (a.codigo && a.codigo !== a.nombre && !vacio(f[a.codigo]) ? '<span class="li-cod">' + texto(f[a.codigo]) + '</span> ' : '') + datoTocar(a, a.nombre, f, cli) : titulo2(a, f, cli, true)) + '</h2>' +
+          '<button type="button" class="u-btn u-btn-icono" style="flex:none" data-cerrar aria-label="Cerrar">' + ICONO_X + '</button></div>';
         if (avs.length) h += '<div class="li-ficha-avisos">' + marcas(avs) + '</div>';
         // T0706: lo que cambia la fila y se recomienda ahora («Ya habéis tenido la reunión…» [Pasar a Clientes]), arriba y a
         // la vista, con su porqué; nunca lo hace sola. Los demás, en «Más». T0687: uno con «ir», solo si se ve esa sección.
@@ -3690,25 +3899,29 @@
         // rellenar: Formato, Notas»). Lo que se edita se abre al tocar su nombre (su campo ya está, escondido, en el form).
         // T0746: un Sí | No que se edita sale aunque esté vacío (sus dos botones, sin elegir), no en «Sin rellenar».
         var lleno = function (c) { return ed.indexOf(c) >= 0 ? !vacio(crudoEd[c]) || (tocar && !!dosOpciones(campo(a, c), crudoEd[c])) : verTexto(campo(a, c), f, VAL, PROHIB) !== ''; };
+        /** Un dato que no se edita aquí. T1127: con su columna (data-fijo), para ponerlo al día al guardar (alDiaFicha). */
+        var fijo = function (c) {
+          var cp = campo(a, c);
+          // T0651: lo que no se edita en una ficha que sí: una palabra pequeña junto a su etiqueta («· calculado») y, si es de
+          // otra fila que tiene su sección (el próximo paso, de su tarea), el dato entero lleva a ella, con una flecha suave.
+          var suf = tocar && ed.length ? sufijoFijo(cp) : '';
+          var irSec = tocar && cp.de && cp.ir ? cp.ir.seccion.toUpperCase() : '', irId = irSec && f.__de ? f.__de[c] : '';
+          if (irId && veo[irSec]) return '<a data-fijo="' + texto(c) + '" class="li-dato li-va' + (cp.tipo === 'nota' ? ' u-ancho' : '') + '" href="?s=' + encodeURIComponent(irSec.toLowerCase()) + '&ficha=' + encodeURIComponent(irId) + '" data-sx="' + texto(irSec) + '">' +
+            '<span class="u-etiqueta">' + texto(cp.titulo) + (suf ? '<span class="li-suf"> · ' + texto(suf) + '</span>' : '') + '</span><span class="li-valor">' + celda(a, c, f, false, cli) + '</span>' + ICONO_FLECHA.replace('li-flecha', 'li-flecha li-va-i') + '</a>';
+          // T0641: un calculado con «desglose» lleva debajo sus cuentas (no para un cliente: enseñan el coste) y ocupa todo el ancho.
+          var dg = cli ? '' : desglose(a, cp, f, VAL);
+          return '<div data-fijo="' + texto(c) + '"' + (tocar && verTexto(cp, f, VAL, PROHIB) === '' ? ' hidden' : '') + ' class="li-dato' + (cp.tipo === 'nota' || cp.tipo === 'foto' || dg ? ' u-ancho' : '') + '"><span class="u-etiqueta">' + texto(cp.titulo) + (suf ? '<span class="li-suf"> · ' + texto(suf) + '</span>' : '') + '</span><span class="li-valor">' + celda(a, c, f, true, cli) + '</span>' +
+            (dg ? '<span class="li-desglose">' + texto(dg) + '</span>' : '') +
+            (cp.ayuda && !cli && !dg ? '<span class="u-nota">' + texto(cp.ayuda) + '</span>' : '') + '</div>';
+        };
         var apartadoFicha = function (tituloAp, cs) {
           if (!cs.length) return '';
           cs.forEach(function (c) { puestos.push(c); });
           var rp = nueva ? { ver: cs, vacios: [] } : repartir(cs, lleno, a.obligatorias);
           var cuerpo = rp.ver.map(function (c) {
             if (ed.indexOf(c) >= 0) return tocar && !campo(a, c).colores && !dosOpciones(campo(a, c), crudoEd[c]) ? datoTocar(a, c, f, cli) : entrada(a, c, crudoEd); // T0746: Sí | No, siempre a la vista
-            var cp = campo(a, c);
-            // T0651: lo que no se edita en una ficha que sí: una palabra pequeña junto a su etiqueta («· calculado») y, si es de
-            // otra fila que tiene su sección (el próximo paso, de su tarea), el dato entero lleva a ella, con una flecha suave.
-            var suf = tocar && ed.length ? sufijoFijo(cp) : '';
-            var irSec = tocar && cp.de && cp.ir ? cp.ir.seccion.toUpperCase() : '', irId = irSec && f.__de ? f.__de[c] : '';
-            if (irId && veo[irSec]) return '<a class="li-dato li-va' + (cp.tipo === 'nota' ? ' u-ancho' : '') + '" href="?s=' + encodeURIComponent(irSec.toLowerCase()) + '&ficha=' + encodeURIComponent(irId) + '" data-sx="' + texto(irSec) + '">' +
-              '<span class="u-etiqueta">' + texto(cp.titulo) + (suf ? '<span class="li-suf"> · ' + texto(suf) + '</span>' : '') + '</span><span class="li-valor">' + celda(a, c, f, false, cli) + '</span>' + ICONO_FLECHA.replace('li-flecha', 'li-flecha li-va-i') + '</a>';
-            // T0641: un calculado con «desglose» lleva debajo sus cuentas (no para un cliente: enseñan el coste) y ocupa todo el ancho.
-            var dg = cli ? '' : desglose(a, cp, f, VAL);
-            return '<div class="li-dato' + (cp.tipo === 'nota' || cp.tipo === 'foto' || dg ? ' u-ancho' : '') + '"><span class="u-etiqueta">' + texto(cp.titulo) + (suf ? '<span class="li-suf"> · ' + texto(suf) + '</span>' : '') + '</span><span class="li-valor">' + celda(a, c, f, true, cli) + '</span>' +
-              (dg ? '<span class="li-desglose">' + texto(dg) + '</span>' : '') +
-              (cp.ayuda && !cli && !dg ? '<span class="u-nota">' + texto(cp.ayuda) + '</span>' : '') + '</div>';
-          }).join('') + rp.vacios.filter(function (c) { return ed.indexOf(c) >= 0; }).map(function (c) {
+            return fijo(c);
+          }).join('') + rp.vacios.filter(function (c) { return tocar && ed.indexOf(c) < 0; }).map(fijo).join('') + rp.vacios.filter(function (c) { return ed.indexOf(c) >= 0; }).map(function (c) {
             return entrada(a, c, crudoEd).replace(/^<div class="u-campo/, '<div hidden data-hueco="' + texto(c) + '" class="u-campo');
           }).join('');
           // T0642: en «Sin rellenar», solo lo que se puede rellenar aquí (lo demás, vacío, no sale: no se puede tocar).
@@ -3846,7 +4059,7 @@
             // Cada fila: lo de siempre en una línea; con «editar», se abre debajo con sus datos para tocarlos (y «Abrir en …» y
             // «Quitar»); solo con «quitar», su ✕ al lado (y sigue llevando a su sección).
             cuerpo = '<ul class="li-rel li-rel-ed">' + rs.map(function (x, i) {
-              var k = claveDe(x), kIr = (x.__crudo || x)[otro.clave], fo = fotoRel(x), dentro = cols.map(function (c, j) { var t = celda(otro, c, x, false); return t.indexOf('class="li-nada"') >= 0 ? '' : '<span' + (j ? '' : ' class="li-rel-n"') + '>' + t + '</span>'; }).join('');
+              var k = claveDe(x), kIr = (x.__crudo || x)[otro.clave], fo = fotoRel(x), dentro = cols.map(function (c, j) { var t = celda(otro, c, x, false); return t.indexOf('class="li-nada"') >= 0 ? '' : '<span' + SIN_SALIRSE + (j ? '' : ' class="li-rel-n"') + '>' + t + '</span>'; }).join('');
               var ix = irA(x), abre = !!relAbiertas[ri + '|' + k], ir = ix ? '<a class="li-rel-ir" href="?s=' + encodeURIComponent(ix.sec.toLowerCase()) + '&ficha=' + encodeURIComponent(kIr) + '" data-sx="' + texto(ix.sec) + '">Abrir en ' + texto(ix.va) + ' ›</a>' : '';
               var li;
               if (e.editar.length) li = '<button type="button" class="li-rel-f li-rel-abre" data-rel-abre aria-expanded="' + abre + '">' + fo + '<span class="li-rel-dentro">' + dentro + '</span>' + ICONO_FLECHA.replace('li-flecha', 'li-flecha li-rel-chev') + '</button>' +
@@ -3867,7 +4080,7 @@
               }).join('') + '</div>';
             }).join('');
           } else cuerpo = '<ul class="li-rel">' + rs.map(function (x, i) {
-              var ix = irA(x), dentro = cols.map(function (c, k) { var t = celda(otro, c, x, !ix); return t.indexOf('class="li-nada"') >= 0 ? '' : '<span' + (k ? '' : ' class="li-rel-n"') + '>' + t + '</span>'; }).join('');
+              var ix = irA(x), dentro = cols.map(function (c, k) { var t = celda(otro, c, x, !ix); return t.indexOf('class="li-nada"') >= 0 ? '' : '<span' + SIN_SALIRSE + (k ? '' : ' class="li-rel-n"') + '>' + t + '</span>'; }).join('');
               return '<li' + (i >= max ? ' hidden data-resto' : '') + '>' + (ix ? '<a class="li-rel-f" href="?s=' + encodeURIComponent(ix.sec.toLowerCase()) + '&ficha=' + encodeURIComponent((x.__crudo || x)[otro.clave]) + '" data-sx="' + texto(ix.sec) + '">' + dentro + '<span class="li-ir">' + texto(ix.va) + ' ›</span></a>' : '<div class="li-rel-f">' + dentro + '</div>') + '</li>';
             }).join('') + '</ul>';
           // T0690: las primeras «max» (20 si no lo dice) y «Ver todo»: las demás van escondidas y salen al tocarlo.
@@ -3880,6 +4093,9 @@
               : nv.replace('class="u-btn u-btn-texto li-rel-nueva"', 'class="li-rellenar"').replace('>+ ', '>'));
             if (!an) return;
           }
+          // T1127: lo que suman sus filas («suma»), si no da el total: se avisa, no se bloquea (se rellena de una en una).
+          var sm = conEd ? sumaMal(r, rs) : null;
+          if (sm) cuerpo += '<p class="' + (sm.pasa ? 'u-error' : 'u-nota') + '" data-suma>' + texto(sm.texto) + '</p>';
           var secH = '<section class="li-fgrupo"' + (conEd || soloAlta ? ' data-rel="' + ri + '"' : '') + (!rs.length && an ? ' hidden data-rel-sin' : '') + '>' + cab + cuerpo + an + nv + '</section>';
           // T0731 (R68): con «tras», justo detrás de ese apartado de la ficha («Su seguimiento», tras «En qué punto está»); si no
           // está (la vista para un cliente, un alta), en su sitio de siempre.
@@ -3952,6 +4168,50 @@
         // T0651: lo que se edita tocando está en el formulario y, el nombre, en el título (fuera de él): los dos escuchan igual.
         var cabF = vent.querySelector('.li-ficha-cab'), zonas = nomTit && cabF ? [form, cabF] : [form];
         function en(tipo, fn) { zonas.forEach(function (z) { z.addEventListener(tipo, fn); }); }
+        /* T1127 · Lo escrito no se pierde ni se pisa. «visto»: lo que esta ficha sabe que hay en el servidor de cada campo; si al ir
+         * a guardar hay otra cosa, lo ha cambiado otra persona y se pregunta. «volando»: los que se están guardando. */
+        var visto = solo ? mezclar(crudoEd, {}) : {}, volando = {}, otroDice = {};
+        function como(v) { return vacio(v) ? '' : String(v); }
+        function destino(c) { return esRuta(c) ? destinoDe(a, D, c, crudo) : { tabla: a.tabla, id: id, columna: c }; }
+        function enServidor(c) { var d = destino(c), x = d && T.fila && T.fila(d.tabla, d.id); return x ? x[d.columna] : visto[c]; }
+        function claveSin(c) { return a.tabla + '|' + id + '|' + c; }
+        function olvidaSin(c) { delete porGuardar[claveSin(c)]; delete porGuardar['otro|' + claveSin(c)]; }
+        function esTexto(i) { return !!i && (i.tagName === 'TEXTAREA' || (i.tagName === 'INPUT' && i.type !== 'date')); }
+        /** El hueco de un campo (abierto, en «Sin rellenar» o siempre a la vista). */
+        function cajaDe(i) { return i.closest('.u-campo') || i.parentNode; }
+        function nota(i, html) {
+          var u = cajaDe(i), n = u.querySelector('[data-aviso-campo]');
+          if (!html) { if (n) n.remove(); return null; }
+          if (!n) { n = document.createElement('div'); n.setAttribute('data-aviso-campo', ''); n.setAttribute('role', 'alert'); n.className = 'u-nota'; u.appendChild(n); }
+          n.innerHTML = html; return n;
+        }
+        /** Un campo de texto cuyo guardado ha fallado: se queda (o se vuelve a abrir, sin quitar el foco a nadie) con lo escrito. */
+        function conservar(c, esc) {
+          porGuardar[claveSin(c)] = esc;
+          var i = entradaDe(c);
+          if (!i && datoDe(c)) i = abrirDato(c, esc);
+          if (!i) return;
+          var hu = i.closest('[data-hueco]');
+          if (hu && hu.hidden) { hu.hidden = false; var rl = vent.querySelector('[data-rellenar="' + c + '"]'); if (rl) rl.remove(); }
+          if (otroDice[c] !== undefined) { preguntar(i, c); return; }
+          marcaCampo(i, '');
+          nota(i, 'No se ha guardado. Lo que has escrito sigue aquí. <button type="button" class="u-btn u-btn-texto" data-otra-vez>Guardar otra vez</button>')
+            .querySelector('[data-otra-vez]').addEventListener('click', function () { reintentar(i, c); });
+        }
+        function reintentar(i, c) { nota(i, ''); if (i.closest('[data-abierto]')) cerrarDato(c); else guardarCampo(i); }
+        /** Otra persona ha cambiado lo mismo: se enseña lo suyo y se elige; mientras, no se guarda nada. */
+        function preguntar(i, c) {
+          marcaCampo(i, '');
+          var suyo = otroDice[c], n = nota(i, 'Otra persona lo ha cambiado mientras escribías: ' + (vacio(suyo) ? 'lo ha dejado vacío.' : '«' + texto(textoCorto(verTexto(campo(a, c), filaCon(c, suyo), VAL, PROHIB), 200)) + '»') +
+            '<div class="n-botones"><button type="button" class="u-btn" data-lo-mio>Guardar lo mío</button><button type="button" class="u-btn u-btn-texto" data-lo-suyo>Dejar lo suyo</button></div>');
+          n.querySelector('[data-lo-mio]').addEventListener('click', function () { visto[c] = enServidor(c); actual[c] = visto[c]; delete otroDice[c]; reintentar(i, c); });
+          n.querySelector('[data-lo-suyo]').addEventListener('click', function () {
+            G.olvidar(c); delete otroDice[c]; olvidaSin(c);
+            visto[c] = actual[c] = enServidor(c); nota(i, '');
+            if (i.closest('[data-abierto]')) pintarDato(c); else ponerValor(c, actual[c]);
+          });
+          if (n.scrollIntoView) n.scrollIntoView({ block: 'nearest' });
+        }
         function marcaCampo(i, txt, mal) {
           var c = i.getAttribute && i.getAttribute('data-c'), d = c ? datoDe(c) : null;
           var u = d || (vent.contains(i) ? i.closest('.u-campo') || i.parentNode : null);
@@ -3972,8 +4232,9 @@
           if (i.hasAttribute('data-dos')) pintarDos(i); // T0746: sus dos botones
         }
         /** T0651 · Lo de ahora de c, como se ve (el nombre de lo que apunta a otra tabla), para pintarlo leído. */
-        function filaAhora(c) {
-          var cp = campo(a, c), v = actual[c], r = mezclar(f, {});
+        function filaAhora(c) { return filaCon(c, actual[c]); }
+        function filaCon(c, v) {
+          var cp = campo(a, c), r = mezclar(f, {});
           if (cp.ids) { var n = Object.keys(cp.ids).filter(function (k) { return String(cp.ids[k]) === String(v); })[0]; r[c] = n !== undefined ? n : v; }
           else r[c] = v;
           return r;
@@ -3987,6 +4248,8 @@
           d.parentNode.replaceChild(n, d);
           return n;
         }
+        /** T1127 · El cursor, detrás de lo escrito: seleccionado entero, la primera tecla borraría unas notas de una página. */
+        function alFinal(i) { if (i.tagName !== 'SELECT' && i.type !== 'date') { try { i.setSelectionRange(i.value.length, i.value.length); } catch (e) {} } }
         /** T1082 · Un desplegable de los de elegir.js, con su lista ya abierta (de un toque). false: no es de esos (o no está la pieza). */
         function abrirLista(i) {
           if (!i.hasAttribute('data-elegir') || !window.UElegir || !window.UElegir.abrir) return false;
@@ -3994,8 +4257,10 @@
           return true;
         }
         /** T0651 · Tocar un dato: su campo en su sitio, con lo de ahora; uno de una ruta dice dónde se guarda. Al salir, se guarda y se vuelve a leer. */
-        function abrirDato(c) {
+        function abrirDato(c, esc) {
           var d = datoDe(c); if (!d || !actual) return;
+          if (esc === undefined) alDia(true);
+          d = datoDe(c); if (!d) return;
           var t = document.createElement('div');
           t.innerHTML = entrada(a, c, actual);
           var u = t.firstChild, av = avisoRuta(a, D, c, crudo);
@@ -4003,22 +4268,58 @@
           if (av) { var nt = document.createElement('span'); nt.className = 'u-nota li-ed-aviso'; nt.textContent = av; u.appendChild(nt); }
           d.parentNode.replaceChild(u, d);
           var i = u.querySelector('input,select,textarea'); if (!i) return;
+          if (esc !== undefined) { i.value = esc; return i; } // T1127: vuelve a abrirse con lo que no se ha guardado
           if (abrirLista(i)) return; // T1082
           i.focus();
           if (i.tagName === 'SELECT') { try { if (i.showPicker) i.showPicker(); } catch (e) {} }
-          else if (i.select && i.type !== 'date') i.select();
+          else alFinal(i);
         }
         /** Cerrar el campo abierto de c: con «sin», vuelve a lo de antes sin guardar. */
         function cerrarDato(c, sin) {
           var i = entradaDe(c), u = i && i.closest('[data-abierto]'); if (!u) return;
+          if (!sin && otroDice[c] !== undefined) return; // T1127: primero, qué se deja
           if (!sin) { var r = guardarCampo(i); if (r === 'mal') return; }
-          else G.olvidar(c);
+          else { G.olvidar(c); olvidaSin(c); delete otroDice[c]; }
           var g = u.querySelector('.li-guardado'), t = document.createElement('div');
           t.innerHTML = datoTocar(a, c, filaAhora(c), cli);
           var n = t.firstChild;
           if (g && g.textContent && !sin) { var g2 = n.querySelector('.li-guardado'); g2.textContent = g.textContent; g2.className = g.className; }
           u.parentNode.replaceChild(n, u);
+          alDia();
         }
+        /** T1127 · La ficha abierta, con los datos de ahora: lo que ha cambiado otra persona, los calculados tras guardar (el coste, «Sirve
+         *  para») y lo que se recomienda. No toca un campo abierto, ni lo que se está guardando. */
+        function firma(x) { return JSON.stringify([avisosDe(a, x, hoy).map(function (y) { return y.id; }), accionesDe(a, x, hoy).map(function (y) { return y.titulo + '|' + JSON.stringify(recomendacionDe(y, x, hoy) || ''); })]); }
+        var firmaAhora = solo ? firma(f) : '';
+        function ocupada() { return !!vent.querySelector('[data-abierto],[data-rel-abierto],.li-rel-alta,.li-rel-elegir,.li-confirma,[data-aviso-campo]') || (vent.contains(document.activeElement) && /^(INPUT|TEXTAREA)$/.test(document.activeElement.tagName)); }
+        /** Con algo abierto encima (el buscador general, una pregunta, ambientes), no se repinta: le quitaría el foco a quien escribe allí. */
+        function encima() { var ae = document.activeElement; return !!ae && ae !== document.body && !vent.contains(ae) && !!ae.closest('[role="dialog"],[role="alertdialog"],.bu-velo,.u-velo'); }
+        function alDia(sinRehacer) {
+          if (!solo || !abierta || String(abierta.id) !== String(id) || !form.isConnected) return;
+          var x = filaVista(ap(), id); if (!x) return;
+          f = x; crudo = x.__crudo || crudo;
+          ed.forEach(function (c) {
+            if (volando[c] || otroDice[c] !== undefined || claveSin(c) in porGuardar) return;
+            var v = enServidor(c), i = entradaDe(c);
+            if (como(v) === como(visto[c])) return;
+            if (i && (i === document.activeElement || i.closest('[data-abierto]') || (esTexto(i) && i.value !== i.defaultValue))) return;
+            visto[c] = actual[c] = v; ponerValor(c, v);
+          });
+          [].forEach.call(vent.querySelectorAll('[data-fijo]'), function (n) {
+            var t = document.createElement('div'); t.innerHTML = fijo(n.getAttribute('data-fijo'));
+            if (t.firstChild && t.firstChild.outerHTML !== n.outerHTML) n.parentNode.replaceChild(t.firstChild, n);
+          });
+          if (sinRehacer || Object.keys(volando).length || ocupada()) return;
+          if (firma(f) === firmaAhora) return;
+          trasToque(function () {
+            if (!form.isConnected || ocupada() || encima()) return;
+            firmaAhora = firma(f);
+            var ae = document.activeElement, idA = ae && vent.contains(ae) ? ae.id : '';
+            rehacer();
+            var n = idA && document.getElementById(idA); if (n) n.focus({ preventScroll: true });
+          });
+        }
+        if (solo) alDiaFicha = alDia;
         /* T0736 (R99): lo que decide (la cola por campo, la espera, los estados y el deshacer) es guardadoSolo, probado sin
          * pantalla; aquí, solo cómo se ve. «que» es el campo (input, select o textarea). */
         var G = guardadoSolo({
@@ -4029,38 +4330,67 @@
             var dest = esRuta(c) ? destinoDe(a, D, c, crudo) : null;
             if (esRuta(c) && !dest) return 'No se puede: le falta ' + campo(a, c.split('.')[0]).titulo.toLowerCase() + '.';
             return function (cs) {
-              if (!dest) return T.actualizar(a.tabla, id, cs);
-              var o = {}; Object.keys(cs).forEach(function (k) { o[k === c ? dest.columna : k] = cs[k]; });
-              return T.actualizar(dest.tabla, dest.id, o);
+              // T1127: si lo que hay ya no es lo que se veía, es de otra persona: no se pisa (se pregunta en «fallo»).
+              if (como(enServidor(c)) !== como(visto[c])) return Promise.reject(new Error('CAMBIADO: otra persona lo ha cambiado.'));
+              var o = cs, t = a.tabla, idd = id;
+              if (dest) { o = {}; t = dest.tabla; idd = dest.id; Object.keys(cs).forEach(function (k) { o[k === c ? dest.columna : k] = cs[k]; }); }
+              volando[c] = true;
+              return Promise.resolve(T.actualizar(t, idd, o)).then(function (r) {
+                delete volando[c]; olvidaSin(c);
+                Object.keys(cs).forEach(function (k) { visto[k] = k === c ? enServidor(c) : cs[k]; });
+                setTimeout(alDia, 0);
+                return r;
+              }, function (e) { delete volando[c]; throw e; });
             };
           },
           invalido: function (i, si) { if (si) i.setAttribute('aria-invalid', 'true'); else i.removeAttribute('aria-invalid'); },
-          igual: function (i) { var sp = (i.closest('.u-campo') || i.parentNode).querySelector('.li-guardado'); if (sp && sp.classList.contains('li-guardado-mal')) sp.textContent = ''; },
+          igual: function (i) { olvidaSin(i.getAttribute('data-c')); nota(i, ''); var sp = (i.closest('.u-campo') || i.parentNode).querySelector('.li-guardado'); if (sp && sp.classList.contains('li-guardado-mal')) sp.textContent = ''; },
           empieza: function (i, c, cambios) {
+            nota(i, '');
             ponerInicial(i, i.value);
             Object.keys(cambios).forEach(function (k) { if (k !== c) ponerValor(k, cambios[k]); }); // lo que se pone solo (el área), también en pantalla
             return textoCambio(a, c, i.tagName === 'SELECT' && i.selectedIndex >= 0 ? i.options[i.selectedIndex].text : i.value, VAL, PROHIB);
           },
           estado: function (i, txt, mal) { marcaCampo(i, txt, mal); },
           hecho: function (i, txt, deshacer) { deshacible(txt, deshacer); if (conHist) pintarHistorial(a, id, crudo, histCols); }, // T0621: con el cambio
-          volver: function (i, k, v) { if (vent.contains(i) || datoDe(k)) ponerValor(k, v); },
-          fallo: function (i, c, e) { ctx.aviso('No se ha guardado ' + campo(a, c).titulo.toLowerCase() + ': ' + ((e && e.message) || e)); }
+          // T1127: un texto que no se ha guardado no vuelve a lo de antes: se queda lo escrito (conservar, en «fallo»).
+          volver: function (i, k, v, escrito) { if (escrito !== undefined && esTexto(i)) return; if (vent.contains(i) || datoDe(k)) ponerValor(k, v); },
+          fallo: function (i, c, e, escrito) {
+            var cp = campo(a, c), otra = /^CAMBIADO:/.test((e && e.message) || ''), aqui = form.isConnected && abierta && String(abierta.id) === String(id);
+            if (!esTexto(i)) {
+              if (otra) { visto[c] = actual[c] = enServidor(c); if (aqui) ponerValor(c, actual[c]); }
+              ctx.aviso(otra ? cp.titulo + ': otra persona lo ha cambiado mientras tanto. Se ha puesto al día.' : 'No se ha guardado ' + cp.titulo.toLowerCase() + ': ' + enPal(a, e));
+              return;
+            }
+            porGuardar[claveSin(c)] = escrito;
+            ctx.aviso('No se ha guardado ' + cp.titulo.toLowerCase() + ': ' + (otra ? 'otra persona lo ha cambiado.' : enPal(a, e)) + (aqui ? '' : ' Lo que has escrito sigue en su ficha.'));
+            var sigue = function () { if (otra) { otroDice[c] = enServidor(c); porGuardar['otro|' + claveSin(c)] = true; } if (form.isConnected) conservar(c, escrito); };
+            if (otra && T.refrescar) Promise.resolve(T.refrescar([destino(c).tabla])).then(sigue, sigue); else sigue();
+          }
         });
+        // T1127: lo que no se guardó la última vez que se abrió esta ficha, otra vez a la vista.
+        if (solo) ed.forEach(function (c) { if (claveSin(c) in porGuardar) { if (como(deEscrito(campo(a, c), porGuardar[claveSin(c)])) === como(actual[c])) olvidaSin(c); else { if (porGuardar['otro|' + claveSin(c)]) otroDice[c] = enServidor(c); conservar(c, porGuardar[claveSin(c)]); } } });
         function guardarCampo(i) { return G.guardar(i.getAttribute('data-c'), i.value, i); }
         if (solo) {
           en('change', function (ev) {
             var i = ev.target, c = i.getAttribute && i.getAttribute('data-c'); if (!c) return;
             // T0651: un desplegable que se abrió tocando el dato se cierra al elegir (y se guarda al cerrarse).
             if (tocar && i.tagName === 'SELECT' && i.closest('[data-abierto]')) { cerrarDato(c); return; }
+            // T1127: un texto, cuando acabe el toque que lo ha cerrado: su «Guardando…» mueve lo de debajo y el toque se perdía.
+            if (esTexto(i)) { trasToque(function () { if (vent.contains(i)) guardarCampo(i); }); return; }
             guardarCampo(i);
           });
           en('input', function (ev) {
             var i = ev.target, c = i.getAttribute && i.getAttribute('data-c');
             if (!c || i.tagName === 'SELECT' || /^(date|checkbox|radio)$/.test(i.type)) return;
+            if (claveSin(c) in porGuardar) porGuardar[claveSin(c)] = i.value; // T1127
+            if (otroDice[c] !== undefined) return;
             G.esperar(c, function () { return vent.contains(i) ? i.value : undefined; }, i);
           });
           // Al cerrar la ficha con algo escrito y sin guardar aún, se guarda.
           alCerrar = function () { G.cerrar(entradaDe, function (i) { return i.value; }); };
+          // T1127: y algo que no vale (un correo a medias) sigue ahí la próxima vez que se abra, no se borra sin decirlo.
+          alSalir = function () { [].forEach.call(vent.querySelectorAll('[data-c][aria-invalid]'), function (i) { if (esTexto(i) && i.value !== como(actual[i.getAttribute('data-c')])) porGuardar[claveSin(i.getAttribute('data-c'))] = i.value; }); };
         }
         if (tocar) {
           // T0651: tocar un dato (no un enlace de dentro: la web, el correo) lo abre; Intro o espacio, también.
@@ -4089,11 +4419,11 @@
           en('focusout', function (ev) {
             var i = ev.target, c = i.getAttribute && i.getAttribute('data-c'); if (!c) return;
             var u = i.closest('[data-abierto],[data-hueco]'); if (!u) return;
-            setTimeout(function () {
+            trasToque(function () {
               if (!vent.contains(i) || u.contains(document.activeElement)) return;
               if (u.hasAttribute('data-hueco')) { if (vacio(i.value) || guardarCampo(i) === 'mal') return; u.setAttribute('data-abierto', c); u.removeAttribute('data-hueco'); }
               cerrarDato(c);
-            }, 0);
+            });
           });
           // Esc en un campo abierto: vuelve a como estaba y lo cierra (la ficha sigue abierta).
           escDato = function () {
@@ -4114,26 +4444,28 @@
           ficha(abierta.id);
           var sc2 = velo.querySelector('.u-ventana'); if (sc2) sc2.scrollTop = t1; velo.scrollTop = t2;
         }
-        function sinPrefijo(e) { return String((e && e.message) || e).replace(/^[A-Z]+: /, ''); }
         function filaRel(r, k) { var cl = relEdicion(r).clave; return filas(r.tabla).filter(function (y) { return String(y[cl]) === String(k); })[0] || null; }
         function nombreRel(fe) { var n = fe.querySelector('.li-rel-n'); return n ? n.textContent.trim() : fe.getAttribute('data-rel-fila'); }
         function sinLog(x) { var o = {}; Object.keys(x || {}).forEach(function (k) { if (k !== 'LOG' && k.charAt(0) !== '_') o[k] = x[k]; }); return o; }
         function primeraMayuscula(s) { s = String(s || ''); return s.charAt(0).toUpperCase() + s.slice(1); }
         /** Lo escrito en un formulario de lo de dentro, como se guarda (un número, como número); con lo que no vale, en mal. */
         function leidos(ra, cont) {
-          var v = {}, mal = [];
+          var v = {}, mal = [], novale = '';
           [].forEach.call(cont.querySelectorAll('[data-rc]'), function (i) {
             var c = i.getAttribute('data-rc'), s = String(i.value || '').trim(), cp = campo(ra, c);
+            i.removeAttribute('aria-invalid');
             if (prohibido(s, PROHIB).length) { mal = mal.concat(prohibido(s, PROHIB)); i.setAttribute('aria-invalid', 'true'); return; }
+            var nv = noVale(cp, s); if (nv && !novale) { novale = cp.titulo + ': ' + nv; i.setAttribute('aria-invalid', 'true'); i.focus(); } // T1127
             v[c] = deEscrito(cp, s);
           });
-          return { valores: v, mal: mal };
+          return { valores: v, mal: mal, novale: novale };
         }
         /** Tocar un dato de lo de dentro: su campo; al salir (o al elegir), se guarda en su fila, con «Deshacer». */
-        function abrirRel(el) {
+        function abrirRel(el, esc) {
           var s = el.closest('[data-rel]'), ri = +s.getAttribute('data-rel'), r = a.relacionados[ri], ra = relAps[ri];
           var fe = el.closest('[data-rel-fila]'), k = fe.getAttribute('data-rel-fila'), c = el.getAttribute('data-rel-tocar'), fila0 = filaRel(r, k);
           if (!fila0) { rehacer(); return; }
+          var e0 = relEdicion(r), cp0 = campo(ra, c), antes0 = fila0[c];
           var t = document.createElement('div');
           t.innerHTML = entradaRel(ra, c, fila0, 'li-r' + ri + '-');
           var u = t.firstChild; u.classList.add('li-ed-abierto'); u.setAttribute('data-rel-abierto', c);
@@ -4143,22 +4475,45 @@
           var b2 = u.querySelector('[data-dos-v][aria-pressed=true]') || u.querySelector('[data-dos-v]'); // T0746: Sí | No, al primero
           var lst = !b2 && abrirLista(i); // T1082
           if (b2) b2.focus(); else if (!lst) i.focus();
-          if (b2 || lst) { /* sus botones */ } else if (i.tagName === 'SELECT') { try { if (i.showPicker) i.showPicker(); } catch (e) {} } else if (i.select && i.type !== 'date') i.select();
-          var hecho = false;
+          if (b2 || lst) { /* sus botones */ } else if (i.tagName === 'SELECT') { try { if (i.showPicker) i.showPicker(); } catch (e) {} } else alFinal(i);
+          var hecho = false, clRel = 'rel|' + r.tabla + '|' + k + '|' + c;
+          if (esc !== undefined) { i.value = esc; g.textContent = 'No se ha guardado. Lo que has escrito sigue aquí.'; g.className = 'li-guardado li-guardado-mal'; }
+          // T1127: se vuelve a leer solo este dato; la ficha entera, si no hay otra cosa abierta (si no, se borraría lo que se escribe allí).
+          function leer() {
+            delete porGuardar[clRel];
+            if (!u.isConnected) { rehacer(); return; }
+            var x = filaRel(r, k), t2 = document.createElement('div');
+            if (x) { t2.innerHTML = datoRel(ri, k, c, conNombres(a, D, r.tabla, x)); u.parentNode.replaceChild(t2.firstChild, u); }
+            if (!ocupada()) rehacer();
+          }
           function cerrar(sin) {
             if (hecho) return;
-            if (sin) { hecho = true; rehacer(); return; }
+            if (sin) { hecho = true; leer(); return; }
+            var ahora = filaRel(r, k);
+            if (ahora && como(ahora[c]) !== como(antes0) && i.value !== como(antes0)) { // T1127: lo ha cambiado otra persona
+              antes0 = ahora[c]; fila0 = ahora;
+              g.textContent = 'Otra persona ha puesto «' + (textoCambio(ra, c, como(cp0.ids ? nombreDe(D, cp0.ref, ahora[c]) : ahora[c]), VAL, PROHIB)) + '» mientras escribías. Si sales otra vez, se guarda lo tuyo; con Esc se deja lo suyo.';
+              g.className = 'li-guardado li-guardado-mal'; i.focus(); return;
+            }
             var q = cambioCampo(ra, c, i.value, fila0, PROHIB);
+            if (!q.error && r.suma && c === r.suma.campo && c in q.cambios) q.error = sePasa(r, relacionadas(r, f, filas(r.tabla)).filter(function (y) { return String((y.__crudo || y)[e0.clave]) !== String(k); }), q.cambios[c], antes0); // T1127
             if (q.error) { g.textContent = q.error; g.className = 'li-guardado li-guardado-mal'; i.setAttribute('aria-invalid', 'true'); i.focus(); return; }
             hecho = true;
-            if (!Object.keys(q.cambios).length) { rehacer(); return; }
+            if (!Object.keys(q.cambios).length) { leer(); return; }
             var antes = {}; Object.keys(q.cambios).forEach(function (kk) { antes[kk] = vacio(fila0[kk]) ? '' : fila0[kk]; });
             var txt = textoCambio(ra, c, i.tagName === 'SELECT' && i.selectedIndex >= 0 ? i.options[i.selectedIndex].text : i.value, VAL, PROHIB);
             g.textContent = 'Guardando…';
             Promise.resolve(T.actualizar(r.tabla, k, q.cambios)).then(function () {
-              rehacer();
+              leer();
               deshacible(txt, function () { return Promise.resolve(T.actualizar(r.tabla, k, antes)).then(rehacer); });
-            }, function (e2) { ctx.aviso('No se ha guardado ' + campo(ra, c).titulo.toLowerCase() + ': ' + sinPrefijo(e2)); rehacer(); });
+            }, function (e2) {
+              // T1127: el campo se queda abierto con lo escrito; si la ficha ya se ha cerrado, vuelve a estar ahí al abrirla.
+              hecho = false;
+              var m = enPal(ra, e2);
+              if (i.tagName === 'SELECT' || i.type === 'date') { hecho = true; leer(); }
+              else { porGuardar[clRel] = i.value; g.textContent = 'No se ha guardado. Lo que has escrito sigue aquí.'; g.className = 'li-guardado li-guardado-mal'; }
+              ctx.aviso('No se ha guardado ' + campo(ra, c).titulo.toLowerCase() + ': ' + m);
+            });
           }
           if (i.tagName === 'SELECT') i.addEventListener('change', function () { cerrar(false); });
           if (lst) i.addEventListener('u-elegir-cerrar', function () { setTimeout(function () { if (!hecho && i._elegir.getAttribute('aria-expanded') !== 'true') cerrar(false); }, 0); });
@@ -4166,7 +4521,7 @@
             if (ev.key === 'Escape') { ev.stopPropagation(); ev.preventDefault(); cerrar(true); }
             else if (ev.key === 'Enter' && i.tagName === 'INPUT') { ev.preventDefault(); cerrar(false); }
           });
-          i.addEventListener('blur', function () { setTimeout(function () { if (!hecho && document.activeElement !== i) cerrar(false); }, 0); });
+          i.addEventListener('blur', function () { trasToque(function () { if (!hecho && document.activeElement !== i) cerrar(false); }); });
         }
         /** «+ Añadir …»: un formulario corto ahí mismo (o, con «elegir», un buscador de lo que se puede añadir). */
         function nuevaRel(b) {
@@ -4174,15 +4529,20 @@
           var existentes = function () { return filas(r.tabla).map(function (y) { return y[e.clave]; }); };
           // T0724 (R35): lo escrito sigue ahí hasta que el motor dice que sí; si dice que no, alFallar(lo que pasa, en palabras).
           var anadir = function (valores, nombre, alFallar) {
+            if (Object.keys(valores).every(function (c) { return vacio(valores[c]); })) return 'Escribe algo antes de añadir.'; // T1127: una fila sin nada
             // T0738: lo de «poner» que apunta a otra tabla, por su nombre («Buscando»): su código; si no está, no se pone.
             var q = altaRelacionada(r, crudo, valores, existentes(), a.prefijos, function (c, v) { var cp = campo(ra, c); return !cp.ids ? v : v in cp.ids ? cp.ids[v] : Object.keys(cp.ids).some(function (n) { return String(cp.ids[n]) === String(v); }) ? v : undefined; });
+            var pasa = r.suma ? sePasa(r, relacionadas(r, f, filas(r.tabla)), q.valores[r.suma.campo]) : ''; if (pasa) return pasa; // T1127
             if (q.faltan.length) return 'Falta ' + yJuntos(q.faltan.map(function (c) { return campo(ra, c).titulo.toLowerCase(); })) + '.';
             Promise.resolve(T.crear(r.tabla, q.valores, { callado: true })).then(function (out) {
               rehacer();
               var nid = (out && (out.id || (out.fila && out.fila[e.clave]))) || q.valores[e.clave];
               if (nid) deshacible(primeraMayuscula(e.filas[0]) + ': ' + textoCorto(nombre, 40), function () { return Promise.resolve(T.borrar(r.tabla, nid)).then(rehacer); });
             }, function (e2) {
-              var m = yaEsta(e2, { escritos: valores, nombre: nombre, donde: r.titulo || '' });
+              // T1127: un código que ya tiene otro (de otro proveedor) no «está en» esta ficha.
+              var cE = codigoYa(e2);
+              var aqui = !cE || relacionadas(r, f, filas(r.tabla)).some(function (y) { return String((y.__crudo || y)[e.clave]) === cE; });
+              var m = enPal(ra, yaEsta(e2, { escritos: valores, nombre: nombre, donde: r.titulo || '', aqui: aqui }));
               if (alFallar && caja.isConnected) alFallar('No se ha añadido: ' + m); else { ctx.aviso('No se ha añadido: ' + m); rehacer(); }
             });
             return '';
@@ -4195,8 +4555,8 @@
             var inp = caja.querySelector('input'), ul = caja.querySelector('ul');
             var ya = relacionadas(r, f, filas(r.tabla)).map(function (y) { return (y.__crudo || y)[e.elegir]; });
             var pinta = function () {
-              var os = paraElegir(a, D, r, ya, inp.value, 20);
-              ul.innerHTML = os.length ? os.map(function (o) { return '<li><button type="button" class="li-rel-opc-b" data-elegido="' + texto(o.id) + '"><strong>' + texto(o.titulo) + '</strong>' + (o.debajo ? '<span class="u-nota">' + texto(o.debajo) + '</span>' : '') + '</button></li>'; }).join('') : '<li class="u-nota">' + (inp.value ? 'Nada con eso.' : 'Ya están todas.') + '</li>';
+              var os = paraElegir(a, D, r, ya, inp.value, 20); // T1127: el nombre y lo de debajo, con un espacio (el aviso los lee juntos)
+              ul.innerHTML = os.length ? os.map(function (o) { return '<li><button type="button" class="li-rel-opc-b" data-elegido="' + texto(o.id) + '"><strong>' + texto(o.titulo) + '</strong>' + (o.debajo ? ' <span class="u-nota">' + texto(o.debajo) + '</span>' : '') + '</button></li>'; }).join('') : '<li class="u-nota">' + (inp.value ? 'Nada con eso.' : 'Ya están todas.') + '</li>';
             };
             inp.addEventListener('input', pinta);
             ul.addEventListener('click', function (ev) {
@@ -4230,7 +4590,7 @@
               ev.preventDefault();
               var l = leidos(ra, caja), er = caja.querySelector('.u-error'), bt = caja.querySelector('[type=submit]');
               if (bt.disabled) return;
-              var msg = l.mal.length ? textoProhibido(l.mal) : anadir(l.valores, nombreAlta(l), function (m) { bt.disabled = false; bt.textContent = 'Añadir ' + e.filas[0]; er.textContent = m; er.hidden = false; });
+              var msg = l.mal.length ? textoProhibido(l.mal) : l.novale || anadir(l.valores, nombreAlta(l), function (m) { bt.disabled = false; bt.textContent = 'Añadir ' + e.filas[0]; er.textContent = m; er.hidden = false; });
               if (msg) { er.textContent = msg; er.hidden = false; }
               else if (!l.mal.length) { er.hidden = true; bt.disabled = true; bt.textContent = 'Añadiendo…'; }
             });
@@ -4248,6 +4608,7 @@
           cf.className = 'li-confirma'; cf.setAttribute('role', 'alert');
           cf.innerHTML = '<p>' + (r.datos ? '¿Quitar ' + texto(nom) + '?' : '¿Quitar «' + texto(nom) + '» de ' + texto(donde) + '?') + '</p><div class="n-botones"><button type="button" class="u-btn li-btn-peligro" data-si>Sí, quitar</button><button type="button" class="u-btn u-btn-texto" data-no>No</button></div>';
           fe.appendChild(cf); b.hidden = true;
+          if (cf.scrollIntoView) cf.scrollIntoView({ block: 'nearest' }); // T1127
           cf.querySelector('[data-si]').focus();
           cf.addEventListener('click', function (ev) {
             if (ev.target.closest('[data-no]')) { cf.remove(); b.hidden = false; b.focus(); return; }
@@ -4299,6 +4660,19 @@
           var nq = s.querySelector('[data-rel-nueva]'); if (nq) nuevaRel(nq);
           if (s.scrollIntoView) s.scrollIntoView({ block: 'nearest' });
         });
+        // T1127: un dato de dentro que no se guardó, otra vez abierto con lo escrito.
+        Object.keys(porGuardar).filter(function (k) { return k.indexOf('rel|') === 0; }).forEach(function (k) {
+          var p = k.split('|');
+          [].forEach.call(vent.querySelectorAll('section[data-rel]'), function (s) {
+            var r = a.relacionados[+s.getAttribute('data-rel')]; if (!r || r.tabla !== p[1]) return;
+            var fe = [].filter.call(s.querySelectorAll('[data-rel-fila]'), function (x) { return x.getAttribute('data-rel-fila') === p[2]; })[0];
+            var d = fe && [].filter.call(fe.querySelectorAll('[data-rel-tocar]'), function (x) { return x.getAttribute('data-rel-tocar') === p[3]; })[0];
+            if (!d) return;
+            var ab = fe.querySelector('.li-rel-d'); if (ab) ab.hidden = false;
+            d.hidden = false; d.removeAttribute('data-rel-hueco');
+            var foco = document.activeElement; abrirRel(d, porGuardar[k]); if (foco && foco.focus) foco.focus({ preventScroll: true });
+          });
+        });
         // Borrar la fila (dentro de «Más»): lo que no deja borrarla y qué hacer en su lugar, o la confirmación con lo que se va con ella.
         var bb = vent.querySelector('[data-borrar]');
         if (bb) bb.addEventListener('click', function () {
@@ -4313,6 +4687,7 @@
           }
           bb.hidden = true;
           var pri = sitio.querySelector('button'); if (pri) pri.focus();
+          if (sitio.scrollIntoView) sitio.scrollIntoView({ block: 'nearest' }); // T1127: la pregunta, a la vista
           sitio.onclick = function (ev) {
             if (ev.target.closest('[data-no]')) { sitio.innerHTML = ''; bb.hidden = false; bb.focus(); return; }
             if (ev.target.closest('[data-borrar-sino]')) {
@@ -4337,14 +4712,26 @@
             if (ca) { if (tocar && ae.closest('[data-abierto]')) { cerrarDato(ca); var dd = datoDe(ca); if (dd) dd.focus(); } else guardarCampo(ae); }
             return;
           }
-          var err = vent.querySelector('#li-err'), cambios = {}, malos = [], faltan = [];
+          var err = vent.querySelector('#li-err'), cambios = {}, malos = [], faltan = [], novale = '';
+          var bt = vent.querySelector('.li-pie [type=submit]'), cuandoToca = Date.now();
+          if (bt && bt.disabled) return; // T1127: ya se está guardando
+          /** T1127 · Lo que pasa, junto al primer campo que está mal (y a la vista), no al final de la ventana. */
+          var dice = function (txt) {
+            var i = [].filter.call(form.querySelectorAll('[aria-invalid]'), function (x) { return !x.closest('[hidden]'); })[0];
+            if (i) { var u = i.closest('.u-campo') || i.parentNode; u.appendChild(err); var mas = i.closest('details'); if (mas) mas.open = true; }
+            else form.appendChild(err);
+            err.textContent = txt; err.hidden = false;
+            if (i) { if (i.tagName !== 'SELECT' || !i._elegir) i.focus({ preventScroll: true }); else i._elegir.focus({ preventScroll: true }); }
+            if (err.scrollIntoView) err.scrollIntoView({ block: 'center' });
+          };
           // T0714: con «Diseño nuevo», el diseño no se elige: se crea antes que la tela, con su código.
           var nvo = nueva && a.alta && a.alta.nuevo && enNuevo(form) ? a.alta.nuevo : null, tNueva = '', filaNueva = null;
           [].forEach.call(form.querySelectorAll('[data-c]'), function (i) {
             var c = i.getAttribute('data-c'), v = i.value.trim(), cp = campo(a, c);
-            if (nvo && c === nvo.campo) return;
+            if (nvo && c === nvo.campo) { i.removeAttribute('aria-invalid'); return; }
             var p = prohibido(v, PROHIB); if (p.length) { malos = malos.concat(p); i.setAttribute('aria-invalid', 'true'); } else i.removeAttribute('aria-invalid');
             if (v === '' && a.obligatorias.indexOf(c) >= 0) { faltan.push(cp.titulo); i.setAttribute('aria-invalid', 'true'); }
+            var nv = v !== String(inicial(i)).trim() || nueva ? noVale(cp, v) : ''; if (nv) { novale = novale || cp.titulo + ': ' + nv; i.setAttribute('aria-invalid', 'true'); } // T1127
             // Al añadir, todo lo que tiene valor (también lo que viene puesto); al editar, solo lo que ha cambiado.
             if (nueva ? v !== '' : v !== String(inicial(i)).trim()) cambios[c] = deEscrito(cp, v);
           });
@@ -4354,9 +4741,11 @@
               var r = i.getAttribute('data-nc'), v = i.value.trim(), p = prohibido(v, PROHIB), mal = p.length > 0 || (v === '' && nvo.obligatorias.indexOf(r) >= 0);
               if (p.length) malos = malos.concat(p);
               if (v === '' && nvo.obligatorias.indexOf(r) >= 0) faltan.push(campo(a, r).titulo);
+              var nv = noVale(campo(a, r), v); if (nv) { novale = novale || campo(a, r).titulo + ': ' + nv; mal = true; } // T1127
               if (mal) i.setAttribute('aria-invalid', 'true'); else i.removeAttribute('aria-invalid');
             });
             var le = form.querySelector('[data-letras]'), cd = codigoAltaNuevo(nvo, filas(tNueva), filaNueva, le ? le.value : '');
+            if (yaCreado) cd = { codigo: yaCreado }; // T1127: el diseño se creó y la tela no: se sigue con él
             // Sin código: si no ha elegido técnica, que la elija; si es la primera de su técnica, las letras.
             var segV = nvo.codigo.segun ? filaNueva[nvo.codigo.segun] : '';
             if (cd.codigo) { filaNueva.ID = cd.codigo; cambios[nvo.campo] = cd.codigo; } else faltan.push(nvo.codigo.segun && vacio(segV) ? campo(a, nvo.campo + '.' + nvo.codigo.segun).titulo : nvo.codigo.titulo);
@@ -4378,20 +4767,44 @@
           // T0643: lo que se pone solo (el área por con quién es), si está vacío y no se ha tocado.
           var ded = deducidos(a, nueva ? cambios : mezclar(crudo, cambios));
           Object.keys(ded).forEach(function (c) { if (nueva ? vacio(cambios[c]) : vacio(crudo[c]) && !(c in cambios)) cambios[c] = ded[c]; });
-          if (malos.length) { err.textContent = textoProhibido(malos.filter(function (k, i) { return malos.indexOf(k) === i; })); err.hidden = false; return; }
-          if (faltan.length) { err.textContent = 'Falta ' + faltan.join(', ').replace(/, ([^,]*)$/, ' y $1') + '.'; err.hidden = false; return; }
+          if (malos.length) { dice(textoProhibido(malos.filter(function (k, i) { return malos.indexOf(k) === i; }))); return; }
+          if (faltan.length) { dice('Falta ' + faltan.join(', ').replace(/, ([^,]*)$/, ' y $1') + '.'); return; }
+          if (!novale) novale = alReves(a, '', '', nueva ? cambios : mezclar(crudo, cambios));
+          if (novale) { dice(novale); return; }
           if (!Object.keys(cambios).length) { cerrarVentana(); return; }
           // T0714: primero el diseño nuevo y, cuando está, la tela con su código.
-          var p = filaNueva ? Promise.resolve(T.crear(tNueva, filaNueva)).then(function () { return T.crear(a.tabla, cambios); })
-            : nueva ? T.crear(a.tabla, cambios) : T.actualizar(a.tabla, id, cambios);
-          cerrarVentana();
+          // T1127: la ventana se queda, con todo lo escrito, hasta que el motor dice que sí. Si la tela falla, el diseño que se
+          // acaba de crear para ella se quita (y, si tampoco se puede, se usa ese al volver a probar: no quedan diseños vacíos).
+          var op = nueva ? { callado: true } : undefined, texBt = bt ? bt.textContent : '';
+          if (bt) { bt.disabled = true; bt.textContent = nueva ? 'Añadiendo…' : 'Guardando…'; }
+          err.hidden = true;
+          var sinId = filaNueva && mezclar(filaNueva, {}); if (sinId) delete sinId.ID;
+          var p = filaNueva ? Promise.resolve(yaCreado ? T.actualizar(tNueva, yaCreado, sinId) : T.crear(tNueva, filaNueva, op)).then(function () {
+            yaCreado = creados[a.tabla] = filaNueva.ID;
+            return Promise.resolve(T.crear(a.tabla, cambios, op)).then(null, function (e) {
+              return Promise.resolve(T.borrar(tNueva, yaCreado, { callado: true })).then(function () { yaCreado = ''; delete creados[a.tabla]; }, function () {}).then(function () { throw e; });
+            });
+          }) : nueva ? T.crear(a.tabla, cambios, op) : T.actualizar(a.tabla, id, cambios);
           Promise.resolve(p).then(function (out) {
+            var aqui = form.isConnected;
+            if (clAlta) delete borradores[clAlta];
+            if (filaNueva) delete creados[a.tabla];
+            if (aqui) { alSalir = null; cerrarVentana(); tragarToque(cuandoToca); }
             ctx.aviso(nueva ? 'Añadido.' : 'Guardado.');
             // T0651: una fila nueva (sin ALTA, o con «abrir») abre su ficha, para seguir con lo demás (sus personas…); una tarea, no.
-            var nid = nueva && (!a.alta || a.alta.abrir) && out && (out.id || (out.fila && out.fila[a.clave]));
+            var nid = aqui && nueva && (!a.alta || a.alta.abrir) && out && (out.id || (out.fila && out.fila[a.clave]));
             if (nid && !velo.classList.contains('abierto') && filaVista(ap(), nid)) ficha(nid);
-          }, function (e) { ctx.aviso('No se ha guardado: ' + ((e && e.message) || e)); });
+          }, function (e) {
+            var m = (nueva ? 'No se ha añadido: ' : 'No se ha guardado: ') + enPal(a, yaEsta(e, { escritos: cambios }));
+            if (!form.isConnected) { ctx.aviso(m + (nueva ? ' Lo que has escrito sigue en «Añadir».' : '')); return; }
+            if (bt) { bt.disabled = false; bt.textContent = texBt; }
+            dice(m + ' Lo que has escrito sigue aquí.');
+          });
         });
+        // T1127: el código del diseño nuevo que ya está creado, si la tela no (también si se cerró el alta con la red cortada).
+        var yaCreado = nueva && a.alta && a.alta.nuevo && creados[a.tabla] || '';
+        if (yaCreado && (!filas(refDe(a, a.tabla, a.alta.nuevo.campo)).some(function (x) { return x.ID === yaCreado; }) ||
+          filas(a.tabla).some(function (x) { return x[a.alta.nuevo.campo] === yaCreado; }))) { yaCreado = ''; delete creados[a.tabla]; }
         if (nueva && vent.querySelector('[data-cod-nuevo]')) {
           // T0651: «Tendrá el código M-220» (con NUEVO_ID, según lo elegido: el diseño de una tela nueva).
           var ponerCodigo = function () {
@@ -4405,6 +4818,7 @@
               cd = codigoAltaNuevo(nv, filas(refDe(a, a.tabla, nv.campo)), vn, le ? le.value : '');
               // Las letras, solo si hacen falta: la primera de una técnica ya elegida (sin técnica, primero la técnica).
               form.querySelector('[data-nuevo-letras]').hidden = !cd.pedir || (!!nv.codigo.segun && vacio(vn[nv.codigo.segun]));
+              if (yaCreado) cd = { codigo: yaCreado };
               v[nv.campo] = cd.codigo;
             }
             var cn = codigoNuevo(a.nuevoId, a.prefijos, a.tabla, v, filas(a.tabla).map(function (x) { return x[a.clave]; }));
@@ -4464,6 +4878,9 @@
           ponerDeducidos();
           var pri = form.querySelector('textarea,input,select'); if (pri) pri.focus();
         }
+        // T1127: cerrar un alta a medias no pierde lo escrito: sigue ahí al volver a «Añadir».
+        var clAlta = nueva ? 'alta|' + ctx.id + '|' + a.tabla + '|' + (YO.correo || '') + '|' + JSON.stringify(puesto || {}) : '';
+        if (nueva) conBorrador(form, clAlta, 'No se ha añadido. Lo que has escrito sigue en «Añadir».');
       }
       function mezclar(x, y) { var r = {}; [x, y].forEach(function (o) { Object.keys(o || {}).forEach(function (k) { if (k !== '__crudo') r[k] = o[k]; }); }); return r; }
       /** T0643 · Un campo del alta: «con quién» (un «primero» de varias columnas) es una sola lista agrupada por cada una; una
@@ -4484,8 +4901,8 @@
       function altaConNuevo(a, c, crudo, ed, hoy) {
         var nv = a.alta.nuevo, cp = campo(a, c), hay = cp.ids && Object.keys(cp.ids).length > 0, nuevoYa = !hay;
         var bot = function (k, t) { return '<button type="button" class="li-dia" data-nuevo-modo="' + k + '" aria-pressed="' + ((k === 'nuevo') === nuevoYa) + '">' + texto(t) + '</button>'; };
-        // Con su unidad en la etiqueta («Ancho (cm)»): aquí no hay un valor al lado que la diga.
-        var nc = function (r) { var u = campo(a, r).unidad; return entrada(a, r, {}).replace(/(id|for)="li-c-/g, '$1="li-n-').replace(/ data-c="/g, ' data-nc="').replace(/(<label class="u-etiqueta"[^>]*>)([^<]*)</, function (m, l, t) { return l + t + (u ? ' (' + texto(u) + ')' : '') + '<'; }); };
+        // Con su unidad en la etiqueta («Ancho (cm)»): aquí no hay un valor al lado que la diga; si el título ya la dice, no se repite (T1127).
+        var nc = function (r) { var u = campo(a, r).unidad; return entrada(a, r, {}).replace(/(id|for)="li-c-/g, '$1="li-n-').replace(/ data-c="/g, ' data-nc="').replace(/(<label class="u-etiqueta"[^>]*>)([^<]*)</, function (m, l, t) { return l + t + (u && t.indexOf('(' + texto(u) + ')') < 0 ? ' (' + texto(u) + ')' : '') + '<'; }); };
         return '<div class="u-campo u-ancho li-nuevo" data-nuevo="' + texto(c) + '"><span class="u-etiqueta">' + texto(cp.titulo) + '</span>' +
           (hay ? '<div class="li-dias" role="group" aria-label="' + texto(cp.titulo) + '">' + bot('ya', nv.ya) + bot('nuevo', nv.titulo) + '</div>' : '') +
           '<div data-nuevo-ya' + (nuevoYa ? ' hidden' : '') + '>' + entradaAlta(a, c, crudo, ed, hoy).replace('<label class="u-etiqueta"', '<label class="u-etiqueta u-oculto"') + '</div>' +
@@ -4605,7 +5022,8 @@
         function contar() {
           var l = leer(), n = filtrar(a, vista, todas, { hoy: hoy, q: S.q, aviso: S.aviso, filtros: l.filtros, valores: VAL }).length;
           err.textContent = l.error; err.hidden = !l.error;
-          boton.textContent = n ? 'Ver ' + cuenta(a, vista, n) : 'Nada con estos filtros';
+          var tb = n ? 'Ver ' + cuenta(a, vista, n) : 'Nada con estos filtros';
+          if (boton.textContent !== tb) boton.textContent = tb; // T1127: en Safari, cambiarlo mientras se toca se come el toque
           return l;
         }
         contar();
@@ -4738,8 +5156,10 @@
           if (!bb) return;
           var fa = filaDe(xa.tabla, ida) || {}, nom = xa.titulo.map(function (c) { return fa[c]; }).filter(Boolean)[0] || ida;
           ab.disabled = true;
+          var antesA = {}; Object.keys(bb.poner).forEach(function (k) { antesA[k] = vacio(fa[k]) ? '' : fa[k]; });
           Promise.resolve(T.actualizar(xa.tabla, ida, bb.poner)).then(function () {
-            ctx.aviso(String(bb.hecho || 'Apuntado.').replace(/\{nombre\}/g, nom)); pintar();
+            // T1127: con «Deshacer», como los demás toques que cambian algo.
+            deshacible(String(bb.hecho || 'Apuntado.').replace(/\{nombre\}/g, nom), function () { return Promise.resolve(T.actualizar(xa.tabla, ida, antesA)).then(function () { pintar(); }); }); pintar();
           }, function (e) { ab.disabled = false; ctx.aviso('No se ha apuntado: ' + ((e && e.message) || e)); });
           return;
         }
@@ -4883,7 +5303,7 @@
       cont.addEventListener('click', function (ev) { if (sinClic) { ev.stopImmediatePropagation(); ev.preventDefault(); } }, true);
       velo.addEventListener('click', function (ev) {
         if (ev.target === velo || ev.target.closest('[data-cerrar]')) { cerrarVentana(); return; }
-        if (ev.target.closest('[data-volver]')) { velo.classList.remove('abierto'); partir(null); fichaVent = ''; ctx.volver(); return; }
+        if (ev.target.closest('[data-volver]')) { salir(); velo.classList.remove('abierto'); partir(null); fichaVent = ''; ctx.volver(); return; }
         // T0642: al saltar de esta ficha a otra (lo relacionado, «+ Nueva tarea»), la dirección de ahora se queda con la ficha
         // abierta, para que «Volver» o el atrás del móvil la vuelvan a abrir, y la siguiente dice «‹ Volver a <esta>».
         var sx = ev.target.closest('a[data-sx]');
@@ -4932,7 +5352,7 @@
           return;
         }
         // Un enlace a otra sección (lo relacionado): el marco lo abre; aquí solo se cierra la ventana.
-        if (ev.target.closest('a[data-sx]')) { velo.classList.remove('abierto'); partir(null); }
+        if (ev.target.closest('a[data-sx]')) { salir(); velo.classList.remove('abierto'); partir(null); }
       });
       // T0652: el resumen. Una tarea de la lista abre su ficha; «Abrir en Clientes», la otra sección (la abre el marco).
       pCtx.addEventListener('click', function (ev) {
@@ -4950,7 +5370,7 @@
       };
       document.addEventListener('click', alTocarFuera, true);
       teclaEsc = function (ev) {
-        if (ev.key !== 'Escape' || !ctx.abierta()) return;
+        if (ev.key !== 'Escape' || !ctx.abierta() || ev.defaultPrevented) return; // T1127: el Esc que ya ha cerrado la lupa no cierra también la ficha
         if (S.altaMenu) { S.altaMenu = false; pintar(); var bn = cont.querySelector('[data-nueva]'); if (bn) bn.focus(); return; } // T0792
         if (velo.classList.contains('abierto')) { if (escDato && escDato()) return; cerrarVentana(); return; }
         if (S.ctx) { cerrarCtx(); return; }
@@ -4969,7 +5389,7 @@
         // T0724 (R16): una tabla de la sección que llega del motor trae sus columnas de ahora: la configuración se vuelve a comprobar.
         if (info && info.refresco && tablas.indexOf(t) >= 0) errores = null;
         if (t === PREF && window.UN.ordenMenu) { var m = prefDe(MENU); if (Array.isArray(m)) window.UN.ordenMenu(m); }
-        if (tablas.indexOf(t) >= 0) pintar();
+        if (tablas.indexOf(t) >= 0) { pintar(); if (alDiaFicha) alDiaFicha(); } // T1127: la ficha abierta, también
       });
       T.leer(tablas).then(function () {
         S.leido = true;
@@ -4998,6 +5418,7 @@
     },
     cerrar: function () {
       atrasDe = null;
+      if (alIrse) alIrse(); alIrse = null; // T1127: lo escrito a medias
       document.body.classList.remove('li-partida');
       if (teclaEsc) document.removeEventListener('keydown', teclaEsc); teclaEsc = null;
       if (alMover) document.removeEventListener('pointermove', alMover);

@@ -97,7 +97,8 @@
         // de la cabecera (vistas, buscar y avisos), justo encima de la lista: la cabecera es igual en todas las secciones.
         // T0774 (T0844): plegadas en una línea («3 ferias por decidir»), abierta de entrada en el ordenador y cerrada en el móvil,
         // para que no tapen lo que viene a hacer; sin el color de acción en sus botones (ese es el de «Añadir»).
-        if (!vista.cliente) a.arriba.forEach(function (x, ix) {
+        // T1127: buscando o filtrando, no sale (tapaba el resultado, que quedaba fuera de la pantalla).
+        if (!vista.cliente && !S.todo) a.arriba.forEach(function (x, ix) {
           var fsa = filasArriba(x, filas(x.tabla), hoy);
           if (!fsa.length) return;
           var fnv = x.vista ? vistaArriba(x) : null; // T0808: mientras carga su JS, no sale

@@ -1,3 +1,4 @@
+      var SIN_SALIRSE = ' style="overflow-wrap:anywhere;min-width:0;max-width:100%"'; // T1127: un enlace larguísimo se parte, no empuja la fila
       var abierta = null; // { id } de la ficha abierta, para «Copiar para Claude»
       /**
        * T1003 · Abre la vista de un botón de ACCIONES con «vista»: carga su JS (una vez, de web/), que se registra en
@@ -61,7 +62,9 @@
       function pintarHistorial(a, id, crudo, cols) {
         var sitio = vent.querySelector('#li-hist');
         if (!sitio) return;
-        var val = function (c, v) { var cp = campo(a, c), x = {}; x[c] = cp.ref ? nombreDe(D, cp.ref, v) : v; return verTexto(cp, x, VAL, PROHIB) || String(v); };
+        var val = function (c, v, deAntes) { var cp = campo(a, c), x = {}; x[c] = cp.ref ? nombreDe(D, cp.ref, v) : v;
+          if (cp.tipo === 'foto' && !vacio(v)) return deAntes ? 'la de antes' : 'una foto'; // T1127: no la dirección de la foto
+          return verTexto(cp, x, VAL, PROHIB) || String(v); };
         var pintar = function (ents) {
           if (!sitio.isConnected || fichaVent !== String(id)) return;
           var ls = lineasHistorial(ents, cols, function (c) { return campo(a, c).titulo; }, val);
@@ -115,8 +118,8 @@
         var vuelta = tv ? '<button type="button" class="u-btn u-btn-texto li-volver" data-volver>' + texto(tv) + '</button>' : '';
         // T0651: con la ficha que se edita tocando, el nombre se cambia tocando el título (no sale abajo como un campo más).
         var nomTit = tocar && ed.indexOf(a.nombre) >= 0 && !campo(a, a.nombre).colores;
-        var h = vuelta + '<div class="li-ficha-cab"><h2 id="li-vt">' + (nueva ? texto(a.alta && a.alta.titulo ? a.alta.titulo : 'Añadir · ' + a.titulo) : nomTit ? (a.codigo && a.codigo !== a.nombre && !vacio(f[a.codigo]) ? '<span class="li-cod">' + texto(f[a.codigo]) + '</span> ' : '') + datoTocar(a, a.nombre, f, cli) : titulo2(a, f, cli, true)) + '</h2>' +
-          '<button type="button" class="u-btn u-btn-icono" data-cerrar aria-label="Cerrar">' + ICONO_X + '</button></div>';
+        var h = vuelta + '<div class="li-ficha-cab"><h2 id="li-vt" style="min-width:0">' + (nueva ? texto(a.alta && a.alta.titulo ? a.alta.titulo : 'Añadir · ' + a.titulo) : nomTit ? (a.codigo && a.codigo !== a.nombre && !vacio(f[a.codigo]) ? '<span class="li-cod">' + texto(f[a.codigo]) + '</span> ' : '') + datoTocar(a, a.nombre, f, cli) : titulo2(a, f, cli, true)) + '</h2>' +
+          '<button type="button" class="u-btn u-btn-icono" style="flex:none" data-cerrar aria-label="Cerrar">' + ICONO_X + '</button></div>';
         if (avs.length) h += '<div class="li-ficha-avisos">' + marcas(avs) + '</div>';
         // T0706: lo que cambia la fila y se recomienda ahora («Ya habéis tenido la reunión…» [Pasar a Clientes]), arriba y a
         // la vista, con su porqué; nunca lo hace sola. Los demás, en «Más». T0687: uno con «ir», solo si se ve esa sección.
@@ -135,25 +138,29 @@
         // rellenar: Formato, Notas»). Lo que se edita se abre al tocar su nombre (su campo ya está, escondido, en el form).
         // T0746: un Sí | No que se edita sale aunque esté vacío (sus dos botones, sin elegir), no en «Sin rellenar».
         var lleno = function (c) { return ed.indexOf(c) >= 0 ? !vacio(crudoEd[c]) || (tocar && !!dosOpciones(campo(a, c), crudoEd[c])) : verTexto(campo(a, c), f, VAL, PROHIB) !== ''; };
+        /** Un dato que no se edita aquí. T1127: con su columna (data-fijo), para ponerlo al día al guardar (alDiaFicha). */
+        var fijo = function (c) {
+          var cp = campo(a, c);
+          // T0651: lo que no se edita en una ficha que sí: una palabra pequeña junto a su etiqueta («· calculado») y, si es de
+          // otra fila que tiene su sección (el próximo paso, de su tarea), el dato entero lleva a ella, con una flecha suave.
+          var suf = tocar && ed.length ? sufijoFijo(cp) : '';
+          var irSec = tocar && cp.de && cp.ir ? cp.ir.seccion.toUpperCase() : '', irId = irSec && f.__de ? f.__de[c] : '';
+          if (irId && veo[irSec]) return '<a data-fijo="' + texto(c) + '" class="li-dato li-va' + (cp.tipo === 'nota' ? ' u-ancho' : '') + '" href="?s=' + encodeURIComponent(irSec.toLowerCase()) + '&ficha=' + encodeURIComponent(irId) + '" data-sx="' + texto(irSec) + '">' +
+            '<span class="u-etiqueta">' + texto(cp.titulo) + (suf ? '<span class="li-suf"> · ' + texto(suf) + '</span>' : '') + '</span><span class="li-valor">' + celda(a, c, f, false, cli) + '</span>' + ICONO_FLECHA.replace('li-flecha', 'li-flecha li-va-i') + '</a>';
+          // T0641: un calculado con «desglose» lleva debajo sus cuentas (no para un cliente: enseñan el coste) y ocupa todo el ancho.
+          var dg = cli ? '' : desglose(a, cp, f, VAL);
+          return '<div data-fijo="' + texto(c) + '"' + (tocar && verTexto(cp, f, VAL, PROHIB) === '' ? ' hidden' : '') + ' class="li-dato' + (cp.tipo === 'nota' || cp.tipo === 'foto' || dg ? ' u-ancho' : '') + '"><span class="u-etiqueta">' + texto(cp.titulo) + (suf ? '<span class="li-suf"> · ' + texto(suf) + '</span>' : '') + '</span><span class="li-valor">' + celda(a, c, f, true, cli) + '</span>' +
+            (dg ? '<span class="li-desglose">' + texto(dg) + '</span>' : '') +
+            (cp.ayuda && !cli && !dg ? '<span class="u-nota">' + texto(cp.ayuda) + '</span>' : '') + '</div>';
+        };
         var apartadoFicha = function (tituloAp, cs) {
           if (!cs.length) return '';
           cs.forEach(function (c) { puestos.push(c); });
           var rp = nueva ? { ver: cs, vacios: [] } : repartir(cs, lleno, a.obligatorias);
           var cuerpo = rp.ver.map(function (c) {
             if (ed.indexOf(c) >= 0) return tocar && !campo(a, c).colores && !dosOpciones(campo(a, c), crudoEd[c]) ? datoTocar(a, c, f, cli) : entrada(a, c, crudoEd); // T0746: Sí | No, siempre a la vista
-            var cp = campo(a, c);
-            // T0651: lo que no se edita en una ficha que sí: una palabra pequeña junto a su etiqueta («· calculado») y, si es de
-            // otra fila que tiene su sección (el próximo paso, de su tarea), el dato entero lleva a ella, con una flecha suave.
-            var suf = tocar && ed.length ? sufijoFijo(cp) : '';
-            var irSec = tocar && cp.de && cp.ir ? cp.ir.seccion.toUpperCase() : '', irId = irSec && f.__de ? f.__de[c] : '';
-            if (irId && veo[irSec]) return '<a class="li-dato li-va' + (cp.tipo === 'nota' ? ' u-ancho' : '') + '" href="?s=' + encodeURIComponent(irSec.toLowerCase()) + '&ficha=' + encodeURIComponent(irId) + '" data-sx="' + texto(irSec) + '">' +
-              '<span class="u-etiqueta">' + texto(cp.titulo) + (suf ? '<span class="li-suf"> · ' + texto(suf) + '</span>' : '') + '</span><span class="li-valor">' + celda(a, c, f, false, cli) + '</span>' + ICONO_FLECHA.replace('li-flecha', 'li-flecha li-va-i') + '</a>';
-            // T0641: un calculado con «desglose» lleva debajo sus cuentas (no para un cliente: enseñan el coste) y ocupa todo el ancho.
-            var dg = cli ? '' : desglose(a, cp, f, VAL);
-            return '<div class="li-dato' + (cp.tipo === 'nota' || cp.tipo === 'foto' || dg ? ' u-ancho' : '') + '"><span class="u-etiqueta">' + texto(cp.titulo) + (suf ? '<span class="li-suf"> · ' + texto(suf) + '</span>' : '') + '</span><span class="li-valor">' + celda(a, c, f, true, cli) + '</span>' +
-              (dg ? '<span class="li-desglose">' + texto(dg) + '</span>' : '') +
-              (cp.ayuda && !cli && !dg ? '<span class="u-nota">' + texto(cp.ayuda) + '</span>' : '') + '</div>';
-          }).join('') + rp.vacios.filter(function (c) { return ed.indexOf(c) >= 0; }).map(function (c) {
+            return fijo(c);
+          }).join('') + rp.vacios.filter(function (c) { return tocar && ed.indexOf(c) < 0; }).map(fijo).join('') + rp.vacios.filter(function (c) { return ed.indexOf(c) >= 0; }).map(function (c) {
             return entrada(a, c, crudoEd).replace(/^<div class="u-campo/, '<div hidden data-hueco="' + texto(c) + '" class="u-campo');
           }).join('');
           // T0642: en «Sin rellenar», solo lo que se puede rellenar aquí (lo demás, vacío, no sale: no se puede tocar).
@@ -291,7 +298,7 @@
             // Cada fila: lo de siempre en una línea; con «editar», se abre debajo con sus datos para tocarlos (y «Abrir en …» y
             // «Quitar»); solo con «quitar», su ✕ al lado (y sigue llevando a su sección).
             cuerpo = '<ul class="li-rel li-rel-ed">' + rs.map(function (x, i) {
-              var k = claveDe(x), kIr = (x.__crudo || x)[otro.clave], fo = fotoRel(x), dentro = cols.map(function (c, j) { var t = celda(otro, c, x, false); return t.indexOf('class="li-nada"') >= 0 ? '' : '<span' + (j ? '' : ' class="li-rel-n"') + '>' + t + '</span>'; }).join('');
+              var k = claveDe(x), kIr = (x.__crudo || x)[otro.clave], fo = fotoRel(x), dentro = cols.map(function (c, j) { var t = celda(otro, c, x, false); return t.indexOf('class="li-nada"') >= 0 ? '' : '<span' + SIN_SALIRSE + (j ? '' : ' class="li-rel-n"') + '>' + t + '</span>'; }).join('');
               var ix = irA(x), abre = !!relAbiertas[ri + '|' + k], ir = ix ? '<a class="li-rel-ir" href="?s=' + encodeURIComponent(ix.sec.toLowerCase()) + '&ficha=' + encodeURIComponent(kIr) + '" data-sx="' + texto(ix.sec) + '">Abrir en ' + texto(ix.va) + ' ›</a>' : '';
               var li;
               if (e.editar.length) li = '<button type="button" class="li-rel-f li-rel-abre" data-rel-abre aria-expanded="' + abre + '">' + fo + '<span class="li-rel-dentro">' + dentro + '</span>' + ICONO_FLECHA.replace('li-flecha', 'li-flecha li-rel-chev') + '</button>' +
@@ -312,7 +319,7 @@
               }).join('') + '</div>';
             }).join('');
           } else cuerpo = '<ul class="li-rel">' + rs.map(function (x, i) {
-              var ix = irA(x), dentro = cols.map(function (c, k) { var t = celda(otro, c, x, !ix); return t.indexOf('class="li-nada"') >= 0 ? '' : '<span' + (k ? '' : ' class="li-rel-n"') + '>' + t + '</span>'; }).join('');
+              var ix = irA(x), dentro = cols.map(function (c, k) { var t = celda(otro, c, x, !ix); return t.indexOf('class="li-nada"') >= 0 ? '' : '<span' + SIN_SALIRSE + (k ? '' : ' class="li-rel-n"') + '>' + t + '</span>'; }).join('');
               return '<li' + (i >= max ? ' hidden data-resto' : '') + '>' + (ix ? '<a class="li-rel-f" href="?s=' + encodeURIComponent(ix.sec.toLowerCase()) + '&ficha=' + encodeURIComponent((x.__crudo || x)[otro.clave]) + '" data-sx="' + texto(ix.sec) + '">' + dentro + '<span class="li-ir">' + texto(ix.va) + ' ›</span></a>' : '<div class="li-rel-f">' + dentro + '</div>') + '</li>';
             }).join('') + '</ul>';
           // T0690: las primeras «max» (20 si no lo dice) y «Ver todo»: las demás van escondidas y salen al tocarlo.
@@ -325,6 +332,9 @@
               : nv.replace('class="u-btn u-btn-texto li-rel-nueva"', 'class="li-rellenar"').replace('>+ ', '>'));
             if (!an) return;
           }
+          // T1127: lo que suman sus filas («suma»), si no da el total: se avisa, no se bloquea (se rellena de una en una).
+          var sm = conEd ? sumaMal(r, rs) : null;
+          if (sm) cuerpo += '<p class="' + (sm.pasa ? 'u-error' : 'u-nota') + '" data-suma>' + texto(sm.texto) + '</p>';
           var secH = '<section class="li-fgrupo"' + (conEd || soloAlta ? ' data-rel="' + ri + '"' : '') + (!rs.length && an ? ' hidden data-rel-sin' : '') + '>' + cab + cuerpo + an + nv + '</section>';
           // T0731 (R68): con «tras», justo detrás de ese apartado de la ficha («Su seguimiento», tras «En qué punto está»); si no
           // está (la vista para un cliente, un alta), en su sitio de siempre.

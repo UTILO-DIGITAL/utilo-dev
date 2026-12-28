@@ -132,6 +132,11 @@
   // T0642: el nombre de la ficha desde la que se salta a otra (una tela, una tarea, «+ Nueva tarea»), hasta que la abre la
   // sección a la que se va (todas las de Listado comparten este archivo).
   var vueltaPendiente = null;
+  // T1127: lo escrito que no ha llegado a guardarse, en memoria (hasta recargar): los borradores de «Añadir» y del siguiente
+  // paso, y los campos de una ficha cuyo guardado ha fallado («tabla|código|columna» → lo escrito).
+  var borradores = {}, porGuardar = {};
+  // T1127: el diseño nuevo ya creado cuya tela no ha entrado ni él se ha podido quitar (por tabla): lo usa el próximo «Añadir».
+  var creados = {};
 
   /** T0610 · Los avisos de una fila sin el que ya dice el título de su grupo: en «Con la fecha pasada», cada fila no repite
    *  «Con la fecha pasada» (la franja de color de la fila sigue). Sin grupo, todos. */

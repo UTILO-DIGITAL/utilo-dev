@@ -8,13 +8,17 @@
         tDes = setTimeout(function () { avDes.hidden = true; avDes._deshacer = null; }, 8000);
       }
       function sinDeshacer() { clearTimeout(tDes); avDes.hidden = true; avDes._deshacer = null; }
+      /** T1127 · Un error del motor en palabras, con los títulos de esta sección. */
+      function enPal(a, e) { return enPalabras(e, function (c) { return campo(a, c).titulo; }); }
       function mal(que) { return function (e) { ctx.aviso('No se ha ' + que + ': ' + ((e && e.message) || e)); }; }
       /** El nombre de una fila para un aviso: su texto, cortado (T0677: no su código, que no dice nada a quien la usa). */
       function quien(a, f) { return nombreCorto(a, f, PROHIB); }
       /** T0677 · Guarda un cambio de la fila id y da cómo deshacerlo: el deshacer espera al cambio y falla si falla. */
       function cambioDeshacible(a, id, cambios, antes) {
         var c = deshacerEnOrden(function () { return T.actualizar(a.tabla, id, cambios); }, function () { return T.actualizar(a.tabla, id, antes); });
-        c.hecho.then(null, mal('guardado'));
+        // T1127: si no se ha guardado, no se queda a la vista un «Deshacer» de algo que no ha pasado.
+        c.hecho.then(null, function (e) { if (avDes._deshacer === c.deshacer) sinDeshacer(); mal('guardado')(e); });
+        c.deshacer.hecho = c.hecho;
         return c.deshacer;
       }
       /** Deshace y lo dice: «Deshecho.» solo si de verdad se ha deshecho. */
@@ -25,28 +29,37 @@
         var a = ap(), r = a.rapidas, f = filaVista(a, id);
         if (!f || !r || !r.hecha) return;
         var crudo = f.__crudo || f, ch = cambiosHecha(a, crudo, hoyIso()); // T0732 (R23): antes de tiempo, con la fecha de hoy
-        var volver = cambioDeshacible(a, id, ch.cambios, ch.antes);
         var con = siguienteCon(a, crudo);
-        if (con) { sinDeshacer(); siguientePaso(a, f, con, volver); }
-        else deshacible(r.hecha.valor + ': ' + quien(a, f), volver);
+        // T1127: con quien sigue, se cierra al guardar esa ventana (la tarea y lo hablado, juntos), no antes.
+        if (con) { sinDeshacer(); siguientePaso(a, f, con, ch); }
+        else deshacible(r.hecha.valor + ': ' + quien(a, f), cambioDeshacible(a, id, ch.cambios, ch.antes));
       }
       function pasar(id, fecha) {
         var a = ap(), c = a.rapidas && a.rapidas.pasar, f = filaVista(a, id);
-        if (!f || !c || !fecha) return;
+        if (!f || !c || !fecha) return Promise.resolve();
         var crudo = f.__crudo || f, antes = {}, cambios = {};
         antes[c] = vacio(crudo[c]) ? '' : crudo[c]; cambios[c] = fecha;
-        deshacible(quien(a, f) + ' pasa al ' + diaCorto(fecha), cambioDeshacible(a, id, cambios, antes));
+        var d = cambioDeshacible(a, id, cambios, antes);
+        deshacible(quien(a, f) + ' pasa al ' + diaCorto(fecha), d);
+        return d.hecho;
       }
       /** «Otro día…»: una ventana con el calendario. */
       function pasarOtroDia(id) {
         var a = ap(), f = filaVista(a, id); if (!f) return;
         abrirVentana('<div class="li-ficha-cab"><h2 id="li-vt">Pasar a otro día</h2><button type="button" class="u-btn u-btn-icono" data-cerrar aria-label="Cerrar">' + ICONO_X + '</button></div>' +
           '<p class="u-nota">' + texto(quien(a, f)) + '</p><form id="li-fotro" class="li-form" novalidate><div class="u-campo"><label class="u-etiqueta" for="li-otro">Día</label>' +
-          '<input id="li-otro" type="date" value="' + texto(masDias(hoyIso(), 1)) + '"></div><div class="n-botones"><button type="submit" class="u-btn u-btn-accion">Pasar</button></div></form>', true);
+          '<input id="li-otro" type="date" value="' + texto(masDias(hoyIso(), 1)) + '" aria-describedby="li-otro-err"><p class="u-error" id="li-otro-err" role="alert" hidden></p></div><div class="n-botones"><button type="submit" class="u-btn u-btn-accion">Pasar</button></div></form>', true);
         vent.querySelector('#li-fotro').addEventListener('submit', function (ev) {
           ev.preventDefault();
-          var v = vent.querySelector('#li-otro').value; if (!v) return;
-          cerrarVentana(); pasar(id, v);
+          var v = vent.querySelector('#li-otro').value, err = vent.querySelector('#li-otro-err'), bt = vent.querySelector('#li-fotro [type=submit]');
+          if (!v || bt.disabled) return;
+          var nv = noVale({ tipo: 'fecha' }, v);
+          if (nv) { err.textContent = nv; err.hidden = false; return; }
+          // T1127: la ventana se queda hasta que esté guardado.
+          bt.disabled = true; err.hidden = true;
+          pasar(id, v).then(function () { if (err.isConnected) cerrarVentana(); }, function (e) {
+            bt.disabled = false; err.textContent = 'No se ha guardado: ' + enPal(a, e); err.hidden = false;
+          });
         });
       }
       /** Al cerrar una fila que es con alguien (una marca, un proveedor): ¿cuál es el siguiente paso con él? La ✕, tocar fuera
@@ -55,7 +68,7 @@
        *  era, y lo que ya hay pendiente con ellos (para no apuntar dos veces lo mismo). */
       function ctxSiguiente(a, f, con) {
         var crudo = f.__crudo || f, fc = a.rapidas && a.rapidas.pasar, dia = fc && !vacio(crudo[fc]) ? fechaDia(crudo[fc], hoyIso()) : '';
-        var h = '<div class="li-sig-ctx"><p class="li-sig-t">' + texto(verTexto(campo(a, a.nombre), f, VAL, PROHIB) || quien(a, f)) + '</p>' +
+        var h = '<div class="li-sig-ctx" style="overflow-wrap:anywhere"><p class="li-sig-t">' + texto(verTexto(campo(a, a.nombre), f, VAL, PROHIB) || quien(a, f)) + '</p>' +
           '<p class="u-nota">' + [f[con] ? 'Con ' + texto(f[con]) : '', dia ? 'era para el ' + texto(dia) : ''].filter(String).join(' · ') + '</p>';
         var rc = null;
         try { rc = a.contexto ? resumenDe(a, D, crudo, vistas(a), { hoy: hoyIso(), prohib: PROHIB, sin: f[a.clave] }) : null; } catch (e) { rc = null; }
@@ -64,8 +77,8 @@
         }).join('') + '</ul>';
         return h + '</div>';
       }
-      function siguientePaso(a, f, con, volver) {
-        var hoy = hoyIso(), fs = fechasSiguiente(hoy), crudo = f.__crudo || f;
+      function siguientePaso(a, f, con, ch) {
+        var hoy = hoyIso(), fs = fechasSiguiente(hoy), crudo = mezclar(f.__crudo || f, {}); // T1127: una copia; la fila cambia al guardar y lo hablado saldría dos veces
         // Viene marcado «En 3 días»; si cae en fin de semana, el primer día de trabajo.
         var d3 = aFecha(fs[1].fecha).getDay(), marcado = d3 === 0 || d3 === 6 ? 0 : 1;
         var h = '<div class="li-ficha-cab"><p class="li-sig-ok">' + ICONO_OK + texto(a.rapidas.hecha.valor) + ': ' + texto(quien(a, f)) + '</p>' +
@@ -85,41 +98,63 @@
           '<div class="n-botones"><button type="submit" class="u-btn u-btn-accion">Guardar próximo paso</button><button type="button" class="u-btn u-btn-texto" data-sig-no>No hay próximo paso</button></div>' +
           '<p class="u-nota">¿Te has equivocado? Cierra esta ventana y la tarea seguirá pendiente.</p></form>';
         abrirVentana(h, true);
-        // Volver atrás (la ✕, fuera o Esc): sin «Deshecho», pero con su aviso si falla (T0677).
-        alCerrar = function () { return Promise.resolve().then(volver).then(null, mal('deshecho')); };
-        var form = vent.querySelector('#li-fsig'), inp = vent.querySelector('#li-sig'), hab = vent.querySelector('#li-hab');
+        var form = vent.querySelector('#li-fsig'), inp = vent.querySelector('#li-sig'), hab = vent.querySelector('#li-hab'), err = vent.querySelector('#li-sig-err');
+        var id = f[a.clave], clBor = 'sig|' + a.tabla + '|' + id, puesto = '', deshacerCierre = null, saliendo = false, guardando = false;
+        // T1127: cerrar la ventana (la ✕, fuera o Esc) deja la tarea pendiente (si ya se había cerrado y solo falló el próximo
+        // paso, se vuelve atrás) y lo escrito no se pierde: al volver a cerrarla, sigue ahí (conBorrador, abajo).
+        alCerrar = function () {
+          saliendo = true;
+          if (deshacerCierre && !guardando) Promise.resolve().then(deshacerCierre).then(null, mal('deshecho'));
+        };
         (hab || inp).focus();
-        /** T0732 (R74): guarda lo hablado (si hay) y da cómo deshacerlo junto con el cierre; false si lleva algo que no se guarda. */
-        function guardarHablado() {
-          var t = hab ? hab.value.trim() : '', p = prohibido(t, PROHIB), err = vent.querySelector('#li-sig-err');
-          if (p.length) { err.textContent = textoProhibido(p); err.hidden = false; hab.setAttribute('aria-invalid', 'true'); hab.focus(); return false; }
-          var ch = conHablado(a, crudo, t);
-          if (!ch) return volver;
-          var antes = {}; antes[a.rapidas.hablado] = vacio(crudo[a.rapidas.hablado]) ? '' : crudo[a.rapidas.hablado];
-          var dh = cambioDeshacible(a, f[a.clave], ch, antes);
-          return function () { return Promise.all([dh(), volver()]); };
+        function dice(txt, i) { err.textContent = txt; err.hidden = false; if (i) { i.setAttribute('aria-invalid', 'true'); i.focus(); } if (err.scrollIntoView) err.scrollIntoView({ block: 'nearest' }); }
+        function espera(si) {
+          guardando = si;
+          [].forEach.call(form.querySelectorAll('.n-botones button'), function (x) { x.disabled = si; });
+          form.querySelector('[type=submit]').textContent = si ? 'Guardando…' : 'Guardar próximo paso';
+        }
+        /** T1127 · Cierra la tarea con lo hablado en un solo cambio (T0732, R74) y, con t, apunta el próximo paso. La ventana, con todo lo
+         *  escrito, se queda hasta que las dos cosas están guardadas. */
+        function cerrarTarea(t, dia) {
+          var h = hab ? hab.value.trim() : '', p = prohibido(h, PROHIB);
+          if (p.length) { dice(textoProhibido(p), hab); return; }
+          var cs = Object.assign({}, ch.cambios, conHablado(a, crudo, h) || {}), antes = Object.assign({}, ch.antes), firma = JSON.stringify(cs);
+          if (a.rapidas.hablado && a.rapidas.hablado in cs) antes[a.rapidas.hablado] = vacio(crudo[a.rapidas.hablado]) ? '' : crudo[a.rapidas.hablado];
+          var txt = a.rapidas.hecha.valor + ': ' + quien(a, f), aqui = function () { return form.isConnected; };
+          err.hidden = true; espera(true);
+          (puesto === firma ? Promise.resolve() : Promise.resolve(T.actualizar(a.tabla, id, cs)).then(function () {
+            puesto = firma; deshacerCierre = function () { return T.actualizar(a.tabla, id, antes); };
+          })).then(function () {
+            if (!t || saliendo) return null;
+            return T.crear(a.tabla, filaSiguiente(a, crudo, t, dia), { callado: true });
+          }).then(function () {
+            guardando = false;
+            if (saliendo && !t) { Promise.resolve().then(deshacerCierre).then(null, mal('deshecho')); return; }
+            delete borradores[clBor];
+            if (aqui()) { alSalir = null; alCerrar = null; cerrarVentana(); }
+            if (t) ctx.aviso('Guardado el próximo paso con ' + (f[con] || '') + '.');
+            else deshacible(txt, deshacerCierre);
+          }, function (e) {
+            if (!aqui()) { guardando = false; if (deshacerCierre) Promise.resolve().then(deshacerCierre).then(null, mal('deshecho')); ctx.aviso('No se ha guardado. Lo que has escrito te espera al cerrar la tarea.'); return; }
+            espera(false);
+            dice((deshacerCierre ? 'La tarea está cerrada, pero el próximo paso no se ha guardado: ' : 'No se ha guardado: ') + enPal(a, e) + ' Lo que has escrito sigue aquí: prueba otra vez.');
+          });
         }
         form.addEventListener('click', function (ev) {
           var d = ev.target.closest('[data-dia]');
           if (d) { [].forEach.call(form.querySelectorAll('[data-dia]'), function (x) { x.setAttribute('aria-pressed', String(x === d)); }); return; }
-          if (ev.target.closest('[data-sig-no]')) {
-            var todo = guardarHablado(); if (!todo) return;
-            alCerrar = null; cerrarVentana();
-            deshacible(a.rapidas.hecha.valor + ': ' + quien(a, f), todo);
-          }
+          if (ev.target.closest('[data-sig-no]')) cerrarTarea('', '');
         });
         form.addEventListener('submit', function (ev) {
           ev.preventDefault();
-          var t = inp.value.trim(), err = vent.querySelector('#li-sig-err'), p = prohibido(t, PROHIB);
-          if (!t) { err.textContent = 'Escribe el próximo paso, o pulsa «No hay próximo paso».'; err.hidden = false; inp.setAttribute('aria-invalid', 'true'); inp.focus(); return; }
-          if (p.length) { err.textContent = textoProhibido(p); err.hidden = false; inp.setAttribute('aria-invalid', 'true'); return; }
+          if (guardando) return;
+          var t = inp.value.trim(), p = prohibido(t, PROHIB);
+          if (!t) { dice('Escribe el próximo paso, o pulsa «No hay próximo paso».', inp); return; }
+          if (p.length) { dice(textoProhibido(p), inp); return; }
           var d = form.querySelector('[data-dia][aria-pressed="true"]');
-          if (!guardarHablado()) return;
-          alCerrar = null; cerrarVentana();
-          Promise.resolve(T.crear(a.tabla, filaSiguiente(a, crudo, t, d ? d.getAttribute('data-dia') : ''))).then(function () {
-            ctx.aviso('Guardado el próximo paso con ' + (f[con] || '') + '.');
-          }, mal('guardado el próximo paso'));
+          cerrarTarea(t, d ? d.getAttribute('data-dia') : '');
         });
+        conBorrador(form, clBor, 'La tarea sigue pendiente. Lo que has escrito te espera al cerrarla.');
       }
       /** T0643 · Si la sección cierra y pasa en un toque en esta vista (no en la de clientes; su columna se edita). */
       function conRapidas(a, vista) {
@@ -165,7 +200,7 @@
         if (r.nota) h += '<p class="li-ctx-nota">' + texto(r.nota) + '</p>';
         h += '<section class="li-ctx-bl"><h4 class="u-etiqueta">Lo último que has hecho</h4>' + (r.ultimas.length ? '<ul class="li-ctx-l">' + r.ultimas.map(function (e) { return ev(e, true); }).join('') + '</ul>' : '<p class="u-nota">Aún no has hecho nada con él.</p>') + '</section>';
         h += '<section class="li-ctx-bl"><h4 class="u-etiqueta">' + (enFicha ? 'Lo demás pendiente' : 'Lo que tienes pendiente') + '</h4>' + (r.pendientes.length ? '<ul class="li-ctx-l">' + r.pendientes.map(function (e) { return ev(e, false); }).join('') + '</ul>' +
-          (r.masPendientes ? '<p class="u-nota">Y ' + r.masPendientes + ' más.</p>' : '') : '<p class="u-nota">Nada ' + (enFicha ? 'más ' : '') + 'pendiente con ellos.</p>') + '</section>';
+          (r.masPendientes ? '<p class="u-nota">Y ' + r.masPendientes + ' más.</p>' : '') : '<p class="u-nota">Nada ' + (enFicha ? 'más ' : '') + 'pendiente con él.</p>') + '</section>';
         r.lineas.forEach(function (l) { h += '<p class="li-ctx-lin"><span class="u-etiqueta">' + texto(l.titulo) + '</span> ' + texto(l.texto) + '</p>'; });
         if (va) h += '<p><a class="u-btn li-ctx-ir" href="?s=' + encodeURIComponent(sec.toLowerCase()) + '&ficha=' + encodeURIComponent(r.id) + '" data-sx="' + texto(sec) + '">Abrir en ' + texto(va) + ' ›</a></p>';
         return enFicha ? '<section class="li-fgrupo li-ctx-ficha">' + h + '</section>' : h;

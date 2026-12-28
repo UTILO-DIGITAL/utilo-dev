@@ -1,11 +1,63 @@
       function abrirVentana(html, corta) {
         partir(null);
         velo.classList.remove('li-es-ficha'); velo.classList.toggle('li-v-corta', !!corta); // T0679: una ventana corta, en el móvil, sale desde abajo (no a pantalla completa)
+        salir(); alDiaFicha = null;
         alCerrar = null; escDato = null; S.menu = ''; fichaVent = '';
         opcionNueva = null; // T0791
         vent.innerHTML = html;
         velo.classList.add('abierto');
         var h = vent.querySelector('h2'); if (h) { h.setAttribute('tabindex', '-1'); h.focus(); }
+      }
+      /* T1127 · Lo escrito en una ventana que se cierra a medias (la ✕, Esc, atrás, bajar la hoja, otra sección): un borrador en
+       * memoria, que vuelve al abrirla otra vez, con «Empezar de cero». cl dice de qué es («alta|TELAS|…»). */
+      var alSalir = null, alDiaFicha = null; // alDiaFicha: la ficha abierta se pone al día cuando cambian los datos
+      alIrse = salir;
+      function salir() { var s = alSalir; alSalir = null; if (s) s(); }
+      function leerForm(form) {
+        return { campos: [].map.call(form.querySelectorAll('input,select,textarea'), function (i) { return [i.id, i.value, i.hasAttribute('data-tocado')]; }),
+          botones: [].map.call(form.querySelectorAll('[data-dia],[data-nuevo-modo]'), function (b) { return b.getAttribute('aria-pressed') === 'true'; }) };
+      }
+      function ponerForm(form, x) {
+        [].forEach.call(form.querySelectorAll('[data-dia],[data-nuevo-modo]'), function (b, i) { if (x.botones[i] && b.getAttribute('aria-pressed') !== 'true') b.click(); });
+        [].forEach.call(form.querySelectorAll('input,select,textarea'), function (i, k) {
+          var y = x.campos[k]; if (!y || y[0] !== i.id) return;
+          i.value = y[1]; if (y[2]) i.setAttribute('data-tocado', '');
+          if (i.hasAttribute('data-pil')) i.dispatchEvent(new Event('change'));
+          if (i.hasAttribute('data-dos')) pintarDos(i);
+          var ds = i.type === 'date' && i.closest('.u-campo');
+          if (ds) [].forEach.call(ds.querySelectorAll('[data-poner-fecha]'), function (b) { b.setAttribute('aria-pressed', String(b.getAttribute('data-poner-fecha') === i.value)); });
+        });
+        form.dispatchEvent(new Event('input'));
+      }
+      function conBorrador(form, cl, aviso, alCero) {
+        var limpio = leerForm(form), l = JSON.stringify(limpio), b = borradores[cl];
+        if (b) {
+          ponerForm(form, b);
+          var n = document.createElement('p'); n.className = 'u-nota';
+          n.innerHTML = 'Sigue lo que habías escrito. <button type="button" class="u-btn u-btn-texto" data-de-cero>Empezar de cero</button>';
+          form.insertBefore(n, form.firstChild);
+          n.querySelector('button').addEventListener('click', function () { delete borradores[cl]; n.remove(); ponerForm(form, limpio); if (alCero) alCero(); var p = form.querySelector('textarea,input,select'); if (p) p.focus(); });
+        }
+        alSalir = function () {
+          var x = leerForm(form);
+          if (JSON.stringify(x) === l) { delete borradores[cl]; return; }
+          borradores[cl] = x; ctx.aviso(aviso);
+        };
+      }
+      /* T1127 · Un toque que empieza cuando se está saliendo de un campo no se pierde: lo que cerraría o repintaría ese campo
+       * espera a que acabe el toque (en el iPhone, el foco se va después de levantar el dedo). */
+      var tocando = false, tToque = 0, trasElToque = [];
+      function acabaToque() { clearTimeout(tToque); tocando = false; var fs = trasElToque; trasElToque = []; fs.forEach(function (fn) { fn(); }); }
+      function trasToque(fn) { trasElToque.push(fn); if (!tocando) setTimeout(function () { if (!tocando) acabaToque(); }, 0); }
+      velo.addEventListener('pointerdown', function () { tocando = true; clearTimeout(tToque); tToque = setTimeout(acabaToque, 1500); }, true);
+      ['pointerup', 'pointercancel'].forEach(function (t) { velo.addEventListener(t, function () { if (tocando) { clearTimeout(tToque); tToque = setTimeout(acabaToque, 350); } }, true); });
+      velo.addEventListener('click', function () { if (tocando) { clearTimeout(tToque); tToque = setTimeout(acabaToque, 0); } }, true);
+      /** T1127 · El segundo toque de un doble toque en «Añadir», con la ventana ya cerrada, no abre lo que había debajo. */
+      function tragarToque(desde) {
+        var queda = 600 - (Date.now() - desde); if (queda <= 0) return;
+        var no = function (ev) { ev.stopPropagation(); ev.preventDefault(); };
+        document.addEventListener('click', no, true);
+        setTimeout(function () { document.removeEventListener('click', no, true); }, queda);
       }
       var alCerrar = null; // T0643: lo que se hace si la ventana se cierra sin terminar (el siguiente paso: volver atrás)
       var relAps = {}, relAbiertas = {}, relDeFicha = ''; // T0651: lo de dentro de la ficha abierta (cada uno, como apartado) y las filas abiertas
@@ -30,6 +82,13 @@
       }
       atrasDe = function (st) {
         if (saltarPop) { saltarPop--; if (!saltarPop && tras) { var t = tras; tras = ''; apuntarFicha(t); } return true; }
+        // T1127: con algo abierto encima de la ficha (ambientes, la cámara, clasificar), atrás cierra eso y la ficha sigue.
+        // Si ese paso lo ha puesto lo de encima (vuelve a esta misma ficha), lo cierra lo de encima.
+        if (fichaVent && String((st && st.fichaLi) || '') !== fichaVent && document.querySelector('.amb-velo,.tf-velo,.tc-velo')) {
+          document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
+          try { history.pushState(Object.assign({}, history.state || {}, { fichaLi: fichaVent }), '', location.pathname + dirFicha(location.search, fichaVent, editables(BASE)) + location.hash); } catch (e) {}
+          return true;
+        }
         var q = queHacerAtras(st, velo.classList.contains('abierto') ? fichaVent : '');
         if (!q) return false;
         if (q.hacer === 'cerrar') cerrarVentana(true);
@@ -39,6 +98,7 @@
       /** Cierra la ventana; si es una ficha abierta desde la lista, también su entrada del historial (salvo con «seguir»: la
        *  cierra atrás, o se abre otra en su lugar). */
       function cerrarVentana(seguir) {
+        salir(); alDiaFicha = null; // T1127
         var al = alCerrar; alCerrar = null;
         if (al) al();
         var eraFicha = fichaVent; fichaVent = '';
@@ -106,6 +166,7 @@
         if (cp.ids) {
           // Una columna que apunta a otra tabla: se elige por el nombre y se guarda el código.
           var ns = Object.keys(cp.ids);
+          if (cp.ref === a.tabla && f && !vacio(f[a.clave])) ns = ns.filter(function (n) { return String(cp.ids[n]) !== String(f[a.clave]); }); // T1127: nadie va «a través de» sí mismo
           // T0679: un campo con colores (la fase, el estado) se elige en una pastilla de su color, no en un desplegable gris.
           var nv = ns.filter(function (n) { return String(cp.ids[n]) === String(v); })[0];
           var mp = {}; if (cp.colores) ns.forEach(function (n) { if (cp.colores[n]) mp[cp.ids[n]] = cp.colores[n]; });

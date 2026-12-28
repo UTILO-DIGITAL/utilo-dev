@@ -287,8 +287,21 @@
         });
       });
     }
+    // T1127: «valida», en los campos de la sección y en los de lo relacionado.
+    var malValida = function (cs, q) {
+      Object.keys(cs || {}).forEach(function (c) {
+        var v = (cs[c] || {}).valida, num = /^(importe|numero|porcentaje)$/.test(cs[c].tipo || '');
+        if (v === undefined || v === 'cifra' || v === 'codigo') return;
+        if (v !== true && v !== 'mas0') errores.push(donde + q + c + '.valida tiene que ser true, "mas0", "cifra" o "codigo".');
+        else if (!num && !(v === true && cs[c].tipo === 'email')) errores.push(donde + q + c + '.valida: ' + JSON.stringify(v) + ' es para un número' + (v === true ? ' o un correo' : '') + ' (su tipo).');
+      });
+    };
+    malValida(ap.campos, 'CAMPOS.');
     ap.relacionados.forEach(function (r) {
       var q = 'lo relacionado «' + (r.titulo || r.tabla) + '»';
+      malValida(r.campos, q + ', ');
+      if (r.suma && (!r.suma.campo || (r.columnas || []).indexOf(r.suma.campo) < 0)) errores.push(donde + q + ': suma.campo tiene que ser una de sus columnas.');
+      if (r.buscar && (!Array.isArray(r.buscar) || !r.elegir)) errores.push(donde + q + ': buscar es una lista de columnas y va con elegir.');
       // T0691: «juntar», cada fuente con su tabla, su campo, con quién y la columna de esta con la que se cruza.
       if (r.juntar) {
         lista(r.juntar).forEach(function (j, i) {

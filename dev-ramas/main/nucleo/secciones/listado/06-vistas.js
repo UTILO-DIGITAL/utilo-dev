@@ -1,6 +1,11 @@
   /** T0641 · Si quien ha entrado ve lo relacionado: sin «perfiles», todos; con ellos, esos perfiles y quien administra (la
    *  comparativa de una marca lleva lo que le cuesta a Marta: no para el perfil Ayuda, que no ve costes). */
-  function veRelacionado(r, quien) { return !r.perfiles || !!(quien && quien.admin) || lista(r.perfiles).indexOf(quien && quien.perfil) >= 0; }
+  function veRelacionado(r, quien) {
+    if (!r.perfiles || (quien && quien.admin)) return true;
+    // T1127: también por sus roles («equipo»): con Supabase, «perfil» es el nombre del rol («Equipo»). Como listasAnadir (T0791).
+    var ps = lista(r.perfiles), mios = [quien && quien.perfil].concat(lista(quien && quien.roles).map(function (x) { return x && x.rol ? x.rol : x; }));
+    return mios.some(function (p) { return p && ps.indexOf(p) >= 0; });
+  }
   /** T0641 · Lo que enseña la tarjeta de lo relacionado: la línea, lo de debajo, el cara a cara y el detalle. */
   function camposTarjeta(r) {
     var t = r.tarjeta || {}, cs = [].concat(lista(t.titulo), t.linea || [], t.debajo || [], t.detalle || []);
@@ -81,6 +86,17 @@
 
   /* ---------- T0689 · la ficha guarda sola, campo a campo ---------- */
 
+  /** T1127 · Un campo de fecha con «fin» (Empieza y Termina): por qué no valen juntos ('' si valen): termina antes de empezar. */
+  function alReves(a, c, s, fila) {
+    var r = '';
+    Object.keys(a.campos || {}).forEach(function (ini) {
+      var fin = a.campos[ini].fin; if (!fin || r || (c && c !== ini && c !== fin)) return;
+      var d1 = aFecha(c === ini ? s : (fila || {})[ini]), d2 = aFecha(c === fin ? s : (fila || {})[fin]);
+      if (d1 && d2 && d2 < d1) r = 'Termina (' + fechaCorta(d2) + ') antes de empezar (' + fechaCorta(d1) + '). Mira las dos fechas.';
+    });
+    return r;
+  }
+
   /**
    * Lo que se guarda al cambiar el campo c de una ficha que ya está (crudo: lo que tiene la fila) al valor v (lo de la
    * entrada) → { cambios, error }. Las reglas que tenía «Guardar»: lo prohibido no se guarda, una obligatoria no se queda
@@ -93,6 +109,8 @@
     var p = prohibido(s, prohib || []);
     if (p.length) return { cambios: {}, error: textoProhibido(p) };
     if (s === '' && (a.obligatorias || []).indexOf(c) >= 0) return { cambios: {}, error: 'Falta ' + cp.titulo + ': no se puede quedar vacío.' };
+    var nv0 = noVale(cp, s) || alReves(a, c, s, crudo); // T1127
+    if (nv0 && s !== antes) return { cambios: {}, error: nv0 };
     var esNum = /^(importe|numero|porcentaje)$/.test(cp.tipo || '');
     var nv = deEscrito(cp, s), pc = cp.tipo === 'porcentaje'; // T0714: un porcentaje, escrito en % y guardado como parte
     var igual = esNum && typeof nv === 'number' && antes !== '' && !isNaN(aNumero(antes)) ? (pc ? pctVer(nv) === pctVer(antes) : nv === aNumero(antes)) : s === antes;
@@ -109,7 +127,7 @@
    */
   function textoCambio(a, c, v, valores, prohib) {
     var cp = campo(a, c), s = String(v == null ? '' : v).trim(), x = {}; x[c] = s;
-    if (!s) return cp.titulo + ': sin ' + String(cp.titulo).toLowerCase();
+    if (!s) return cp.titulo + ': ' + sinDe(cp).charAt(0).toLowerCase() + sinDe(cp).slice(1); // T1127: con su «sin» («Es: sin clasificar»)
     if (cp.ids || cp.opciones) return cp.titulo + ': ' + s;
     return cp.titulo + ': ' + (cp.tipo === 'nota' || cp.tipo === 'texto' ? textoCorto(s, 40) : verTexto(cp, x, valores || {}, prohib || []));
   }

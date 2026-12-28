@@ -30,7 +30,9 @@
   }
   /** Lo que da historial_fila (del más nuevo al más viejo: { cuando, que, quien, sistema, antes, despues }), como entradas. */
   function historialDeBase(filas) {
-    return lista(filas).map(function (r) {
+    // T1127: un código que se vuelve a usar (la marca M-033, borrada, y otra M-033) no trae lo de la anterior: hasta su alta.
+    var fs = lista(filas), alta = fs.map(function (r) { return r.que; }).indexOf('Alta');
+    return (alta < 0 ? fs : fs.slice(0, alta + 1)).map(function (r) {
       var a = r.antes || {}, d = r.despues || {};
       var e = { cuando: String(r.cuando || ''), quien: String(r.quien || ''), sistema: !!r.sistema, alta: r.que === 'Alta', cambios: [], texto: '' };
       if (r.que === 'Cambio') Object.keys(d).concat(Object.keys(a).filter(function (k) { return !(k in d); })).forEach(function (k) {
@@ -61,7 +63,7 @@
   /**
    * Las líneas del historial como se enseñan, de la más nueva a la más vieja. Solo lo que se ve en la ficha: cols, las
    * columnas que enseña (lo demás, el LOG, lo de otras vistas, lo que no ve su perfil, no sale); tituloDe(c), su nombre
-   * («Primer contacto por»); val(c, v), un valor de esa columna como en la ficha (el nombre de una referencia, la fecha, el
+   * («Primer contacto por»); val(c, v, deAntes), un valor de esa columna como en la ficha (el nombre de una referencia, la fecha, el
    * importe). Un cambio de lo que no se ve no deja línea; un alta, sí («La añadió»). Lo que hizo el sistema sale sin quién.
    * → [{ dia, hora, quien, alta, cambios: [{ titulo, antes, despues }], texto }]
    */
@@ -71,7 +73,7 @@
     var out = [];
     lista(entradas).forEach(function (e) {
       var cs = e.cambios.filter(function (x) { return ver[x[0]]; }).map(function (x) {
-        return { titulo: tituloDe(x[0]), antes: vacio(x[1]) ? '' : val(x[0], x[1]), despues: vacio(x[2]) ? '' : val(x[0], x[2]) };
+        return { titulo: tituloDe(x[0]), antes: vacio(x[1]) ? '' : val(x[0], x[1], true), despues: vacio(x[2]) ? '' : val(x[0], x[2]) };
       }).filter(function (x) { return x.antes !== x.despues; });
       if (!e.alta && !cs.length && !e.texto) return;
       // El LOG puede traer un texto libre con nombres de columna (una carga, Claude): sale tal cual solo si no hay nada más.
