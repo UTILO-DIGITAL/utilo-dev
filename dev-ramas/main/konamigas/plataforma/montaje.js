@@ -19,7 +19,7 @@ window.NUCLEO_MONTAJE = {
    "titulo": "Hoy",
    "icono": "<rect x=\"3.5\" y=\"5\" width=\"17\" height=\"15.5\" rx=\"2\"/><path d=\"M3.5 9.5h17M8 3v4M16 3v4M9 14.5l2 2 4-4\"/>",
    "web": "konamigas/secciones/hoy.js",
-   "version": "83ab279c77",
+   "version": "1b6567d4a5",
    "perfiles": [
     "socio",
     "gestor",
@@ -41,7 +41,7 @@ window.NUCLEO_MONTAJE = {
    "titulo": "Tareas",
    "icono": "<rect x=\"4\" y=\"3.5\" width=\"16\" height=\"17\" rx=\"2\"/><path d=\"M8 8.5l1.5 1.5 2.5-2.5M8 14.5l1.5 1.5 2.5-2.5M14.5 9h2.5M14.5 15h2.5\"/>",
    "web": "konamigas/secciones/tablero.js",
-   "version": "080d56d9f7",
+   "version": "2577a9c61c",
    "perfiles": [
     "socio",
     "gestor",
@@ -68,7 +68,7 @@ window.NUCLEO_MONTAJE = {
    "titulo": "Partidos",
    "icono": "<rect x=\"3.5\" y=\"5\" width=\"17\" height=\"15.5\" rx=\"2\"/><path d=\"M3.5 9.5h17M8 3v4M16 3v4\"/><circle cx=\"12\" cy=\"15\" r=\"2.6\"/>",
    "web": "konamigas/secciones/miarea.js",
-   "version": "c4c995e60c",
+   "version": "39fe6cb697",
    "perfiles": [
     "capitana",
     "jugadora"
@@ -86,7 +86,7 @@ window.NUCLEO_MONTAJE = {
    "titulo": "Equipo",
    "icono": "<circle cx=\"9\" cy=\"9\" r=\"3\"/><circle cx=\"16.5\" cy=\"10\" r=\"2.5\"/><path d=\"M3.5 19c.8-3 3-4.5 5.5-4.5s4.7 1.5 5.5 4.5M14.5 15c2.6-.4 4.8.9 5.6 3.5\"/>",
    "web": "konamigas/secciones/miequipo.js",
-   "version": "082411ee88",
+   "version": "7c12bc7dc9",
    "perfiles": [
     "capitana",
     "jugadora"
@@ -102,7 +102,7 @@ window.NUCLEO_MONTAJE = {
    "titulo": "Equipos",
    "icono": "<circle cx=\"9\" cy=\"8\" r=\"3.2\"/><path d=\"M3 19.5c.6-3.3 3-5.2 6-5.2s5.4 1.9 6 5.2\"/><circle cx=\"17\" cy=\"9\" r=\"2.5\"/><path d=\"M16.5 14.3c2.4.1 4 1.7 4.5 4.6\"/>",
    "web": "konamigas/secciones/equipos.js",
-   "version": "aa4effc440",
+   "version": "7220c44a32",
    "perfiles": [
     "socio",
     "gestor"
@@ -164,7 +164,7 @@ window.NUCLEO_MONTAJE = {
    "titulo": "Economía",
    "icono": "<path d=\"M17.5 6.2A7 7 0 1 0 17.5 17.8\"/><path d=\"M4.5 10.5h9M4.5 13.5h9\"/>",
    "web": "konamigas/secciones/finanzas.js",
-   "version": "679b13e680",
+   "version": "a044e22abc",
    "perfiles": [
     "socio"
    ],
@@ -204,7 +204,7 @@ window.NUCLEO_MONTAJE = {
    "titulo": "Camisetas",
    "icono": "<path d=\"M9 3.5L4 6l-1.5 4.5 3 1V20.5h13V11.5l3-1L20 6l-5-2.5c-.4 1.5-1.6 2.5-3 2.5s-2.6-1-3-2.5z\"/>",
    "web": "konamigas/secciones/equipaciones.js",
-   "version": "2b906f411d",
+   "version": "3ea5aeeada",
    "perfiles": [
     "socio",
     "arbitro",
@@ -239,7 +239,7 @@ window.NUCLEO_MONTAJE = {
    "titulo": "Ligas",
    "icono": "<path d=\"M8 4h8v5a4 4 0 0 1-8 0z\"/><path d=\"M8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4\"/><path d=\"M12 13v4M9 20h6\"/>",
    "web": "konamigas/secciones/competicion.js",
-   "version": "d7b0fb0334",
+   "version": "c945ff9582",
    "perfiles": "todos",
    "config": {},
    "api": [
@@ -285,7 +285,7 @@ window.NUCLEO_MONTAJE = {
    "titulo": "Temporada",
    "icono": "<circle cx=\"5.5\" cy=\"18\" r=\"2\"/><circle cx=\"18.5\" cy=\"6\" r=\"2\"/><path d=\"M7.5 18h7a3 3 0 0 0 0-6h-5a3 3 0 0 1 0-6h7\"/>",
    "web": "konamigas/secciones/temporada.js",
-   "version": "cc9bcb9836",
+   "version": "a006c1dc22",
    "perfiles": [
     "socio"
    ],
@@ -316,7 +316,7 @@ window.NUCLEO_MONTAJE = {
    "titulo": "Ajustes",
    "icono": "<path d=\"M4 7h10M18 7h2M4 17h4M12 17h8\"/><circle cx=\"16\" cy=\"7\" r=\"2\"/><circle cx=\"10\" cy=\"17\" r=\"2\"/>",
    "web": "konamigas/secciones/configuracion.js",
-   "version": "cfc1b2d306",
+   "version": "9f4c26ab0c",
    "perfiles": [
     "socio"
    ],
@@ -339,7 +339,7 @@ window.NUCLEO_MONTAJE = {
    "titulo": "La web",
    "icono": "<circle cx=\"12\" cy=\"12\" r=\"8.5\"/><path d=\"M3.5 12h17M12 3.5c2.6 2.4 3.8 5.3 3.8 8.5s-1.2 6.1-3.8 8.5c-2.6-2.4-3.8-5.3-3.8-8.5s1.2-6.1 3.8-8.5z\"/>",
    "web": "konamigas/secciones/laweb.js",
-   "version": "f15781ca38",
+   "version": "fe2330e823",
    "perfiles": [
     "socio"
    ],
@@ -354,7 +354,7 @@ window.NUCLEO_MONTAJE = {
    "titulo": "Pedir a Utilo",
    "icono": "<path d=\"M4 5h16v11H9l-5 4z\"/><path d=\"M8 9h8M8 12h5\"/>",
    "web": "nucleo/secciones/pedir.js",
-   "version": "c173b50793",
+   "version": "cbce1ab200",
    "perfiles": [
     "socio"
    ],
@@ -376,7 +376,7 @@ window.NUCLEO_MONTAJE = {
    "titulo": "Cómo se hace",
    "icono": "<path d=\"M4 5a2 2 0 0 1 2-2h14v16H6a2 2 0 0 0-2 2z\"/><path d=\"M4 21h16M8 7h8M8 11h5\"/>",
    "web": "konamigas/secciones/guias.js",
-   "version": "8eab79eb92",
+   "version": "4b4fad15d8",
    "perfiles": [],
    "config": {},
    "api": [],

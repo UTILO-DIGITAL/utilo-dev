@@ -16,7 +16,7 @@ window.NUCLEO_MONTAJE = {
    "titulo": "Para mí",
    "icono": "<path d=\"M4 13h4l2 3h4l2-3h4\"/><path d=\"M6.5 5h11L20 13v6H4v-6z\"/>",
    "web": "utilo/secciones/parami.js",
-   "version": "9b85a868c3",
+   "version": "7df0b6aa76",
    "perfiles": "todos",
    "config": {},
    "api": [
@@ -42,7 +42,7 @@ window.NUCLEO_MONTAJE = {
    "titulo": "Tareas",
    "icono": "<rect x=\"3\" y=\"4\" width=\"5\" height=\"16\" rx=\"1\"/><rect x=\"10\" y=\"4\" width=\"5\" height=\"11\" rx=\"1\"/><rect x=\"17\" y=\"4\" width=\"4\" height=\"7\" rx=\"1\"/>",
    "web": "utilo/secciones/tablero.js",
-   "version": "7f1509d151",
+   "version": "146a9300ac",
    "perfiles": "todos",
    "config": {
     "VISTA": "ocho",
@@ -70,7 +70,7 @@ window.NUCLEO_MONTAJE = {
    "titulo": "Entregas",
    "icono": "<path d=\"M3 7l9-4 9 4-9 4-9-4z\"/><path d=\"M3 7v10l9 4 9-4V7\"/><path d=\"M12 11v10\"/>",
    "web": "utilo/secciones/entregas.js",
-   "version": "246ac4deec",
+   "version": "293499a5a5",
    "perfiles": "todos",
    "config": {
     "VISTA": "Mapa",
@@ -89,7 +89,7 @@ window.NUCLEO_MONTAJE = {
    "titulo": "Bandeja",
    "icono": "<rect x=\"3\" y=\"5\" width=\"18\" height=\"14\" rx=\"2\"/><path d=\"M3 7l9 6 9-6\"/>",
    "web": "utilo/secciones/bandeja.js",
-   "version": "680c24e55c",
+   "version": "925ed55cea",
    "perfiles": [
     "admin",
     "responsable",
@@ -122,7 +122,7 @@ window.NUCLEO_MONTAJE = {
    "titulo": "Avance",
    "icono": "<path d=\"M3 17l6-6 4 4 8-8\"/><path d=\"M15 7h6v6\"/>",
    "web": "utilo/secciones/avance.js",
-   "version": "36904b60e5",
+   "version": "e8e21fa6c1",
    "perfiles": "todos",
    "config": {
     "DIAS": 60
@@ -137,7 +137,7 @@ window.NUCLEO_MONTAJE = {
    "titulo": "Comercial",
    "icono": "<path d=\"M3 5h18l-7 8v6l-4 2v-8z\"/>",
    "web": "utilo/secciones/comercial.js",
-   "version": "b2f129a7df",
+   "version": "bfa4187b9e",
    "perfiles": [
     "admin",
     "responsable",
@@ -154,7 +154,7 @@ window.NUCLEO_MONTAJE = {
    "titulo": "Uso",
    "icono": "<path d=\"M4 20V10\"/><path d=\"M10 20V4\"/><path d=\"M16 20v-7\"/><path d=\"M22 20H2\"/>",
    "web": "utilo/secciones/uso.js",
-   "version": "bc2e6b8b24",
+   "version": "8ca58b12e9",
    "perfiles": [
     "admin",
     "responsable"
@@ -203,13 +203,76 @@ window.NUCLEO_MONTAJE = {
    "titulo": "Lecciones",
    "icono": "<path d=\"M4 19.5V5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2.5z\"/><path d=\"M9 7h6\"/><path d=\"M9 11h4\"/>",
    "web": "utilo/secciones/lecciones.js",
-   "version": "4569f5210b",
+   "version": "2c4eac4fe6",
    "perfiles": [
     "admin"
    ],
    "config": {},
    "api": [
     "lecciones"
+   ]
+  },
+  {
+   "id": "ECONOMIA",
+   "modulo": "economia_utilo",
+   "titulo": "Economía",
+   "icono": "<circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M15.5 8.6a4 4 0 1 0 0 6.8M7.5 10.5h6M7.5 13.5h6\"/>",
+   "web": "nucleo/secciones/economia.js",
+   "version": "b403ca0940",
+   "perfiles": [
+    "admin"
+   ],
+   "config": {
+    "PERIODO": "",
+    "NOMBRE_PERIODO": "Año",
+    "DESGLOSE": "",
+    "NOMBRE_DESGLOSE": "",
+    "NOMBRE_VENTA": "",
+    "PIDE_CONTRAPARTE": "No",
+    "ALTA_CONTRAPARTE": [
+     "Herramienta",
+     "Cliente",
+     "Proveedor",
+     "Gestoría",
+     "Otro"
+    ],
+    "SERIE_EMITIDAS": "FE.",
+    "SERIE_RECTIFICATIVAS": "FR.",
+    "REPARTO": "",
+    "PREPARA_PRESUPUESTO": "",
+    "MEDIDAS": {},
+    "PESTANAS": "RESUMEN, SUSCRIPCIONES, MOVIMIENTOS, PENDIENTE, FACTURAS, CAJA, PRESUPUESTO, GESTORIA",
+    "AYUDA": "",
+    "FACTURA_LINEAS": "Sí",
+    "FACTURA_PDF": "No",
+    "GESTORIA_CORREO": "No",
+    "FACTURA_EMISOR": {},
+    "FACTURA_PAGO": "",
+    "FACTURA_PIE": "",
+    "ARTICULOS": {},
+    "VENTAS": "",
+    "SUSCRIPCIONES": "SUSCRIPCIONES",
+    "MARGEN_MINIMO": "",
+    "CUENTAS_PERSONALES": "Personal",
+    "CUENTAS_CAPITAL": "Capital",
+    "CLIENTES": {},
+    "FACTURA_LOGO": "",
+    "TICKETS_CARPETA": "",
+    "LINEAS_VENTA": "No",
+    "ANTICIPO_MARCA": {},
+    "FACTURAR": "",
+    "VIENE_DE": {},
+    "MONEDAS": {
+     "$": {
+      "nombre": "dólares",
+      "aproximado": 1.16
+     }
+    },
+    "FACTURA_CARPETA": ""
+   },
+   "api": [],
+   "cubos": [
+    "tickets"
    ]
   }
  ],
@@ -234,6 +297,693 @@ window.NUCLEO_MONTAJE = {
  "esquema": {
   "zona": "Europe/Madrid",
   "tablas": {
+   "MOVIMIENTOS": {
+    "db": "movimientos",
+    "clave": "ID",
+    "prefijo": "MOV",
+    "columnas": [
+     {
+      "nombre": "ID",
+      "tipo": "id",
+      "obligatoria": true
+     },
+     {
+      "nombre": "FECHA",
+      "tipo": "fecha",
+      "obligatoria": true
+     },
+     {
+      "nombre": "TIPO",
+      "tipo": "lista",
+      "obligatoria": true,
+      "valores": [
+       "Ingreso",
+       "Gasto",
+       "Interno"
+      ]
+     },
+     {
+      "nombre": "CONCEPTO",
+      "tipo": "texto",
+      "obligatoria": true
+     },
+     {
+      "nombre": "ID_CATEGORIA",
+      "tipo": "ref",
+      "ref": "CATEGORIAS"
+     },
+     {
+      "nombre": "BASE",
+      "tipo": "importe",
+      "obligatoria": true
+     },
+     {
+      "nombre": "TIPO_IVA",
+      "tipo": "lista",
+      "obligatoria": true,
+      "valores": [
+       "21%",
+       "10%",
+       "4%",
+       "0%"
+      ]
+     },
+     {
+      "nombre": "ID_CUENTA",
+      "tipo": "ref",
+      "obligatoria": true,
+      "ref": "CUENTAS"
+     },
+     {
+      "nombre": "ID_CUENTA_DESTINO",
+      "tipo": "ref",
+      "ref": "CUENTAS"
+     },
+     {
+      "nombre": "ID_CONTRAPARTE",
+      "tipo": "ref",
+      "ref": "CONTRAPARTES"
+     },
+     {
+      "nombre": "ID_FACTURA",
+      "tipo": "ref",
+      "ref": "FACTURAS"
+     },
+     {
+      "nombre": "NOTAS",
+      "tipo": "texto"
+     },
+     {
+      "nombre": "LOG",
+      "tipo": "log"
+     },
+     {
+      "nombre": "RETENCION",
+      "tipo": "lista",
+      "valores": [
+       "0%",
+       "7%",
+       "15%"
+      ]
+     },
+     {
+      "nombre": "ID_SUSCRIPCION",
+      "tipo": "ref",
+      "ref": "SUSCRIPCIONES"
+     }
+    ],
+    "restricciones": {
+     "movimientos_pkey": [
+      "ID"
+     ],
+     "movimientos_id_formato": [
+      "ID"
+     ],
+     "movimientos_tipo_valores": [
+      "TIPO"
+     ],
+     "movimientos_id_categoria_fkey": [
+      "ID_CATEGORIA"
+     ],
+     "movimientos_tipo_iva_valores": [
+      "TIPO_IVA"
+     ],
+     "movimientos_id_cuenta_fkey": [
+      "ID_CUENTA"
+     ],
+     "movimientos_id_cuenta_destino_fkey": [
+      "ID_CUENTA_DESTINO"
+     ],
+     "movimientos_id_contraparte_fkey": [
+      "ID_CONTRAPARTE"
+     ],
+     "movimientos_id_factura_fkey": [
+      "ID_FACTURA"
+     ],
+     "movimientos_retencion_valores": [
+      "RETENCION"
+     ],
+     "movimientos_id_suscripcion_fkey": [
+      "ID_SUSCRIPCION"
+     ]
+    }
+   },
+   "SUSCRIPCIONES": {
+    "db": "suscripciones",
+    "clave": "ID",
+    "prefijo": "SUS",
+    "columnas": [
+     {
+      "nombre": "ID",
+      "tipo": "id",
+      "obligatoria": true
+     },
+     {
+      "nombre": "SERVICIO",
+      "tipo": "texto",
+      "obligatoria": true
+     },
+     {
+      "nombre": "PARA_QUE",
+      "tipo": "texto"
+     },
+     {
+      "nombre": "COBRO",
+      "tipo": "lista",
+      "obligatoria": true,
+      "valores": [
+       "Cada mes",
+       "Cada año",
+       "Según uso"
+      ]
+     },
+     {
+      "nombre": "MONEDA",
+      "tipo": "lista",
+      "obligatoria": true,
+      "valores": [
+       "€",
+       "$"
+      ]
+     },
+     {
+      "nombre": "IMPORTE",
+      "tipo": "importe"
+     },
+     {
+      "nombre": "TOPE",
+      "tipo": "importe"
+     },
+     {
+      "nombre": "USO",
+      "tipo": "importe"
+     },
+     {
+      "nombre": "USO_FECHA",
+      "tipo": "fecha"
+     },
+     {
+      "nombre": "PROXIMO_COBRO",
+      "tipo": "fecha"
+     },
+     {
+      "nombre": "ID_CONTRAPARTE",
+      "tipo": "ref",
+      "ref": "CONTRAPARTES"
+     },
+     {
+      "nombre": "ID_CATEGORIA",
+      "tipo": "ref",
+      "ref": "CATEGORIAS"
+     },
+     {
+      "nombre": "ID_CUENTA",
+      "tipo": "ref",
+      "ref": "CUENTAS"
+     },
+     {
+      "nombre": "BAJA",
+      "tipo": "fecha"
+     },
+     {
+      "nombre": "LOG",
+      "tipo": "log"
+     }
+    ],
+    "restricciones": {
+     "suscripciones_pkey": [
+      "ID"
+     ],
+     "suscripciones_id_formato": [
+      "ID"
+     ],
+     "suscripciones_cobro_valores": [
+      "COBRO"
+     ],
+     "suscripciones_moneda_valores": [
+      "MONEDA"
+     ],
+     "suscripciones_id_contraparte_fkey": [
+      "ID_CONTRAPARTE"
+     ],
+     "suscripciones_id_categoria_fkey": [
+      "ID_CATEGORIA"
+     ],
+     "suscripciones_id_cuenta_fkey": [
+      "ID_CUENTA"
+     ],
+     "suscripciones_servicio_key": [
+      "SERVICIO"
+     ]
+    }
+   },
+   "CATEGORIAS": {
+    "db": "categorias",
+    "clave": "ID",
+    "prefijo": "CAT",
+    "columnas": [
+     {
+      "nombre": "ID",
+      "tipo": "id",
+      "obligatoria": true
+     },
+     {
+      "nombre": "NOMBRE",
+      "tipo": "texto",
+      "obligatoria": true
+     },
+     {
+      "nombre": "TIPO",
+      "tipo": "lista",
+      "obligatoria": true,
+      "valores": [
+       "Ingreso",
+       "Gasto"
+      ]
+     },
+     {
+      "nombre": "GRUPO",
+      "tipo": "texto"
+     },
+     {
+      "nombre": "LOG",
+      "tipo": "log"
+     }
+    ],
+    "restricciones": {
+     "categorias_pkey": [
+      "ID"
+     ],
+     "categorias_id_formato": [
+      "ID"
+     ],
+     "categorias_tipo_valores": [
+      "TIPO"
+     ],
+     "categorias_nombre_key": [
+      "NOMBRE"
+     ]
+    }
+   },
+   "CUENTAS": {
+    "db": "cuentas",
+    "clave": "ID",
+    "prefijo": "CUE",
+    "columnas": [
+     {
+      "nombre": "ID",
+      "tipo": "id",
+      "obligatoria": true
+     },
+     {
+      "nombre": "NOMBRE",
+      "tipo": "texto",
+      "obligatoria": true
+     },
+     {
+      "nombre": "TIPO",
+      "tipo": "lista",
+      "obligatoria": true,
+      "valores": [
+       "Banco",
+       "Caja",
+       "Personal",
+       "Capital"
+      ]
+     },
+     {
+      "nombre": "LOG",
+      "tipo": "log"
+     }
+    ],
+    "restricciones": {
+     "cuentas_pkey": [
+      "ID"
+     ],
+     "cuentas_id_formato": [
+      "ID"
+     ],
+     "cuentas_tipo_valores": [
+      "TIPO"
+     ],
+     "cuentas_nombre_key": [
+      "NOMBRE"
+     ]
+    }
+   },
+   "CONTRAPARTES": {
+    "db": "contrapartes",
+    "clave": "ID",
+    "prefijo": "CTR",
+    "columnas": [
+     {
+      "nombre": "ID",
+      "tipo": "id",
+      "obligatoria": true
+     },
+     {
+      "nombre": "NOMBRE",
+      "tipo": "texto",
+      "obligatoria": true
+     },
+     {
+      "nombre": "TIPO",
+      "tipo": "lista",
+      "obligatoria": true,
+      "valores": [
+       "Cliente",
+       "Proveedor",
+       "Gestoría",
+       "Herramienta",
+       "Otro"
+      ]
+     },
+     {
+      "nombre": "CONTACTO",
+      "tipo": "texto"
+     },
+     {
+      "nombre": "NIF",
+      "tipo": "texto"
+     },
+     {
+      "nombre": "DIRECCION",
+      "tipo": "texto"
+     },
+     {
+      "nombre": "NOTAS",
+      "tipo": "texto"
+     },
+     {
+      "nombre": "LOG",
+      "tipo": "log"
+     }
+    ],
+    "restricciones": {
+     "contrapartes_pkey": [
+      "ID"
+     ],
+     "contrapartes_id_formato": [
+      "ID"
+     ],
+     "contrapartes_tipo_valores": [
+      "TIPO"
+     ],
+     "contrapartes_nombre_key": [
+      "NOMBRE"
+     ]
+    }
+   },
+   "FACTURAS": {
+    "db": "facturas",
+    "clave": "ID",
+    "prefijo": "FAC",
+    "columnas": [
+     {
+      "nombre": "ID",
+      "tipo": "id",
+      "obligatoria": true
+     },
+     {
+      "nombre": "TIPO",
+      "tipo": "lista",
+      "obligatoria": true,
+      "valores": [
+       "Emitida",
+       "Recibida",
+       "Ticket"
+      ]
+     },
+     {
+      "nombre": "NUMERO",
+      "tipo": "texto",
+      "obligatoria": true
+     },
+     {
+      "nombre": "FECHA",
+      "tipo": "fecha",
+      "obligatoria": true
+     },
+     {
+      "nombre": "ID_CONTRAPARTE",
+      "tipo": "ref",
+      "ref": "CONTRAPARTES"
+     },
+     {
+      "nombre": "BASE",
+      "tipo": "importe",
+      "obligatoria": true
+     },
+     {
+      "nombre": "TIPO_IVA",
+      "tipo": "lista",
+      "obligatoria": true,
+      "valores": [
+       "21%",
+       "10%",
+       "4%",
+       "0%"
+      ]
+     },
+     {
+      "nombre": "ARCHIVO_URL",
+      "tipo": "texto"
+     },
+     {
+      "nombre": "ESTADO",
+      "tipo": "lista",
+      "valores": [
+       "Pendiente",
+       "Pagada",
+       "Anulada"
+      ]
+     },
+     {
+      "nombre": "NOTAS",
+      "tipo": "texto"
+     },
+     {
+      "nombre": "LOG",
+      "tipo": "log"
+     },
+     {
+      "nombre": "RETENCION",
+      "tipo": "lista",
+      "valores": [
+       "0%",
+       "7%",
+       "15%"
+      ]
+     },
+     {
+      "nombre": "CLASE",
+      "tipo": "lista",
+      "valores": [
+       "Anticipo",
+       "Rectificativa"
+      ]
+     },
+     {
+      "nombre": "RECTIFICA",
+      "tipo": "texto"
+     },
+     {
+      "nombre": "CAUSA",
+      "tipo": "texto"
+     }
+    ],
+    "restricciones": {
+     "facturas_pkey": [
+      "ID"
+     ],
+     "facturas_id_formato": [
+      "ID"
+     ],
+     "facturas_tipo_valores": [
+      "TIPO"
+     ],
+     "facturas_id_contraparte_fkey": [
+      "ID_CONTRAPARTE"
+     ],
+     "facturas_tipo_iva_valores": [
+      "TIPO_IVA"
+     ],
+     "facturas_estado_valores": [
+      "ESTADO"
+     ],
+     "facturas_retencion_valores": [
+      "RETENCION"
+     ],
+     "facturas_clase_valores": [
+      "CLASE"
+     ],
+     "facturas_tipo_numero_key": [
+      "TIPO",
+      "NUMERO"
+     ]
+    }
+   },
+   "FACTURA_LINEAS": {
+    "db": "factura_lineas",
+    "clave": "ID",
+    "prefijo": "LIN",
+    "columnas": [
+     {
+      "nombre": "ID",
+      "tipo": "id",
+      "obligatoria": true
+     },
+     {
+      "nombre": "ID_FACTURA",
+      "tipo": "ref",
+      "obligatoria": true,
+      "ref": "FACTURAS"
+     },
+     {
+      "nombre": "CONCEPTO",
+      "tipo": "texto",
+      "obligatoria": true
+     },
+     {
+      "nombre": "DETALLE",
+      "tipo": "texto"
+     },
+     {
+      "nombre": "CANTIDAD",
+      "tipo": "numero"
+     },
+     {
+      "nombre": "UNIDAD",
+      "tipo": "texto"
+     },
+     {
+      "nombre": "PRECIO",
+      "tipo": "importe",
+      "obligatoria": true
+     },
+     {
+      "nombre": "IVA_INCLUIDO",
+      "tipo": "booleano"
+     },
+     {
+      "nombre": "LOG",
+      "tipo": "log"
+     }
+    ],
+    "restricciones": {
+     "factura_lineas_pkey": [
+      "ID"
+     ],
+     "factura_lineas_id_formato": [
+      "ID"
+     ],
+     "factura_lineas_id_factura_fkey": [
+      "ID_FACTURA"
+     ]
+    }
+   },
+   "EMPRESA": {
+    "db": "empresa",
+    "clave": "ID",
+    "prefijo": "EMP",
+    "columnas": [
+     {
+      "nombre": "ID",
+      "tipo": "id",
+      "obligatoria": true
+     },
+     {
+      "nombre": "NOMBRE",
+      "tipo": "texto"
+     },
+     {
+      "nombre": "NIF",
+      "tipo": "texto"
+     },
+     {
+      "nombre": "DIRECCION",
+      "tipo": "texto"
+     },
+     {
+      "nombre": "EMAIL",
+      "tipo": "texto"
+     },
+     {
+      "nombre": "TELEFONO",
+      "tipo": "texto"
+     },
+     {
+      "nombre": "WEB",
+      "tipo": "texto"
+     },
+     {
+      "nombre": "FORMA_PAGO",
+      "tipo": "texto"
+     },
+     {
+      "nombre": "PIE",
+      "tipo": "texto"
+     },
+     {
+      "nombre": "LOG",
+      "tipo": "log"
+     },
+     {
+      "nombre": "IBAN",
+      "tipo": "texto"
+     }
+    ],
+    "restricciones": {
+     "empresa_pkey": [
+      "ID"
+     ],
+     "empresa_id_formato": [
+      "ID"
+     ]
+    }
+   },
+   "PRESUPUESTOS": {
+    "db": "presupuestos",
+    "clave": "ID",
+    "prefijo": "PRS",
+    "columnas": [
+     {
+      "nombre": "ID",
+      "tipo": "id",
+      "obligatoria": true
+     },
+     {
+      "nombre": "ID_CATEGORIA",
+      "tipo": "ref",
+      "obligatoria": true,
+      "ref": "CATEGORIAS"
+     },
+     {
+      "nombre": "IMPORTE",
+      "tipo": "importe",
+      "obligatoria": true
+     },
+     {
+      "nombre": "NOTAS",
+      "tipo": "texto"
+     },
+     {
+      "nombre": "LOG",
+      "tipo": "log"
+     }
+    ],
+    "restricciones": {
+     "presupuestos_pkey": [
+      "ID"
+     ],
+     "presupuestos_id_formato": [
+      "ID"
+     ],
+     "presupuestos_id_categoria_fkey": [
+      "ID_CATEGORIA"
+     ]
+    }
+   },
    "INICIATIVAS": {
     "db": "iniciativas",
     "clave": "ID",
