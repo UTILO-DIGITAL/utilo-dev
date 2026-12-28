@@ -497,7 +497,18 @@
 
   /* ---------- pantallas de carga y de entrada ---------- */
 
-  function pantalla(html) { document.body.className = 'u'; document.body.innerHTML = '<div class="kz">' + html + '</div>'; }
+  /** T1137 · KANBAN.entrada: el nombre de lo que una web pone en su pantalla de entrar (window[nombre], cargado antes que este
+   *  archivo): { textos(frase) → la frase en otro idioma ('' si no la tiene), montar() → pone su cabecera, alCambiar(f) → f, al
+   *  cambiar de idioma }. Sin él (Telas, Utilo), la entrada es la de siempre. */
+  var ENT = (C.entrada && window[C.entrada]) || null, otraVez = null;
+  function te(s, o) {
+    return String((ENT && ENT.textos(s)) || s).replace(/\{([A-Z]+)\}/g, function (x, k) { return o && o[k] != null ? o[k] : x; });
+  }
+  if (ENT) ENT.alCambiar(function () { if ($('n-entrar') && otraVez) otraVez(); });
+  function pantalla(html) {
+    document.body.className = 'u'; document.body.innerHTML = '<div class="kz">' + html + '</div>';
+    if (ENT && $('n-entrar')) ENT.montar();
+  }
   function cargando(msg) { pantalla('<div class="kz-caja kz-centro" role="status"><div class="u-carga"></div><p>' + texto(msg || 'Cargando…') + '</p></div>'); }
   function falloPantalla(msg) {
     // T0948: sin onclick en línea (la CSP de la página no lo deja).
@@ -555,45 +566,47 @@
       guardar(c); borrarComo(); marco(c);
     }
     function paso1(msg) {
-      pantalla('<div class="kz-caja" id="n-entrar">' + bandaDev(ini.nucleo.dev) + '<h1>' + texto(titulo) + '</h1>' +
-        '<p class="kz-ayuda">' + texto(ant.persona ? 'Hola, ' + ant.persona.split(' ')[0] + '. Te enviamos un código a tu correo para volver a entrar.' :
-          'Escribe tu correo y te enviamos un código para entrar. Sin contraseñas.') + '</p>' +
-        '<form id="n-f-correo" class="kz-form" novalidate><label>Tu correo<input type="email" id="n-correo" autocomplete="email" inputmode="email" ' +
+      otraVez = function () { var i = $('n-correo'); if (i) correo = i.value; paso1(''); }; // T1137: en otro idioma, con el correo escrito
+      pantalla('<div class="kz-caja" id="n-entrar">' + bandaDev(ini.nucleo.dev) + '<h1>' + texto(te(titulo)) + '</h1>' +
+        '<p class="kz-ayuda">' + texto(ant.persona ? te('Hola, {N}. Te enviamos un código a tu correo para volver a entrar.', { N: ant.persona.split(' ')[0] }) :
+          te('Escribe tu correo y te enviamos un código para entrar. Sin contraseñas.')) + '</p>' +
+        '<form id="n-f-correo" class="kz-form" novalidate><label>' + te('Tu correo') + '<input type="email" id="n-correo" autocomplete="email" inputmode="email" ' +
           'autocapitalize="off" spellcheck="false" value="' + texto(correo) + '" required></label>' +
-        '<button type="submit" class="u-btn u-btn-accion">Enviarme un código</button></form>' +
-        (conGoogle ? '<p class="kz-o">o</p><button type="button" class="u-btn" id="n-google">' + (ant.persona ? 'Continuar con Google' : 'Entrar con Google') + '</button>' : '') +
-        '<p class="kz-aviso" id="n-aviso-entrar" role="alert">' + texto(msg || '') + '</p></div>');
+        '<button type="submit" class="u-btn u-btn-accion">' + te('Enviarme un código') + '</button></form>' +
+        (conGoogle ? '<p class="kz-o">' + te('o') + '</p><button type="button" class="u-btn" id="n-google">' + te(ant.persona ? 'Continuar con Google' : 'Entrar con Google') + '</button>' : '') +
+        '<p class="kz-aviso" id="n-aviso-entrar" role="alert">' + texto(te(msg || '')) + '</p></div>');
       var f = $('n-f-correo'), b = f.querySelector('button'), i = $('n-correo');
       f.onsubmit = function (e) {
         e.preventDefault();
-        b.disabled = true; b.textContent = 'Enviando…'; $('n-aviso-entrar').textContent = '';
+        b.disabled = true; b.textContent = te('Enviando…'); $('n-aviso-entrar').textContent = '';
         window.UG.pedirCodigo(i.value).then(function (c) { correo = c; paso2(''); }, function (x) {
-          b.disabled = false; b.textContent = 'Enviarme un código'; $('n-aviso-entrar').textContent = x.message; i.focus();
+          b.disabled = false; b.textContent = te('Enviarme un código'); $('n-aviso-entrar').textContent = te(x.message); i.focus();
         });
       };
       if (conGoogle) {
         var g = $('n-google');
         g.onclick = function () {
-          g.disabled = true; g.textContent = 'Entrando…';
+          g.disabled = true; g.textContent = te('Entrando…');
           window.UG.entrar().then(function () { return entrar(); }).then(listo, function (x) {
-            g.disabled = false; g.textContent = ant.persona ? 'Continuar con Google' : 'Entrar con Google';
-            $('n-aviso-entrar').textContent = window.UN.enClaro(x);
+            g.disabled = false; g.textContent = te(ant.persona ? 'Continuar con Google' : 'Entrar con Google');
+            $('n-aviso-entrar').textContent = te(window.UN.enClaro(x));
           });
         };
       }
       (i.value ? b : i).focus();
     }
     function paso2(msg) {
+      otraVez = function () { paso2(''); };
       var dev = !!ini.nucleo.dev;
-      pantalla('<div class="kz-caja" id="n-entrar">' + bandaDev(ini.nucleo.dev) + '<h1>' + texto(titulo) + '</h1>' +
-        '<p class="kz-ayuda">Te hemos enviado un código a <strong>' + texto(correo) + '</strong>. Escríbelo aquí: caduca en 10 minutos.</p>' +
-        '<form id="n-f-codigo" class="kz-form" novalidate><label>Código<input type="text" id="n-codigo" class="kz-codigo" inputmode="numeric" ' +
+      pantalla('<div class="kz-caja" id="n-entrar">' + bandaDev(ini.nucleo.dev) + '<h1>' + texto(te(titulo)) + '</h1>' +
+        '<p class="kz-ayuda">' + te('Te hemos enviado un código a {C}. Escríbelo aquí: caduca en 10 minutos.', { C: '<strong>' + texto(correo) + '</strong>' }) + '</p>' +
+        '<form id="n-f-codigo" class="kz-form" novalidate><label>' + te('Código') + '<input type="text" id="n-codigo" class="kz-codigo" inputmode="numeric" ' +
           'autocomplete="one-time-code" pattern="[0-9]*" maxlength="10" required></label>' +
-        '<button type="submit" class="u-btn u-btn-accion">Entrar</button></form>' +
-        '<p class="kz-aviso" id="n-aviso-entrar" role="alert">' + texto(msg || '') + '</p>' +
-        '<p class="kz-ayuda">¿No te llega? Mira en el correo no deseado. Si tampoco está, puede que ese correo no sea el que diste al apuntarte: pídeselo a quien te dio de alta.</p>' +
-        '<div class="kz-otros"><button type="button" class="u-btn" id="n-otro">Enviarme otro código</button>' +
-        '<button type="button" class="u-btn" id="n-cambiar">Usar otro correo</button></div>' +
+        '<button type="submit" class="u-btn u-btn-accion">' + te('Entrar') + '</button></form>' +
+        '<p class="kz-aviso" id="n-aviso-entrar" role="alert">' + texto(te(msg || '')) + '</p>' +
+        '<p class="kz-ayuda">' + te('¿No te llega? Mira en el correo no deseado. Si tampoco está, puede que ese correo no sea el que diste al apuntarte: pídeselo a quien te dio de alta.') + '</p>' +
+        '<div class="kz-otros"><button type="button" class="u-btn" id="n-otro">' + te('Enviarme otro código') + '</button>' +
+        '<button type="button" class="u-btn" id="n-cambiar">' + te('Usar otro correo') + '</button></div>' +
         (dev ? '<button type="button" class="u-btn" id="n-buzon">Ver el buzón de pruebas</button><div id="n-buzon-ver" class="kz-buzon" hidden></div>' : '') +
         '</div>');
       var f = $('n-f-codigo'), b = f.querySelector('button'), i = $('n-codigo');
@@ -607,20 +620,20 @@
       };
       f.onsubmit = function (e) {
         if (e && e.preventDefault) e.preventDefault();
-        b.disabled = true; b.textContent = 'Entrando…'; $('n-aviso-entrar').textContent = '';
+        b.disabled = true; b.textContent = te('Entrando…'); $('n-aviso-entrar').textContent = '';
         window.UG.entrarConCodigo(correo, i.value).then(function () { return entrar(); }).then(listo, function (x) {
-          b.disabled = false; b.textContent = 'Entrar';
-          $('n-aviso-entrar').textContent = window.UN.enClaro(x);
+          b.disabled = false; b.textContent = te('Entrar');
+          $('n-aviso-entrar').textContent = te(window.UN.enClaro(x));
           i.select(); i.focus();
         });
       };
       $('n-otro').onclick = function () {
         var o = $('n-otro');
-        o.disabled = true; o.textContent = 'Enviando…';
+        o.disabled = true; o.textContent = te('Enviando…');
         window.UG.pedirCodigo(correo).then(function () {
-          o.textContent = 'Enviado: mira tu correo'; $('n-aviso-entrar').textContent = '';
-          setTimeout(function () { if ($('n-otro')) { o.disabled = false; o.textContent = 'Enviarme otro código'; } }, 30000);
-        }, function (x) { o.disabled = false; o.textContent = 'Enviarme otro código'; $('n-aviso-entrar').textContent = x.message; });
+          o.textContent = te('Enviado: mira tu correo'); $('n-aviso-entrar').textContent = '';
+          setTimeout(function () { if ($('n-otro')) { o.disabled = false; o.textContent = te('Enviarme otro código'); } }, 30000);
+        }, function (x) { o.disabled = false; o.textContent = te('Enviarme otro código'); $('n-aviso-entrar').textContent = te(x.message); });
       };
       $('n-cambiar').onclick = function () { paso1(''); };
       if (dev) {

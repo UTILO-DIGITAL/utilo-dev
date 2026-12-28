@@ -11,6 +11,8 @@
      (konamigas/plataforma/montaje.js). Se entra con Google o con un código al correo: los correos no salen, se ven con «Ver el buzón de
      pruebas» (los de @ejemplo.com). No la carga ninguna página de producción. -->
 <link rel="stylesheet" href="../../konamigas/marca.css?v=9a82518974">
+<link rel="stylesheet" href="../../konamigas/cabecera.css?v=486fcfec52">
+<link rel="prefetch" as="image" href="../../konamigas/logotipo.svg?v=1"><!-- T1137: el de la entrada (entrada.js); así también se lo lleva «Publicar» -->
 <link rel="stylesheet" href="../../estilos/base.css?v=7ffadb2441">
 <style>html, body { overscroll-behavior-x: none; }</style>
 <script>
@@ -18,6 +20,7 @@
     clave: 'dev-konamigas-plataforma',
     marca: 'konamigas',
     nombreApp: 'Konamigas DEV',
+    entrada: 'KN_ENTRADA', // T1137: la entrada, con la cabecera de las webs y en tres idiomas
     disenoNuevo: true, // T1087: el diseño nuevo, como en producción (T1108)
     supabase: true
   };
@@ -25,12 +28,14 @@
 </head>
 <body class="u">
 <div class="kz"><div class="kz-caja kz-centro" role="status"><div class="u-carga"></div><p>Cargando…</p></div></div>
-<script src="../../konamigas/direcciones.js?v=e558d8c5b5"></script>
-<script src="../../konamigas/plataforma/montaje.js?v=1c24220e5f"></script>
+<script src="../../konamigas/direcciones.js?v=249a5ea19e"></script>
+<script src="../../konamigas/cabecera.js?v=a6195b956d"></script>
+<script src="../../konamigas/entrada.js?v=ce19e0a674"></script>
+<script src="../../konamigas/plataforma/montaje.js?v=27d35d6e20"></script>
 <script src="../../kanban4/tablas.js?v=94bf9cd77c"></script>
 <script src="../../nucleo/supabase.js?v=6c182dc05b"></script>
 <script src="../../nucleo/acceso-supabase.js?v=3808a46c85"></script>
-<script src="../../konamigas/camiseta.js?v=7c07d165df"></script>
-<script src="../../nucleo/nucleo.js?v=13a8d80eeb"></script>
+<script src="../../konamigas/camiseta.js?v=89f19933a6"></script>
+<script src="../../nucleo/nucleo.js?v=c2c7273a18"></script>
 </body>
 </html>

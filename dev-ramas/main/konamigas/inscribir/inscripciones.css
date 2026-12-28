@@ -15,15 +15,10 @@
 html { -webkit-text-size-adjust: 100%; }
 body { margin: 0; background: var(--color-fondo); color: var(--color-texto); font: var(--letra-m)/1.5 var(--fuente-texto); }
 a { color: var(--color-principal-oscuro); }
+/* La cabecera, la de todas las webs de Konamigas: ../cabecera.css (T1137) */
 button, input, select, textarea { font: inherit; color: inherit; }
 small { font-size: var(--letra); } /* T1008: el «smaller» del navegador (13,3 px) sería un quinto tamaño */
 
-.ins-cab { background: var(--color-principal); color: var(--color-sobre-principal); padding: 12px 16px; display: flex; align-items: center; justify-content: space-between; gap: 12px;
-  padding-top: max(12px, env(safe-area-inset-top)); }
-.ins-marca { display: flex; align-items: center; gap: 10px; color: inherit; text-decoration: none; font: var(--peso-titulos) var(--letra-g)/1 var(--fuente-titulos); letter-spacing: .04em; }
-.ins-marca img { flex: none; display: block; width: auto; height: 24px; } /* T1136: el logotipo oficial */
-@media (max-width: 420px) { .ins-marca img { height: 20px; } }
-.ins-cab-que { margin: 0; font: var(--letra-g)/1 var(--fuente-destacar); color: var(--color-destacado); }
 
 .ins { max-width: 640px; margin: 0 auto; padding: 20px 16px 48px; }
 .ins-pie { text-align: center; padding: 16px 16px max(24px, env(safe-area-inset-bottom)); font-size: var(--letra); }
@@ -222,11 +217,6 @@ h3 { font-size: var(--letra-m); margin: 0 0 4px; }
 }
 
 /* T0335 (Javi, la revisión): idioma, portada con ilustración, banco, dudas, borrador, barra del móvil, fecha y envío */
-.ins-cab-der { display: flex; align-items: center; gap: 14px; }
-.ins-idioma { display: flex; gap: 2px; background: color-mix(in srgb, var(--color-sobre-principal) 12%, transparent); border-radius: var(--radio); padding: 2px; }
-.ins-idioma button { min-width: 36px; min-height: 30px; border: 0; border-radius: var(--radio-peq); background: none; color: var(--color-sobre-principal); font: 700 var(--letra-p)/1 var(--fuente-texto); cursor: pointer; }
-.ins-idioma button[aria-pressed=true] { background: var(--color-destacado); color: var(--color-principal); }
-@media (max-width: 420px) { .ins-cab-que { display: none; } }
 .ins-portada { position: relative; overflow: hidden; background: var(--color-principal); color: var(--color-sobre-principal); border-radius: var(--radio); padding: 28px 22px; margin-bottom: 24px; }
 .ins-portada h1 { color: var(--color-sobre-principal); margin: 6px 0 10px; font-size: var(--tam-display); position: relative; }
 .ins-portada p { position: relative; max-width: 620px; margin: 0 0 8px; }

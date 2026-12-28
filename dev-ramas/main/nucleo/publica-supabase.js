@@ -14,6 +14,8 @@
  * - El entorno, como en nucleo/acceso-supabase.js: el Supabase local (npm run local), DEV (utilo-web/dev-rama/ o, T0441, dev-ramas/<rama>/, y la banda dice la rama) o producción.
  *
  * window.KANBAN = { clave, marca, nombreApp } (T1010: y, para la cabecera y el pie con la marca, logo, inicio, palabra y pie)
+ * T1137: KANBAN.pantalla, el nombre de una pantalla propia (window[nombre] = { abrir(el, ctx, def), error(el, aviso) }): la página
+ * trae su cabecera y su pie en el HTML y la pinta ella; la sección se carga igual, por sus cálculos (def.calc).
  * y window.NUCLEO_MONTAJE (montaje.js) van antes; después, kanban4/tablas.js,
  * nucleo/supabase.js y este archivo. La página tiene un <main id="pub"> donde se pinta.
  */
@@ -35,6 +37,7 @@
   var CADA = 2 * 60 * 1000; // cada cuánto se pone al día mientras se mira
   var S = (M.secciones || [])[0] || null;
   var DEF = null;
+  var PROPIA = (C.pantalla && window[C.pantalla]) || null; // T1137
 
   function texto(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
   function $(id) { return document.getElementById(id); }
@@ -61,6 +64,7 @@
 
   function error(m) {
     var el = $('pub');
+    if (el && PROPIA && PROPIA.error) return PROPIA.error(el, m);
     if (el) el.innerHTML = '<div class="kz-centro"><p class="u-error">' + texto(m) + '</p></div>';
   }
 
@@ -87,9 +91,11 @@
     var pie = (C.pie || []).length ? '<footer class="pub-pie">' + C.pie.map(function (x) {
       return '<a href="' + texto(x[1]) + '"' + (/^https?:/.test(x[1]) ? ' rel="noopener"' : '') + '>' + texto(x[0]) + '</a>';
     }).join('') + '</footer>' : '';
-    document.body.innerHTML = (dev && !APP_DEV ? '<div role="status" class="pub-dev">' + texto(dev) + '</div>' : '') + cab +
+    var banda = dev && !APP_DEV ? '<div role="status" class="pub-dev">' + texto(dev) + '</div>' : '';
+    if (PROPIA) document.body.insertAdjacentHTML('afterbegin', banda);
+    else document.body.innerHTML = banda + cab +
       '<main class="u-main n-main" id="pub"></main>' + pie + '<div class="u-aviso" id="pub-aviso" role="status" hidden></div>';
-    document.title = titulo + (C.nombreApp && C.nombreApp !== titulo ? ' · ' + C.nombreApp : '');
+    if (!PROPIA) document.title = titulo + (C.nombreApp && C.nombreApp !== titulo ? ' · ' + C.nombreApp : '');
     var ctx = {
       id: S.id, titulo: titulo, persona: '', perfil: '', admin: false, config: S.config || {}, autor: '', como: null, verComo: null,
       personaId: '', roles: [], desde: null, volver: function () { history.back(); }, correo: '', secciones: [{ id: S.id, titulo: titulo }],
@@ -102,7 +108,7 @@
       abierta: function () { return true; },
       enDirecto: null
     };
-    DEF.abrir($('pub'), ctx);
+    if (PROPIA) PROPIA.abrir($('pub'), ctx, DEF); else DEF.abrir($('pub'), ctx);
     // Sin entrar no hay Realtime: mientras se mira, se pone al día cada poco (tablas.js solo repinta si algo ha cambiado).
     setInterval(function () {
       if (document.visibilityState !== 'visible') return;

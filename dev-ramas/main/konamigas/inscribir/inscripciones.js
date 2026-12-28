@@ -408,8 +408,7 @@
       return '<button type="button" data-lang="' + k + '" aria-pressed="' + (k === LANG) + '" title="' + esc(TT.idiomas[k]) + '">' + k.toUpperCase() + '</button>';
     }).join('');
     document.documentElement.lang = LANG;
-    var q = document.querySelector('.ins-cab-que');
-    if (q) q.textContent = t('general.cabecera');
+    if (window.KN_CABECERA) window.KN_CABECERA.poner(LANG); // T1137: el menú de las webs de Konamigas (../cabecera.js), en el mismo idioma
     var pp = document.getElementById('ins-pie-privacidad'); // T0848 · el pie, en el idioma de la página (antes, los tres seguidos)
     if (pp) pp.textContent = t('general.privacidadPie');
     var al = document.getElementById('ins-pie-aviso'); // T0943 · el aviso legal y cookies (T0411)

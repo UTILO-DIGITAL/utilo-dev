@@ -6,15 +6,15 @@
  * - En app.konamigas.com, en /inscripciones/ (T0342): ahí un «../inscribir/» da 404.
  * T1135: el logo de la página de Ligas (KANBAN.logotipo o logo), igual: en app.konamigas.com la página está en /competiciones/ y el logotipo
  * en /konamigas/, así que «../logotipo.svg» da 404. Sale de la carpeta de este archivo, donde están los dos.
- * Lo cargan la plataforma y la página pública de Ligas, antes que lo suyo.
+ * Lo cargan la plataforma, la página pública de Ligas y, desde T1137, la inscripción (la cabecera común, cabecera.js), antes que lo suyo.
  */
 (function () {
   'use strict';
 
-  /** Desde la dirección de la plataforma o de la página de Ligas: { inscripcion, ligas, portal }, enteras. */
+  /** Desde la dirección de la plataforma, de la página de Ligas o de la inscripción: { inscripcion, ligas, portal }, enteras. */
   function direcciones(href) {
     var raiz = new URL('./', href);
-    raiz.pathname = raiz.pathname.replace(/\/(plataforma|competiciones)\/$/, '/');
+    raiz.pathname = raiz.pathname.replace(/\/(plataforma|competiciones|inscribir|inscripciones)\/$/, '/');
     var arbol = /\/konamigas\/$/.test(raiz.pathname), dev = /\/dev\/konamigas\/$/.test(raiz.pathname);
     return {
       inscripcion: new URL(arbol ? 'inscribir/' : 'inscripciones/', raiz).href,
