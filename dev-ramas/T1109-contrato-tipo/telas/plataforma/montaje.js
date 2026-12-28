@@ -3077,7 +3077,7 @@ window.NUCLEO_MONTAJE = {
       "refs": {
        "ID_ESTADO": "ESTADOS_TELA"
       },
-      "version": "7854e9d7f0"
+      "version": "f22b614521"
      },
      {
       "titulo": "Ver en ambientes",
@@ -3090,7 +3090,7 @@ window.NUCLEO_MONTAJE = {
        }
       ],
       "falta": "Pon una foto de la tela para verla en ambientes.",
-      "version": "5bb4d49c0d"
+      "version": "bef82b5f6f"
      },
      {
       "titulo": "Portada en el catálogo",
@@ -5443,7 +5443,7 @@ window.NUCLEO_MONTAJE = {
    "titulo": "Catálogo para marcas",
    "icono": "<rect x=\"3\" y=\"3\" width=\"7\" height=\"7\" rx=\"1\"/><rect x=\"14\" y=\"3\" width=\"7\" height=\"7\" rx=\"1\"/><rect x=\"3\" y=\"14\" width=\"7\" height=\"7\" rx=\"1\"/><rect x=\"14\" y=\"14\" width=\"7\" height=\"7\" rx=\"1\"/>",
    "web": "telas/secciones/catalogo.js",
-   "version": "9dd39deef6",
+   "version": "664153c692",
    "perfiles": [
     "equipo"
    ],

@@ -4636,10 +4636,10 @@
    "tarea": "T1109",
    "titulo": "Las copias de Telas, en el Drive de Marta, y la plantilla de contrato v2",
    "pr": 817,
-   "commit": "a1e5f134",
+   "commit": "fc4ec2e8",
    "ultimo": "Merge remote-tracking branch 'origin/main' into T1109-contrato-tipo",
    "quien": "Javi Canela",
-   "fecha": "2026-12-28T22:27:42.618Z",
+   "fecha": "2026-12-28T22:49:26.215Z",
    "toca": [
     "telas"
    ],
