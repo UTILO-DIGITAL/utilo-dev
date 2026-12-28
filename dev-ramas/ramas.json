@@ -5517,9 +5517,9 @@
    ]
   },
   "telas": {
-   "rama": "T1130-borrado-ajustes-avisos-telas",
-   "commit": "c445aae4",
-   "fecha": "2026-12-27T23:22:56.099Z",
+   "rama": "main y las ramas abiertas",
+   "commit": "3c0bf803",
+   "fecha": "2026-12-28T12:25:05.039Z",
    "migraciones": [
     "20261105150000_latido.sql",
     "20261105170000_acceso.sql",
