@@ -3944,10 +3944,10 @@
    "tarea": "T1140",
    "titulo": "En la ficha de tu partido en el Sagrado Corazón, un plano animado te lleva a tu pista",
    "pr": 814,
-   "commit": "7457848b",
+   "commit": "4545e1f6",
    "ultimo": "Merge remote-tracking branch 'origin/main' into T1140-animar-instalaciones",
    "quien": "Javi Canela",
-   "fecha": "2026-12-28T21:23:03.732Z",
+   "fecha": "2026-12-28T22:18:27.687Z",
    "toca": [
     "konamigas"
    ],
@@ -4487,6 +4487,7 @@
      "20261228090000_dia_aviso_en_madrid.sql",
      "20261228120000_ver_como.sql",
      "20261228120100_unir_fichas.sql",
+     "20261228150000_supercopa.sql",
      "20261228191501_partidos_sin_equipos.sql",
      "20261228191502_rentabilidad_temporadas.sql"
     ],

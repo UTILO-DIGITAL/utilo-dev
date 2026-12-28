@@ -2080,6 +2080,58 @@ html.gs-sin-scroll, html.gs-sin-scroll body { overflow: hidden !important; }
 .u .lg-eqt .lg-de { display: inline; }
 .u h2 + .lg-de { margin-top: -6px; }
 
+/* ---------- T0312 · la Supercopa en Temporada: quién va, los cruces y sus horas (usa .lg-cu-l del cuadro de Ligas) ---------- */
+.u .aj5-paso.tp-nada { border-left-color: var(--color-borde-campo); cursor: default; }
+.u .aj5-paso.tp-nada .u-icono { color: var(--color-suave); }
+.u .tp-sc-ligas { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr)); gap: var(--e4) var(--e5); align-items: start; margin: 0 0 var(--e4); }
+.u .tp-sc-liga h3 { font-size: var(--letra); margin: 0; padding: 0 0 var(--e1); border-bottom: 2px solid var(--color-principal); }
+.u .tp-sc-liga > small { display: block; font-size: var(--letra-p); padding: var(--e2) 0 0; }
+.u .tp-sc-eq { display: flex; align-items: center; gap: var(--e3); min-height: 48px; padding: 4px 0; border-bottom: 1px solid var(--color-linea); cursor: pointer; }
+.u .tp-sc-eq input { flex: none; width: 20px; height: 20px; margin: 0; accent-color: var(--color-principal); }
+.u .tp-sc-eq span { min-width: 0; overflow-wrap: anywhere; }
+.u .tp-sc-eq b { display: block; font-weight: 600; font-size: var(--letra); }
+.u .tp-sc-eq small, .u .tp-sc-pie small { display: block; color: var(--color-suave); font-size: var(--letra-p); }
+.u .tp-sc-ojo, .u .tp-sc-pie small.tp-sc-ojo { color: var(--estado-pr); font-weight: 600; }
+.u .tp-sc-mas { min-height: 44px; padding: 0; border: 0; background: none; font: inherit; font-size: var(--letra); color: inherit; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.u .tp-sc-pie { position: sticky; bottom: 0; z-index: 3; display: flex; align-items: center; justify-content: space-between; gap: var(--e2) var(--e4); margin: var(--e4) calc(-1 * var(--e4)) 0; padding: var(--e3) var(--e4);
+  background: var(--color-superficie); border-top: 1px solid var(--color-linea); }
+.u .tp-sc-pie > div { min-width: 0; font-size: var(--letra); }
+.u .tp-sc-pie .u-btn { flex: none; }
+.u .tp-sc-cuadro { display: flex; gap: var(--e4); align-items: stretch; margin: 0 0 var(--e3); }
+.u .tp-sc-r { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; }
+.u .tp-sc-r h3 { font-size: var(--letra); margin: 0; }
+.u .tp-sc-r h4 { font-size: var(--letra); margin: 0 0 var(--e1); }
+.u .tp-sc-r > div { flex: 1; display: flex; flex-direction: column; justify-content: space-around; gap: var(--e3); margin: var(--e2) 0 0; }
+.u .tp-sc-p .lg-cu-l { width: 100%; min-height: 44px; text-align: left; font: inherit; font-size: var(--letra); color: inherit; border-radius: 0; margin-top: 0; }
+.u .tp-sc-p .lg-cu-l > span { overflow-wrap: anywhere; }
+.u .tp-sc-p .lg-cu-l:has(+ .lg-cu-l) { border-radius: var(--radio) var(--radio) 0 0; }
+.u .tp-sc-p .lg-cu-l + .lg-cu-l { border-top: 0; border-radius: 0 0 var(--radio) var(--radio); }
+.u .tp-sc-p .lg-cu-l.tp-sc-solo { border-radius: var(--radio); }
+.u .tp-sc-p .lg-cu-l.lg-gana { font-weight: 700; }
+.u .tp-sc-p button.lg-cu-l { cursor: pointer; }
+.u .tp-sc-p button.lg-cu-l[aria-pressed=true] { background: var(--color-principal); color: var(--color-sobre-principal); }
+.u .tp-sc-p .lg-cu-fut { color: var(--color-suave); }
+.u .tp-sc-cu { display: block; width: 100%; padding: 6px 2px; border: 0; background: none; text-align: left; font: inherit; font-size: var(--letra); line-height: 1.4; color: var(--color-suave); }
+.u .tp-sc-cu.tp-sc-ojo { color: var(--estado-pr); font-weight: 600; }
+.u button.tp-sc-cu { min-height: 44px; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+.u button.tp-sc-cu small { display: inline-block; width: 100%; font-size: var(--letra-p); text-decoration: none; }
+.u .tp-sc-hu { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--e2); }
+.u .tp-sc-hu label { position: relative; }
+.u .tp-sc-hu input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.u .tp-sc-hu span { display: flex; align-items: center; justify-content: center; text-align: center; min-height: 44px; padding: 4px var(--e2); border: 1px solid var(--color-borde-campo); border-radius: var(--radio); font-size: var(--letra); }
+.u .tp-sc-hu input:checked + span { background: var(--color-principal); border-color: var(--color-principal); color: var(--color-sobre-principal); }
+.u .tp-sc-hu input:focus-visible + span { outline: 3px solid var(--color-principal-oscuro); outline-offset: 2px; }
+.u .tp-sc-modos small { display: block; color: var(--color-suave); font-size: var(--letra-p); }
+.u .tp-sc-modos input { flex: none; }
+@media (hover: hover) { .u .tp-sc-eq:hover, .u .tp-sc-p button.lg-cu-l:not([aria-pressed=true]):hover { background: var(--color-bloque); } }
+@media (max-width: 899px) {
+  .u .tp-sc-cuadro { flex-direction: column; }
+  .u .tp-sc-r > div { justify-content: flex-start; }
+}
+@media (max-width: 599px) { .u .tp-sc-largo { display: none; } }
+/* En el móvil, encima de la isla del menú. */
+@media (max-width: 699px) { body.u-nuevo .tp-sc-pie { bottom: calc(84px + env(safe-area-inset-bottom, 0px)); margin-left: 0; margin-right: 0; border: 1px solid var(--color-linea); border-radius: var(--radio); } }
+
 /* ---------- T0822 · Camisetas de la plataforma (konamigas/secciones/equipaciones.js): usa los de Ajustes (.aj5-*) y estos ---------- */
 .u .cm6-barra .u-pestanas { overflow-x: auto; }
 .u .cm6-mandos { display: flex; flex-wrap: wrap; align-items: center; gap: var(--e2); margin: 0 0 var(--e3); }
