@@ -486,6 +486,7 @@
         });
       }
       id = m.id;
+      repaso.tareas = AP.tareas(ap, m.nombre, nombre); // la lista de marcas puede llegar con el repaso ya abierto: que digan su nombre
     }
     var b = $('ru-caja').querySelector('[data-guardar]');
     pidiendo = true; b.disabled = true;

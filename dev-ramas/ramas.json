@@ -5223,10 +5223,10 @@
    "tarea": "T1129",
    "titulo": "Arreglar reunión, catálogo y QR de Telas",
    "pr": 792,
-   "commit": "fad01260",
-   "ultimo": "T1129: SR-05 espera a que se quite el paso de Atrás antes de recargar",
+   "commit": "5a07382b",
+   "ultimo": "T1129: La tarea de la reunión dice la marca aunque la lista llegue con el repaso ya abierto",
    "quien": "Javi Canela",
-   "fecha": "2026-12-28T00:02:38.041Z",
+   "fecha": "2026-12-28T00:25:41.388Z",
    "toca": [
     "telas"
    ],
