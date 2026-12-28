@@ -4793,9 +4793,9 @@
    ]
   },
   "utilo": {
-   "rama": "main y las ramas abiertas",
-   "commit": "3c0bf803",
-   "fecha": "2026-12-28T12:26:18.612Z",
+   "rama": "T1143-economia-utilo",
+   "commit": "2d924629",
+   "fecha": "2026-12-28T18:52:59.219Z",
    "migraciones": [
     "20261105150000_latido.sql",
     "20261105170000_acceso.sql",
@@ -4870,7 +4870,10 @@
     "20261222135654_lecciones_datos.sql",
     "20261222150000_historial.sql",
     "20261225141500_tanda.sql",
-    "20261227220000_uso_konamigas.sql"
+    "20261227220000_uso_konamigas.sql",
+    "20261228174645_economia_tablas.sql",
+    "20261228174646_economia.sql",
+    "20261228174647_economia_datos.sql"
    ]
   },
   "telas": {
