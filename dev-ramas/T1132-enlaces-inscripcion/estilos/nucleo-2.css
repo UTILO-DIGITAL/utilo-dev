@@ -1708,6 +1708,8 @@ body.u-con-barra .u-cab h1 { color: var(--color-texto); }
   body.u-nuevo .sx.u-sx .sx-in > a, body.u-nuevo .sx.u-sx .sx-mas { transition: min-height .22s ease-out; }
   body.u-nuevo .sx.u-sx .sx-in > a > span:not(.bj-n), body.u-nuevo .sx.u-sx .sx-mas > span:not(.bj-n) { max-height: 2.3em; transition: max-height .22s ease-out, opacity .15s; }
   body.u-nuevo .sx.u-sx .bj-n { white-space: nowrap; }
+  /* T1118: con el «+» al lado queda menos sitio: cada botón, el de su palabra, y «Economía» no se parte en dos líneas. */
+  body.u-nuevo.n-con-mas .sx.u-sx .sx-in > a, body.u-nuevo.n-con-mas .sx.u-sx .sx-mas { flex: 1 1 auto; }
   body.u-nuevo .sx.u-sx .sx-resto { right: calc(-1 * var(--barra-al-lado)); }
   body.u-nuevo .sx.u-sx .sx-in > a svg, body.u-nuevo .sx.u-sx .sx-mas svg { padding: 3px 12px; }
   body.u-nuevo #n-sec [data-barra-mas]:not([hidden]) { position: fixed; z-index: 44; left: auto; right: max(10px, env(safe-area-inset-right, 0px)); bottom: calc(8px + env(safe-area-inset-bottom, 0px)) !important;

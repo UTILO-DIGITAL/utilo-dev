@@ -192,9 +192,9 @@
     // Las franjas para leer: los trozos de un cierre cuentan como la franja entera.
     var enteras = {};
     Object.keys(porFranja).forEach(function (k) {
-      var l = porFranja[k], d = l[0];
-      var partida = l.length > 1;
-      var fd = partida ? '' : d.FECHA_DESDE || '', fh = partida ? '' : d.FECHA_HASTA || '';
+      // T0311 · De la primera a la última: una franja partida puede no llegar al final (el campo deja de darse).
+      var l = porFranja[k].slice().sort(function (a, b) { return orden(a.FECHA_DESDE || '', b.FECHA_DESDE || ''); }), d = l[0];
+      var fd = d.FECHA_DESDE || '', fh = l[l.length - 1].FECHA_HASTA || '';
       var kk = hora(d.HORA_DESDE) + '-' + hora(d.HORA_HASTA) + '|' + fd + '|' + fh;
       (enteras[kk] = enteras[kk] || { desde: hora(d.HORA_DESDE), hasta: hora(d.HORA_HASTA), fd: fd, fh: fh, dias: [] }).dias.push(d.DIA_SEMANA);
     });
@@ -464,7 +464,7 @@
         var horarios = M.huecos.filter(function (x) { return x.ID_ARBITRO === p.ID; }).map(function (x) {
           var l = M.ligas[x.ID_LIGA], c = M.ixCampos[x.ID_CAMPO], comp = l && M.ixComp[l.ID_COMPETICION];
           return { x: x, l: l, c: c, comp: comp };
-        }).filter(function (o) { return o.comp && o.comp.FECHA_FIN >= h; })
+        }).filter(function (o) { return o.comp && o.comp.FECHA_FIN >= h && (!o.x.FECHA_HASTA || o.x.FECHA_HASTA >= h); })
           .sort(function (a, b) { return DIAS.indexOf(a.x.DIA_SEMANA) - DIAS.indexOf(b.x.DIA_SEMANA) || orden(a.x.HORA, b.x.HORA); });
         var estado = !si(p.ACTIVO) ? pill(p.FECHA_BAJA ? 'De baja desde el ' + fecha(p.FECHA_BAJA, true) : 'De baja', 'x')
           : p.ENTRAR === 'Invitado' ? pill(invitado(p, h), 'pr') : pill(p.ENTRAR, 'co');
@@ -477,7 +477,7 @@
             (p.CAJA ? fila('Su caja', euros(p.SALDO || 0) + (num(p.SALDO) > 0 ? ' <small>desde el ' + fecha(p.SALDO_DESDE, true) + '</small>' : '')) : '')) +
           (si(p.ACTIVO) && p.MENORES ? ap('Protección de menores', '', fichaMenores(p)) : '') +
           (si(p.ES_ARBITRO) ? ap('Horarios habituales', horarios.length ? '' : 'ninguno', horarios.map(function (o) {
-            return '<div class="aj5-per"><span>' + texto(o.x.DIA_SEMANA + ' ' + hora(o.x.HORA) + ', ' + (o.c ? o.c.NOMBRE : '')) + '</span><span class="aj5-fin"><small>' + texto(o.l ? o.l.NOMBRE : '') +
+            return '<div class="aj5-per"><span>' + texto(o.x.DIA_SEMANA + ' ' + hora(o.x.HORA) + ', ' + (o.c ? o.c.NOMBRE : '') + (o.x.FECHA_DESDE > h ? ', desde el ' + fecha(o.x.FECHA_DESDE, true) : o.x.FECHA_HASTA && o.x.FECHA_HASTA < o.comp.FECHA_FIN ? ', hasta el ' + fecha(o.x.FECHA_HASTA, true) : '')) + '</span><span class="aj5-fin"><small>' + texto(o.l ? o.l.NOMBRE : '') +
               '</small> <button type="button" class="u-btn u-btn-texto" data-arbitro="' + texto(o.x.ID) + '">Cambiar el árbitro</button></span></div>';
           }).join('')) : '') +
           ap('Datos', '', '<dl class="aj5-dl">' + [['Correo para entrar', p.CORREO], ['Teléfono', p.TELEFONO], ['Talla', p.TALLA], ['Alta', fecha(p.FECHA_ALTA)],

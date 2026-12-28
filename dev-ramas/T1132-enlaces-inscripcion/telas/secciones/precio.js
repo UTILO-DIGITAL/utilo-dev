@@ -33,7 +33,7 @@
   // T1090: los números, las telas con lo que cuestan y la regla de equivalencia (T0787), en su archivo: los comparten las fichas de
   // Marcas y Mis telas. La página lo carga antes (equivalencia.js, al lado de este).
   var Q = typeof module !== 'undefined' && module.exports ? require('./equivalencia.js') : window.EQUIVALENCIA;
-  var aNum = Q.aNum, r2 = Q.r2, cifra = Q.cifra, nombre = Q.nombre, ajustes = Q.ajustes, telas = Q.telas, fotoMini = Q.fotoMini, costeEur = Q.costeEur,
+  var aNum = Q.aNum, euros = Q.euros, r2 = Q.r2, cifra = Q.cifra, nombre = Q.nombre, ajustes = Q.ajustes, telas = Q.telas, fotoMini = Q.fotoMini, costeEur = Q.costeEur,
     arancelDe = Q.arancelDe, sinEnvio = Q.sinEnvio, plano = Q.plano, equivalencia = Q.equivalencia, claseDe = Q.claseDe, partesDeTexto = Q.partesDeTexto,
     familiaDe = Q.familiaDe, productosDe = Q.productosDe, exige = Q.exige, lista = Q.lista;
 
@@ -43,7 +43,7 @@
     return [t.tec, c ? c.charAt(0).toLowerCase() + c.slice(1) : ''].filter(Boolean).join(', ');
   }
   /** El envío por metro: el del pedido entero repartido entre sus metros. NaN si falta uno de los dos (también a 0: T0678). */
-  function envioMetro(e) { var tot = aNum(e.total), m = aNum(e.metros); return tot > 0 && m > 0 ? tot / m : NaN; }
+  function envioMetro(e) { var tot = euros(e.total), m = aNum(e.metros); return tot > 0 && m > 0 ? tot / m : NaN; }
   /** Lo que gana, en euros por metro: precio = lo que le cuesta + lo que gana (12 € + 6 € = 18 €). */
   function precioDe(coste, gana) { return r2(coste + gana); }
   function ganaDe(coste, precio) { return r2(precio - coste); }
@@ -101,15 +101,15 @@
     r.coste = r2(base + ara + envio);
     var cubre = r.aparte ? r2(base + ara) : r.coste; // lo que tiene que cubrir el precio por metro
     if (s.modo === 'gana') {
-      var g = aNum(s.gana);
+      var g = euros(s.gana);
       if (!isNaN(g)) { r.precio = precioDe(cubre, g); r.gana = ganaDe(cubre, r.precio); }
     } else {
-      var p = aNum(s.precio);
+      var p = euros(s.precio);
       if (!isNaN(p)) { r.precio = r2(p); r.gana = ganaDe(cubre, r.precio); }
     }
     if (isNaN(r.precio)) return r;
     if (!(r.precio > 0)) { r.precio = NaN; r.gana = NaN; r.imposible = true; return r; }
-    var m = r.metros, env = r2(aNum(s.envio.total)), t = { tela: r2(base * m), arancel: r2(ara * m), envio: env, telas: r2(r.precio * m) };
+    var m = r.metros, env = r2(euros(s.envio.total)), t = { tela: r2(base * m), arancel: r2(ara * m), envio: env, telas: r2(r.precio * m) };
     t.coste = r2(t.tela + t.arancel + env);
     t.factura = r2(t.telas + (r.aparte ? env : 0));
     t.gana = r2(t.factura - t.coste);
@@ -130,8 +130,9 @@
     if (isNaN(r.envio)) return 'Falta el envío: pon la cotización de todo el pedido.';
     return '';
   }
-  /** «100 m», «37,50 m», «1.250 m». */
-  function enMetros(m) { return cifra(m, m % 1 ? 2 : 0) + ' m'; }
+  /** «100 m», «37,5 m», «1.250 m»: los decimales que tiene, como en el pedido y en la factura (T1128). */
+  function metros(m) { var x = r2(m); return cifra(x, x % 1 ? (r2(x * 10) % 1 ? 2 : 1) : 0); }
+  function enMetros(m) { return metros(m) + ' m'; }
   /** «100 €», «99,50 €»: un límite, sin decimales si no hacen falta. */
   function redondo(n) { return cifra(n, n % 1 ? 2 : 0) + ' €'; }
   /**
@@ -162,7 +163,7 @@
     if (t.ancho > 0) med.push(cifra(t.ancho, 0) + (en ? ' cm wide' : ' cm de ancho'));
     if (t.gsm > 0) med.push(cifra(t.gsm, 0) + ' g/m²');
     if (med.length) l.push(med.join(' · '));
-    var x = r.total, telasTxt = en ? cifraEn(r.metros, r.metros % 1 ? 2 : 0) + ' m at ' + eurEn(r.precio) + '/m: ' + eurEn(x.telas) : enMetros(r.metros) + ' a ' + cifra(r.precio) + ' €/m: ' + cifra(x.telas) + ' €';
+    var x = r.total, telasTxt = en ? metros(r.metros).replace(/[.,]/g, function (x) { return x === '.' ? ',' : '.'; }) + ' m at ' + eurEn(r.precio) + '/m: ' + eurEn(x.telas) : enMetros(r.metros) + ' a ' + cifra(r.precio) + ' €/m: ' + cifra(x.telas) + ' €';
     if (!r.aparte) l.push(telasTxt + (r.suelta ? '' : colaDe(false, en)));
     else l.push(telasTxt, envioDe(x.envio, en), totalDe(x.factura, true, en));
     return l.join('\n');
@@ -263,7 +264,7 @@
    * Con una tela a medias, el total es el de las que ya están, con todo el envío: así no desaparece al añadir otra.
    */
   function oferta(ls, env, a) {
-    var tot = r2(aNum(env.total)), hay = tot > 0;
+    var tot = r2(euros(env.total)), hay = tot > 0;
     var reparte = function (xs) {
       var con = xs.filter(function (x) { return x.tela && aNum(x.metros) > 0; }), m = con.reduce(function (s, x) { return s + aNum(x.metros); }, 0), queda = tot;
       return xs.map(function (x) {
@@ -622,7 +623,7 @@
       }
       /** La tela de una línea, con su coste escrito a mano si es «Otra» o si no lo tiene en Mis telas. */
       function telaDe(x, ts) {
-        var c = aNum(x.mcoste), eurs = x.mud === 'eur';
+        var eurs = x.mud === 'eur', c = eurs ? euros(x.mcoste) : aNum(x.mcoste); // T1128: en rupias, «1,020» son mil veinte
         if (x.tela === 'otra') return { id: '', nombre: x.mnombre.trim(), diseno: '', inr: eurs ? NaN : c, eur: eurs ? c : NaN, ancho: aNum(x.mancho), otra: true };
         var t = ts.filter(function (y) { return y.id === x.tela; })[0] || null;
         // T0687: una tela de Mis telas sin coste del proveedor: se escribe aquí mismo (solo para esta cuenta, no se guarda en la tela).
@@ -961,7 +962,7 @@
           '<button type="button" class="u-btn-texto" data-sueles="' + p.gana + '">Ponerlo</button></p>' +
           '<details class="pr-origen"' + (abierto ? ' open' : '') + '><summary>De dónde sale</summary><ul>' + vs.map(function (v) {
             return '<li class="u-cifra">' + texto(v.numero) + ' · ' + texto(nm(v.marca)) + (p.que === 'tela' || p.que === 'ambas' ? '' : ' · ' + texto(v.tela)) +
-              ': a ' + eur(v.precio) + ', ' + (v.gana < 0 ? 'perdiste ' + eur(-v.gana) : 'ganaste ' + eur(v.gana)) + ' (' + cifra(v.m, v.m % 1 ? 2 : 0) + ' m)</li>';
+              ': a ' + eur(v.precio) + ', ' + (v.gana < 0 ? 'perdiste ' + eur(-v.gana) : 'ganaste ' + eur(v.gana)) + ' (' + metros(v.m) + ' m)</li>';
           }).join('') + (p.ventas.length > MAX ? '<li>y ' + (p.ventas.length - MAX) + ' más</li>' : '') + '</ul>' +
           '<p class="u-nota">Con lo que te cuesta hoy esa tela, con el arancel y sin el envío; el cambio de aquel día pudo ser otro.</p></details>';
       }
@@ -1176,7 +1177,7 @@
         if ((b = de('despedir'))) { quitarPedido(b); return; }
         if (de('empezar')) { S = nueva(); listas(); campos(); pintar(); foco('pr-marca'); return; }
         if (de('repetir') && (v = laQueSeMira())) {
-          S = nueva({ con: v.idioma ? v.con : null, marca: v.marca, env: v.envio > 0 ? cifra(v.envio) : '', aparte: v.aparte, ls: v.lineas.map(function (x) { return vacia({ tela: x.tela, vieja: true, m: x.metros > 0 ? cifra(x.metros, x.metros % 1 ? 2 : 0) : '', p: cifra(x.precio) }); }) });
+          S = nueva({ con: v.idioma ? v.con : null, marca: v.marca, env: v.envio > 0 ? cifra(v.envio) : '', aparte: v.aparte, ls: v.lineas.map(function (x) { return vacia({ tela: x.tela, vieja: true, m: x.metros > 0 ? metros(x.metros) : '', p: cifra(x.precio) }); }) });
           listas(); campos(); pintar(); el.scrollIntoView({ block: 'start' }); foco('pr-precio'); return;
         }
         if (de('recopiar') && (v = laQueSeMira())) {
@@ -1217,7 +1218,7 @@
         }
         if ((b = de('reu'))) {
           var ms = aNum(b.getAttribute('data-m')), x = una();
-          x.tela = b.getAttribute('data-reu'); x.mcoste = ''; x.m = ms > 0 ? cifra(ms, ms % 1 ? 2 : 0) : '';
+          x.tela = b.getAttribute('data-reu'); x.mcoste = ''; x.m = ms > 0 ? metros(ms) : '';
           campos(); pintar();
           foco(!(ms > 0) ? 'pr-metros' : S.env ? 'pr-precio' : 'pr-etotal'); // lo siguiente que falta
         }

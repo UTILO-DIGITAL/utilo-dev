@@ -25,7 +25,7 @@
 (function () {
   'use strict';
 
-  var COMUNES = ['EQUIPOS_LISTA', 'LIGAS_RESUMEN_EQUIPOS', 'EQUIPOS_AVISOS', 'TEMPORADAS', 'LIGAS'];
+  var COMUNES = ['EQUIPOS_LISTA', 'LIGAS_RESUMEN_EQUIPOS', 'EQUIPOS_AVISOS', 'TEMPORADAS', 'LIGAS', 'CAMISETAS_DISENOS'];
   var DE_SOCIO = ['JUGADORAS_LISTA', 'BUSCAN_EQUIPO', 'POR_REVISAR', 'FOTOS', 'FOTOS_SIN_VINCULAR', 'COLORES', 'STAFF_NOMBRES'];
   var DE_GESTOR = ['PLANTILLAS', 'NOMBRES_JUGADORAS'];
   /** T0821 · Cobros (solo las socias), cuando se abren. */
@@ -833,6 +833,8 @@
         M.buscan = SOCIO ? filas('BUSCAN_EQUIPO').filter(deT) : [];
         M.revisar = SOCIO ? filas('POR_REVISAR') : [];
         M.colores = SOCIO ? filas('COLORES') : [];
+        M.ixColor = indice(M.colores);
+        M.disenos = window.KN_CAMISETA.porCompeticion(filas('CAMISETAS_DISENOS')); // T1118
         M.staff = SOCIO ? filas('STAFF_NOMBRES').filter(function (s) { return s.ACTIVO !== false && s.ACTIVO !== 'false'; }) : [];
         M.ligas = filas('LIGAS');
         M.cobListo = SOCIO && cobrosLeidos;
@@ -890,11 +892,13 @@
         var c = e && e.COLOR_HEX;
         return '<span class="eq5-sw' + (c ? '' : ' sin') + (c && /^#?f{3,6}$/i.test(String(c).replace('#', '')) ? ' blanco' : '') + '"' + (c ? ' style="--eq:' + texto(c.charAt(0) === '#' ? c : '#' + c) + '"' : '') + '></span>';
       }
-      /** T1086 · La imagen de un equipo en su fila: la camiseta con su color; sin color, solo el contorno. */
-      function camiseta(e) {
-        var c = String((e && e.COLOR_HEX) || '').replace('#', '');
-        return '<svg class="eq5-cam' + (c ? '' : ' sin') + '" viewBox="0 0 40 40" aria-hidden="true"' + (c ? ' style="--eq:#' + texto(c) + '"' : '') + '><path d="M14 6L4 11l3.5 8 4.5-2v17h16V17l4.5 2L36 11 26 6c-2 4-10 4-12 0z"/></svg>';
+      /** T1118 · La camiseta de un equipo, por delante, y la de una jugadora, por detrás con su dorsal: el diseño del modelo que
+       *  lleva su competición, con el color del equipo. mini: para una lista (sin él, entera). */
+      function camiseta(e, mini, j) {
+        e = e || {};
+        return window.KN_CAMISETA.dibujo({ hex: e.COLOR_HEX, tinta: (M.ixColor[e.ID_COLOR] || {}).ESTAMPADO, diseno: M.disenos[e.ID_COMPETICION], lado: j ? 'e' : 'f', dorsal: j ? j.DORSAL : null, mini: mini });
       }
+      function camisetaJ(j, mini) { return camiseta(M.ixEq[j.ID_INSCRIPCION_EQUIPO], mini, j); }
       function wa(tel, msg, etq) {
         var u = whatsapp(tel, msg);
         return u ? '<a class="eq5-wa" href="' + texto(u) + '" target="_blank" rel="noopener">' + ICO.msj + texto(etq || telefono(tel)) + '</a>' : '';
@@ -987,7 +991,7 @@
           var f = pocas ? faltan(e) : 0, baja = esBaja(e);
           var segunda = porLiga ? (e.COLOR || 'Sin color') : (e.LIGA || 'Sin liga') + (baja ? ' ' + pill('Baja', 'x') : '');
           return '<tr tabindex="0" data-sel="' + texto(e.ID) + '"' + (S.sel === e.ID ? ' aria-current="true"' : '') + (baja ? ' class="aj5-baja"' : '') + '>' +
-            '<td class="u-tabla-t">' + window.UN.fila({ imagen: camiseta(e), nombre: texto(e.NOMBRE), linea: '<span class="aj5-movil">' + texto(lineaEquipo(e)) + '</span>',
+            '<td class="u-tabla-t">' + window.UN.fila({ imagen: camiseta(e, true), nombre: texto(e.NOMBRE), linea: '<span class="aj5-movil">' + texto(lineaEquipo(e)) + '</span>',
               mas: motivoEquipo(e, M.act) ? '<small class="eq5-motivo">' + texto(motivoEquipo(e, M.act)) + '</small>' : '' }) + '</td>' +
             '<td class="eq5-pc">' + (porLiga ? texto(segunda) : segunda.replace(/^([^<]*)/, function (x) { return texto(x); })) + '</td>' +
             '<td class="num eq5-pc' + (f ? ' eq5-pr' : '') + '">' + texto(jugadorasTxt(e, pocas)) + '</td>' +
@@ -1064,10 +1068,9 @@
         var avs = avisosEquipo(M.act, e.ID), posp = avisosEquipo(pospuestos(M.avisos, h), e.ID);
         var pl = plantilla(e.ID).sort(function (a, b) { return (a.ID_JUGADORA === e.ID_CAPITANA ? -1 : 0) - (b.ID_JUGADORA === e.ID_CAPITANA ? -1 : 0) || (num(a.DORSAL) || 999) - (num(b.DORSAL) || 999); });
         var conCami = pl.filter(function (j) { return /Entregada/.test(String(j.CAMISETA_ESTADO || '')); }).length;
-        var verJ = S.todas ? pl : pl.slice(0, 4);
         var estado = baja ? pill('Baja', 'x') : e.ESTADO === 'Solicitada' ? pill('Solicitada', 'pr') : pill(e.ESTADO || 'Confirmado', 'co');
         var fotos = SOCIO ? fotosDe(M.fotos, { equipo: e.ID }) : [];
-        return '<div class="aj5-fcab"><div><span class="aj5-cod">' + texto(e.ID_EQUIPO || e.ID) + (SOCIO ? '' : ' ' + texto(e.LIGA || '')) + '</span><h2>' + texto(e.NOMBRE) + '</h2>' + estado + '</div>' +
+        return '<div class="aj5-fcab eq5-fcab">' + camiseta(e) + '<div><span class="aj5-cod">' + texto(e.ID_EQUIPO || e.ID) + (SOCIO ? '' : ' ' + texto(e.LIGA || '')) + '</span><h2>' + texto(e.NOMBRE) + '</h2>' + estado + '</div>' +
             (SOCIO ? '<span class="n-botones eq5-fbot"><button type="button" class="u-btn" data-historial="inscripciones_equipos:' + texto(e.ID) + '" aria-label="Quién cambió qué">' + ICO.historial + '</button>' +
               '<button type="button" class="u-btn" data-editar="' + texto(e.ID) + '">' + ICO.lapiz + 'Editar el equipo</button></span>' : '') + '</div>' +
           avs.map(function (a, i) { return avisoHtml(a, i === 0); }).join('') +
@@ -1086,12 +1089,12 @@
           (!baja && e.ID_LIGA ? diasNoPuedenHtml(e, h) : '') +
           (SOCIO && !baja ? ap('Fuera de la app', [si(e.GRUPO_CREADO), si(e.EN_XPORTY)].filter(Boolean).length + ' de 2',
             casilla(e.ID, '', 'GRUPO_CREADO', e.GRUPO_CREADO, 'En el grupo de capitanas de WhatsApp') + casilla(e.ID, '', 'EN_XPORTY', e.EN_XPORTY, 'Dado de alta en Xporty', 'Hasta sep. 2027')) : '') +
-          ap('Jugadoras', pl.length + (SOCIO && pl.length ? '; ' + conCami + ' con camiseta' : ''), (pl.length ? verJ.map(function (j) {
+          ap('Jugadoras', pl.length + (SOCIO && pl.length ? '; ' + conCami + ' con camiseta' : ''), (pl.length ? '<div class="eq5-vest">' + pl.map(function (j) {
             var c = SOCIO ? String(j.CAMISETA_ESTADO || '') : '';
-            return '<' + (SOCIO ? 'button type="button" data-ir-j="' + texto(j.ID) + '"' : 'div') + ' class="aj5-per eq5-jug"><span class="eq5-dor">' + texto(j.DORSAL || '') + '</span><span>' + texto(j.NOMBRE) +
-              (j.ID_JUGADORA === e.ID_CAPITANA ? ' <small class="eq5-peq">capitana</small>' : '') + (SOCIO && j.DESDE && j.DESDE > (M.temp ? M.temp.FECHA_INICIO : '') && diasEntre(j.DESDE, h) < 60 ? ' <small class="eq5-peq">desde ' + texto(fecha(j.DESDE, true)) + '</small>' : '') + '</span>' +
-              (c ? '<span class="aj5-fin ' + (/Por pedir|Pedida/.test(c) ? 'eq5-pr' : 'aj5-suave') + '">' + texto(c) + '</span>' : '') + '</' + (SOCIO ? 'button' : 'div') + '>';
-          }).join('') + (pl.length > 4 ? '<button type="button" class="aj5-per eq5-mas-j" data-todas>' + (S.todas ? 'Ver menos' : 'y ' + (pl.length - 4) + ' más') + '</button>' : '') : '<p class="aj5-nota">Aún no se ha inscrito ninguna.</p>')) +
+            var bajo = [j.ID_JUGADORA === e.ID_CAPITANA ? '<small>Capitana</small>' : '', !j.DORSAL ? '<small class="eq5-pr">Sin dorsal</small>' : c && !/Entregada/.test(c) ? '<small class="eq5-pr">' + texto(c) + '</small>' : '',
+              SOCIO && j.DESDE && j.DESDE > (M.temp ? M.temp.FECHA_INICIO : '') && diasEntre(j.DESDE, h) < 60 ? '<small>Desde ' + texto(fecha(j.DESDE, true)) + '</small>' : ''].join('');
+            return '<' + (SOCIO ? 'button type="button" data-ir-j="' + texto(j.ID) + '"' : 'div') + ' class="eq5-jug">' + camiseta(e, false, j) + '<span>' + texto(j.NOMBRE) + (j.DORSAL ? '<span class="u-oculto">, dorsal ' + texto(j.DORSAL) + '</span>' : '') + '</span>' + bajo + '</' + (SOCIO ? 'button' : 'div') + '>';
+          }).join('') + '</div>' : '<p class="aj5-nota">Aún no se ha inscrito ninguna.</p>')) +
           (SOCIO ? ap('Fotos', fotos.length ? String(fotos.length) : '', '<div class="eq5-fotos">' + fotos.map(function (f) { return foto(f); }).join('') +
             '<button type="button" class="eq5-foto eq5-foto-mas" data-subir="' + texto(e.ID) + '" aria-label="Subir fotos">' + ICO.camara + '</button></div>') : '') +
           (SOCIO && e.NOTAS ? ap('Notas', '', '<p class="eq5-nota">' + texto(e.NOTAS) + '</p>') : '') +
@@ -1189,10 +1192,11 @@
         var hJ = hoy();
         var l = lista([{ t: 'Jugadora' }, { t: 'Equipo', m: 1 }, { t: 'Edad', r: 1 }, { t: 'Qué pasa', m: 1 }], grupos, function (j) {
           var e = M.ixEq[j.ID_INSCRIPCION_EQUIPO], av = avisosJugadora(M.act, j)[0];
-          var eqTxt = si(j.BUSCA_EQUIPO) ? '<span class="aj5-suave">Busca equipo</span>' : '<span class="eq5-eq">' + sw(e) + texto((j.EQUIPO || (e && e.NOMBRE) || '') + (j.DORSAL ? ', ' + j.DORSAL : '')) + '</span>';
+          var eqTxt = si(j.BUSCA_EQUIPO) ? '<span class="aj5-suave">Busca equipo</span>' : texto(j.EQUIPO || (e && e.NOMBRE) || '') + (j.DORSAL ? '' : '<span class="u-oculto">, sin dorsal</span>');
           var ed = j.EDAD != null && j.EDAD !== '' ? j.EDAD : edad(j.FECHA_NACIMIENTO, hJ);
           return '<tr tabindex="0" data-sel="' + texto(j.ID) + '"' + (S.sel === j.ID ? ' aria-current="true"' : '') + '>' +
-            '<td class="u-tabla-t"><b>' + texto(j.NOMBRE) + '</b><small class="aj5-movil">' + texto(si(j.BUSCA_EQUIPO) ? 'Busca equipo' : (j.EQUIPO || '') + (j.DORSAL ? ', ' + j.DORSAL : '')) + '</small>' + (av ? '<small class="aj5-movil">' + texto(av.TITULO) + '</small>' : '') + '</td>' +
+            '<td class="u-tabla-t">' + window.UN.fila({ imagen: si(j.BUSCA_EQUIPO) ? camiseta(null, true) : camisetaJ(j, true), nombre: texto(j.NOMBRE) + (j.DORSAL && !si(j.BUSCA_EQUIPO) ? '<span class="u-oculto">, dorsal ' + texto(j.DORSAL) + '</span>' : ''),
+              linea: '<span class="aj5-movil">' + texto(si(j.BUSCA_EQUIPO) ? 'Busca equipo' : j.EQUIPO || '') + '</span>', mas: av ? '<small class="aj5-movil eq5-motivo">' + texto(av.TITULO) + '</small>' : '' }) + '</td>' +
             '<td class="eq5-pc">' + eqTxt + '</td><td class="num">' + texto(ed == null ? '' : ed) + '</td>' +
             '<td class="eq5-pc">' + (av ? '<span class="eq5-pr">' + texto(av.TITULO) + '</span>' : j.DESDE && diasEntre(j.DESDE, hJ) < 30 ? '<span class="aj5-suave">Entró el ' + texto(fecha(j.DESDE, true)) + '</span>' : '') + '</td></tr>';
         }, M.jug.length ? vacio('Ninguna jugadora con estos filtros', '', '<div class="n-botones"><button type="button" class="u-btn" data-quitar-todo>Quitar filtros</button></div>')
@@ -1213,7 +1217,7 @@
         var cami = SOCIO && jc && jc.CAMISETA_ESTADO ? (ctx.secciones || []).some(function (s) { return s.id === 'CAMISETAS'; }) && jc.ID_CAMISETA
           ? '<a class="aj5-per eq5-ir" href="?s=camisetas&ficha=' + encodeURIComponent(jc.ID_CAMISETA) + '" data-sx="CAMISETAS"><span>' + texto(camisetaTxt(jc)) + '</span><span class="aj5-fin eq5-pr">' + texto(jc.CAMISETA_ESTADO) + ' ' + ICO.flecha + '</span></a>'
           : '<div class="aj5-per"><span>' + texto(camisetaTxt(jc)) + '</span><span class="aj5-fin eq5-pr">' + texto(jc.CAMISETA_ESTADO) + '</span></div>' : '';
-        return '<div class="aj5-fcab"><div><span class="aj5-cod">' + texto(j.ID_JUGADORA || j.ID) + '</span><h2>' + texto(j.NOMBRE) + '</h2>' + (si(j.BUSCA_EQUIPO) ? pill('Busca equipo', 'ni') : '') + '</div>' +
+        return '<div class="aj5-fcab eq5-fcab">' + (si(j.BUSCA_EQUIPO) ? '' : camisetaJ(j)) + '<div><span class="aj5-cod">' + texto(j.ID_JUGADORA || j.ID) + '</span><h2>' + texto(j.NOMBRE) + '</h2>' + (si(j.BUSCA_EQUIPO) ? pill('Busca equipo', 'ni') : '') + '</div>' +
             // T0959 · «Ver su área»: lo que ve ella, para mirar (solo socias; la base tampoco deja a nadie más).
             '<span class="n-botones eq5-fbot">' + (j.ID_JUGADORA && SOCIO ? '<button type="button" class="u-btn" data-ver-area="' + texto(j.ID_JUGADORA) + '" data-nombre="' + texto(j.NOMBRE) + '">Ver su área</button>' : '') +
             (j.ID_JUGADORA ? '<button type="button" class="u-btn" data-historial="jugadoras:' + texto(j.ID_JUGADORA) + '" aria-label="Quién cambió qué">' + ICO.historial + '</button>' : '') +
@@ -1267,7 +1271,7 @@
           '<div><p class="aj5-nota">' + texto(f.MOTIVO || 'No casa con ningún nombre.') + '</p>' +
           '<label class="aj5-busca"><span class="u-oculto">Buscar jugadora</span><input type="search" id="eq-fotoq" placeholder="Nombre, equipo o dorsal" autocomplete="off" value="' + texto(S.fotoQ) + '"></label>' +
           '<section class="aj5-ap">' + (cands.length ? cands.map(function (j) {
-            return '<div class="aj5-per"><span class="eq5-eq">' + sw(M.ixEq[j.ID_INSCRIPCION_EQUIPO]) + '<span>' + texto(j.NOMBRE) + '<small>' + texto((j.EQUIPO || '') + (j.DORSAL ? ', ' + j.DORSAL : '')) + '</small></span></span>' +
+            return '<div class="aj5-per"><span class="eq5-eq">' + camisetaJ(j, true) + '<span>' + texto(j.NOMBRE) + '<small>' + texto((j.EQUIPO || '') + (j.DORSAL ? ', ' + j.DORSAL : '')) + '</small></span></span>' +
               '<span class="aj5-fin"><button type="button" class="u-btn" data-es-ella="' + texto(j.ID_JUGADORA) + '">Es ella</button></span></div>';
           }).join('') : '<p class="aj5-nota">' + (S.fotoQ ? 'Nadie con ese nombre.' : 'Escribe su nombre o su equipo.') + '</p>') + '</section>' +
           '<div class="n-botones"><button type="button" class="u-btn u-btn-texto" data-es-equipo>Es del equipo</button><button type="button" class="u-btn u-btn-texto" data-saltar>Saltar</button>' +
@@ -2400,7 +2404,6 @@
         var f = t.closest('[data-sel]');
         if (f) { S.sel = f.getAttribute('data-sel'); S.todas = false; S.verDoc = false; pintar(); if (window.innerWidth < 900 && !(ctx.disenoNuevo && window.innerWidth < 700)) window.scrollTo(0, 0); return; }
         if (t.closest('[data-volver]')) { S.sel = ''; pintar(); return; }
-        if (t.closest('[data-todas]')) { S.todas = !S.todas; pintar(); return; }
         if (t.closest('[data-doc]')) { S.verDoc = !S.verDoc; pintar(); return; }
         if ((b = t.closest('[data-bueno]'))) { var a1 = aviso(b.getAttribute('data-bueno')); if (a1) formBueno(a1); return; }
         if ((b = t.closest('[data-posponer]'))) { var a2 = aviso(b.getAttribute('data-posponer')); if (a2) formPosponer(a2); return; }

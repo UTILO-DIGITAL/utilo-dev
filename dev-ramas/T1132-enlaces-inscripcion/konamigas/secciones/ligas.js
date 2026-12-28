@@ -314,6 +314,8 @@
     return !!quien.yo && (p.ID_ARBITRO === quien.yo || p.ID_ARBITRO_REAL === quien.yo);
   }
 
+  /** T0311 · ¿Vale un horario ese día? Uno que cambia a mitad de temporada son dos, cada uno con sus fechas (sin fechas, siempre). */
+  function rige(h, f) { return (!h.FECHA_DESDE || !f || String(h.FECHA_DESDE) <= String(f)) && (!h.FECHA_HASTA || !f || String(f) <= String(h.FECHA_HASTA)); }
   /**
    * Los huecos a los que se puede mover un partido el mismo día (como ligasMover del motor): los de su liga en su día de
    * la semana. Cada uno: { hueco, estado: 'actual' | 'libre' | 'cambio' (lo ocupa otro de la liga: se intercambian) |
@@ -321,7 +323,7 @@
    */
   function huecosMover(ps, huecos, p) {
     var dia = diaSemana(p.FECHA);
-    return (huecos || []).filter(function (h) { return String(h.ID_LIGA) === String(p.ID_LIGA) && (!h.DIA_SEMANA || !dia || h.DIA_SEMANA === dia); })
+    return (huecos || []).filter(function (h) { return String(h.ID_LIGA) === String(p.ID_LIGA) && rige(h, p.FECHA) && (!h.DIA_SEMANA || !dia || h.DIA_SEMANA === dia); })
       .sort(function (a, b) { return orden(String(a.HORA), String(b.HORA)) || orden(String(a.ID_CAMPO), String(b.ID_CAMPO)); })
       .map(function (h) {
         if (String(h.HORA) === String(p.HORA) && String(h.ID_CAMPO) === String(p.ID_CAMPO)) return { hueco: h, estado: 'actual' };
@@ -358,7 +360,7 @@
   function huecoEn(huecos, idLiga, f, hora, campo) {
     var dia = diaSemana(f);
     return (huecos || []).filter(function (h) {
-      return String(h.ID_LIGA) === String(idLiga) && (!h.DIA_SEMANA || !dia || h.DIA_SEMANA === dia) && String(h.HORA) === String(hora) && String(h.ID_CAMPO) === String(campo);
+      return String(h.ID_LIGA) === String(idLiga) && rige(h, f) && (!h.DIA_SEMANA || !dia || h.DIA_SEMANA === dia) && String(h.HORA) === String(hora) && String(h.ID_CAMPO) === String(campo);
     })[0] || null;
   }
   /** El árbitro que se lleva un partido al llegar a un día, hora y campo: el de su hueco o, si no tiene, el suyo. */
@@ -375,7 +377,7 @@
   function huecosLibres(ps, huecos, idLiga, f) {
     var dia = diaSemana(f), usados = {};
     ps.forEach(function (o) { if (String(o.FECHA) === f && CON_MOTIVO.indexOf(o.ESTADO) < 0) usados[o.HORA + '|' + o.ID_CAMPO] = 1; });
-    return (huecos || []).filter(function (h) { return String(h.ID_LIGA) === String(idLiga) && (!h.DIA_SEMANA || h.DIA_SEMANA === dia) && !usados[h.HORA + '|' + h.ID_CAMPO]; })
+    return (huecos || []).filter(function (h) { return String(h.ID_LIGA) === String(idLiga) && rige(h, f) && (!h.DIA_SEMANA || h.DIA_SEMANA === dia) && !usados[h.HORA + '|' + h.ID_CAMPO]; })
       .sort(function (a, b) { return orden(String(a.HORA), String(b.HORA)) || orden(String(a.ID_CAMPO), String(b.ID_CAMPO)); });
   }
   /**
