@@ -158,7 +158,7 @@
     return '<span class="kc' + (sin ? ' kc-sin' : '') + '" aria-hidden="true">' + h + '</svg></span>';
   }
 
-  var API = { dibujo: dibujo, leer: leer, base: base, porModelo: porModelo, porCompeticion: porCompeticion, tinta: tinta, color: color, SITIOS: SITIOS, MAX_SP: MAX_SP, CIFRAS: CIFRAS, piezas: piezas }; // T1137: las cifras y sus trazos, para la camiseta de tela de la web pública
+  var API = { dibujo: dibujo, leer: leer, base: base, porModelo: porModelo, porCompeticion: porCompeticion, tinta: tinta, color: color, SITIOS: SITIOS, MAX_SP: MAX_SP, CIFRAS: CIFRAS, LOGO: LOGO, piezas: piezas }; // T1137: las cifras y sus trazos, para la camiseta de tela de la web pública
   if (typeof module !== 'undefined' && module.exports) module.exports = API;
   if (raiz) raiz.KN_CAMISETA = API;
 })(typeof window !== 'undefined' ? window : null);

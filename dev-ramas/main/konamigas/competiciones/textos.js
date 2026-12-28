@@ -9,6 +9,17 @@
   'use strict';
   var T = {
     es: {
+      his: {
+        compartir: 'Compartir en historias', cual: 'Qué quieres compartir', partido: 'Partido', resultado: 'Resultado', clasificacion: 'Clasificación', goleadoras: 'Goleadoras', evolucion: 'Evolución', temporada: 'Mi temporada',
+        deQue: 'Con la camiseta de', losDos: 'Los dos equipos', imagen: 'Historia de Instagram: {X}', haciendo: 'Preparando la imagen', compartirImg: 'Compartir la imagen', bajar: 'Descargar la imagen', bajada: 'Imagen descargada. Súbela a tu historia desde Instagram.',
+        enlace: 'Copiar el enlace', truco: 'La imagen no lleva enlace. Cópialo y pégalo en tu historia con el sticker «Enlace».', copiado: 'Enlace copiado. En Instagram, pégalo con el sticker «Enlace».', noCopiado: 'No se ha podido copiar el enlace.', fallo: 'No se ha podido hacer la imagen. Vuelve a probar.', noHay: 'Todavía no hay nada que compartir aquí.',
+        alPartido: 'Volver al partido', alEquipo: 'Volver al equipo', alPortal: 'Volver a mi portal',
+        jugamos: 'El {DIA} jugamos', jugamosEl: 'Jugamos el {N}', partidoEl: 'Partido del {N}', hoyJugamos: 'Hoy jugamos', partidoDel: 'El partido del {DIA}', partidoHoy: 'El partido de hoy', contra: 'contra', campo: 'Campo {X}', ganamos: '¡Ganamos!', empate: 'Empate', final: 'Final', subimosAl: 'Subimos al {N} puesto',
+        cambia: 'Cambia de día', noSeJuega: 'No se juega', sinFecha: 'Nueva fecha por decidir', anulado: 'Partido anulado, no se recupera',
+        vamos: ['¡Vamos primeras!', 'Vamos segundas', 'Vamos terceras', 'Vamos cuartas', 'Vamos quintas', 'Vamos sextas'], vamosN: 'Vamos {N}', subimos: '¡Subimos!', antes: 'Antes, {N}', jornadas: ['1 jornada', '{N} jornadas'],
+        nuestrasG: 'Nuestras goleadoras', nuestraG: 'Nuestra goleadora', estaTemp: '{X}, esta temporada', tambien: 'También han marcado', yMas: ['y 1 más', 'y {N} más'], jugadora: 'Jugadora',
+        delAl: 'Del {A} al {B}', ordenes: ['primero', 'segundo', 'tercero', 'cuarto', 'quinto', 'sexto', 'séptimo', 'octavo', 'noveno', 'décimo'], siempre: 'Siempre primeras', asiVamos: 'Así vamos', jorAJor: '{X}, jornada a jornada', j: 'J', miTemporada: 'Mi temporada', golesTemp: ['gol esta temporada', 'goles esta temporada']
+      },
       dias: ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'], corto: ['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb'],
       meses: ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'],
       ligaDe: 'Liga del {DIA}', nivel: 'nivel {N}',
@@ -48,6 +59,17 @@
       noExiste: 'Eso ya no está aquí', noExisteTxt: 'Puede ser de otra temporada o haber cambiado.', irPartidos: 'Ver los partidos', cargando: 'Cargando', sinLeer: 'No hemos podido cargar las ligas. Revisa la conexión y vuelve a probar.', reintentar: 'Volver a probar', titulo: 'Competiciones'
     },
     ca: {
+      his: {
+        compartir: 'Compartir a històries', cual: 'Què vols compartir', partido: 'Partit', resultado: 'Resultat', clasificacion: 'Classificació', goleadoras: 'Golejadores', evolucion: 'Evolució', temporada: 'La meva temporada',
+        deQue: 'Amb la samarreta de', losDos: 'Els dos equips', imagen: 'Història d\'Instagram: {X}', haciendo: 'Preparant la imatge', compartirImg: 'Compartir la imatge', bajar: 'Descarregar la imatge', bajada: 'Imatge descarregada. Puja-la a la teva història des d\'Instagram.',
+        enlace: 'Copiar l\'enllaç', truco: 'La imatge no porta enllaç. Copia\'l i enganxa\'l a la teva història amb l\'adhesiu «Enllaç».', copiado: 'Enllaç copiat. A Instagram, enganxa\'l amb l\'adhesiu «Enllaç».', noCopiado: 'No s\'ha pogut copiar l\'enllaç.', fallo: 'No s\'ha pogut fer la imatge. Torna-ho a provar.', noHay: 'Encara no hi ha res per compartir aquí.',
+        alPartido: 'Tornar al partit', alEquipo: 'Tornar a l\'equip', alPortal: 'Tornar al meu portal',
+        jugamos: '{DIA} juguem', jugamosEl: 'Juguem el {N}', partidoEl: 'Partit del {N}', hoyJugamos: 'Avui juguem', partidoDel: 'El partit de {DIA}', partidoHoy: 'El partit d\'avui', contra: 'contra', campo: 'Camp {X}', ganamos: 'Hem guanyat!', empate: 'Empat', final: 'Final', subimosAl: 'Pugem al {N} lloc',
+        cambia: 'Canvia de dia', noSeJuega: 'No es juga', sinFecha: 'Nova data per decidir', anulado: 'Partit anul·lat, no es recupera',
+        vamos: ['Anem primeres!', 'Anem segones', 'Anem terceres', 'Anem quartes', 'Anem cinquenes', 'Anem sisenes'], vamosN: 'Anem {N}', subimos: 'Pugem!', antes: 'Abans, {N}', jornadas: ['1 jornada', '{N} jornades'],
+        nuestrasG: 'Les nostres golejadores', nuestraG: 'La nostra golejadora', estaTemp: '{X}, aquesta temporada', tambien: 'També han marcat', yMas: ['i 1 més', 'i {N} més'], jugadora: 'Jugadora',
+        delAl: 'De {A} a {B}', ordenes: ['primer', 'segon', 'tercer', 'quart', 'cinquè', 'sisè', 'setè', 'vuitè', 'novè', 'desè'], siempre: 'Sempre primeres', asiVamos: 'Així anem', jorAJor: '{X}, jornada a jornada', j: 'J', miTemporada: 'La meva temporada', golesTemp: ['gol aquesta temporada', 'gols aquesta temporada']
+      },
       dias: ['diumenge', 'dilluns', 'dimarts', 'dimecres', 'dijous', 'divendres', 'dissabte'], corto: ['dg', 'dl', 'dt', 'dc', 'dj', 'dv', 'ds'],
       meses: ['gener', 'febrer', 'març', 'abril', 'maig', 'juny', 'juliol', 'agost', 'setembre', 'octubre', 'novembre', 'desembre'],
       ligaDe: 'Lliga de {DIA}', nivel: 'nivell {N}',
@@ -87,6 +109,17 @@
       noExiste: 'Això ja no és aquí', noExisteTxt: 'Pot ser d\'una altra temporada o haver canviat.', irPartidos: 'Veure els partits', cargando: 'Carregant', sinLeer: 'No hem pogut carregar les lligues. Revisa la connexió i torna-ho a provar.', reintentar: 'Tornar-ho a provar', titulo: 'Competicions'
     },
     en: {
+      his: {
+        compartir: 'Share to stories', cual: 'What to share', partido: 'Match', resultado: 'Result', clasificacion: 'Table', goleadoras: 'Scorers', evolucion: 'Progress', temporada: 'My season',
+        deQue: 'In the shirt of', losDos: 'Both teams', imagen: 'Instagram story: {X}', haciendo: 'Preparing the image', compartirImg: 'Share the image', bajar: 'Download the image', bajada: 'Image downloaded. Add it to your story from Instagram.',
+        enlace: 'Copy the link', truco: 'The image has no link. Copy it and paste it in your story with the “Link” sticker.', copiado: 'Link copied. On Instagram, paste it with the “Link” sticker.', noCopiado: 'Couldn\'t copy the link.', fallo: 'Couldn\'t make the image. Try again.', noHay: 'There\'s nothing to share here yet.',
+        alPartido: 'Back to the match', alEquipo: 'Back to the team', alPortal: 'Back to my portal',
+        jugamos: 'We play on {DIA}', jugamosEl: 'Save the date: {N}', partidoEl: 'Save the date: {N}', hoyJugamos: 'We play today', partidoDel: '{DIA}\'s match', partidoHoy: 'Today\'s match', contra: 'against', campo: 'Pitch {X}', ganamos: 'We won!', empate: 'Draw', final: 'Full time', subimosAl: 'Up to {N} place',
+        cambia: 'New date', noSeJuega: 'Match off', sinFecha: 'New date to be decided', anulado: 'Match cancelled, no replay',
+        vamos: ['We\'re first!', 'We\'re second', 'We\'re third', 'We\'re fourth', 'We\'re fifth', 'We\'re sixth'], vamosN: 'We\'re {N}', subimos: 'We\'re up!', antes: 'Before, {N}', jornadas: ['1 round', '{N} rounds'],
+        nuestrasG: 'Our top scorers', nuestraG: 'Our top scorer', estaTemp: '{X}, this season', tambien: 'Also on the scoresheet', yMas: ['and 1 more', 'and {N} more'], jugadora: 'Player',
+        delAl: 'From {A} to {B}', ordenes: ['first', 'second', 'third', 'fourth', 'fifth', 'sixth', 'seventh', 'eighth', 'ninth', 'tenth'], siempre: 'First all along', asiVamos: 'Our season so far', jorAJor: '{X}, round by round', j: 'R', miTemporada: 'My season', golesTemp: ['goal this season', 'goals this season']
+      },
       dias: ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'], corto: ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'],
       meses: ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'],
       ligaDe: '{DIA} league', nivel: 'level {N}',

@@ -29,6 +29,17 @@
   function texto(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   /** T1132 · Dónde está la inscripción (konamigas/direcciones.js); sin él, donde está en app.konamigas.com. */
   function inscripcion() { return (typeof window !== 'undefined' && window.DIRECCIONES && window.DIRECCIONES.inscripcion) || '/inscripciones/'; }
+  /** T1138 · Compartir en historias: la pantalla de Competiciones, con lo suyo ya puesto (competiciones/historia.js). */
+  function historia(que) { return ((typeof window !== 'undefined' && window.DIRECCIONES && window.DIRECCIONES.ligas) || '/competiciones/') + '#historia-' + que; }
+  /** Si un partido ya tiene algo que contar: por jugar, con resultado o aplazado (uno de antes sin resultado, no). */
+  function compartible(p, d) { return !!p.fecha && (!!resultado(p) || /^(Aplazado|Suspendido)$/.test(p.estado) || (p.estado === 'Programado' && String(p.fecha) >= d.hoy)); }
+  /** «Mi temporada» con cada equipo en que ha marcado, gol a gol: lo que lee la pantalla de compartir (solo en su móvil). */
+  function misTemporadas(d) {
+    return (d.equipos || []).map(function (e) {
+      var ps = (d.partidos || []).filter(function (p) { return p.equipo === e.id && resultado(p); }).sort(function (a, b) { return (a.fecha + (a.hora || '')).localeCompare(b.fecha + (b.hora || '')); });
+      return { equipo: e.id, equipo_nombre: e.nombre, nombre: (d.ficha && d.ficha.publico) || '', dorsal: e.dorsal || '', partidos: ps.map(function (p) { return { j: p.fase ? '' : p.jornada || '', goles: p.mis_goles || 0 }; }) };
+    }).filter(function (t) { return t.nombre && t.partidos.some(function (p) { return p.goles; }); });
+  }
   /** T1006 · Un fallo dicho para ella: lo técnico no se enseña, se dice qué hacer (UN.fallo, en el núcleo). */
   function fallo(e) { return typeof window !== 'undefined' && window.UN && typeof window.UN.fallo === 'function' ? window.UN.fallo(e) : String((e && e.message) || e || ''); }
   function fecha(s) { var m = /^(\d{4})-(\d\d)-(\d\d)/.exec(String(s || '')); return m ? new Date(+m[1], +m[2] - 1, +m[3]) : null; }
@@ -291,6 +302,7 @@
       (!jugado || !r ? htmlRival(p) : '') +
       (jugado ? '' : htmlQuien(p)) +
       '<div class="n-botones ma-botones">' + (p.mapa && !jugado ? '<a class="u-btn" href="' + texto(p.mapa) + '" target="_blank" rel="noopener">' + ICO.mapa + 'Cómo llegar</a>' : '') +
+      (!ELLA && compartible(p, d) ? '<a class="u-btn" href="' + texto(historia('partido-' + p.id + '-' + p.equipo)) + '">Compartir en historias</a>' : '') +
       (ELLA ? '' : '<a class="u-btn" href="?s=ligas">Ver ' + texto(p.liga || 'la liga') + '</a>') + '</div>';
   }
 
@@ -313,6 +325,10 @@
       }).join('') + '</div>';
       if (n.puestos.length > 1) h += '<ul class="ma-puestos">' + n.puestos.map(function (x) { return '<li><b>' + texto(puesto(x.puesto)) + '</b> ' + texto(x.equipo) + '<small>' + texto(x.liga || '') + '</small></li>'; }).join('') + '</ul>';
     }
+    var mias = ELLA ? [] : misTemporadas(d);
+    if (mias.length) h += '<div class="n-botones ma-botones">' + mias.map(function (t) {
+      return '<a class="u-btn" href="' + texto(historia('temporada')) + '" data-ma-temporada="' + texto(t.equipo) + '">Compartir mi temporada' + (mias.length > 1 ? ' con ' + texto(t.equipo_nombre) : '') + '</a>';
+    }).join('') + '</div>';
     var ts = d.temporadas || [];
     h += '<h3 class="ma-grupo">' + tu('Todas tus temporadas', 'Todas sus temporadas') + '</h3>' + (ts.length ? '<ul class="ma-lista ma-temps">' + ts.map(function (t) {
       return '<li><span class="ma-f-q">' + texto(t.nombre) + '<small>' + texto((t.equipos || []).map(function (e) { return e.nombre + (e.liga ? ', ' + e.liga : ''); }).join(' y ')) + '</small></span>' +
@@ -446,6 +462,7 @@
     htmlRival: htmlRival, htmlTu: htmlTu, pedir: pedir, texto: texto,
     respuesta: respuesta, cuantas: cuantas, marcar: marcar, recordatorio: recordatorio, htmlRecordar: htmlRecordar, htmlVas: htmlVas,
     htmlQuien: htmlQuien, lista: lista, poner: poner, decir: decir, enDirecto: enDirecto, pintor: pintor,
+    historia: historia, compartible: compartible, misTemporadas: misTemporadas,
     voz: voz, ella: function () { return ELLA; }
   };
   if (typeof module !== 'undefined') module.exports = API;
@@ -487,6 +504,12 @@
       el.classList.add('ma', 'ma-perfil');
       el.innerHTML = window.UN.esqueleto('bloques', [56, 56]);
       var D = null;
+      el.addEventListener('click', function (e) {
+        var b = e.target.closest ? e.target.closest('[data-ma-temporada]') : null;
+        if (!b || !D) return;
+        var t = misTemporadas(D).filter(function (x) { return x.equipo === b.getAttribute('data-ma-temporada'); })[0];
+        try { sessionStorage.setItem('kn_mi_temporada', JSON.stringify(t)); } catch (x) { /* sin guardar, la pantalla dice que no hay nada */ }
+      });
       pedir(ctx, function (d) {
         if (!document.body.contains(el)) return;
         D = d;

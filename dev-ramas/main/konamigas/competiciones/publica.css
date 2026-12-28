@@ -53,6 +53,20 @@ body.kn-web {
 .fila.c { justify-content: center; }
 .kn-web button:disabled { opacity: .35; cursor: default; }
 
+/* Compartir en historias (T1138): la imagen, entera; al lado, qué se comparte y los botones */
+.his { display: grid; grid-template-columns: 300px minmax(0, 1fr); grid-template-rows: auto auto 1fr; gap: 6px 36px; align-items: start; }
+.his-img { grid-row: 1 / span 3; grid-column: 1; aspect-ratio: 9 / 16; border-radius: 8px; overflow: hidden; background: var(--color-tarjeta-cab); }
+.his-img img, .his-img .esq { display: block; width: 100%; height: 100%; }
+.his-txt, .his-ac, .his-vol { grid-column: 2; }
+.his:not(:has(.his-img)) > * { grid-column: 1 / -1; }
+.his .his-op { flex-wrap: wrap; margin-top: 8px; }
+.his .his-op button { white-space: normal; text-align: left; }
+.his-ac { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px; }
+.his-ac p { flex-basis: 100%; margin-top: 0; }
+.his-ac [hidden] { display: none; }
+.his-l { margin-left: 18px; }
+.his-eq { margin-top: 12px; }
+
 /* Buscador */
 .busca { position: relative; max-width: 620px; }
 .busca input { width: 100%; min-height: 54px; padding: 10px 16px; border: 0; border-radius: var(--radio); background: var(--color-superficie); color: var(--color-texto); font-size: var(--t2); }
@@ -314,6 +328,13 @@ tr.mio td a { font-weight: 600; }
   .filtros .h { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .masf { display: block; max-width: 150px; min-height: 44px; padding: 6px 14px; border: 1.5px solid var(--borde); border-radius: var(--radio); background: var(--color-superficie); font-size: var(--t2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .masf.si { background: var(--color-principal); border-color: var(--color-principal); color: var(--color-sobre-principal); font-weight: 600; }
+  .his { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; gap: 10px; }
+  .his > *, .his-ac > * { grid-column: 1; }
+  .his .his-op { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+  .his .his-op button { flex: none; }
+  .his-img { grid-row: auto; width: min(100%, 38dvh); margin: 6px auto 0; }
+  .his-ac { display: contents; }
+  .his-ac .btn.ac { position: sticky; bottom: calc(var(--kn-abajo, 62px) + 10px); z-index: 5; } /* compartir, siempre a la vista */
   .filtros:not(.ab) select, .filtros:not(.ab) .lnk { display: none; }
   .filtros select { grid-column: 1 / -1; }
   .filtros select, .busca input, .filtros .busca input { font-size: 16px; } /* con menos, el iPhone amplía la página al escribir */
