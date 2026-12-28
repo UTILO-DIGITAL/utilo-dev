@@ -5878,10 +5878,10 @@
    "tarea": "T1127",
    "titulo": "Arreglar las fichas y listas de Telas",
    "pr": 790,
-   "commit": "f3b7fc4f",
-   "ultimo": "Merge remote-tracking branch 'origin/main' into T1127-fichas-y-listas-telas",
+   "commit": "7a22adc5",
+   "ultimo": "T1127: FI-12 espera a que la app haya cargado antes de abrir el buscador",
    "quien": "Javi Canela",
-   "fecha": "2026-12-27T23:19:36.165Z",
+   "fecha": "2026-12-28T00:37:53.805Z",
    "toca": [
     "telas"
    ],
