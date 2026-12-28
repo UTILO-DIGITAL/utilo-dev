@@ -11,7 +11,7 @@
   window.UN.registrar('CATALOGO', {
     abrir: function (el) {
       // La página está junto a la app (telas/index.html → telas/catalogo/), también en DEV y en local.
-      var aqui = location.href.replace(/[?#].*$/, '').replace(/[^/]*$/, ''), url = new URL('catalogo/', aqui).href;
+      var aqui = location.href.replace(/[?#].*$/, '').replace(/[^/]*$/, ''), url = new URL(/\/portal\/$/.test(aqui) ? '../catalogo/' : 'catalogo/', aqui).href; // T1149: en martacanela.com, /portal/ y /catalogo/
       // T0807: los QR del catálogo impreso, solo en la app sobre Supabase (la base da las letras de cada enlace).
       var qr = (window.UG || {}).supabase ? ' <a class="u-btn" href="' + new URL('qr/', aqui).href + '">QR para imprimir</a>' : '';
       el.innerHTML = '<p class="u-nota n-ayuda">Tus telas para enseñar a una marca: foto, composición, ancho y peso. Sin costes, proveedores, precios ni otras marcas, y sin el menú de la app.</p>' +
