@@ -3920,10 +3920,10 @@
    "tarea": "T1135",
    "titulo": "El logo de Konamigas vuelve a salir en Ligas y en la inscripción",
    "pr": 798,
-   "commit": "49abff26",
-   "ultimo": "T1135: El logo de Konamigas vuelve a salir en Ligas y en la inscripción",
+   "commit": "f317736c",
+   "ultimo": "T1135: La prueba de entrar con Google en DEV espera por reloj, no por vueltas",
    "quien": "Javi Canela",
-   "fecha": "2026-12-28T10:35:37.699Z",
+   "fecha": "2026-12-28T10:41:20.871Z",
    "toca": [
     "konamigas"
    ],
