@@ -9120,9 +9120,9 @@
  },
  "bases": {
   "konamigas": {
-   "rama": "T1118-disenar-camiseta",
+   "rama": "T0311-campos-por-periodos",
    "commit": "c445aae4",
-   "fecha": "2026-12-27T22:54:18.841Z",
+   "fecha": "2026-12-28T03:26:37.362Z",
    "migraciones": [
     "20261105150000_latido.sql",
     "20261105170000_acceso.sql",
@@ -9281,7 +9281,9 @@
     "20261227210000_deuda_anterior.sql",
     "20261227220000_hoy_avisos_equipos.sql",
     "20261227221711_diseno_camiseta.sql",
-    "20261227221712_disenos_camiseta.sql"
+    "20261227221712_disenos_camiseta.sql",
+    "20261227223000_horarios_con_fechas.sql",
+    "20261227223001_campos_por_periodos.sql"
    ]
   },
   "utilo": {
