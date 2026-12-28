@@ -1366,7 +1366,10 @@ html.gs-sin-scroll, html.gs-sin-scroll body { overflow: hidden !important; }
 .u .aj5-cod { display: block; font-size: var(--letra-p); color: var(--color-suave); font-weight: 600; }
 .u .aj5-toca { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--e2); margin: 0 0 var(--e3); padding: var(--e2) 0 var(--e2) var(--e3);
   border-left: 4px solid var(--estado-pr); font-size: var(--letra); }
-.u .aj5-toca b { display: block; }
+.u .aj5-toca b, .u .aj5-mal b { display: block; }
+/* T1125 · Al guardar, el correo ya es de otra ficha: de quién es y el camino a ella. */
+.u .aj5-mal { margin: var(--e4) 0; padding: var(--e3); border-left: 4px solid var(--estado-pr); background: var(--color-pendiente-fondo); font-size: var(--letra); line-height: 1.5; }
+.u .aj5-mal .n-botones { margin: var(--e2) 0 0; }
 .u .aj5-toca-ok { border-left-color: var(--estado-co); }
 .u .aj5-ap { background: var(--color-superficie); border: 1px solid var(--color-linea); border-radius: var(--radio); margin: 0 0 var(--e3); overflow: hidden; }
 .u .aj5-ap > h3 { margin: 0; padding: var(--e2) var(--e3); border-bottom: 1px solid var(--color-linea); font-size: var(--letra); display: flex; justify-content: space-between; gap: var(--e2); }
@@ -2375,8 +2378,8 @@ html.gs-sin-scroll, html.gs-sin-scroll body { overflow: hidden !important; }
 .u .hy-lista { list-style: none; margin: 0; padding: 0; background: var(--color-superficie); border: 1px solid var(--color-linea); border-radius: var(--radio); overflow: hidden; }
 .u .hy-lista > li + li { border-top: 1px solid var(--color-linea); }
 .u .hy-fila { display: flex; align-items: center; gap: var(--e3); min-height: 52px; padding: var(--e2) var(--e3); color: var(--color-texto); text-decoration: none; }
-.u a.hy-fila:focus-visible { outline: 3px solid var(--color-principal-oscuro); outline-offset: -3px; }
-@media (hover: hover) { .u a.hy-fila:hover { background: var(--color-bloque); } }
+.u a.hy-fila:focus-visible, .u button.hy-fila:focus-visible { outline: 3px solid var(--color-principal-oscuro); outline-offset: -3px; }
+@media (hover: hover) { .u a.hy-fila:hover, .u button.hy-fila:hover { background: var(--color-bloque); } }
 .u .hy-marca { flex: none; align-self: stretch; width: 4px; border-radius: 2px; background: var(--color-error); }
 .u .hy-tx { flex: 1; min-width: 0; }
 .u .hy-tx b { display: block; font-size: 14px; font-weight: 600; line-height: 1.3; overflow-wrap: anywhere; }
@@ -2411,9 +2414,6 @@ html.gs-sin-scroll, html.gs-sin-scroll body { overflow: hidden !important; }
 .u .hy-compromiso .u-btn-accion { width: 100%; justify-content: center; }
 @media (min-width: 700px) { .u .hy-compromiso .u-btn-accion { width: auto; } }
 .u .hy-ver a { font-weight: 700; }
-.u .hy-franja { position: sticky; top: 0; z-index: 3; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--e2) var(--e3);
-  margin: 0 0 var(--e4); padding: var(--e2) var(--e3); border-radius: var(--radio); background: var(--color-principal-oscuro); color: var(--color-sobre-principal); font-size: 14px; }
-.u .hy-franja .u-btn { min-height: 36px; }
 /* T0959 · «Ver su área» (verarea.js): la franja amarilla que no se pasa por alto, su menú en vez del tuyo y, en Equipos,
    solo su área mientras tanto. */
 .u .va-franja { position: sticky; top: 0; z-index: 4; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--e2) var(--e3);
@@ -2421,6 +2421,14 @@ html.gs-sin-scroll, html.gs-sin-scroll body { overflow: hidden !important; }
   font-size: var(--letra); line-height: 1.35; }
 .u .va-franja .u-btn { min-height: 36px; background: var(--color-superficie); border-color: var(--color-principal-oscuro); color: var(--color-principal-oscuro); font-weight: 700; }
 body.va-mirando .sx:not(.va-sx) { display: none; }
+/* T1125 · «Ver lo que ve»: qué botones tiene esa persona en una ficha, el compromiso en una línea y las filas que abren un partido. */
+.u .va-tiene { margin: var(--e4) 0 0; padding: var(--e2) var(--e3); border-left: 4px solid var(--color-linea); color: var(--color-suave); font-size: var(--letra); line-height: 1.5; }
+.u .va-tiene b { color: var(--color-texto); }
+.u .hy-hoy.hy-ligas { max-width: none; }
+.u .hy-ligas .filtros { padding-left: 0; padding-right: 0; }
+@media (min-width: 1000px) { .u .hy-ligas .lg-cuerpo { padding-top: var(--e3); } }
+.u .hy-comp-linea { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 var(--e3); }
+.u button.hy-fila { width: 100%; border: 0; background: none; font: inherit; text-align: left; cursor: pointer; }
 .u .eq5.eq5-mirando > :not(#eq-area) { display: none; }
 .u .ma-r-nada { color: var(--color-suave); }
 .u .hy-error { color: var(--color-error); font-size: var(--letra-p); font-weight: 600; min-height: 1em; margin: var(--e1) 0 0; }

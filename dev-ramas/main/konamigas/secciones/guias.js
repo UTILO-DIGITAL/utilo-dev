@@ -113,7 +113,7 @@
     { id: 'verlo', titulo: 'Ver lo que ve otra persona', roles: ['socio'], cuando: 'Cuando alguien te dice que no le sale algo.',
       pasos: [
         { que: 'En Ajustes, abre «Personas» y toca su nombre.', mas: '' },
-        { que: 'Toca «Ver lo que ve».', mas: 'Ves su pantalla, pero no puedes cambiar nada.' },
+        { que: 'Toca «Ver lo que ve».', mas: 'Ves su Hoy, sus partidos y su perfil, pero no puedes cambiar nada.' },
         { que: 'Para salir, toca «Volver a Ajustes».', mas: '' }
       ], ir: { s: 'ajustes', texto: 'Ir a Ajustes' } }
   ];

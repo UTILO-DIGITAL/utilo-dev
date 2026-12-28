@@ -19,7 +19,7 @@ window.NUCLEO_MONTAJE = {
    "titulo": "Hoy",
    "icono": "<rect x=\"3.5\" y=\"5\" width=\"17\" height=\"15.5\" rx=\"2\"/><path d=\"M3.5 9.5h17M8 3v4M16 3v4M9 14.5l2 2 4-4\"/>",
    "web": "konamigas/secciones/hoy.js",
-   "version": "684681d206",
+   "version": "83ab279c77",
    "perfiles": [
     "socio",
     "gestor",
@@ -239,7 +239,7 @@ window.NUCLEO_MONTAJE = {
    "titulo": "Ligas",
    "icono": "<path d=\"M8 4h8v5a4 4 0 0 1-8 0z\"/><path d=\"M8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4\"/><path d=\"M12 13v4M9 20h6\"/>",
    "web": "konamigas/secciones/competicion.js",
-   "version": "9b5dfbee7a",
+   "version": "d7b0fb0334",
    "perfiles": "todos",
    "config": {},
    "api": [
@@ -316,7 +316,7 @@ window.NUCLEO_MONTAJE = {
    "titulo": "Ajustes",
    "icono": "<path d=\"M4 7h10M18 7h2M4 17h4M12 17h8\"/><circle cx=\"16\" cy=\"7\" r=\"2\"/><circle cx=\"10\" cy=\"17\" r=\"2\"/>",
    "web": "konamigas/secciones/configuracion.js",
-   "version": "586f255b86",
+   "version": "cfc1b2d306",
    "perfiles": [
     "socio"
    ],
@@ -324,6 +324,7 @@ window.NUCLEO_MONTAJE = {
    "api": [
     "ajustes_persona",
     "ajustes_baja",
+    "ajustes_unir",
     "ajustes_arbitro_horario",
     "proteccion_certificado",
     "ajustes_precio_campo",
@@ -375,7 +376,7 @@ window.NUCLEO_MONTAJE = {
    "titulo": "Cómo se hace",
    "icono": "<path d=\"M4 5a2 2 0 0 1 2-2h14v16H6a2 2 0 0 0-2 2z\"/><path d=\"M4 21h16M8 7h8M8 11h5\"/>",
    "web": "konamigas/secciones/guias.js",
-   "version": "5970e08c9a",
+   "version": "8eab79eb92",
    "perfiles": [],
    "config": {},
    "api": [],
@@ -4393,6 +4394,14 @@ window.NUCLEO_MONTAJE = {
      {
       "nombre": "MENORES_TEMPORADA",
       "tipo": "texto"
+     },
+     {
+      "nombre": "OTRA_FICHA",
+      "tipo": "texto"
+     },
+     {
+      "nombre": "OTRA_UNE",
+      "tipo": "booleano"
      }
     ],
     "restricciones": {}

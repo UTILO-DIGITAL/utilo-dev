@@ -1585,6 +1585,7 @@
    * - aviso(texto): mensaje corto abajo de la pantalla. ponerTitulo(texto): cambia el título de la cabecera.
    * - abierta(): si la sección sigue abierta (para no pintar tarde en otra).
    * - enDirecto(tablas, f) (T0386, solo con Supabase; si no, null): f(tabla) en cuanto cambia algo en esas tablas de la base.
+   * - mirar(persona) (T1125, solo con Supabase; si no, null): lo que ve otra persona, solo para mirar (ver mirar, más abajo).
    * - personaId (T0387, solo con Supabase; si no, ''): el id de quien ha entrado, el de las columnas persona (ASIGNADO…).
    * - roles (T0417, solo con Supabase; si no, []): sus roles, [{ rol, ambito, ambito_id }], para no ofrecer lo que la base no le
    *   deja (en qué iniciativas es responsable). La que manda sigue siendo la base.
@@ -1628,8 +1629,49 @@
       ponerTitulo: function (t) { if (actual === s.id) $('n-titulo').textContent = t; },
       abierta: function () { return actual === s.id; },
       // T0386: con Supabase, enDirecto(tablas, f): f(tabla) en cuanto cambia algo en esas tablas de la base (null si no se puede).
-      enDirecto: window.UG && typeof window.UG.enDirecto === 'function' ? function (ts, f) { return window.UG.enDirecto(ts, f); } : null
+      enDirecto: window.UG && typeof window.UG.enDirecto === 'function' ? function (ts, f) { return window.UG.enDirecto(ts, f); } : null,
+      mirar: window.UG && typeof window.UG.mirar === 'function' ? function (persona) { return mirar(s, persona); } : null // T1125
     };
+  }
+
+  /**
+   * T1125 · ctx.mirar(persona) (solo con Supabase; si no, null): lo que ve otra persona, con sus permisos y sin poder cambiar
+   * nada, dentro de la sección que lo pide (anfitriona). Promesa de { nombre, roles, secciones: [{ id, titulo }], abrir }.
+   * abrir(id, el, op): esa sección, tal como la ve, en el; op.partido…, lo que pediría un enlace. Devuelve { cerrar } y hay que
+   * llamarla al salir. La sección recibe ctx.mirando = { nombre, …op }: quita sus botones, habla en tercera persona y no
+   * recuerda nada. Sus tablas son otras, solo en memoria: ni leen ni tocan la copia de quien mira.
+   */
+  function mirar(anfitriona, persona) {
+    return window.UG.mirar(persona).then(function (q) {
+      return { nombre: q.nombre, roles: q.roles, secciones: q.secciones, abrir: function (id, el, op) {
+        var suya = q.secciones.filter(function (x) { return x.id === id; })[0], s = suya && seccion(id);
+        var viva = true, def = null, T2 = null, oyen = [];
+        if (!s) return { cerrar: function () {} };
+        el.innerHTML = esqueleto('lista');
+        cargar(s).then(function (d) {
+          if (!viva || actual !== anfitriona.id) return;
+          T2 = window.UT.crear({ llamar: q.llamar, clave: 'mirando', persona: '', aviso: aviso });
+          T2.en('cambio', function (tabla, info) { oyen.forEach(function (f) { try { f(tabla, info); } catch (e) { if (window.console) console.error(e); } }); });
+          def = d;
+          el.innerHTML = '';
+          d.abrir(el, Object.assign(ctxDe(anfitriona), {
+            id: s.id, titulo: suya.titulo, config: s.config || {}, persona: q.nombre, autor: q.nombre, personaId: q.persona, correo: '', perfil: '', admin: false, roles: q.roles,
+            secciones: q.secciones, equipo: [], como: null, verComo: null, mirar: null, desde: null, tablas: T2, llamar: function (fn, args) { return q.llamar(fn, args); },
+            alCambiar: function (f) { oyen.push(f); }, recordar: null, ponerTitulo: function () {},
+            abierta: function () { return viva && actual === anfitriona.id; }, mirando: Object.assign({ nombre: q.nombre }, op || {})
+          }));
+        }).catch(function (e) {
+          if (viva) el.innerHTML = '<p>No se ha podido abrir ' + texto(suya.titulo) + '.</p><p class="u-nota">' + texto(window.UN.fallo(e)) + '</p>';
+        });
+        return { cerrar: function () {
+          if (!viva) return;
+          viva = false; oyen = [];
+          if (def && def.cerrar) { try { def.cerrar(); } catch (e) {} }
+          if (T2) T2.cerrar();
+          el.innerHTML = '';
+        } };
+      } };
+    });
   }
 
   /* ---------- T0682 · el uso de la app (nucleo/uso.js) ----------

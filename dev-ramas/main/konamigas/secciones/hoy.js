@@ -162,14 +162,14 @@
   }
 
   /** «Pitas el mi 9/12, 21:00», «Gestionas el lu 7/12», «ma 8/12, festivo»: lo de la agenda de la semana, como fila. */
-  function filaSemana(x, h) {
+  function filaSemana(x, h, como) { // T1125: como, de otra persona («Pita el…»)
     var d = dias(h, x.cuando), dia = d === 0 ? 'hoy' : d === 1 ? 'mañana' : 'el ' + diaCorto(x.cuando);
     if (x.tipo === 'pitas') {
-      return { id: x.id, tipo: x.tipo, titulo: 'Pitas ' + dia + ', ' + hora(x.hora), rojo: false, cuando: x.cuando, ir: x.ir,
+      return { id: x.id, tipo: x.tipo, titulo: (como ? 'Pita ' : 'Pitas ') + dia + ', ' + hora(x.hora), rojo: false, cuando: x.cuando, ir: x.ir,
         detalle: x.detalle + (x.campo ? ', ' + x.campo : '') + (x.camisetas ? ', con ' + plural(Number(x.camisetas), 'camiseta', 'camisetas') + ' por entregar' : ''), der: '' };
     }
     if (x.tipo === 'gestionas') {
-      return { id: x.id, tipo: x.tipo, titulo: 'Gestionas ' + dia, rojo: false, cuando: x.cuando, ir: x.ir,
+      return { id: x.id, tipo: x.tipo, titulo: (como ? 'Gestiona ' : 'Gestionas ') + dia, rojo: false, cuando: x.cuando, ir: x.ir,
         detalle: x.liga + ': ' + plural(Number(x.partidos), 'partido', 'partidos') + ' desde las ' + hora(x.hora) +
           (x.sin_arbitro ? ', ' + plural(Number(x.sin_arbitro), 'sin árbitro', 'sin árbitro') : ''), der: '' };
     }
@@ -210,7 +210,7 @@
    * Los grupos de Hoy, en orden: [{ id, titulo, cifra, filas, plegado }]. Dentro de cada uno, lo rojo arriba y por fecha;
    * en «Esta semana», detrás de los avisos, su agenda por día. Un grupo sin nada no sale.
    */
-  function grupos(d, h) {
+  function grupos(d, h, como) {
     h = h || d.hoy || hoyIso();
     var por = {};
     GRUPOS.forEach(function (g) { por[g[0]] = []; });
@@ -242,7 +242,7 @@
       var cifra = '';
       if (g[0] === 'semana') {
         var ag = (d.semana || []).slice().sort(function (a, b) { return String(a.cuando).localeCompare(String(b.cuando)) || String(a.hora || '').localeCompare(String(b.hora || '')); })
-          .map(function (x) { return filaSemana(x, h); }).filter(Boolean);
+          .map(function (x) { return filaSemana(x, h, como); }).filter(Boolean);
         var np = (d.semana || []).filter(function (x) { return x.tipo === 'pitas'; }).length;
         fs = fs.concat(ag);
         cifra = np ? plural(np, 'partido', 'partidos') : '';
@@ -291,9 +291,9 @@
   }
 
   /** «Llevas 4 partidos en Konamigas: el siguiente es de nivel 1, que va del 1 al 20 y se paga a 18 €. Desde el 21, nivel 2 y 20 €.» */
-  function porQue(n) {
+  function porQue(n, como) {
     if (!n || n.nivel == null) return '';
-    var t = (n.lleva ? 'Llevas ' + plural(n.lleva, 'partido pitado', 'partidos pitados') + ' en Konamigas: el siguiente es de ' : 'Aún no has pitado en Konamigas: empiezas en el ') +
+    var t = (n.lleva ? (como ? 'Lleva ' : 'Llevas ') + plural(n.lleva, 'partido pitado', 'partidos pitados') + ' en Konamigas: el siguiente es de ' : (como ? 'Aún no ha pitado en Konamigas: empieza en el ' : 'Aún no has pitado en Konamigas: empiezas en el ')) +
       'nivel ' + n.nivel + ', que va ' + (n.hasta == null ? 'desde el ' + n.desde : 'del ' + n.desde + ' al ' + n.hasta) + ' y se paga a ' + euros(n.precio) + '.';
     if (n.siguiente) t += ' Desde el ' + n.siguiente.desde + ', nivel ' + n.siguiente.nivel + ' y ' + euros(n.siguiente.precio) + '.';
     return t;
@@ -332,17 +332,37 @@
 
   /**
    * T0950 · El compromiso de confidencialidad del staff (LOPIVI), arriba de Hoy hasta que lo acepta: el texto de la base
-   * (párrafos, una línea por punto, **negrita**) con la casilla y «Aceptar». Viendo lo que ve otra persona, solo el texto.
+   * (párrafos, una línea por punto, **negrita**) con la casilla y «Aceptar». Viendo lo que ve otra persona, una línea que lo dice.
    */
   function htmlCompromiso(c, como) {
     if (!c || !c.texto) return '';
+    if (como) return '<section class="hy-grupo hy-compromiso hy-comp-linea"><b>Le falta aceptar el compromiso</b><span>Le sale entero, arriba de su Hoy.</span></section>'; // T1125
     var linea = function (x) { return texto(x).replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>'); };
     var cuerpo = String(c.texto).split(/\n\s*\n/).map(function (p) { return '<p>' + linea(p.trim()).replace(/\n/g, '<br>') + '</p>'; }).join('');
-    return '<section class="hy-grupo hy-compromiso" aria-labelledby="hy-comp-t"><h2 class="hy-grupo-t" id="hy-comp-t"><span>' + (como ? 'Le falta aceptar el compromiso' : 'Antes de seguir: tu compromiso') + '</span></h2>' +
-      '<p class="hy-comp-intro">' + (como ? 'Sale en su Hoy hasta que lo acepte.' : 'Como parte del staff de Konamigas ves datos de jugadoras, algunas menores. Léelo y acéptalo una vez.') + '</p>' +
+    return '<section class="hy-grupo hy-compromiso" aria-labelledby="hy-comp-t"><h2 class="hy-grupo-t" id="hy-comp-t"><span>' + 'Antes de seguir: tu compromiso' + '</span></h2>' +
+      '<p class="hy-comp-intro">' + ('Como parte del staff de Konamigas ves datos de jugadoras, algunas menores. Léelo y acéptalo una vez.') + '</p>' +
       '<div class="hy-comp-texto">' + cuerpo + '</div>' +
-      (como ? '' : '<label class="hy-comp-si"><input type="checkbox" data-hy-comp-si> <span>Lo he leído y lo acepto</span></label>' +
+      ('<label class="hy-comp-si"><input type="checkbox" data-hy-comp-si> <span>Lo he leído y lo acepto</span></label>' +
         '<p class="hy-error" role="alert"></p><button type="button" class="u-btn u-btn-accion" data-hy-aceptar="' + texto(c.version) + '" disabled>Aceptar el compromiso</button>') + '</section>';
+  }
+
+  /* ---------- T1125 · «Ver lo que ve»: la franja y su menú ---------- */
+
+  function nombreCorto(d) { var p = (d && d.persona) || {}; return (p.staff && p.staff.apodo) || String(p.nombre || '').split(' ')[0] || 'esta persona'; }
+  function htmlFranja(volver) {
+    return '<div class="va-franja" role="status"><span>Estás viendo lo que ve <b></b>. No puedes cambiar nada.</span><button type="button" class="u-btn" data-hy-volver>' + texto(volver) + '</button></div>';
+  }
+  /** Lo que sale en su menú: Hoy, sus partidos (con el título que tiene para esa persona: Mis partidos o Ligas) y su perfil, si lo tiene. */
+  function vistasDe(d, ligas) {
+    return [['hoy', 'Hoy']].concat(ligas ? [['ligas', ligas]] : [], ((d || {}).persona || {}).staff ? [['perfil', 'Su perfil']] : []);
+  }
+  var ICO_VISTA = { hoy: '<rect x="3.5" y="5" width="17" height="15.5" rx="2"/><path d="M3.5 9.5h17M8 3v4M16 3v4M9 14.8l2.2 2.2 4-4.2"/>',
+    ligas: '<path d="M8 4h8v5a4 4 0 0 1-8 0z"/><path d="M8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4"/><path d="M12 13v4M9 20h6"/>',
+    perfil: '<circle cx="12" cy="8.5" r="3.5"/><path d="M5 20c.9-3.6 3.7-5.5 7-5.5s6.1 1.9 7 5.5"/>' };
+  function htmlMenu(vistas, vista, nombre) {
+    return '<nav class="sx u-sx va-sx" aria-label="' + texto('Lo que ve ' + nombre) + '"><div class="sx-in">' + vistas.map(function (v) {
+      return '<a href="#" draggable="false" data-hy-vista="' + v[0] + '"' + (v[0] === vista ? ' aria-current="page"' : '') + '><svg viewBox="0 0 24 24" aria-hidden="true">' + ICO_VISTA[v[0]] + '</svg><span>' + texto(v[1]) + '</span></a>';
+    }).join('') + '</div></nav>';
   }
 
   /* ---------- T0301 · «Cuándo puedes» (DISPONIBILIDAD_STAFF) ---------- */
@@ -371,7 +391,7 @@
       (l.length > 3 ? ' y ' + (l.length - 3) + ' más' : '') + '. Si guardas, se avisa a tu gestor para que busque otro árbitro.';
   }
 
-  var CALC = { franja: franja, franjas: franjas, avisoFuera: avisoFuera, SEMANA: SEMANA, htmlCompromiso: htmlCompromiso, grupos: grupos, esPrimero: esPrimero, porSeccion: porSeccion, BLOQUEA: BLOQUEA, fila: fila, cuando: cuando, juntar: juntar, filaSemana: filaSemana, cobroMes: cobroMes, nivel: nivel, porQue: porQue,
+  var CALC = { htmlFranja: htmlFranja, htmlMenu: htmlMenu, vistasDe: vistasDe, franja: franja, franjas: franjas, avisoFuera: avisoFuera, SEMANA: SEMANA, htmlCompromiso: htmlCompromiso, grupos: grupos, esPrimero: esPrimero, porSeccion: porSeccion, BLOQUEA: BLOQUEA, fila: fila, cuando: cuando, juntar: juntar, filaSemana: filaSemana, cobroMes: cobroMes, nivel: nivel, porQue: porQue,
     papeles: papeles, mensajeCobro: mensajeCobro, enlaceWhatsApp: enlaceWhatsApp, euros: euros, diaCorto: diaCorto, nombreMes: nombreMes, JUNTAR: JUNTAR };
   if (typeof window === 'undefined' || !window.UN) { if (typeof module !== 'undefined') module.exports = CALC; return; }
 
@@ -428,6 +448,8 @@
       '<span class="hy-tx"><b>' + texto(f.titulo) + '</b>' + (f.detalle ? '<span>' + texto(f.detalle) + '</span>' : '') + '</span>' +
       (f.der ? '<span class="hy-der' + (f.rojo ? ' hy-rojo' : '') + '">' + texto(f.der) + '</span>' : '');
     var sec = f.ir && f.ir.seccion;
+    // T1125 · Mirando lo que ve otra persona (ves.mira): lo de Ligas se abre dentro de su vista, no en la de quien mira.
+    if (ves.mira) return li + (sec && ves(sec) ? '<button type="button" class="hy-fila" data-hy-abre="' + texto(f.ir.partido || '') + '">' + dentro + ICO_IR + '</button>' : '<div class="hy-fila">' + dentro + '</div>') + '</li>';
     if (sec && ves(sec)) return li + '<a class="hy-fila" href="' + texto(href(f.ir)) + '" data-sx="' + texto(sec) + '">' + dentro + ICO_IR + '</a></li>';
     return li + '<div class="hy-fila">' + dentro + '</div></li>';
   }
@@ -451,7 +473,8 @@
     var f = g.filas[0], sec = f.ir && f.ir.seccion, ir = sec && ves(sec);
     var uno = '<div class="hy-uno">' + (f.der ? '<span class="hy-uno-c">' + texto(f.der) + '</span>' : '') + '<b>' + texto(f.titulo) + '</b>' +
       (f.detalle ? '<span class="hy-uno-d">' + texto(f.detalle) + '</span>' : '') +
-      (ir ? '<a class="u-btn' + (accion ? ' u-btn-accion' : '') + '" href="' + texto(href(f.ir)) + '" data-sx="' + texto(sec) + '">' + texto(g.boton) + '</a>' : '') + '</div>';
+      (ir && ves.mira ? '<button type="button" class="u-btn" data-hy-abre="' + texto(f.ir.partido || '') + '">' + (f.ir.partido ? 'Ver el partido' : 'Abrir ' + texto(ves.mira)) + '</button>' :
+        ir ? '<a class="u-btn' + (accion ? ' u-btn-accion' : '') + '" href="' + texto(href(f.ir)) + '" data-sx="' + texto(sec) + '">' + texto(g.boton) + '</a>' : '') + '</div>';
     var resto = g.filas.slice(1);
     return '<section class="hy-primero" aria-labelledby="hy-pri-t"><h2 class="hy-primero-t" id="hy-pri-t"><span>' + texto(g.titulo) + '</span><span class="hy-cifra">' + texto(g.cifra) + '</span></h2>' +
       uno + (resto.length ? '<ul class="hy-lista">' + resto.map(function (x) { return htmlFila(x, ves); }).join('') + '</ul>' : '') + '</section>';
@@ -462,7 +485,7 @@
 
   /** Hoy de una persona (d), en el. ves(id): si quien mira ve esa sección (para el enlace). */
   function htmlHoy(d, ves, ctx, accion, como) {
-    var h = d.hoy, gs = grupos(d, h), p = d.persona || {}, html = '', izq = '';
+    var h = d.hoy, gs = grupos(d, h, como), p = d.persona || {}, html = '', izq = '';
     // El árbitro que no pita esta semana: lo dice y le da el siguiente (o que aún no tiene).
     var pita = (d.semana || []).some(function (x) { return x.tipo === 'pitas'; });
     var atrasado = gs.filter(function (g) { return g.id === 'atrasado'; })[0];
@@ -472,21 +495,21 @@
     if (atrasado) izq += htmlGrupo(atrasado, ves); // lo urgente, siempre arriba
     if (p.arbitro && !pita) {
       var pr = d.proximo;
-      html += '<div class="hy-nada"><b>Esta semana no pitas</b><span>' + (pr ?
-        'Tu próximo partido es el ' + DIAS_L[deIso(pr.cuando).getUTCDay()] + ' ' + deIso(pr.cuando).getUTCDate() + '/' + (deIso(pr.cuando).getUTCMonth() + 1) +
+      html += '<div class="hy-nada"><b>Esta semana no ' + (como ? 'pita' : 'pitas') + '</b><span>' + (pr ?
+        (como ? 'Su' : 'Tu') + ' próximo partido es el ' + DIAS_L[deIso(pr.cuando).getUTCDay()] + ' ' + deIso(pr.cuando).getUTCDate() + '/' + (deIso(pr.cuando).getUTCMonth() + 1) +
           ' a las ' + hora(pr.hora) + (pr.campo ? ', en ' + texto(pr.campo) : '') + ': ' + texto(pr.detalle) + '.' :
-        'No tienes ningún partido más asignado. Cuando te asignen uno, sale aquí.') + '</span></div>';
+        como ? 'No tiene ningún partido más asignado. Cuando le asignen uno, le sale aquí.' : 'No tienes ningún partido más asignado. Cuando te asignen uno, sale aquí.') + '</span></div>';
     }
     // Su caja, hasta que la entrega. T1007: arriba de la semana, que puede ser larga: son pocas filas y es dinero suyo.
     var cj = d.caja;
     if (cj && Number(cj.saldo) !== 0) {
       var pe = cj.por_entregar || [];
-      html += '<section class="hy-grupo"><h2 class="hy-grupo-t"><span>Tu caja</span><span class="hy-cifra hy-dinero">' + euros(cj.saldo) + '</span></h2><ul class="hy-lista">' +
+      html += '<section class="hy-grupo"><h2 class="hy-grupo-t"><span>' + (como ? 'Su' : 'Tu') + ' caja</span><span class="hy-cifra hy-dinero">' + euros(cj.saldo) + '</span></h2><ul class="hy-lista">' +
         (pe.length ? pe.slice(0, 3).map(function (m) {
-          return '<li><div class="hy-fila"><span class="hy-tx"><b>' + texto(m.concepto) + '</b><span>Cobrado el ' + texto(diaCorto(m.fecha)) + '. Entrégalo a una socia esta semana.</span></span>' +
+          return '<li><div class="hy-fila"><span class="hy-tx"><b>' + texto(m.concepto) + '</b><span>Cobrado el ' + texto(diaCorto(m.fecha)) + '. ' + (como ? 'Lo entrega' : 'Entrégalo') + ' a una socia esta semana.</span></span>' +
             '<span class="hy-der">' + euros(m.importe) + '</span></div></li>';
         }).join('') + (pe.length > 3 ? '<li><div class="hy-fila hy-mas"><span class="hy-tx"><span>Y ' + plural(pe.length - 3, 'cobro más', 'cobros más') + '</span></span></div></li>' : '') :
-          '<li><div class="hy-fila"><span class="hy-tx"><b>Guardas ' + euros(cj.saldo) + ' de Konamigas</b><span>Entrégalo a una socia.</span></span></div></li>') +
+          '<li><div class="hy-fila"><span class="hy-tx"><b>' + (como ? 'Guarda ' : 'Guardas ') + euros(cj.saldo) + ' de Konamigas</b><span>' + (como ? 'Lo entrega' : 'Entrégalo') + ' a una socia.</span></span></div></li>') +
         '</ul></section>';
     }
     html += gs.filter(function (g) { return g.id !== 'adelante' && g.id !== 'atrasado' && g.id !== 'primero'; }).map(function (g) { return htmlGrupo(g, ves); }).join('');
@@ -500,12 +523,12 @@
             return '<li><div class="hy-fila"><span class="hy-tx"><b>' + texto(diaCorto(f.fecha)) + ', ' + texto(f.concepto === 'Árbitro partido' ? 'pitado' : f.concepto === 'Multa' ? 'parte de una multa' : 'gestionado') +
               '</b><span>' + texto(f.detalle || '') + '</span></span><span class="hy-der">' + (f.importe == null ? 'Sin tarifa' : euros(f.importe)) + '</span></div></li>';
           }).join('') + '</ul></details>' :
-          '<p class="hy-caja hy-nota">Este mes no has ' + (p.arbitro ? 'pitado' : 'gestionado') + ' ningún partido todavía.</p>') + '</section>';
+          '<p class="hy-caja hy-nota">Este mes no ' + (como ? 'ha ' : 'has ') + (p.arbitro ? 'pitado' : 'gestionado') + ' ningún partido todavía.</p>') + '</section>';
     }
     // Sus tareas (las 5 siguientes) y «Ver todas en Tareas».
     var ta = d.tareas || {}, sig = ta.siguientes || [];
     if (sig.length) {
-      html += '<section class="hy-grupo"><h2 class="hy-grupo-t"><span>Tus tareas</span></h2><ul class="hy-lista">' +
+      html += '<section class="hy-grupo"><h2 class="hy-grupo-t"><span>' + (como ? 'Sus' : 'Tus') + ' tareas</span></h2><ul class="hy-lista">' +
         sig.map(function (t) {
           return htmlFila({ titulo: t.titulo, detalle: t.estado + (t.deadline ? ', para el ' + diaCorto(t.deadline) : ''), ir: { seccion: 'TAREAS', t: t.id },
             completar: ctx.disenoNuevo && !como && t.estado !== 'Bloqueada' ? t.id : '', antes: t.estado }, ves);
@@ -514,7 +537,7 @@
     var adelante = gs.filter(function (g) { return g.id === 'adelante'; })[0];
     if (adelante) html += htmlGrupo(adelante, ves);
     if (!html && !izq) {
-      return '<div class="hy-nada hy-todo">' + ICO_HOY + '<b>Todo al día</b><span>No hay nada que te pida algo. Lo que llegue (un acta, un cobro, una tarea) sale aquí, lo más urgente arriba.</span></div>';
+      return '<div class="hy-nada hy-todo">' + ICO_HOY + '<b>Todo al día</b><span>No hay nada que ' + (como ? 'le' : 'te') + ' pida algo. Lo que llegue (un acta, un cobro, una tarea) ' + (como ? 'le ' : '') + 'sale aquí, lo más urgente arriba.</span></div>';
     }
     // T1007 · Con las dos partes, dos columnas en el ordenador (konamigas.css); con una sola, como siempre.
     return izq && html ? '<div class="hy-cols"><div class="hy-col">' + izq + '</div><div class="hy-col">' + html + '</div></div>' : izq + html;
@@ -528,12 +551,12 @@
     html += '<p class="hy-papeles">' + texto(papeles(d)) + '</p>';
     html += htmlCuando(d, o);
     // Lo que cobra este mes.
-    html += '<section class="hy-ap"><h3><span>Lo que cobras</span><small>' + texto(nombreMes(d.hoy)) + '</small></h3>' +
+    html += '<section class="hy-ap"><h3><span>Lo que ' + (o.como ? 'cobra' : 'cobras') + '</span><small>' + texto(nombreMes(d.hoy)) + '</small></h3>' +
       (cm.lineas.length ? cm.lineas.map(function (l) { return '<p class="hy-per' + (l.sin ? ' hy-gris' : '') + '"><span>' + texto(l.texto) + '</span><span class="hy-num">' + (l.sin ? '' : euros(l.importe)) + '</span></p>'; }).join('') +
         '<p class="hy-per hy-total"><span>Total</span><span class="hy-num">' + euros(cm.total) + '</span></p>' :
-        '<p class="hy-per hy-gris"><span>Este mes no has ' + (p.arbitro ? 'pitado' : 'gestionado') + ' ningún partido.</span></p>') + '</section>';
+        '<p class="hy-per hy-gris"><span>Este mes no ' + (o.como ? 'ha ' : 'has ') + (p.arbitro ? 'pitado' : 'gestionado') + ' ningún partido.</span></p>') + '</section>';
     // Por qué cobra lo que cobra.
-    if (p.arbitro && n && n.nivel != null) html += '<section class="hy-ap"><h3><span>Por qué ' + euros(n.precio) + ' por partido</span></h3><p class="hy-per hy-texto">' + texto(porQue(n)) + '</p></section>';
+    if (p.arbitro && n && n.nivel != null) html += '<section class="hy-ap"><h3><span>Por qué ' + euros(n.precio) + ' por partido</span></h3><p class="hy-per hy-texto">' + texto(porQue(n, o.como)) + '</p></section>';
     // Lo que se le debe (y pedirlo por WhatsApp).
     if (Number(de.debe) > 0) {
       html += '<section class="hy-ap"><h3><span>' + (o.como ? 'Le debemos' : 'Te debemos') + '</span></h3>' +
@@ -696,22 +719,78 @@
       // T0863: desde la ficha de Ajustes › Personas, «Volver» lleva a esa ficha (con el marco: atrás).
       S.desde = S.como && ctx.desde && ctx.desde.id !== 'HOY' ? ctx.desde : null;
       el.classList.add('hy-hoy');
-      el.innerHTML = '<div id="hy-franja"></div><div id="hy-cuerpo">' + esqueleto() + '</div>';
+      el.innerHTML = '<div id="hy-franja"></div><div id="hy-cuerpo">' + esqueleto() + '</div><div id="hy-menu"></div>';
       var $ = function (id) { return el.querySelector('#' + id); };
 
+      /* T1125 · Mirando lo que ve otra persona: la franja, su menú en vez del tuyo (Hoy, sus partidos y su perfil) y nada que
+       * cambie algo. Ligas se abre dentro, con sus permisos (ctx.mirar). La franja y el menú se pintan una vez (T0980). */
+      var suLigas = null; // lo abierto de Ligas ({ cerrar })
+      S.vista = 'hoy'; S.mira = null;
+      function franja(nombre) {
+        var f = $('hy-franja');
+        if (!f.firstChild) f.innerHTML = htmlFranja(S.desde ? 'Volver a ' + S.desde.titulo : 'Volver a lo tuyo');
+        if (nombre) f.querySelector('b').textContent = nombre;
+      }
+      function tituloLigas() { return S.mira ? (S.mira.secciones.filter(function (s) { return s.id === 'LIGAS'; })[0] || {}).titulo || '' : ''; }
+      function pintarMenu() {
+        if (!S.como || !S.d || S.mira === null) return; // cuando se sabe qué ve: así no baila
+        var vs = vistasDe(S.d, tituloLigas());
+        if (!vs.some(function (v) { return v[0] === S.vista; })) S.vista = 'hoy';
+        $('hy-menu').innerHTML = htmlMenu(vs, S.vista, nombreCorto(S.d));
+      }
+      function soltarLigas() { if (suLigas) { suLigas.cerrar(); suLigas = null; } }
+      function ver(vista, partido) {
+        soltarLigas();
+        S.vista = vista;
+        el.classList.toggle('hy-ligas', vista === 'ligas'); // a lo ancho, como en su sección
+        [].forEach.call(el.querySelectorAll('[data-hy-vista]'), function (b) { if (b.getAttribute('data-hy-vista') === vista) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
+        ctx.ponerTitulo(vista === 'ligas' ? tituloLigas() : vista === 'perfil' ? 'Su perfil' : ctx.titulo);
+        window.scrollTo(0, 0);
+        if (vista !== 'ligas') { pintar(S.d); return; }
+        var caja = document.createElement('div');
+        $('hy-cuerpo').innerHTML = ''; $('hy-cuerpo').appendChild(caja);
+        suLigas = S.mira.abrir('LIGAS', caja, { partido: partido || '' });
+      }
+      function dejarDeMirar() {
+        soltarLigas();
+        document.body.classList.remove('va-mirando');
+        el.classList.remove('hy-ligas');
+        S.como = ''; S.d = null; S.mira = null; S.vista = 'hoy';
+        $('hy-franja').innerHTML = ''; $('hy-menu').innerHTML = '';
+        ctx.ponerTitulo(ctx.titulo);
+      }
+      this._cerrar = function () { S.viva = false; if (S.como) dejarDeMirar(); };
+
       function pintar(d) {
-        if (!ctx.abierta()) return;
+        if (!ctx.abierta() || !S.viva) return;
         S.d = d;
-        $('hy-franja').innerHTML = S.como ? '<div class="hy-franja" role="status"><span>Estás viendo lo que ve <b>' + texto((d.persona || {}).nombre) + '</b>. No puedes cambiar nada.</span>' +
-          '<button type="button" class="u-btn" data-hy-volver>' + (S.desde ? 'Volver a ' + texto(S.desde.titulo) : 'Volver a lo tuyo') + '</button></div>' : '';
-        $('hy-cuerpo').innerHTML = htmlCompromiso(d.compromiso, !!S.como) + htmlHoy(d, ves, ctx, !(d.compromiso && d.compromiso.texto && !S.como), !!S.como) +
-          (S.como && (d.persona || {}).staff ? '<section class="hy-grupo hy-suyo"><h2 class="hy-grupo-t"><span>Su perfil</span></h2><div class="hy-perfil">' + htmlPerfil(d, { como: true }) + '</div></section>' : '');
+        if (!S.como) {
+          $('hy-cuerpo').innerHTML = htmlCompromiso(d.compromiso, false) + htmlHoy(d, ves, ctx, !(d.compromiso && d.compromiso.texto), false);
+          return;
+        }
+        franja((d.persona || {}).nombre);
+        if (S.vista === 'ligas') return;
+        var suyo = function (id) { return !!tituloLigas() && String(id).toUpperCase() === 'LIGAS'; };
+        suyo.mira = tituloLigas() || 'Ligas';
+        $('hy-cuerpo').innerHTML = S.vista === 'perfil' ? '<div class="hy-perfil">' + htmlPerfil(d, { como: true }) + '</div>' :
+          htmlCompromiso(d.compromiso, true) + (S.mira && S.mira.error ? '<p class="u-nota">' + texto('No se han podido abrir sus partidos. ' + S.mira.error) + '</p>' : '') + htmlHoy(d, suyo, ctx, false, true);
+      }
+      if (S.como) {
+        document.body.classList.add('va-mirando');
+        franja('');
+        var quien = S.como;
+        (ctx.mirar ? ctx.mirar(quien) : Promise.reject(new Error('Vuelve a cargar la página.'))).then(function (m) { return m; }, function (e) { return { secciones: [], error: fallo(e) }; }).then(function (m) {
+          if (!S.viva || S.como !== quien) return;
+          S.mira = m;
+          pintarMenu();
+          if (S.d) pintar(S.d);
+        });
       }
       function cargar() {
         $('hy-cuerpo').setAttribute('aria-busy', 'true');
-        pedir(ctx, S.como, function (d) { pintar(d); }).then(function () { $('hy-cuerpo').removeAttribute('aria-busy'); }, function (e) {
+        pedir(ctx, S.como, function (d) { pintar(d); pintarMenu(); }).then(function () { $('hy-cuerpo').removeAttribute('aria-busy'); }, function (e) {
           $('hy-cuerpo').removeAttribute('aria-busy');
-          if (!ctx.abierta()) return;
+          if (!ctx.abierta() || !S.viva) return;
           var otra = e.message === 'OTRA_CUENTA';
           if (S.d && !otra) { ctx.aviso('No se ha podido poner al día. ' + fallo(e)); return; }
           $('hy-cuerpo').innerHTML = otra ? '<div class="hy-nada"><b>Otra cuenta en este navegador</b><span>' + texto(AVISO_OTRA) + '</span></div>' :
@@ -735,7 +814,9 @@
         var t = e.target.closest ? e.target.closest('button, a') : null;
         if (!t) return;
         if (t.hasAttribute('data-hy-volver') && S.desde) { ctx.volver(); return; }
-        if (t.hasAttribute('data-hy-volver')) { S.como = ''; S.d = null; $('hy-cuerpo').innerHTML = esqueleto(); cargar(); return; }
+        if (t.hasAttribute('data-hy-vista')) { e.preventDefault(); if (S.d) ver(t.getAttribute('data-hy-vista')); return; }
+        if (t.hasAttribute('data-hy-abre')) { ver('ligas', t.getAttribute('data-hy-abre')); return; }
+        if (t.hasAttribute('data-hy-volver')) { dejarDeMirar(); $('hy-cuerpo').innerHTML = esqueleto(); cargar(); return; }
         if (t.hasAttribute('data-hy-completar') && !S.como) { completar(t); return; }
         // T0950 · Aceptar el compromiso de confidencialidad (con la versión que ha leído).
         if (t.hasAttribute('data-hy-aceptar') && !S.como) {
@@ -766,6 +847,7 @@
         });
       }
     },
+    cerrar: function () { if (this._cerrar) this._cerrar(); }, // T1125: deja de mirar (el menú vuelve a ser el tuyo)
     /** T0823 · «Tu perfil», en el Perfil del marco (bajo su nombre). Sin ficha del staff (una socia), no pinta nada. */
     perfil: function (el, ctx) {
       el.classList.add('hy-perfil');

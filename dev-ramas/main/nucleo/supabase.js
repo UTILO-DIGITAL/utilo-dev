@@ -256,6 +256,7 @@
 
   /* ---------- la capa ---------- */
 
+  var MIRANDO = 'SECCION: estás mirando lo que ve otra persona: no puedes cambiar nada.'; // T1125
   function crear(o) {
     o = o || {};
     if (!o.url || !o.clave) throw new Error('US.crear: faltan url y clave (la publishable) del Supabase.');
@@ -263,17 +264,24 @@
     var base = String(o.url).replace(/\/+$/, '') + '/rest/v1/';
     var traer = o.fetch || (typeof fetch === 'function' ? function (u, x) { return fetch(u, x); } : null);
     var pagina = o.pagina || PAGINA;
+    // T1125 · o.como: el id de la persona que se está mirando («Ver lo que ve»). Va en la cabecera x-ver-como de cada lectura (la
+    // base lee entonces con los permisos de esa persona) y aquí no sale nada que no sea leer: ni escribir, ni archivos, ni
+    // funciones del servidor; las funciones de la base, por GET, que la API ejecuta en solo lectura.
+    var como = String(o.como || '');
+    function soloMirar() { return Promise.reject(new Error(MIRANDO)); }
 
     function es(n) { return hay(TS, String(n)); }
     function tabla(n) { if (!es(n)) throw new Error('No conozco la tabla ' + n + ' en Supabase (no está en su esquema).'); return TS[n]; }
 
     /** Una petición a la API. Devuelve el JSON (o null) y, si falla, el error ya traducido. */
     function pedir(T, accion, metodo, ruta, cuerpo, prefer, valores) {
+      if (como && metodo !== 'GET') return soloMirar();
       var sesion = '';
       return Promise.resolve(o.token ? o.token() : '').then(function (tok) {
         sesion = tok || '';
         var h = { apikey: o.clave, Accept: 'application/json' };
         if (tok) h.Authorization = 'Bearer ' + tok;
+        if (como) h['x-ver-como'] = como;
         if (cuerpo !== undefined) h['Content-Type'] = 'application/json';
         if (prefer) h.Prefer = prefer;
         return traer(base + ruta, { method: metodo, headers: h, body: cuerpo === undefined ? undefined : JSON.stringify(cuerpo) });
@@ -454,11 +462,20 @@
      * que ya está en castellano (las funciones de la gestión la escriben pensando en quien la lee).
      */
     function rpc(fn, args, servidor) {
+      if (como && servidor) return soloMirar();
       var sesion = '';
       return Promise.resolve(o.token ? o.token() : '').then(function (tok) {
         sesion = tok || '';
         var h = { apikey: o.clave, Accept: 'application/json', 'Content-Type': 'application/json' };
         if (tok) h.Authorization = 'Bearer ' + tok;
+        if (como) {
+          delete h['Content-Type'];
+          h['x-ver-como'] = como;
+          var qs = Object.keys(args || {}).filter(function (k) { return args[k] !== null && args[k] !== undefined; }).map(function (k) {
+            return encodeURIComponent(k) + '=' + encodeURIComponent(typeof args[k] === 'object' ? JSON.stringify(args[k]) : args[k]);
+          }).join('&');
+          return traer(base + 'rpc/' + encodeURIComponent(fn) + (qs ? '?' + qs : ''), { method: 'GET', headers: h });
+        }
         // T0394 · Una función del servidor (Edge Function) va a functions/v1/<fn>, con la misma sesión y los mismos avisos.
         var dir = servidor ? String(o.url).replace(/\/+$/, '') + '/functions/v1/' + encodeURIComponent(fn) : base + 'rpc/' + encodeURIComponent(fn);
         return traer(dir, { method: 'POST', headers: h, body: JSON.stringify(args || {}) });
@@ -481,6 +498,7 @@
      * borrar: { cubo, rutas } → { borradas }.
      */
     function archivo(fn, a) {
+      if (como) return soloMirar();
       a = a || {};
       var cubo = String(a.cubo || '');
       if (!hay(cubos, cubo)) return Promise.reject(new Error('SECCION: no puedes usar los archivos de «' + cubo + '».'));

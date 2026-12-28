@@ -23,7 +23,7 @@
     'CAMPOS_PRECIOS', 'DISPONIBILIDAD_CAMPOS', 'TARIFAS', 'EPICAS_EQUIPO', 'TAREAS_EQUIPO', 'CATEGORIAS', 'CATEGORIAS_USO'];
   /** Lo que cambia en la base con cada función: se vuelve a leer al acabar. */
   var CAMBIA = {
-    ajustes_persona: ['PERSONAS_AJUSTES', 'STAFF'], ajustes_baja: ['PERSONAS_AJUSTES', 'STAFF'], ajustes_arbitro_horario: ['HUECOS', 'PERSONAS_AJUSTES'],
+    ajustes_persona: ['PERSONAS_AJUSTES', 'STAFF'], ajustes_baja: ['PERSONAS_AJUSTES', 'STAFF'], ajustes_unir: ['PERSONAS_AJUSTES', 'STAFF'], ajustes_arbitro_horario: ['HUECOS', 'PERSONAS_AJUSTES'],
     proteccion_certificado: ['PERSONAS_AJUSTES'],
     ajustes_precio_campo: ['CAMPOS_TEMPORADA', 'CAMPOS_PRECIOS'], ajustes_cerrar_campo: ['DISPONIBILIDAD_CAMPOS'],
     ajustes_partidos_cerrados: [] // T0328 · solo lee
@@ -140,6 +140,42 @@
     if (!p || !esSocia(ctx) || !si(p.ACTIVO) || !p.PERSONA || String(p.PERSONA) === String((ctx && ctx.personaId) || '')) return '';
     if (!((ctx && ctx.secciones) || []).some(function (s) { return s && s.id === 'HOY'; })) return '';
     return '?s=hoy&como=' + encodeURIComponent(p.PERSONA);
+  }
+
+  /* ---------- T1125 · dos fichas con el mismo correo ---------- */
+
+  /** La ficha (distinta de la suya, id) que ya tiene ese correo, o null: la del staff antes que la de un socio. */
+  function deQuienEs(personas, correo, id) {
+    var c = String(correo || '').trim().toLowerCase();
+    var xs = !c ? [] : (personas || []).filter(function (p) { return String(p.CORREO || '').trim().toLowerCase() === c && String(p.ID) !== String(id || ''); });
+    return xs.filter(function (p) { return String(p.ID) !== String(p.PERSONA); })[0] || xs[0] || null;
+  }
+  function haciendo(p) { return [si(p.ES_ARBITRO) && 'arbitraba', si(p.ES_GESTOR) && 'gestionaba'].filter(Boolean).join(' y '); }
+  function pitados(p) { var n = num(p.PITADOS) || 0; return si(p.ES_ARBITRO) && n > 0 ? n + (n === 1 ? ' partido pitado' : ' partidos pitados') : ''; }
+  /** «De cuando arbitraba: 14 partidos pitados, de baja desde el 30/06/2025.»: qué es la ficha antigua del staff. */
+  function queEs(v) {
+    if (si(v.ACTIVO)) return 'En activo' + (pitados(v) ? ', con ' + pitados(v) : '') + ' y sin acceso propio.';
+    var baja = 'de baja' + (v.FECHA_BAJA ? ' desde el ' + fecha(v.FECHA_BAJA) : ''), hacia = haciendo(v), pi = pitados(v);
+    return hacia ? 'De cuando ' + hacia + ': ' + (pi ? pi + ', ' : '') + baja + '.' : baja.charAt(0).toUpperCase() + baja.slice(1) + '.';
+  }
+  /** Lo que se dice al guardar un correo que ya es de otra ficha: { titulo, texto, unir }. p, la que se guarda (null, alguien nuevo). */
+  function avisoCorreo(p, otra, correo) {
+    if (p && si(otra.OTRA_UNE) && String(otra.OTRA_FICHA) === String(p.ID)) {
+      return { unir: true, titulo: 'Este correo ya está en otra ficha de ' + otra.NOMBRE,
+        texto: queEs(otra).replace(/\.$/, '') + (si(otra.ACTIVO) ? '' : ' y sin acceso') + '. Si es la misma persona, únelas' +
+          (si(otra.ES_ARBITRO) ? ' y arbitrará con sus partidos de siempre.' : ' y se queda con su historial.') };
+    }
+    var hace = [si(otra.ES_ARBITRO) && 'arbitra', si(otra.ES_GESTOR) && 'gestiona ligas', si(otra.ES_SOCIO) && 'es socio'].filter(Boolean).join(' y ');
+    return { unir: false, titulo: String(correo || '').trim().toLowerCase() + ' ya es de ' + (otra.NOMBRE_COMPLETO || otra.NOMBRE),
+      texto: si(otra.ACTIVO) ? 'Está en activo' + (hace ? ' y ' + hace : '') + '. ' + (p ? 'Dos personas no pueden entrar con el mismo correo.' : 'Si es la misma persona, no hace falta otra alta.')
+        : 'Está ' + 'de baja' + (otra.FECHA_BAJA ? ' desde el ' + fecha(otra.FECHA_BAJA) : '') + '. Si es la misma persona, abre su ficha y vuelve a darle de alta.' };
+  }
+  /** La pregunta antes de unir: qué queda. v, la ficha antigua del staff; mas, lo que se acaba de marcar ({ arbitra, gestiona }). */
+  function textoUnir(v, mas) {
+    var hara = [(si(v.ES_ARBITRO) || (mas && mas.arbitra)) && (si(v.ES_ARBITRO) ? 'vuelve a arbitrar' : 'arbitra'), (si(v.ES_GESTOR) || (mas && mas.gestiona)) && (si(v.ES_GESTOR) ? 'vuelve a gestionar' : 'gestiona')].filter(Boolean);
+    var pi = pitados(v);
+    return 'Queda una: entra con su cuenta de ahora, sigue siendo socio y ' + (hara.length ? hara.join(' y ') + ' con ' : 'se queda con ') + (pi ? 'sus ' + pi + ' y sus cobros' : 'su historial') +
+      '. La ficha antigua deja de salir. No se puede deshacer.';
   }
 
   /* ---------- campos ---------- */
@@ -345,7 +381,7 @@
 
   var CALC = { gruposCategorias: gruposCategorias, categoriaDevoluciones: categoriaDevoluciones, gruposDeCategorias: gruposDeCategorias, avisoCategoria: avisoCategoria, gruposEpicas: gruposEpicas, codigoEpica: codigoEpica, AREAS: AREAS, hace: hace, invitado: invitado, queHace: queHace, pide: pide, gruposPersonas: gruposPersonas, avisoPersona: avisoPersona, avisoMenores: avisoMenores, menoresCorto: menoresCorto, esSocia: esSocia, enlaceVerComo: enlaceVerComo, preciosCampo: preciosCampo,
     precioDia: precioDia, dias: dias, horarioCampo: horarioCampo, tarifasDe: tarifasDe, tramo: tramo, temporadaDe: temporadaDe, limpio: limpio,
-    euros: euros, fecha: fecha, TABLAS: TABLAS, CAMBIA: CAMBIA };
+    euros: euros, fecha: fecha, TABLAS: TABLAS, CAMBIA: CAMBIA, deQuienEs: deQuienEs, queEs: queEs, avisoCorreo: avisoCorreo, textoUnir: textoUnir };
   if (typeof module !== 'undefined' && module.exports) { module.exports = CALC; return; }
 
   /* ======================= pantalla ======================= */
@@ -459,6 +495,41 @@
         var p = M.personas.filter(function (x) { return x.ID === S.sel; })[0];
         return busca + marco(l, p ? fichaPersona(p, h) : '');
       }
+      function deId(id) { return id ? M.personas.filter(function (x) { return String(x.ID) === String(id); })[0] || null : null; }
+      /** T1125 · Si otra ficha tiene su mismo correo: cuál es y unirlas (o verla, si no se pueden unir). */
+      function htmlOtraFicha(p) {
+        var o = deId(p.OTRA_FICHA);
+        if (!o) return '';
+        var antigua = M.staff[o.ID]; // la otra es la del staff: esta es la del socio
+        return '<div class="aj5-toca"><span><b>' + texto(antigua ? 'Tiene otra ficha con el mismo correo' : 'Es el mismo correo que el de ' + (o.NOMBRE_COMPLETO || o.NOMBRE)) + '</b>' +
+          texto(antigua ? queEs(o) : 'Esa es la ficha con la que entra.') + '</span>' + (si(p.OTRA_UNE) ? '<button type="button" class="u-btn" data-unir>Unir las dos fichas</button>' :
+            '<button type="button" class="u-btn" data-ver-ficha="' + texto(o.ID) + '">Ver la otra ficha</button>') + '</div>';
+      }
+      function verFicha(id) { cerrar(); S.sel = id; S.busca = ''; pintar(); window.scrollTo(0, 0); }
+      /** Pregunta y une: a y b, en cualquier orden, la del socio y la antigua del staff. mas: lo marcado al editarla. */
+      function unir(a, b, mas) {
+        var vieja = M.staff[a.ID] ? a : b, socio = vieja === a ? b : a, nombre = vieja.NOMBRE;
+        confirmar('¿Unir las dos fichas de ' + nombre + '?', textoUnir(vieja, mas), '', 'Unir las dos fichas', function () {
+          return llamar('ajustes_unir', { persona: socio.ID, staff: vieja.ID, arbitra: !!(mas && mas.arbitra), gestiona: !!(mas && mas.gestiona) }).then(function (r) {
+            S.sel = (r && r.id) || vieja.ID;
+            return 'Unidas: ' + nombre + (si(vieja.ES_ARBITRO) || (mas && mas.arbitra) ? ' ya arbitra' : ' tiene una sola ficha');
+          });
+        });
+      }
+      /** El aviso de un correo que ya es de otra ficha, en el formulario: de quién es, ir a ella y, si se puede, unirlas. */
+      function verCorreoDe(p, otra, d) {
+        var a = avisoCorreo(p, otra, d.correo), caja = document.createElement('div');
+        caja.className = 'aj5-mal'; caja.setAttribute('role', 'alert');
+        caja.innerHTML = '<b>' + texto(a.titulo) + '</b>' + texto(a.texto) + '<div class="n-botones">' + (a.unir ? '<button type="button" class="u-btn" data-unir>Unir las dos fichas</button>' : '') +
+          '<button type="button" class="u-btn' + (a.unir ? ' u-btn-texto' : '') + '" data-ver-ficha="' + texto(otra.ID) + '">Ver ' + (a.unir ? 'la otra ficha' : 'la ficha de ' + texto(otra.NOMBRE)) + '</button></div>';
+        var pie = vent.querySelector('.u-error');
+        pie.parentNode.insertBefore(caja, pie);
+        caja.onclick = function (e) {
+          if (e.target.closest('[data-unir]')) unir(p, otra, d);
+          else if (e.target.closest('[data-ver-ficha]')) verFicha(otra.ID);
+        };
+        if (caja.scrollIntoView) caja.scrollIntoView({ block: 'nearest' });
+      }
       function fichaPersona(p, h) {
         var av = avisoPersona(p, h);
         var horarios = M.huecos.filter(function (x) { return x.ID_ARBITRO === p.ID; }).map(function (x) {
@@ -472,8 +543,8 @@
         return '<div class="aj5-fcab"><div><h2>' + texto(p.NOMBRE_COMPLETO || p.NOMBRE) + '</h2>' + estado + '</div>' +
             '<div class="n-botones">' + (ver ? '<a class="u-btn" href="' + texto(ver) + '" data-sx="HOY" data-aj-como="' + texto(p.ID) + '">Ver lo que ve</a>' : '') +
             '<button type="button" class="u-btn" data-editar>Editar la persona</button></div></div>' +
-          (av ? '<div class="aj5-toca"><span><b>' + texto(av.t) + '</b>' + texto(av.d) + '</span>' + (av.copiar ? '<button type="button" class="u-btn" data-copiar>Copiar enlace</button>' : '') + '</div>' : '') +
-          ap('Qué hace', '', fila('Hace', texto(queHace(p)) || '—') + (si(p.ES_ARBITRO) && si(p.ACTIVO) ? fila('Partidos pitados', texto(p.PITADOS || 0)) : '') +
+          (av ? '<div class="aj5-toca"><span><b>' + texto(av.t) + '</b>' + texto(av.d) + '</span>' + (av.copiar ? '<button type="button" class="u-btn" data-copiar>Copiar enlace</button>' : '') + '</div>' : '') + htmlOtraFicha(p) +
+          ap('Qué hace', '', fila('Hace', texto(queHace(p)) || '—') + (si(p.ES_ARBITRO) && (si(p.ACTIVO) || num(p.PITADOS) > 0) ? fila('Partidos pitados', texto(p.PITADOS || 0)) : '') +
             (p.CAJA ? fila('Su caja', euros(p.SALDO || 0) + (num(p.SALDO) > 0 ? ' <small>desde el ' + fecha(p.SALDO_DESDE, true) + '</small>' : '')) : '')) +
           (si(p.ACTIVO) && p.MENORES ? ap('Protección de menores', '', fichaMenores(p)) : '') +
           (si(p.ES_ARBITRO) ? ap('Horarios habituales', horarios.length ? '' : 'ninguno', horarios.map(function (o) {
@@ -747,8 +818,8 @@
           var f = vent.querySelector('form');
           f.onsubmit = function (e) {
             e.preventDefault();
-            var b = f.querySelector('[type=submit]'); b.disabled = true; verError('');
-            Promise.resolve().then(guardar).then(function (msg) { cerrar(); if (msg) ctx.aviso(msg); pintar(); }, function (err) { b.disabled = false; verError(limpio(err)); });
+            var b = f.querySelector('[type=submit]'), mal = f.querySelector('.aj5-mal'); b.disabled = true; verError(''); if (mal) mal.remove();
+            Promise.resolve().then(guardar).then(function (msg) { cerrar(); if (msg) ctx.aviso(msg); pintar(); }, function (err) { b.disabled = false; if (!err || !err.dicho) verError(limpio(err)); });
           };
         });
       }
@@ -783,6 +854,11 @@
             return llamar('ajustes_persona', { staff: p ? p.ID : null, datos: d, enlace: enlace() }).then(function (r) {
               if (r && r.id) S.sel = r.id;
               return r && r.invitado ? 'Le hemos mandado la invitación a ' + d.correo : 'Guardado';
+            }, function (err) {
+              // T1125 · El correo ya es de otra ficha: de quién, con el camino a ella.
+              var otra = /ya es de /.test(String(err && err.message)) && deQuienEs(M.personas, d.correo, p && p.ID);
+              if (otra) { verCorreoDe(p, otra, d); err.dicho = true; }
+              throw err;
             });
           });
         var dinero = function () { var st = val('f-hace-arbitra') || val('f-hace-gestiona'); vent.querySelector('#f-dinero-l').hidden = !st; };
@@ -987,6 +1063,8 @@
         var p = M.personas.filter(function (x) { return x.ID === S.sel; })[0];
         if (t.closest('[data-editar]') && p) { formPersona(p); return; }
         if (t.closest('[data-baja]') && p) { formBaja(p); return; }
+        if (t.closest('[data-unir]') && p && deId(p.OTRA_FICHA)) { unir(p, deId(p.OTRA_FICHA)); return; }
+        var vf = t.closest('[data-ver-ficha]'); if (vf) { verFicha(vf.getAttribute('data-ver-ficha')); return; }
         if (t.closest('[data-certificado]') && p) { formCertificado(p); return; }
         if (t.closest('[data-alta]') && p) { llamar('ajustes_persona', { staff: p.ID, datos: { activo: true }, enlace: enlace() }).then(function () { ctx.aviso('De alta otra vez'); pintar(); }, function (er) { ctx.aviso(limpio(er)); }); return; }
         if (t.closest('[data-copiar]')) {

@@ -4,10 +4,10 @@
    "tarea": "",
    "titulo": "Lo fusionado (aún no publicado)",
    "pr": null,
-   "commit": "ae6c4ac6",
-   "ultimo": "Merge pull request #801 from UTILO-DIGITAL/T1137-web-publica-konamigas",
+   "commit": "fe892daf",
+   "ultimo": "Merge pull request #802 from UTILO-DIGITAL/T1125-ver-partidos-ver-lo-que-ve",
    "quien": "",
-   "fecha": "2026-12-28T13:32:53.694Z",
+   "fecha": "2026-12-28T15:43:15.078Z",
    "toca": [],
    "comun": false,
    "paginas": [
@@ -538,7 +538,9 @@
      "20261227221712_disenos_camiseta.sql",
      "20261227223000_horarios_con_fechas.sql",
      "20261227223001_campos_por_periodos.sql",
-     "20261228090000_dia_aviso_en_madrid.sql"
+     "20261228090000_dia_aviso_en_madrid.sql",
+     "20261228120000_ver_como.sql",
+     "20261228120100_unir_fichas.sql"
     ],
     "telas": [
      "20261105150000_latido.sql",
