@@ -4624,10 +4624,10 @@
    "tarea": "T1145",
    "titulo": "El menú de Konamigas, según el papel de quien entra",
    "pr": 809,
-   "commit": "f965f669",
-   "ultimo": "T1145: El menú de Konamigas, según el papel de quien entra",
+   "commit": "a2688ac6",
+   "ultimo": "T1145: Economía sigue a la vista en la barra del socio (T1118); Ligas, la primera de «Más»",
    "quien": "Javi Canela",
-   "fecha": "2026-12-28T18:54:29.938Z",
+   "fecha": "2026-12-28T19:22:54.094Z",
    "toca": [
     "konamigas"
    ],
