@@ -27,6 +27,8 @@
   var MESES_L = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
 
   function texto(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  /** T1132 · Dónde está la inscripción (konamigas/direcciones.js); sin él, donde está en app.konamigas.com. */
+  function inscripcion() { return (typeof window !== 'undefined' && window.DIRECCIONES && window.DIRECCIONES.inscripcion) || '/inscripciones/'; }
   /** T1006 · Un fallo dicho para ella: lo técnico no se enseña, se dice qué hacer (UN.fallo, en el núcleo). */
   function fallo(e) { return typeof window !== 'undefined' && window.UN && typeof window.UN.fallo === 'function' ? window.UN.fallo(e) : String((e && e.message) || e || ''); }
   function fecha(s) { var m = /^(\d{4})-(\d\d)-(\d\d)/.exec(String(s || '')); return m ? new Date(+m[1], +m[2] - 1, +m[3]) : null; }
@@ -224,7 +226,7 @@
         ((d.temporadas || []).length ? '<p class="u-nota">Sus temporadas pasadas, en Su perfil.</p>' : '') + '</div>';
       return '<div class="ma-vacio"><h2>Esta temporada no estás en ningún equipo</h2>' +
         '<p>Si tu equipo ya está inscrito, inscríbete en él con el enlace que te pase tu capitana. Si no tienes equipo, apúntate y Konamigas te ayuda a encontrar uno.</p>' +
-        '<div class="n-botones"><a class="u-btn u-btn-accion" href="../inscribir/?f=jugadora">Inscribirme en un equipo</a><a class="u-btn" href="../inscribir/?f=banco">Busco equipo</a></div>' +
+        '<div class="n-botones"><a class="u-btn u-btn-accion" href="' + texto(inscripcion()) + '?f=jugadora">Inscribirme en un equipo</a><a class="u-btn" href="' + texto(inscripcion()) + '?f=banco">Busco equipo</a></div>' +
         ((d.temporadas || []).length ? '<p class="u-nota">Tus temporadas pasadas siguen en tu perfil.</p>' : '') + '</div>';
     }
     var prox = proximos(d), jug = jugados(d), sin = sinCalendario(d);

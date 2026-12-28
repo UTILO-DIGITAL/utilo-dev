@@ -13,6 +13,8 @@
   'use strict';
 
   function texto(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  /** T1132 · Dónde está la inscripción (konamigas/direcciones.js); sin él, donde está en app.konamigas.com. */
+  function inscripcion() { return (typeof window !== 'undefined' && window.DIRECCIONES && window.DIRECCIONES.inscripcion) || '/inscripciones/'; }
   /** T1006 · Un fallo dicho para ella: lo técnico no se enseña, se dice qué hacer (UN.fallo, en el núcleo). */
   function fallo(e) { return typeof window !== 'undefined' && window.UN && typeof window.UN.fallo === 'function' ? window.UN.fallo(e) : String((e && e.message) || e || ''); }
   function plural(n, uno, varios) { return n + ' ' + (n === 1 ? uno : varios); }
@@ -31,7 +33,7 @@
   var DIAS_PL = { Lunes: 'los lunes', Martes: 'los martes', 'Miércoles': 'los miércoles', Jueves: 'los jueves', Viernes: 'los viernes', 'Sábado': 'los sábados', Domingo: 'los domingos' };
 
   /** El enlace de la inscripción de jugadoras con el equipo ya puesto (el de la capitana, T0335). */
-  function enlace(e, base) { return (base || '') + '../inscribir/?f=jugadora&c=' + encodeURIComponent(e.id_competicion || '') + '&e=' + encodeURIComponent(e.id); }
+  function enlace(e) { return inscripcion() + '?f=jugadora&c=' + encodeURIComponent(e.id_competicion || '') + '&e=' + encodeURIComponent(e.id); }
   /** El WhatsApp de un teléfono («+34 611…» → https://wa.me/34611…), o '' si no lo parece. */
   function whatsapp(tel) { var n = String(tel || '').replace(/\D/g, ''); return n.length >= 9 ? 'https://wa.me/' + (n.length === 9 ? '34' + n : n) : ''; }
   /** «611 00 00 01»: el teléfono para leerlo (sin el +34). */
@@ -77,7 +79,7 @@
     var eqs = (d && d.equipos) || [];
     if (!eqs.length && d && d.viendo) return '<div class="ma-vacio"><h2>Esta temporada no está en ningún equipo</h2><p>Cuando se inscriba en uno, aquí saldrán su capitana y sus compañeras.</p></div>';
     if (!eqs.length) return '<div class="ma-vacio"><h2>Esta temporada no estás en ningún equipo</h2><p>Cuando te inscribas en uno, aquí verás a tu capitana y a tus compañeras.</p>' +
-      '<div class="n-botones"><a class="u-btn u-btn-accion" href="../inscribir/?f=jugadora">Inscribirme en un equipo</a></div></div>';
+      '<div class="n-botones"><a class="u-btn u-btn-accion" href="' + texto(inscripcion()) + '?f=jugadora">Inscribirme en un equipo</a></div></div>';
     return eqs.map(function (e) { return htmlEquipo(e, d); }).join('');
   }
 

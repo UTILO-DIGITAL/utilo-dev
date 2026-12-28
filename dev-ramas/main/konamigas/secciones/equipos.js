@@ -749,6 +749,8 @@
   /* ======================= pantalla ======================= */
 
   function texto(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  /** T1132 · Dónde está la inscripción (konamigas/direcciones.js); sin él, donde está en app.konamigas.com. */
+  function inscripcion() { return (typeof window !== 'undefined' && window.DIRECCIONES && window.DIRECCIONES.inscripcion) || '/inscripciones/'; }
   function opciones(vs, sel, vacio) {
     return (vacio !== undefined ? '<option value="">' + texto(vacio) + '</option>' : '') + vs.map(function (o) {
       if (!Array.isArray(o)) o = [o, o];
@@ -792,7 +794,7 @@
           '<label class="aj5-busca eq5-busca" data-cab-buscar><span class="u-oculto">Buscar</span><input type="search" id="eq-busca" autocomplete="off"></label>' +
           '<button type="button" class="u-btn" id="eq-filtros" data-cab-filtrar>' + ICO.filtro + '<span>Filtros</span></button>' +
           '<label class="aj5-temp" id="eq-temp-l"' + (ctx.disenoNuevo ? ' hidden' : '') + '><span class="u-oculto">Temporada</span><select id="eq-temp"></select></label>' +
-          (SOCIO ? '<a class="u-btn u-btn-accion eq5-mas" id="eq-mas" data-barra-mas href="../inscribir/?f=equipo" target="_blank" rel="noopener">' + ICO.mas + '<span>Añadir equipo</span></a>' +
+          (SOCIO ? '<a class="u-btn u-btn-accion eq5-mas" id="eq-mas" data-barra-mas href="' + texto(inscripcion()) + '?f=equipo" target="_blank" rel="noopener">' + ICO.mas + '<span>Añadir equipo</span></a>' +
             '<button type="button" class="u-btn u-btn-accion eq5-mas" id="eq-cobro" data-barra-mas data-apuntar="" hidden>' + ICO.mas + '<span>Apuntar cobro</span></button>' : '') +
         '</div><div class="eq5-chips" id="eq-chips"></div>' +
         '<div class="aj5-cuerpo" id="eq-cuerpo">' + window.UN.esqueleto('lista', 8, 'Buscando los equipos…') + '</div>' +

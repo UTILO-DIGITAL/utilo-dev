@@ -548,7 +548,7 @@
   }
   /** T0726 (R26) · El paso de una venta (Pedida, Cobrada…) concordando con la palabra: «Pedido», «Cobrado por adelantado». */
   function pasoDicho(paso, p) {
-    return p && !p.f ? String(paso || '').replace(/^(Pedid|Cobrad|Entregad|Pagad|Facturad)a\b/, '$1o') : String(paso || '');
+    return p && !p.f ? String(paso || '').replace(/^(Pedid|Cobrad|Entregad|Pagad|Facturad|Abonad)a\b/, '$1o') : String(paso || '');
   }
   /** T0726 (R27) · ['a', 'b', 'c'] → «a, b y c». */
   function listaY(xs) { xs = (xs || []).filter(Boolean); return xs.length < 2 ? xs.join('') : xs.slice(0, -1).join(', ') + ' y ' + xs[xs.length - 1]; }
@@ -821,6 +821,10 @@
    *   bajo     cobrada y por debajo del mínimo (minimo, fracción: 0,2 = 20 %; 0, sin aviso)
    *   paso     Cobrada, Cobrada por adelantado, Entregada (FECHA_ENTREGA), En camino (FECHA_ENVIO), Pagada al taller (algún gasto) o Pedida
    *   dias     de su primer pago al cobro que completa el IMPORTE (0 si cobró antes de pagar)
+   * T1134 · Un abono (rectificativa) que lleva la venta (DS) baja lo que paga: importe = IMPORTE − abonado (pactado, el IMPORTE tal
+   * cual). Lo devuelto (un gasto con la factura de una rectificativa) resta de lo cobrado, no es un coste.
+   *   abonada  se le ha abonado entera: cerrada (paso «Abonada»); lo ganado es lo que costó, en negativo
+   *   devolver lo cobrado de más tras el abono, hasta que se apunta la devolución; neto = cobrado − devolver
    * Lo invertido: los gastos que no son de ninguna venta (sin el REPARTO); se recupera con lo ganado en las cobradas. */
   function fraccion(v) {
     var n = typeof v === 'number' ? v : parseFloat(String(v == null ? '' : v).replace('%', '').replace(',', '.'));
@@ -838,9 +842,15 @@
     var pagado = 0, cobrado = 0, cobros = 0, costes = {}, ordenC = [], primerPago = '', primerCobro = '', cobro = '';
     var imp = v.IMPORTE === '' || v.IMPORTE == null ? null : cts(v.IMPORTE);
     if (imp !== null && imp <= 0) imp = null;
+    var pactado = imp, rects = (d.fac || []).filter(function (f) { return esRectificativa(f) && f.ESTADO !== 'Anulada'; });
+    var abonos = imp === null || !DS ? [] : rects.filter(function (f) { return String(f[DS] || '') === String(v.ID); });
+    var abonado = abonos.reduce(function (s, f) { return s - importe(f).base; }, 0), fechaAbono = abonos.reduce(function (s, f) { return String(f.FECHA || '') > s ? String(f.FECHA) : s; }, '');
+    var abonada = abonado > 0 && imp - abonado <= abonos.length; // un céntimo de redondeo por abono no la deja abierta
+    if (abonos.length) imp = abonada ? 0 : imp - abonado;
     ms.forEach(function (m) {
       var b = importe(m).base;
-      if (m.TIPO === 'Gasto') {
+      if (m.TIPO === 'Gasto' && m.ID_FACTURA && rects.some(function (f) { return String(f.ID) === String(m.ID_FACTURA); })) cobrado -= b;
+      else if (m.TIPO === 'Gasto') {
         pagado += b;
         if (!primerPago) primerPago = String(m.FECHA || '');
         var c = ix[m.ID_CATEGORIA], k = c ? String(c.NOMBRE) : 'Otros gastos';
@@ -853,23 +863,41 @@
       }
     });
     // T0673 · Pagada entera antes de pagar al taller: aún no es ganado (Javi, 19/11/2026); se da por cobrada al pagar algo.
-    var entera = imp !== null && cobros > 0 && cobrado >= imp - cobros, cobrada = entera && pagado > 0, adelantado = entera && !cobrada;
-    var ganado = cobrada ? cobrado - pagado : null;
-    var margen = cobrada && pagado > 0 ? ganado / pagado : null;
-    var paso = cobrada ? 'Cobrada' : adelantado ? 'Cobrada por adelantado' : v.FECHA_ENTREGA ? 'Entregada' : v.FECHA_ENVIO ? 'En camino' : pagado > 0 ? 'Pagada al taller' : 'Pedida';
-    var fechaPaso = { Cobrada: cobro, 'Cobrada por adelantado': cobro, Entregada: v.FECHA_ENTREGA, 'En camino': v.FECHA_ENVIO, 'Pagada al taller': primerPago, Pedida: v.FECHA }[paso] || '';
+    var entera = abonada || (imp !== null && cobros > 0 && cobrado >= imp - cobros), cobrada = abonada || (entera && pagado > 0), adelantado = entera && !cobrada;
+    var devolver = abonos.length && cobrado - imp > cobros ? cobrado - imp : 0, neto = cobrado - devolver;
+    var ganado = cobrada ? neto - pagado : null;
+    var margen = cobrada && !abonada && pagado > 0 ? ganado / pagado : null;
+    if (abonada) cobro = fechaAbono; else if (!entera) cobro = '';
+    var paso = abonada ? 'Abonada' : cobrada ? 'Cobrada' : adelantado ? 'Cobrada por adelantado' : v.FECHA_ENTREGA ? 'Entregada' : v.FECHA_ENVIO ? 'En camino' : pagado > 0 ? 'Pagada al taller' : 'Pedida';
+    var fechaPaso = { Abonada: cobro, Cobrada: cobro, 'Cobrada por adelantado': cobro, Entregada: v.FECHA_ENTREGA, 'En camino': v.FECHA_ENVIO, 'Pagada al taller': primerPago, Pedida: v.FECHA }[paso] || '';
     return {
-      v: v, movs: ms, importe: imp, pagado: pagado, cobrado: cobrado, cobrada: cobrada, adelantado: adelantado, anticipo: fraccion(v.ANTICIPO),
+      v: v, movs: ms, importe: imp, pactado: pactado, abonos: abonos, abonado: abonado, abonada: abonada, devolver: devolver, neto: neto,
+      pagado: pagado, cobrado: cobrado, cobrada: cobrada, adelantado: adelantado, anticipo: fraccion(v.ANTICIPO),
       enJuego: cobrada ? 0 : Math.max(0, pagado - cobrado), debe: imp === null ? null : entera ? 0 : imp - cobrado,
       ganado: ganado, margen: margen, bajo: !!(minimo && margen !== null && margen < minimo - 1e-9),
       // Lo que tendría que haber cobrado para llegar al mínimo, redondeado al céntimo.
-      paraMinimo: minimo && cobrada && pagado > 0 ? Math.round(pagado * (1 + minimo)) : null,
+      paraMinimo: minimo && cobrada && !abonada && pagado > 0 ? Math.round(pagado * (1 + minimo)) : null,
       // Lo que ganará si cobra lo que falta y no hay más gastos.
       previsto: imp === null ? null : imp - pagado,
       costes: ordenC.map(function (k) { return { nombre: k, base: costes[k] }; }),
       paso: paso, fechaPaso: fechaPaso, primerPago: primerPago, primerCobro: primerCobro, cobro: cobro,
-      dias: cobrada && primerPago && cobro ? Math.max(0, diasEntre(primerPago, cobro)) : null
+      dias: cobrada && !abonada && primerPago && cobro ? Math.max(0, diasEntre(primerPago, cobro)) : null
     };
+  }
+  /**
+   * T1134 · Lo que cambia en una venta si un abono baja también lo que paga, con el IVA del abono (céntimos): { abono, paga: [ahora,
+   * si baja], debe: [ahora, si baja], cobrado, cierra (se le abona entera) }. f: la rectificativa (BASE en negativo y TIPO_IVA).
+   * null si no hay nada que bajar: sin precio cerrado, ya abonada, o lo que se corrige no es de menos.
+   */
+  function abonoEnVenta(d, v, DS, f) {
+    var t = importe(f), x = venta(d, v, DS);
+    if (!(t.base < 0) || !x.importe) return null;
+    var r = { TIPO: 'Emitida', CLASE: 'Rectificativa', BASE: f.BASE, TIPO_IVA: f.TIPO_IVA };
+    r[DS] = v.ID;
+    var y = venta(Object.assign({}, d, { fac: (d.fac || []).concat([r]) }), v, DS), paga = importe({ BASE: x.importe / 100, TIPO_IVA: f.TIPO_IVA }).total;
+    var cobrado = x.movs.reduce(function (s, m) { return m.TIPO === 'Ingreso' ? s + importe(m).total : s; }, 0) - x.movs.reduce(function (s, m) { return m.TIPO === 'Gasto' && esRectificativa((d.fac || []).filter(function (z) { return m.ID_FACTURA && String(z.ID) === String(m.ID_FACTURA); })[0]) ? s + importe(m).total : s; }, 0);
+    var debe = x.debe ? Math.max(0, paga - cobrado) : 0;
+    return { abono: -t.total, paga: [paga, y.importe ? Math.max(0, paga + t.total) : 0], debe: [debe, y.debe ? Math.max(0, debe + t.total) : 0], cobrado: cobrado, cierra: y.abonada };
   }
   function ventas(d, filas, DS, minimo) {
     var xs = (filas || []).map(function (v) { return venta(d, v, DS, minimo); });
@@ -1018,15 +1046,20 @@
     return { concepto: 'Anticipo' + (a ? ' del ' + pc : '') + ' · ' + String((v && v.NOMBRE) || 'pedido'), detalle: imp > 0 && a ? pc + ' de ' + eur(imp) + ' sin IVA' : '',
       cantidad: 1, unidad: '', precio: c ? c / 100 : NaN };
   }
-  /** La línea con la que la factura final descuenta su anticipo: «Anticipo FE.9 · 12/11/2026», por su base en negativo. */
-  function lineaDescuentoAnticipo(fa) {
+  /** La línea con la que la factura final descuenta su anticipo: «Anticipo FE.9 · 12/11/2026», por su base en negativo.
+   *  T1134 · abonado: lo que se le abonó al anticipo sin bajar el pedido (abonadoSinBajar): eso se vuelve a facturar. */
+  function lineaDescuentoAnticipo(fa, abonado) {
     return { concepto: 'Anticipo ' + String(fa.NUMERO || '').trim() + ' · ' + fecha(String(fa.FECHA || '').slice(0, 10)), detalle: 'Ya facturado: se descuenta',
-      cantidad: 1, unidad: '', precio: -Math.round(ctsExactos(fa.BASE) * 100) / 10000 };
+      cantidad: 1, unidad: '', precio: -Math.round((ctsExactos(fa.BASE) - (abonado || 0)) * 100) / 10000 };
   }
   /** Las rectificativas de una emitida (sin las anuladas), por número. */
   function rectificativasDe(fac, idFac) {
     return (fac || []).filter(function (r) { return esRectificativa(r) && r.ESTADO !== 'Anulada' && String(r.RECTIFICA || '') === String(idFac); })
       .sort(function (a, b) { return String(a.FECHA) < String(b.FECHA) ? -1 : String(a.FECHA) > String(b.FECHA) ? 1 : String(a.NUMERO) < String(b.NUMERO) ? -1 : 1; });
+  }
+  /** T1134 · Lo abonado de una emitida sin bajar lo que se paga por su venta (sus rectificativas sin la columna DS), en céntimos. */
+  function abonadoSinBajar(fac, idFac, DS) {
+    return rectificativasDe(fac, idFac).reduce(function (s, r) { return r[DS] ? s : s - ctsExactos(r.BASE); }, 0);
   }
   /**
    * Las líneas con que empieza la rectificativa de una emitida: las suyas con la cantidad en negativo (−40 m × 27,50 €/m),
@@ -1776,7 +1809,7 @@
       return Promise.reject(new Error('SECCION: ' + fn + ' no está en esta app.'));
     };
   }
-  var CALC = { medio: medio, precioDe: precioDe, cuadrar: cuadrar, vuelveAPendiente: vuelveAPendiente, cobroDeFactura: cobroDeFactura, trimestreDelAno: trimestreDelAno, esRectificativa: esRectificativa, anticipoDeVenta: anticipoDeVenta, importeAnticipo: importeAnticipo, lineaAnticipo: lineaAnticipo, lineaDescuentoAnticipo: lineaDescuentoAnticipo,
+  var CALC = { abonoEnVenta: abonoEnVenta, abonadoSinBajar: abonadoSinBajar, medio: medio, precioDe: precioDe, cuadrar: cuadrar, vuelveAPendiente: vuelveAPendiente, cobroDeFactura: cobroDeFactura, trimestreDelAno: trimestreDelAno, esRectificativa: esRectificativa, anticipoDeVenta: anticipoDeVenta, importeAnticipo: importeAnticipo, lineaAnticipo: lineaAnticipo, lineaDescuentoAnticipo: lineaDescuentoAnticipo,
     rectificativasDe: rectificativasDe, lineasRectificar: lineasRectificar, baseEmitidaMal: baseEmitidaMal, claseDicha: claseDicha, facturaDeVenta: facturaDeVenta, ventasSinFactura: ventasSinFactura, lineaDeVenta: lineaDeVenta, lineasVenta: lineasVenta, envioLinea: envioLinea, lineasFacturaVenta: lineasFacturaVenta, anticipoMarca: anticipoMarca, facturaDelCobro: facturaDelCobro, numeroTicket: numeroTicket, fotoNoSubida: fotoNoSubida, facturaCerrada: facturaCerrada, puedeSacarPdf: puedeSacarPdf, faltaCantidad: faltaCantidad, ultimaEmitida: ultimaEmitida, fechaEmitidaMal: fechaEmitidaMal,
     filtrosMovPuestos: filtrosMovPuestos, cajaPartes: cajaPartes, clientesFactura: clientesFactura, direccionCliente: direccionCliente, categoriaUnica: categoriaUnica, cts: cts, pct: pct, tipoIva: tipoIva, opciones: opciones, opcionesConValor: opcionesConValor, importe: importe, baseDeTotal: baseDeTotal, eur: eur, eur0: eur0, fecha: fecha, periodos: periodos, periodoActual: periodoActual,
     anteriores: anteriores, movDe: movDe, facDe: facDe, preDe: preDe, resumen: resumen, saldos: saldos, cuenta: cuenta, pendientes: pendientes,
@@ -2734,7 +2767,7 @@
         var et = b.textContent, dentro = function () { return vent.contains(b); };
         b.disabled = true; b.textContent = 'Guardando…'; verError([]);
         Promise.resolve().then(hacer).then(function (r) { if (dentro()) cerrar(); if (hecho) hecho(r); },
-          function (e) { b.disabled = false; b.textContent = et; if (dentro()) verError([claro(e)]); });
+          function (e) { b.disabled = false; b.textContent = et; if (dentro() && !(e && e.cancelado)) verError([claro(e)]); });
       }
       function cerrar() {
         if (debajo) { volverDebajo(); return; } // T0726 (R64): cerrar la de encima vuelve a la de debajo
@@ -3726,6 +3759,18 @@
             else if (rect && em && muyLargo(val('f-CAUSA'))) mal.push(muyLargo(val('f-CAUSA'), 'Por qué la corriges'));
             if (conNumero && nv.NUMERO && d.fac.some(function (x) { return x !== f && !(creada && String(x.ID) === String(creada.id)) && x.TIPO === tipo && String(x.NUMERO).trim() === nv.NUMERO; })) mal.push('Ya hay una ' + tipo.toLowerCase() + ' con el número ' + nv.NUMERO + '.');
             if (mal.length) { verError(mal); return null; }
+            // T1134 · La rectificativa de la factura de un pedido: antes de guardar nada, si baja también lo que paga por él. Con
+            // el sí lleva el pedido (DS) y sus cuentas la descuentan (venta); con el no, no lo lleva. Al reintentar no se repite.
+            var pedRect = rect && em && rectDe && DS && rectDe[DS] && d.colsFac.indexOf(DS) >= 0 ? ix.des[String(rectDe[DS])] || null : null;
+            var ab = pedRect && !creada ? abonoEnVenta(datos(), pedRect, DS, { BASE: nv.BASE, TIPO_IVA: nv.TIPO_IVA }) : null;
+            if (pedRect && creada) { if (creada.baja) nv[DS] = pedRect.ID; }
+            else if (ab) return preguntarAbono(ab, pedRect, rectDe, nv.ESTADO === 'Pendiente').then(function (si) {
+              if (si === null) { var c = new Error('Sin hacer'); c.cancelado = true; throw c; }
+              if (si) nv[DS] = pedRect.ID;
+              return seguir();
+            });
+            return seguir();
+            function seguir() {
             var cli = clienteElegido(), cliNuevo = datosCli && lin && cli ? { NIF: val('f-NIF'), DIRECCION: val('f-DIRECCION') } : pideNifProv() && cli ? { NIF: val('f-NIF').toUpperCase().replace(/\s+/g, '') } : null;
             if (cliNuevo && !cli._nuevo && Object.keys(cliNuevo).every(function (k) { return String(cli[k] || '') === cliNuevo[k]; })) cliNuevo = null;
             // T0646 · Una marca que aún no es contraparte se da de alta como Cliente, con su ficha, antes de la factura.
@@ -3744,7 +3789,7 @@
               return T.crear('FACTURAS', Object.assign({ TIPO: tipo }, nv));
             }).then(function (r) {
               var x = r && r.fila ? r.fila : null, id = (f && f.ID) || (r && r.id) || (x && x.ID), numero = (x && x.NUMERO) || nv.NUMERO || (f && f.NUMERO) || '';
-              if (!f && id) creada = { id: id, numero: numero };
+              if (!f && id) creada = { id: id, numero: numero, baja: !!(rect && nv[DS]) };
               if (movId && id) T.actualizar('MOVIMIENTOS', movId, { ID_FACTURA: id }).then(function () {}, function () {});
               // T0689: los cobros de su pedido que aún no llevaban factura, ahora la llevan (y, si ya está cobrada, queda Pagada).
               if (id && nv[DS] && !rect) {
@@ -3760,6 +3805,7 @@
                 throw new Error('La factura ' + numero + ' está guardada, pero no todo lo que se vende: ' + claro(e) + ' Vuelve a darle al botón antes de cerrar: no se repite.');
               }) : res;
             });
+            }
           }
           /**
            * Las líneas de la factura en FACTURA_LINEAS: las cambiadas se actualizan, las quitadas se borran y las nuevas se
@@ -3828,7 +3874,7 @@
               bh.textContent = 'Sacando el PDF…';
               return llamarApi('economiaFacturaPdf', [doc]).then(function (x) { anotar(['FACTURAS'])(x); hecha(g, doc, x.url, ''); },
                 function (e) { hecha(g, doc, '', String((e && e.message) || e).replace(/^[A-Z]+: /, '')); });
-            }, function (e) { vuelta(claro(e)); });
+            }, function (e) { vuelta(e && e.cancelado ? '' : claro(e)); });
           };
           /** La factura ya hecha: su número, a quién y cuánto, y su PDF (o por qué no ha salido). */
           function hecha(g, doc, url, err) {
@@ -3922,6 +3968,38 @@
         }, true);
       }
 
+      /**
+       * T1134 · «¿Baja también lo que paga por el pedido?», encima de la rectificativa y antes de guardarla (maqueta con el visto
+       * bueno de Javi, 28/12/2026). a: abonoEnVenta; v: el pedido; f: la factura que se corrige; pend: queda por devolver.
+       * → promesa con true (baja), false (se queda igual) o null (✕, Escape o fuera: se vuelve sin hacer nada).
+       */
+      function preguntarAbono(a, v, f, pend) {
+        return new Promise(function (listo) {
+          var antes = document.activeElement, o = document.createElement('div');
+          function fila(t, x, y, k) { return '<tr' + (k ? ' class="eco-total"' : '') + '><td' + (k ? ' class="u-tabla-t"' : '') + '>' + t + '</td><td class="num">' + eur(x) + '</td><td class="num">' + eur(y) + '</td></tr>'; }
+          o.className = 'u-velo abierto n-conf-velo';
+          o.innerHTML = '<div class="u-ventana n-confirmar" id="eco-abono" role="alertdialog" aria-modal="true" aria-labelledby="eco-ab-t" aria-describedby="eco-ab-d"><div class="n-ventana">' +
+            '<div class="n-perfil-cab"><h2 id="eco-ab-t">' + V('¿Baja también lo que paga por {la} {venta}?') + '</h2><button type="button" class="n-perfil-x" data-ab="" aria-label="Volver a la rectificativa" title="Volver a la rectificativa">' +
+            '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>' +
+            '<p id="eco-ab-d" class="n-conf-texto">Abonas ' + eur(a.abono) + ' de la ' + texto(numFac(f)) + ', ' + V('{del} {venta}') + ' «' + texto(v.NOMBRE || v.ID) + '»' + (v.ID_CONTRAPARTE ? ' de ' + texto(nombre('ctr', v.ID_CONTRAPARTE)) : '') + '.</p>' +
+            '<table class="u-tabla eco-tabla"><thead><tr><th>Con IVA</th><th class="num">Ahora</th><th class="num">Si baja</th></tr></thead><tbody>' + fila(V('Paga por {la} {venta}'), a.paga[0], a.paga[1]) +
+            (a.cobrado ? fila('Ya te ha pagado', a.cobrado, a.cobrado) : '') + fila('Te debe', a.debe[0], a.debe[1], true) + '</tbody></table>' +
+            '<p class="u-nota">' + (a.cierra ? V('Si baja, {la} {venta} se cierra: ya no te debe nada. ') : '') + (pend ? 'Los ' + eur(a.abono) + ' se los devuelves digas lo que digas: quedan en Pendiente. ' : '') +
+            V('Di que no si vas a hacerle otra factura en su lugar: {la} {venta} se queda como está.') + '</p>' +
+            '<div class="n-botones"><button type="button" class="u-btn u-btn-accion" data-ab="si">' + V('Sí, bajar {la} {venta}') + '</button><button type="button" class="u-btn" data-ab="no">' + V('No, dejar{lo} igual') + '</button></div></div></div>';
+          el.appendChild(o);
+          function fin(r) { document.removeEventListener('keydown', tecla, true); o.remove(); if (antes && antes.focus && document.body.contains(antes)) antes.focus(); listo(r); }
+          function tecla(e) { if (e.key === 'Escape') { e.stopPropagation(); e.preventDefault(); fin(null); } }
+          document.addEventListener('keydown', tecla, true);
+          o.addEventListener('click', function (e) {
+            e.stopPropagation();
+            var b = e.target.closest('[data-ab]');
+            if (b) fin(b.getAttribute('data-ab') === 'si' ? true : b.getAttribute('data-ab') === 'no' ? false : null); else if (e.target === o) fin(null);
+          });
+          o.querySelector('.n-perfil-x').focus();
+        });
+      }
+
       /** T0747 (R13) · Abre la rectificativa de una emitida: su cliente, su IVA, sus líneas en negativo y la causa por poner. */
       function rectificar(f) {
         if (!f) return;
@@ -3946,7 +4024,8 @@
         var arts = ART ? articulos(ART, { filas: function (t) { return T.filas(t) || []; }, fila: filaDe }) : [];
         var ls = [].concat(LV ? lineasFacturaVenta(v, d.lv, arts) : lineaDeVenta(v, arts)); // T0739: con sus líneas, una por tela
         // T0747: con un anticipo facturado, la final lo descuenta; si su precio salía de lo que paga la marca, sigue siendo el entero.
-        if (fa) ls.push(Object.assign(lineaDescuentoAnticipo(fa), { anticipo: true, numero: String(fa.NUMERO || '').trim() }));
+        var sinBajar = fa ? abonadoSinBajar(d.fac, fa.ID, DS) : 0;
+        if (fa && ctsExactos(fa.BASE) - sinBajar > 0.5) ls.push(Object.assign(lineaDescuentoAnticipo(fa, sinBajar), { anticipo: true, numero: String(fa.NUMERO || '').trim() }));
         formFac(null, pre, null, ls);
       }
       /** Desde la ficha de una marca (idCtr: su contraparte, o «marca:M-214» si aún no lo es): si tiene pedidos sin factura,
@@ -4164,12 +4243,12 @@
           return h + '<table class="u-tabla eco-tabla"><thead><tr><th>' + V('{Venta}') + '</th><th class="num u-solo-ancho">Te pagó</th><th class="num u-solo-ancho">Te costó</th><th class="num">Ganaste</th></tr></thead><tbody>' +
             V0.cobradas.map(function (x) {
               return '<tr><td class="u-tabla-t">' + texto(nombreVenta(x.v)) + '<div class="u-nota">' + (x.pagado ? 'Costó ' + costesTxt(x) : 'Sin gastos apuntados') +
-                '<span class="u-solo-movil"> · te pagó ' + eur0(x.cobrado) + '</span></div></td><td class="num u-solo-ancho">' + eur0(x.cobrado) + '</td><td class="num u-solo-ancho">' + eur0(x.pagado) + '</td>' +
+                '<span class="u-solo-movil"> · te pagó ' + eur0(x.neto) + '</span></div></td><td class="num u-solo-ancho">' + eur0(x.neto) + '</td><td class="num u-solo-ancho">' + eur0(x.pagado) + '</td>' +
                 '<td class="num">' + eur0(x.ganado) + (m && x.margen !== null ? '<div class="u-nota' + (x.bajo ? ' u-mal' : '') + '">' + pc(x.margen) + '</div>' : '') + '</td></tr>';
-            }).join('') + '<tr class="eco-total"><td class="u-tabla-t">Total</td><td class="num u-solo-ancho">' + eur0(V0.cobradas.reduce(function (s, x) { return s + x.cobrado; }, 0)) + '</td>' +
+            }).join('') + '<tr class="eco-total"><td class="u-tabla-t">Total</td><td class="num u-solo-ancho">' + eur0(V0.cobradas.reduce(function (s, x) { return s + x.neto; }, 0)) + '</td>' +
             '<td class="num u-solo-ancho">' + eur0(V0.cobradas.reduce(function (s, x) { return s + x.pagado; }, 0)) + '</td><td class="num">' + eur0(V0.ganado) + '</td></tr></tbody></table>' +
             (m ? '<p class="u-nota"><b>El %</b> es lo que ganas sobre lo que te cuesta' + (bajo ? ': en ' + texto(nombreVenta(bajo.v)) + ', ' + eur0(bajo.ganado) + ' sobre ' + eur0(bajo.pagado) + ' es un ' + pc(bajo.margen) + '.' : '.') +
-              ' <b>Tu mínimo es el ' + pc(m) + '</b>' + (bajo ? '; para llegar, ' + V('{esa} {venta}') + ' tendría que haber sido de ' + eur(bajo.paraMinimo) + ' en lugar de ' + eur(bajo.cobrado) + '.' : ', y todas llegan.') + '</p>' :
+              ' <b>Tu mínimo es el ' + pc(m) + '</b>' + (bajo ? '; para llegar, ' + V('{esa} {venta}') + ' tendría que haber sido de ' + eur(bajo.paraMinimo) + ' en lugar de ' + eur(bajo.neto) + '.' : ', y todas llegan.') + '</p>' :
               '<p class="u-nota">' + V('Lo que ganas en cada {venta}') + ' es lo que te paga la marca menos lo que te cuesta (taller, envío, aduanas…).</p>') + '</div>';
         }
         h += (V0.falta > 0 ? 'Te falta por recuperar: ' + eur0(V0.falta) : 'Lo invertido: ' + eur0(V0.invertido)) + cerrarB +
@@ -4186,9 +4265,11 @@
       /** Una venta por dentro: dónde está, sus cuentas y sus movimientos. */
       function htmlVenta(v) {
         var m = minimo(), x = venta(d, v, DS, m), c = v.ID_CONTRAPARTE ? nombre('ctr', v.ID_CONTRAPARTE) : 'La marca';
-        var sub = x.cobrada ? 'Te pagó ' + eur0(x.cobrado) + ' y te costó ' + eur0(x.pagado) + (m && x.margen !== null ? ': un ' + pc(x.margen) + ' sobre lo que te costó.' : '.') +
-            (x.bajo ? ' <b>Por debajo de tu mínimo del ' + pc(m) + '</b>: para llegar, ' + eur(x.paraMinimo) + '.' : '') :
-          x.adelantado ? texto(c) + ' te ha pagado los ' + eur0(x.cobrado) + ' por adelantado y aún no has pagado al taller: lo que ganas sale cuando lo pagues.' :
+        // T1134: con un abono, lo que ya no paga y lo que hay que devolverle.
+        var dev = x.devolver ? ' De lo que te pagó, ' + eur0(x.devolver) + ' son para devolver.' : '';
+        var sub = x.abonada ? V('Le abonaste {la} {venta} enter{a}: ya no te debe nada.') + (x.pagado ? ' Te costó ' + eur0(x.pagado) + '.' : '') + dev : x.cobrada ? 'Te pagó ' + eur0(x.cobrado) + ' y te costó ' + eur0(x.pagado) + (m && x.margen !== null ? ': un ' + pc(x.margen) + ' sobre lo que te costó.' : '.') +
+            (x.bajo ? ' <b>Por debajo de tu mínimo del ' + pc(m) + '</b>: para llegar, ' + eur(x.paraMinimo) + '.' : '') + dev :
+          x.adelantado ? texto(c) + ' te ha pagado los ' + eur0(x.cobrado) + ' por adelantado y aún no has pagado al taller: lo que ganas sale cuando lo pagues.' + dev :
           // T0726 (R66): antes del primer pago al taller no se dice lo que ganará (sería el precio entero, sin la tela).
           !x.pagado ? (x.debe === null ? 'Aún sin precio cerrado: apunta lo que paga la marca en «' + V('Editar {la} {venta}') + '». ' : 'Te debe ' + (x.cobrado ? 'otros ' : '') + eur0(x.debe) + '; ') + 'aún no has pagado el taller.' :
           'Has pagado ' + eur0(x.pagado) + ' y ' + texto(c) + ' te ha pagado ' + eur0(x.cobrado) + '. ' +
@@ -4196,7 +4277,7 @@
               'Te debe ' + (x.cobrado ? 'otros ' : '') + eur0(x.debe) + ': cuando pague, habrás ganado ' + eur0(x.previsto) + ', si no hay más gastos.');
         var h = (S.ven.volver ? '<button type="button" class="u-btn u-btn-texto eco-volver" data-accion="volverficha">‹ Volver a ' + texto(S.ven.volver.titulo) + '</button>' : '<button type="button" class="u-btn u-btn-texto eco-volver" data-accion="todasventas">‹ ' + V('Tod{a}s {los} {ventas}') + '</button>') +
           '<div class="eco-kpis eco-kpis-ven"><div class="eco-kpi eco-grande"><b>' + texto(nombreVenta(v)) + '</b><span class="eco-val">' +
-          (x.cobrada ? eur0(x.ganado) + ' ganados' : x.adelantado ? paso('Cobrada por adelantado') : eur0(x.enJuego) + ' en juego') + '</span><span class="eco-sub">' + sub + '</span></div></div>@@FACTURA@@';
+          (x.abonada ? paso('Abonada') : x.cobrada ? eur0(x.ganado) + ' ganados' : x.adelantado ? paso('Cobrada por adelantado') : eur0(x.enJuego) + ' en juego') + '</span><span class="eco-sub">' + sub + '</span></div></div>@@FACTURA@@';
         // T0739 · Lo que lleva: cada tela con sus metros, su taller y cómo va su envío (como su pestaña Pedidos).
         if (LV && !v._nueva) {
           var lvs = lineasVenta(d.lv, v.ID);
@@ -4217,20 +4298,22 @@
         if (conAnt) pasos.push([fa ? 'Anticipo facturado · ' + numFac(fa) : 'Anticipo facturado', fa ? fa.FECHA : '']);
         if (x.anticipo) pasos.push(['Anticipo cobrado · ' + pcAnt(x.anticipo), x.primerCobro]);
         if (facPorVenta()) pasos.push([fv ? paso('Facturada') + ' · ' + numFac(fv) : paso('Facturada'), fv ? fv.FECHA : '']);
-        pasos.push([paso('Pagada al taller'), x.primerPago], ['En camino', v.FECHA_ENVIO], [paso('Entregada'), v.FECHA_ENTREGA], [paso('Cobrada'), x.cobro]);
+        pasos.push([paso('Pagada al taller'), x.primerPago], ['En camino', v.FECHA_ENVIO], [paso('Entregada'), v.FECHA_ENTREGA], [paso(x.abonada ? 'Abonada' : 'Cobrada'), x.cobro]);
         h += '<h2 class="n-grupo">Dónde está</h2><ol class="eco-pasos">' + pasos.map(function (p) {
           return '<li' + (p[1] ? ' class="eco-ya"' : '') + '><span>' + texto(p[0]) + '</span><span>' + texto(fecha(p[1])) + '</span></li>';
         }).join('') + '</ol>';
         var gan = x.cobrada ? x.ganado : x.previsto;
         h += '<h2 class="n-grupo">Las cuentas</h2><table class="u-tabla eco-tabla"><tbody>' +
-          '<tr><td class="u-tabla-t">Lo que paga la marca<div class="u-nota">' + (x.importe === null ? 'Sin precio cerrado' : 'Te ha pagado ' + eur0(x.cobrado)) + '</div></td><td class="num">' + (x.importe === null ? '—' : eur0(x.importe)) + '</td></tr>' +
+          '<tr><td class="u-tabla-t">Lo que paga la marca<div class="u-nota">' + (x.importe === null ? 'Sin precio cerrado' :
+            x.abonos.length ? 'Eran ' + eur0(x.pactado) + '; le abonaste ' + eur0(x.abonado) + ' con ' + (x.abonos.length === 1 ? 'la ' : 'las ') + texto(listaY(x.abonos.map(numFac))) : 'Te ha pagado ' + eur0(x.cobrado)) + '</div></td><td class="num">' + (x.importe === null ? '—' : eur0(x.importe)) + '</td></tr>' +
+          (x.abonos.length ? '<tr><td class="u-tabla-t">Te ha pagado</td><td class="num">' + eur0(x.cobrado) + '</td></tr><tr><td class="u-tabla-t">Te debe</td><td class="num">' + eur0(x.debe) + '</td></tr>' : '') +
           x.costes.map(function (k) { return '<tr><td class="u-tabla-t">' + texto(k.nombre) + '</td><td class="num">− ' + eur0(k.base) + '</td></tr>'; }).join('') +
           // T0726 (R66): sin nada pagado al taller, lo que ganas aún no se sabe (no es el precio entero).
           (x.adelantado || (!x.cobrada && !x.pagado) ? '<tr class="eco-total"><td class="u-tabla-t">Lo que ganas<div class="u-nota">Sale cuando pagues al taller: lo que ' + (x.adelantado ? 'te pagó' : 'te pague') + ' menos lo que te cueste</div></td><td class="num">—</td></tr>' :
            x.importe === null ? '' : '<tr class="eco-total"><td class="u-tabla-t">' + (x.cobrada ? 'Has ganado' : 'Ganarás, si no hay más gastos') +
             (m && x.pagado ? '<div class="u-nota">' + pc(gan / x.pagado) + ' sobre lo que te cuesta</div>' : '') + '</td><td class="num"><span class="u-cifra' +
             (gan < 0 ? ' u-mal' : ' eco-bien') + '">' + eur0(gan) + '</span></td></tr>') +
-          '</tbody></table><p class="u-nota">Sin IVA.' + (x.anticipo ? ' Anticipo pactado: ' + pcAnt(x.anticipo) + (x.importe !== null ? ' (' + eur0(Math.round(x.importe * x.anticipo)) + ')' : '') + '.' : '') + '</p>';
+          '</tbody></table><p class="u-nota">Sin IVA.' + (x.anticipo ? ' Anticipo pactado: ' + pcAnt(x.anticipo) + (x.pactado !== null ? ' (' + eur0(Math.round(x.pactado * x.anticipo)) + ')' : '') + '.' : '') + '</p>';
         h += '<h2 class="n-grupo">Sus movimientos</h2>' + (x.movs.length ? '<table class="u-tabla eco-tabla"><thead><tr><th>Movimiento</th><th class="num u-solo-ancho">Cuenta</th><th class="num">Importe</th></tr></thead><tbody>' +
           x.movs.slice().reverse().map(function (mv) { return filaMov(mv); }).join('') + '</tbody></table>' :
           '<p class="u-vacio">' + V('Todavía no hay pagos ni cobros de {esta} {venta}. Al apuntarlos, elige {esta} {venta}.') + '</p>');
@@ -4239,7 +4322,7 @@
         if (v.NOTAS || vd) h += '<div class="eco-dl">' + (v.NOTAS ? dato('Notas', texto(v.NOTAS).replace(/\n/g, '<br>')) : '') +
           (vd ? dato(cfg.VIENE_DE.titulo, '<a href="' + texto('?s=' + encodeURIComponent(cfg.VIENE_DE.seccion) + '&ficha=' + encodeURIComponent(vd)) + '" data-sx="' + texto(String(cfg.VIENE_DE.seccion).toUpperCase()) + '">' + texto(vd) + '</a>') : '') + '</div>';
         // T0689 · Sin factura, «Hacer la factura» es lo primero (aquí, o en la sección que las hace: FACTURAR); con ella, su PDF.
-        var hacer = facPorVenta() && !fv && (LINEAS || FACTURAR) && !v._nueva;
+        var hacer = facPorVenta() && !fv && (LINEAS || FACTURAR) && !v._nueva && !x.abonada;
         // T0747: sin la del anticipo (y con precio cerrado), «Factura del anticipo» es lo primero; «Hacer la factura» (la final), al lado.
         var hacerAnt = hacer && conAnt && !fa && importeAnticipo(v) > 0;
         function botonFac(ant, prin) {
@@ -4563,9 +4646,9 @@
       var R = cfg._refs || {}, DS = String(cfg.DESGLOSE || ''), VEN = cfg.VENTAS && DS && R.DESGLOSE === cfg.VENTAS ? String(cfg.VENTAS) : '';
       if (!VEN || !campo) return Promise.resolve(null);
       var MIN = cfg.MARGEN_MINIMO && typeof cfg.MARGEN_MINIMO === 'object' && cfg.MARGEN_MINIMO.tabla ? cfg.MARGEN_MINIMO : null;
-      return T.leer(['MOVIMIENTOS', 'CATEGORIAS', 'CONTRAPARTES', VEN].concat(MIN ? [MIN.tabla] : []), op || {}).then(function () {
+      return T.leer(['MOVIMIENTOS', 'CATEGORIAS', 'CONTRAPARTES', 'FACTURAS', VEN].concat(MIN ? [MIN.tabla] : []), op || {}).then(function () {
         var m = MIN ? minimoDe(MIN, T.filas(MIN.tabla)) : minimoDe(cfg.MARGEN_MINIMO);
-        return ventasPorQuien({ cfg: cfg, mov: T.filas('MOVIMIENTOS') || [], cat: T.filas('CATEGORIAS') || [] }, T.filas(VEN) || [], DS, m, T.filas('CONTRAPARTES') || [], campo, hoy());
+        return ventasPorQuien({ cfg: cfg, mov: T.filas('MOVIMIENTOS') || [], cat: T.filas('CATEGORIAS') || [], fac: T.filas('FACTURAS') || [] }, T.filas(VEN) || [], DS, m, T.filas('CONTRAPARTES') || [], campo, hoy());
       });
     }
   });
