@@ -5223,10 +5223,10 @@
    "tarea": "T1129",
    "titulo": "Arreglar reunión, catálogo y QR de Telas",
    "pr": 792,
-   "commit": "dfbf44f5",
-   "ultimo": "Merge remote-tracking branch 'origin/main' into T1129-reunion-catalogo-qr-telas",
+   "commit": "fad01260",
+   "ultimo": "T1129: SR-05 espera a que se quite el paso de Atrás antes de recargar",
    "quien": "Javi Canela",
-   "fecha": "2026-12-27T23:19:37.534Z",
+   "fecha": "2026-12-28T00:02:38.041Z",
    "toca": [
     "telas"
    ],
