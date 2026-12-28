@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Ficha de tela DEV</title>
+<!-- T0806: la ficha pública de una tela (telas/plataforma/tela/, la del QR del catálogo) en DEV, con las telas de ejemplo de
+     telas-dev: el mismo código, sin entrar. Arriba, un enlace por caso: hacen de QR. Las letras son las de los datos de ejemplo
+     (clientes/telas/supabase/semilla.js); en producción son al azar. No la carga ninguna página de producción. -->
+<meta name="dev-ramas" content="Ficha pública de una tela (QR)">
+<meta name="dev-iniciativa" content="telas">
+<meta name="robots" content="noindex">
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;1,500&family=Jost:wght@400;500&display=swap">
+<link rel="stylesheet" href="../../../telas/plataforma/tela/tela.css?v=b82aac76f3">
+<style>
+  .dev-casos { display: flex; flex-wrap: wrap; gap: 0 18px; padding: 4px 20px; background: #2F2A25; font-size: 14px; }
+  .dev-casos a { color: #fff; padding: 10px 0; }
+  @media (min-width: 900px) { .ft-con-foto .ft-cab { top: 45px; } }
+</style>
+<script>
+  window.KANBAN = { clave: 'dev-telas-ficha', marca: 'telas', nombreApp: 'Telas DEV', supabase: true, publica: true };
+</script>
+</head>
+<body>
+<nav class="dev-casos" aria-label="Casos de DEV">
+  <a href="#BOR-004-02.nkhadgnnbb">Bordada</a><a href="#BLK-003-01.hdcchrbrmc">Block print</a><a href="#BOR-004-03.sehfqeackp">Descartada</a><a href="#BOR-004-02">Código sin letras</a>
+</nav>
+<header class="ft-cab"><b>Marta Canela</b><div class="ft-idioma" role="group" aria-label="Idioma · Language"><button type="button" data-idioma="es" lang="es" aria-label="Español" aria-pressed="true">ES</button><button type="button" data-idioma="en" lang="en" aria-label="English" aria-pressed="false">EN</button></div></header>
+<main id="ft-principal"><p class="ft-nota" data-t="Cargando la tela…">Cargando la tela…</p></main>
+<dialog id="ft-interesa" aria-labelledby="ft-pan-t"></dialog>
+<script src="../../../telas/plataforma/montaje.js?v=7ad669514a"></script>
+<script src="../../../telas/ambientes/ambientes.js?v=e117664d2f"></script>
+<script src="../../../telas/catalogo/idioma.js?v=4ca794fcf5"></script>
+<script src="../../../telas/catalogo/catalogo.js?v=bb9d2a68a7"></script>
+<script src="../../../telas/plataforma/tela/tela.js?v=af95cc9045" data-supabase></script>
+</body>
+</html>
