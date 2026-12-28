@@ -25,19 +25,26 @@
     pintar('<h1>No se ha podido conectar</h1><p class="cc-error">' + texto(m) + '</p>' + (mas || '<p class="cc-nota">Vuelve a Claude y prueba otra vez a conectar Telas.</p>'));
   }
 
+  /** T1129 · Lo que contesta Auth viene en inglés y con palabras técnicas: aquí, lo que le sirve a Marta (lo de Auth, en la consola). */
+  function enCastellano(estado, m) {
+    if (window.console) console.warn('Auth: ' + estado + ' ' + (m || ''));
+    if (estado === 429) return 'Demasiados intentos seguidos. Espera un minuto y vuelve a probar.';
+    if ([400, 404, 409, 410, 422].indexOf(estado) >= 0 || /not found|expired|invalid|cannot be processed/i.test(m || '')) return 'La petición de Claude ha caducado o ya se ha usado.';
+    return 'Ahora mismo no se puede conectar. Espera un minuto y vuelve a probar.';
+  }
+
   function auth(metodo, ruta, cuerpo) {
     return UG._.token().then(function (t) {
       return fetch(URL_SB + '/auth/v1/oauth/authorizations/' + encodeURIComponent(ID) + ruta, {
         method: metodo,
         headers: { apikey: P.clave, Authorization: 'Bearer ' + t, 'Content-Type': 'application/json', Accept: 'application/json' },
         body: cuerpo ? JSON.stringify(cuerpo) : undefined
-      });
+      }).catch(function () { var e = new Error('Sin conexión.'); e.red = true; throw e; });
     }).then(function (r) {
       return r.text().then(function (s) {
         var j = null; try { j = s ? JSON.parse(s) : {}; } catch (e) { j = { msg: s }; }
         if (!r.ok) {
-          var m = j.msg || j.message || j.error_description || j.error || ('responde ' + r.status);
-          var e = new Error(/not found|expired|invalid/i.test(m) ? 'La petición de Claude ha caducado o ya se ha usado.' : m);
+          var e = new Error(enCastellano(r.status, j.msg || j.message || j.error_description || j.error));
           if (r.status === 401) e.acceso = true;
           throw e;
         }
@@ -115,7 +122,7 @@
     Array.prototype.forEach.call(caja.querySelectorAll('button'), function (x) { x.disabled = true; });
     b.textContent = accion === 'approve' ? 'Permitiendo…' : 'Un momento…';
     auth('POST', '/consent', { action: accion }).then(function (d) {
-      if (!d.redirect_url) throw new Error('Supabase no ha dado la vuelta a Claude.');
+      if (!d.redirect_url) throw new Error('No se ha podido volver a Claude.');
       irA(d.redirect_url, accion === 'approve' ? 'Listo: Claude ya puede usar Telas.' : 'No le has dado permiso.');
     }, fallo);
   }
@@ -127,10 +134,15 @@
 
   function fallo(e) {
     if (e && e.acceso) return entrar('Tu sesión ha caducado: vuelve a entrar.');
+    if (e && (e.red || e instanceof TypeError)) { // TypeError: la red, al renovar la sesión
+      error('No hay conexión. Mira la wifi y vuelve a probar.', '<div class="cc-botones"><button class="cc-boton cc-si" type="button" id="cc-otra">Volver a probar</button></div>');
+      document.getElementById('cc-otra').onclick = detalles;
+      return;
+    }
     error((e && e.message) || 'Algo ha fallado.');
   }
 
-  if (!UG || !URL_SB) { error('Esta página no sabe a qué base llamar.'); return; }
+  if (!UG || !URL_SB) { error('Esta página no está terminada de instalar. Avisa a Utilo.'); return; }
   if (!ID) { error('Esta página se abre sola desde Claude, al conectar Telas.', '<p class="cc-nota">En Claude: Ajustes › Conectores › Telas › Conectar.</p>'); return; }
   if (UG.tieneSesion()) detalles(); else entrar('');
 })();

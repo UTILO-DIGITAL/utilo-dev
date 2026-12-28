@@ -45,6 +45,14 @@
     return /^\d{4,}$/.test(s) ? s.replace(/\B(?=(\d{3})+(?!\d))/g, '.') : s;
   }
 
+  /** T1129 · La composición, si puede ser: con más de 100 % o con un negativo es un dato mal escrito y a una marca no se le
+   *  enseña ('' : la fila no sale). Medio punto de más es del redondeo. */
+  function composicionDe(s) {
+    var ps = (String(s == null ? '' : s).match(/-?\d+(?:[.,]\d+)?(?=\s*%)/g) || []).map(function (x) { return parseFloat(x.replace(',', '.')); });
+    var mal = ps.some(function (p) { return p <= 0; }) || ps.reduce(function (a, p) { return a + p; }, 0) > 100.5;
+    return mal ? '' : I.composicion(s);
+  }
+
   /** Lo buscable de una tela en inglés, una vez por tela: « ecru fine stripes in navy … ». */
   var enIngles = {};
   function llano(s) { return ' ' + sinAcentos(s).replace(/gray/g, 'grey').replace(/[^a-z0-9]+/g, ' ').trim(); }
@@ -53,19 +61,22 @@
     return enIngles[clave] || (enIngles[clave] = llano([t.id, I.color(t.color), t.nombre, I.tecnica(t.tecnica), I.composicion(t.composicion), I.cosas(t.uso)].join(' ')));
   }
 
-  /** Las telas de esa técnica («Todas»: todas) que tienen lo buscado en su color, código, nombre del diseño, técnica, composición o uso. En
-   *  inglés, por el principio de cada palabra («red» no es «embroidered»); si no hay ninguna, como en castellano. */
+  /** Las telas de esa técnica («Todas»: todas) que tienen lo buscado en su color, código, nombre del diseño, técnica, composición o uso:
+   *  todas sus palabras, en cualquier orden (T1129). En inglés, por el principio de cada palabra («red» no es «embroidered»); si no hay
+   *  ninguna, como en castellano. */
   function filtrar(telas, tecnica, buscado) {
     var q = sinAcentos(String(buscado || '').trim());
     if (q && I.actual() === 'en') {
-      var qe = llano(q), en = (telas || []).filter(function (t) {
-        return (!tecnica || tecnica === 'Todas' || t.tecnica === tecnica) && qe.trim() && buscable(t).indexOf(qe) >= 0;
+      var qe = llano(q).split(' ').filter(Boolean), en = (telas || []).filter(function (t) {
+        return (!tecnica || tecnica === 'Todas' || t.tecnica === tecnica) && qe.length && qe.every(function (p) { return buscable(t).indexOf(' ' + p) >= 0; });
       });
       if (en.length) return en;
     }
+    var ps = q.split(/[\s,;]+(?!\d)|\s+/).filter(Boolean);
     return (telas || []).filter(function (t) {
       if (tecnica && tecnica !== 'Todas' && t.tecnica !== tecnica) return false;
-      return !q || sinAcentos([t.id, t.color, t.nombre, t.tecnica, t.composicion, t.uso].join(' ')).indexOf(q) >= 0;
+      var x = q ? sinAcentos([t.id, t.color, t.nombre, t.tecnica, t.composicion, t.uso].join(' ')) : '';
+      return ps.every(function (p) { return x.indexOf(p) >= 0; });
     });
   }
 
@@ -145,7 +156,7 @@
   function basesDe(t, bases) {
     if (!bases || !bases.tecnica || t.tecnica !== bases.tecnica || t.composicion || numeros(t.gsm).length === 1) return [];
     return (bases.lista || []).map(function (b) {
-      return { nombre: I.cosas(b.nombre), composicion: /^\d/.test(b.composicion || '') ? I.composicion(b.composicion) : I.cosas(b.composicion || ''),
+      return { nombre: I.cosas(b.nombre), composicion: /^\d/.test(b.composicion || '') ? composicionDe(b.composicion) : I.cosas(b.composicion || ''),
         ancho: t.ancho ? ancho(t) : b.ancho ? ancho(b).replace(/ o /, ' ' + t_('o') + ' ') : '',
         peso: b.desde === b.hasta ? miles(b.desde) + ' g/m²' : miles(b.desde) + '–' + miles(b.hasta) + ' g/m²',
         para: paraBase(t.uso, b, bases.productos || []) };
@@ -168,7 +179,7 @@
     var de = function (f) { return lista.reduce(function (l, b) { return l.concat(f(b)); }, []); };
     var peso = [t.gsm ? miles(t.gsm) + ' g/m²' : '', t.glm ? t_('{n} g por metro', { n: miles(t.glm) }) : ''].filter(Boolean).join(' · ');
     return [
-      [t_('Composición'), conBases ? aElegir(lista) : I.composicion(t.composicion)],
+      [t_('Composición'), conBases ? aElegir(lista) : composicionDe(t.composicion)],
       [t_('Hilo del bordado'), I.cosas(t.hilo)],
       [t_('Ancho'), ancho(t) || entre(de(function (b) { return numeros(b.ancho); }), 'cm')],
       [t_('Peso'), conBases ? entre(t.gsm ? numeros(t.gsm) : de(function (b) { return [b.desde, b.hasta]; }), 'g/m²') : peso],
@@ -182,7 +193,7 @@
 
   /** Lo de debajo del color en la tarjeta: «52 % poliéster · 48 % algodón · 137 cm». */
   function lineaTarjeta(t) {
-    return [I.composicion(t.composicion), ancho(t)].filter(Boolean).join(' · ');
+    return [composicionDe(t.composicion), ancho(t)].filter(Boolean).join(' · ');
   }
 
   /** T0773 · La miniatura (640 px) de una foto del almacén de Supabase («…-g.jpg» → «…-m.jpg»), para la rejilla y los
@@ -214,6 +225,7 @@
   var $ = function (id) { return document.getElementById(id); };
   var datos = null, tecnica = 'Todas', buscado = '', abierta = '', abiertaVia = '';
   var oyentes = [], extra = null; // T0793
+  var quitarPaso = null; // T1129: con la ficha abierta, atrás la cierra y no se va del catálogo
   function avisar(ev, x) { oyentes.forEach(function (f) { try { f(ev, x); } catch (e) { if (window.console) console.error(e); } }); }
   var UG = window.UG || {};
   var SB = !!UG.supabase; // T1019: la app sobre Supabase
@@ -280,6 +292,7 @@
       }).join('') + '</div></div>' : '') + bloqueAmbientes(t) +
       '<dl class="ca-tecnico">' + filasFicha(t, datos.bases).map(function (x) { return '<dt>' + texto(x[0]) + '</dt><dd>' + texto(x[1]) + '</dd>'; }).join('') + '</dl>' + bloqueBases(t);
     f.hidden = false; $('ca-velo').hidden = false;
+    if (!quitarPaso && window.TELAS_ATRAS) quitarPaso = window.TELAS_ATRAS.poner(cerrar);
     f.querySelector('[data-cerrar]').focus();
     pintarMiniaturas(t);
   }
@@ -333,6 +346,7 @@
     cerrarAmbientes();
     if (abierta) avisar('cierra', { id: abierta });
     abierta = '';
+    if (quitarPaso) { quitarPaso(); quitarPaso = null; }
     $('ca-ficha').hidden = true; $('ca-velo').hidden = true;
   }
   /** T0793 · Pinta un catálogo que llega de otro sitio (el iPad de la reunión). */
@@ -340,6 +354,13 @@
     datos = { tecnicas: (r && r.tecnicas) || [], telas: (r && r.telas) || [], bases: (r && r.bases) || null };
     $('ca-barra').hidden = !datos.telas.length;
     pintarFiltros(); pintar();
+  }
+
+  /** T1129 · Como recién abierto: sin búsqueda ni filtro y desde arriba (en el iPad, entre una reunión y otra). No se cuenta. */
+  function limpiar() {
+    tecnica = 'Todas'; buscado = ''; $('ca-buscar').value = '';
+    if (datos) { pintarFiltros(); pintar(); }
+    window.scrollTo(0, 0);
   }
 
   function entrar(error) {
@@ -399,6 +420,7 @@
   // T0793 · Para la reunión: el iPad (reunion.js) y el panel de Marta (reunion-marta.js).
   window.CATALOGO = {
     poner: poner,
+    limpiar: limpiar,
     abrir: abrir,
     cerrar: cerrar,
     abierta: function () { return abierta; },

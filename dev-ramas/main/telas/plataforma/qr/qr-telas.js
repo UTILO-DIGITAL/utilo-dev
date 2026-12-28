@@ -9,7 +9,8 @@
  * - La dirección (Javi, 26/12/2026): tela.martacanela.com, el dominio de Marta, que lleva a la ficha pública (../tela/). Está
  *   impresa: NO SE CAMBIA NUNCA. Si la ficha se muda, se cambia a dónde lleva el dominio (clientes/telas/dominio-qr/).
  *   En DEV y en local, los QR abren la ficha de ahí: así se pueden probar con el móvil sin salir de los datos de ejemplo.
- * - Al entrar están todas marcadas; para unas pocas, se desmarcan todas, se filtra y se marcan esas. Lo marcado sigue al filtrar.
+ * - Al entrar están todas marcadas; para unas pocas, se desmarcan todas, se filtra y se marcan esas. Lo marcado sigue al
+ *   filtrar, pero solo se imprime (o se descarga) lo que se ve y está marcado, y el pie dice cuántas son (T1129).
  * Las cuentas (fila, filtrar, porHoja, hojas, archivo, zip…) se exportan para probar-qr-telas.js.
  */
 (function () {
@@ -39,6 +40,8 @@
       return ps.every(function (p) { return t.indexOf(p) >= 0; });
     });
   }
+  /** T1129 · Las que se imprimen: las que se ven con ese filtro y están marcadas. */
+  function aImprimir(fs, f, marcadas) { return filtrar(fs, f).filter(function (x) { return marcadas[x.id]; }); }
   function unicos(vs) { return vs.filter(function (v, i) { return v && vs.indexOf(v) === i; }).sort(function (a, b) { return a.localeCompare(b, 'es'); }); }
   function enlace(x, base) { return (base || DIRECCION) + '#' + x.id + '.' + x.letras; }
   function porHoja(mm) { var t = TAMANOS[mm]; return Math.floor(190 / t[0]) * Math.floor(277 / t[1]); }
@@ -75,7 +78,7 @@
     return r;
   }
 
-  var CUENTAS = { DIRECCION: DIRECCION, TAMANOS: TAMANOS, portfolios: portfolios, filas: filas, filtrar: filtrar, unicos: unicos, enlace: enlace, porHoja: porHoja, hojas: hojas, corto: corto, archivo: archivo, zip: zip };
+  var CUENTAS = { DIRECCION: DIRECCION, TAMANOS: TAMANOS, portfolios: portfolios, filas: filas, filtrar: filtrar, aImprimir: aImprimir, unicos: unicos, enlace: enlace, porHoja: porHoja, hojas: hojas, corto: corto, archivo: archivo, zip: zip };
   if (typeof document === 'undefined') { module.exports = CUENTAS; return; }
 
   /* ======================= la página ======================= */
@@ -89,7 +92,7 @@
   function mini(u) { return /\/storage\/v1\/object\/public\//.test(u) ? u.replace(/-g\.(\w+)$/, '-m.$1') : u; } // la miniatura del almacén, como en el catálogo
   function sinFoto() { return '<span class="qi-foto"></span>'; }
   function svg(x) { return QR.svg(enlace(x, BASE), { margen: 4, nombre: 'QR de ' + x.id }); }
-  function elegidas() { return todas.filter(function (x) { return marcadas[x.id]; }); }
+  function elegidas() { return aImprimir(todas, filtro, marcadas); }
   function pedir(fn, args) { return UG.seccion(['catalogo_telas', 'telas_enlaces'], { fn: fn, args: args }, 'nucleo_telas-plataforma'); }
 
   function cabecera(volver, titulo, nota) { return volver + '<h1>' + esc(titulo) + '</h1><p class="qi-nota">' + esc(nota) + '</p>'; }
@@ -139,19 +142,19 @@
     cuenta();
   }
   function cuenta() {
-    var es = elegidas(), n = es.length, v = filtrar(todas, filtro), dentro = v.filter(function (x) { return marcadas[x.id]; }).length, sf = es.filter(function (x) { return !x.foto; }).length, nh = hojas(es, mm).length;
+    var es = elegidas(), n = es.length, v = filtrar(todas, filtro), tapadas = Object.keys(marcadas).length - n, sf = es.filter(function (x) { return !x.foto; }).length, nh = hojas(es, mm).length;
     var t = $('qi-lista').querySelector('[data-todas]');
-    if (t) { t.checked = dentro === v.length; t.indeterminate = dentro > 0 && dentro < v.length; }
-    $('qi-cuantas').innerHTML = '<b>' + (n === 1 ? '1 tela marcada' : n + ' telas marcadas') + '</b><span>' + (!n ? 'Marca las que van en el catálogo' :
-      [n > dentro ? (n - dentro === 1 ? '1 no está en esta lista' : (n - dentro) + ' no están en esta lista') : '', sf ? sf + ' sin foto: pónsela antes en Mis telas' : ''].filter(Boolean).join('. ') || (nh === 1 ? 'Caben en 1 hoja' : 'Son ' + nh + ' hojas')) + '</span>';
+    if (t) { t.checked = n === v.length; t.indeterminate = n > 0 && n < v.length; }
+    $('qi-cuantas').innerHTML = '<b>' + (n === 1 ? '1 tela marcada' : n + ' telas marcadas') + '</b><span>' + (!n && !tapadas ? 'Marca las que van en el catálogo' :
+      [tapadas ? (tapadas === 1 ? 'Otra marcada no está en esta lista y no sale' : 'Otras ' + tapadas + ' marcadas no están en esta lista y no salen') : '', sf ? sf + ' sin foto: pónsela antes en Mis telas' : ''].filter(Boolean).join('. ') || (nh === 1 ? 'Caben en 1 hoja' : 'Son ' + nh + ' hojas')) + '</span>';
     [].forEach.call(document.querySelectorAll('[data-hoja], [data-bajar]'), function (b) { b.disabled = !n; });
   }
 
   /* --- la hoja --- */
   function verHoja() {
-    var hs = hojas(elegidas(), mm), t = TAMANOS[mm];
+    var es = elegidas(), hs = hojas(es, mm), t = TAMANOS[mm];
     $('qi').innerHTML = cabecera('<button class="qi-volver" type="button" data-lista>‹ Elegir telas</button>', hs.length === 1 ? '1 hoja de etiquetas' : hs.length + ' hojas de etiquetas',
-      'Al imprimir, elige A4 y tamaño real (100 %). Prueba primero una hoja y lee un QR con el móvil antes de imprimir el resto.') +
+      (es.length === 1 ? '1 tela. ' : es.length + ' telas. ') + 'Al imprimir, elige A4 y tamaño real (100 %). Prueba primero una hoja y lee un QR con el móvil antes de imprimir el resto.') +
       '<div class="qi-mandos"><span>Tamaño del QR</span>' + Object.keys(TAMANOS).map(function (k) { return '<button type="button" data-mm="' + k + '" aria-pressed="' + (+k === mm) + '">' + String(k / 10).replace('.', ',') + ' cm</button>'; }).join('') +
       '<button class="qi-accion" type="button" data-imprimir>Imprimir</button></div>';
     var c = $('qi-hojas');

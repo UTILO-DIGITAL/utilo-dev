@@ -60,8 +60,9 @@
       else if (t === 'filtro') { tecnica = e.texto || 'Todas'; if (tecnica !== 'Todas') filtros[tecnica] = (filtros[tecnica] || 0) + 1; }
       else if (t === 'busca') { busca = String(e.texto || '').trim(); var q = busca.toLowerCase(); if (q) busquedas[q] = (busquedas[q] || 0) + 1; }
       else if (t === 'abre' && e.tela) {
-        abierta = { tela: e.tela, en: Date.parse(e.en) || 0 };
         var via = String(e.texto || '');
+        // T1129: si Marta le enseña la que ya tiene abierta, es la misma vez: el rato sigue desde que la abrió.
+        if (!(via === 'marta' && abierta && abierta.tela === e.tela)) abierta = { tela: e.tela, en: Date.parse(e.en) || 0 };
         if (via === 'marta') de(e.tela).marta = true;
         if (via.indexOf('color:') === 0 && via.slice(6)) de(via.slice(6)).colores++;
       } else if (t === 'cierra' && e.tela) {
@@ -125,7 +126,7 @@
   var RE = window.RECOMENDAR, recomendar = null, hoja = 0, gustos = ''; // T0800
   var SR = window.TELAS_REUNION_SIN_RED; // T0802
   if (!CAT || !AP || !SR || !UG.supabase) return;
-  var CLAVE = 'nucleo_' + (C.clave || 'telas'), GUARDA = 'telas_reunion_sala', COLA = 'telas_reunion_apuntes';
+  var CLAVE = 'nucleo_' + (C.clave || 'telas'), GUARDA = 'telas_reunion_sala', COLA = 'telas_reunion_apuntes', NOTAS = 'telas_reunion_repaso';
   var $ = function (id) { return document.getElementById(id); };
   var sala = null, res = null, directo = null, tVer = null, tReloj = null, pidiendo = false;
   // T0795 · ap: lo apuntado, como se ve; cola: lo que falta por subir, por tela; abierto: el apunte que se está cambiando;
@@ -182,18 +183,26 @@
   function listaMarcas(id) {
     function poner() { if ($(id)) $(id).innerHTML = marcas.map(function (m) { return '<option value="' + texto(m.nombre) + '">'; }).join(''); }
     poner();
-    llamar('reunion_marcas').then(function (ms) { marcas = ms || []; poner(); }, function () {});
+    pedirMarcas().then(poner);
+  }
+  function pedirMarcas() { return llamar('reunion_marcas').then(function (ms) { marcas = ms || []; }, function () {}); }
+  /** T1129 · La marca escrita; si no está, se vuelven a pedir por si se acaba de crear en Marcas. → una promesa: la marca o null. */
+  function buscarMarca(escrito) {
+    var m = marcaDe(escrito);
+    return m ? Promise.resolve(m) : pedirMarcas().then(function () { return marcaDe(escrito); });
   }
   function marcaDe(escrito) { return marcas.filter(function (x) { return x.nombre.toLowerCase() === String(escrito || '').trim().toLowerCase(); })[0] || null; }
   function empezar() {
     if (pidiendo) return;
-    var escrito = String($('ru-marca').value || '').trim(), id = null;
-    if (escrito) {
-      var m = marcaDe(escrito);
-      if (!m) { var e = $('ru-marca-error'); e.textContent = 'No hay ninguna marca «' + escrito + '». Elige una de la lista o déjalo en blanco.'; e.hidden = false; return; }
-      id = m.id;
-    }
+    var escrito = String($('ru-marca').value || '').trim();
     pidiendo = true;
+    (escrito ? buscarMarca(escrito) : Promise.resolve(null)).then(function (m) {
+      if ($('ru-modal').hidden || !$('ru-marca')) { pidiendo = false; return; } // ha cancelado mientras
+      if (escrito && !m) { pidiendo = false; var e = $('ru-marca-error'); e.textContent = 'No hay ninguna marca «' + escrito + '». Elige una de la lista o déjalo en blanco.'; e.hidden = false; return; }
+      empezarCon(m ? m.id : null);
+    });
+  }
+  function empezarCon(id) {
     llamar('reunion_empezar', { la_marca: id }).then(function (s) { pidiendo = false; $('ru-modal').hidden = true; abrirSala(s); },
       function (e) { pidiendo = false; aviso(e.message); });
   }
@@ -442,23 +451,42 @@
       cuando: new Date(sala.empezada).toLocaleDateString('es-ES') + ', ' + duracion((fin() - Date.parse(sala.empezada)) / 1000), nota: repaso.nota, tareas: repaso.tareas, fuera: repaso.fuera, perder: repaso.perder, tarde: tarde, sinRed: SR.sinRed() });
     if (!sala.idMarca) listaMarcas('ap-marcas');
   }
+  /** T1129 · Lo escrito en el repaso, por reunión, en este navegador hasta que se guarda: ni ir a crear la marca ni recargar lo pierden. */
+  function notas() { try { return JSON.parse(localStorage.getItem(NOTAS) || '{}') || {}; } catch (e) { return {}; } }
+  function guardarNotas(quitar) {
+    if (!sala) return;
+    var n = notas(); delete n[sala.id];
+    if (!quitar && repaso) n[sala.id] = { nota: repaso.nota, fuera: repaso.fuera, marca: repaso.marca };
+    Object.keys(n).slice(0, -10).forEach(function (k) { delete n[k]; }); // las de reuniones que nunca se repasaron no se acumulan
+    try { if (Object.keys(n).length) localStorage.setItem(NOTAS, JSON.stringify(n)); else localStorage.removeItem(NOTAS); } catch (e) {}
+  }
   function preguntarAcabar() {
-    repaso = repaso || { nota: '', fuera: {}, marca: '' };
+    repaso = repaso || notas()[sala.id] || { nota: '', fuera: {}, marca: '' };
     repaso.perder = false;
     pintarRepaso();
     $('ru-modal').hidden = false;
     var b = $('ap-marca') || $('ru-caja').querySelector('[data-guardar]'); if (b) b.focus({ preventScroll: true });
   }
   function errorRepaso(m) { var e = $('ap-error'); if (!e) return aviso(m); e.textContent = m; e.hidden = false; e.scrollIntoView({ block: 'nearest' }); }
-  function acabada(m) { $('ru-modal').hidden = true; cola = {}; guardarCola(); cerrarSala(); aviso(m); buscarPendiente(); }
+  function acabada(m) { guardarNotas(true); $('ru-modal').hidden = true; cola = {}; guardarCola(); cerrarSala(); aviso(m); buscarPendiente(); }
   function guardar() {
     if (!sala || pidiendo) return;
     var id = sala.idMarca;
     if (!id) {
       if (!repaso.marca.trim()) { errorRepaso('Di con qué marca era: ahí se guarda.'); return $('ap-marca').focus(); }
       var m = marcaDe(repaso.marca);
-      if (!m) { errorRepaso('No hay ninguna marca «' + repaso.marca.trim() + '». Elige una de la lista o créala antes en Marcas: la reunión te espera aquí.'); return $('ap-marca').focus(); }
+      if (!m) {
+        pidiendo = true;
+        return void buscarMarca(repaso.marca).then(function (x) {
+          pidiendo = false;
+          if (!sala || !repaso || $('ru-modal').hidden || !$('ap-marca')) return; // lo ha cerrado mientras
+          if (x) { pintarRepaso(); return guardar(); } // recién creada: las tareas ya la dicen
+          errorRepaso('No hay ninguna marca «' + repaso.marca.trim() + '». Elige una de la lista o créala antes en Marcas: la reunión y tu nota te esperan aquí.');
+          $('ap-marca').focus();
+        });
+      }
       id = m.id;
+      repaso.tareas = AP.tareas(ap, m.nombre, nombre); // la lista de marcas puede llegar con el repaso ya abierto: que digan su nombre
     }
     var b = $('ru-caja').querySelector('[data-guardar]');
     pidiendo = true; b.disabled = true;
@@ -557,6 +585,13 @@
     else if (i.id === 'ap-nota-reunion') repaso.nota = i.value;
     else if (i.id === 'ap-marca') repaso.marca = i.value;
     else if (i.hasAttribute('data-tarea')) repaso.fuera[i.getAttribute('data-tarea')] = !i.checked;
+    else return;
+    guardarNotas();
+  });
+  // T1129 · Al volver de crear la marca en otra pestaña, ya sale en la lista.
+  document.addEventListener('visibilitychange', function () {
+    if (document.hidden || !$('ru-modal') || $('ru-modal').hidden) return;
+    ['ru-marcas', 'ap-marcas'].forEach(function (id) { if ($(id)) listaMarcas(id); });
   });
   // Al elegir la marca, las tareas ya la dicen.
   document.addEventListener('change', function (e) { if (e.target.id === 'ap-marca' && repaso && marcaDe(repaso.marca)) pintarRepaso(); });

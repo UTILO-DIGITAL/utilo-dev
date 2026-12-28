@@ -14,6 +14,8 @@
  *   Marta». Si Marta acaba la reunión, vuelve a pedir el código.
  * - T0801 · En castellano o en inglés (../../catalogo/idioma.js): de entrada, el idioma del aparato, y «ES | EN» arriba. Los avisos
  *   se guardan en castellano y se escriben en el idioma puesto; a Marta le llega todo en castellano.
+ * - T1129 · Al acabar una reunión, el catálogo queda como recién abierto: sin la búsqueda, el filtro ni el idioma del cliente
+ *   que se va. Al recargar a mitad de una, el idioma elegido sigue.
  * - El código se guarda en esta pestaña (sessionStorage): al recargar, vuelve a entrar sin escribirlo.
  */
 (function () {
@@ -28,7 +30,7 @@
   var GUARDA = 'telas_reunion_codigo';
 
   var S = window.TELAS_IPAD_SIN_RED, SR = window.TELAS_SIN_RED; // T0802
-  var codigo = '', llave = '', visto = 0, invitado = false, tInvitado = null, tocado = 0, mandando = false, abiertaEn = 0, tBusca = null, tEstado = null;
+  var codigo = '', llave = '', visto = 0, invitado = false, tInvitado = null, tocado = 0, mandando = false, abiertaEn = 0, mirando = '', tBusca = null, tEstado = null;
 
   function deRed(m) { var e = new Error(m); e.red = true; return e; }
   /** Llama a la base; si no contesta en 10 s, como sin conexión. */
@@ -61,11 +63,13 @@
   /** Un aviso bajo el código: en rojo si es un error; en gris («neutro») si no lo es (la reunión ha acabado). */
   function error(m, neutro) { var e = $('ru-error'); error.dicho = m || ''; e.textContent = I.error(m || ''); e.hidden = !m; e.classList.toggle('ru-neutro', !!neutro); }
   function pedirCodigo(m, neutro) {
+    var habia = llave || invitado;
     if (llave) S.acabada(llave);
     llave = ''; codigo = ''; invitado = false;
     try { sessionStorage.removeItem(GUARDA); } catch (e) {}
-    clearInterval(tEstado); clearInterval(tInvitado);
-    if (CAT) CAT.cerrar();
+    clearInterval(tEstado); clearInterval(tInvitado); clearTimeout(tBusca);
+    if (CAT) { CAT.cerrar(); CAT.limpiar(); }
+    if (habia) I.deEntrada();
     $('ca-principal').hidden = true; $('ca-barra').hidden = true; $('ru-con').hidden = true;
     $('ru-codigo').hidden = false;
     pintarCajas(); error(m || '', neutro); ofrecer(navigator.onLine === false);
@@ -105,7 +109,11 @@
     $('ru-teclado').classList.add('ru-espera');
     return llamar('reunion_unirse', { el_codigo: c }).then(function (r) {
       $('ru-teclado').classList.remove('ru-espera');
-      if (!r || r.error || !r.llave) { codigo = ''; pintarCajas(); error((r && r.error) || 'Ese código no vale.'); return; }
+      if (!r || r.error || !r.llave) {
+        // T1129: la de antes acabó con el iPad cerrado: quien llega ahora es otro.
+        if (c === guardado) { guardado = ''; try { sessionStorage.removeItem(GUARDA); } catch (e) {} I.deEntrada(); }
+        codigo = ''; pintarCajas(); error((r && r.error) || 'Ese código no vale.'); return;
+      }
       try { sessionStorage.setItem(GUARDA, c); } catch (e) {}
       S.unida(c, r);
       entrar({ llave: r.llave, visto: r.ensenaN, catalogo: r.catalogo });
@@ -149,11 +157,12 @@
       var q = String(x || '').trim();
       tBusca = setTimeout(function () { if (q.length >= 3 || !q) apuntar({ tipo: 'busca', texto: q }); }, 900);
     } else if (ev === 'abre') {
-      abiertaEn = Date.now();
+      if (x.id !== mirando || x.via !== 'marta') abiertaEn = Date.now(); // T1129: si Marta enseña la que ya tiene abierta, el rato sigue
+      mirando = x.id;
       apuntar({ tipo: 'abre', tela: x.id, texto: x.via === 'color' ? 'color:' + x.desde : x.via });
     } else if (ev === 'cierra') {
       apuntar({ tipo: 'cierra', tela: x.id, segundos: abiertaEn ? Math.round((Date.now() - abiertaEn) / 1000) : 0 });
-      abiertaEn = 0;
+      abiertaEn = 0; mirando = '';
     }
   });
   // Al irse de la página (o dejar el iPad), cierra la ficha abierta y manda lo que quede.
@@ -176,6 +185,7 @@
 
   var deQr = (/[?&]c=(\d{4})\b/.exec(location.search) || [])[1] || '';
   var guardado = ''; try { guardado = sessionStorage.getItem(GUARDA) || ''; } catch (e) {}
+  if (deQr && guardado && deQr !== guardado) I.deEntrada(); // T1129: otra reunión
   if (deQr) history.replaceState(null, '', location.pathname); // que el código no se quede en la dirección
   pedirCodigo('');
   if (deQr || guardado) { codigo = deQr || guardado; pintarCajas(); unirse(codigo); }

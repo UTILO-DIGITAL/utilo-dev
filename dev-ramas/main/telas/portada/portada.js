@@ -43,8 +43,8 @@
     '.po-mu i{position:relative;display:flex;align-items:center;justify-content:center;aspect-ratio:1;border-radius:6px;overflow:hidden;background:var(--color-bloque);font-style:normal;margin-bottom:5px}' +
     '.po-mu img{width:100%;height:100%;object-fit:cover;display:block}' +
     '.po-mu[aria-pressed="true"] i{box-shadow:0 0 0 2px var(--color-superficie),0 0 0 4px var(--color-accion)}' +
-    '.po-mu em{position:absolute;left:0;right:0;bottom:0;background:var(--color-principal-oscuro);color:#fff;font-style:normal;font-weight:600;text-align:center;padding:3px}' +
-    '.po-mu:disabled{cursor:default;color:#5A564E}.po-mu:focus-visible{outline:2px solid var(--color-principal-oscuro);outline-offset:4px}';
+    '.po-mu em{position:absolute;left:0;right:0;bottom:0;background:var(--color-principal-oscuro);color:var(--color-sobre-principal,#fff);font-style:normal;font-weight:600;text-align:center;padding:3px}' +
+    '.po-mu:disabled{cursor:default;color:var(--color-suave,#5A564E)}.po-mu:focus-visible{outline:2px solid var(--color-principal-oscuro);outline-offset:4px}';
   function estilos() {
     if (document.getElementById('po-css')) return;
     var st = document.createElement('style'); st.id = 'po-css'; st.textContent = CSS; document.head.appendChild(st);

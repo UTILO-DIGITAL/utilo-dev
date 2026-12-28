@@ -1864,7 +1864,7 @@ window.NUCLEO_MONTAJE = {
       "api": [
        "telas_recomendar"
       ],
-      "version": "c922493dc2"
+      "version": "bacb4e8200"
      },
      {
       "titulo": "Tus equivalentes",
@@ -3077,7 +3077,7 @@ window.NUCLEO_MONTAJE = {
       "refs": {
        "ID_ESTADO": "ESTADOS_TELA"
       },
-      "version": "cb1fcdd327"
+      "version": "2a1102bcdf"
      },
      {
       "titulo": "Ver en ambientes",
@@ -3090,7 +3090,7 @@ window.NUCLEO_MONTAJE = {
        }
       ],
       "falta": "Pon una foto de la tela para verla en ambientes.",
-      "version": "9e830e6f68"
+      "version": "9175a85d7f"
      },
      {
       "titulo": "Portada en el catálogo",
@@ -3103,7 +3103,7 @@ window.NUCLEO_MONTAJE = {
         "vacio": false
        }
       ],
-      "version": "9186fb7187"
+      "version": "29ed5302d3"
      },
      {
       "titulo": "Confirmar dibujo y color",

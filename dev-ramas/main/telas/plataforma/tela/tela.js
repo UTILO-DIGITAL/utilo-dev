@@ -175,6 +175,7 @@
     if (!$d.open) $d.showModal();
     $d.scrollTop = 0;
     var f = $d.querySelector('form'), v = function (k) { return f.elements[k].value.trim(); };
+    var falta = t('Escribe un correo o un teléfono para que Marta pueda contestarte.');
     function dice(k, m) {
       var c = f.elements[k], s = document.getElementById('ft-e-' + k);
       c.closest('.ft-c').classList.toggle('ft-mal', !!m); c.setAttribute('aria-invalid', !!m); s.hidden = !m; s.textContent = m || '';
@@ -184,12 +185,12 @@
       if (k === 'correo') return v(k) && !correoVale(v(k)) ? t('Al correo le falta algo. Ejemplo: nombre@empresa.com') : '';
       return !v(k) || telefonoVale(v(k)) ? '' : v(k).replace(/\D/g, '').length < 9 ? t('Al teléfono le faltan cifras.') : t('Escribe solo el número de teléfono.');
     }
-    f.addEventListener('focusout', function (e) { var k = e.target.name; if (/^(nombre|correo|telefono)$/.test(k) && v(k)) dice(k, mira(k)); });
+    f.addEventListener('focusout', function (e) { var k = e.target.name; if (!/^(nombre|correo|telefono)$/.test(k)) return; if (v(k)) dice(k, mira(k)); else if (k !== 'nombre' && document.getElementById('ft-e-' + k).textContent !== falta) dice(k, ''); }); // T1129: borrado, su error se va
     f.addEventListener('submit', function (e) {
       e.preventDefault();
       if (enviando) return;
       var ks = ['nombre', 'correo', 'telefono'], ms = ks.map(mira), malo;
-      if (!v('correo') && !v('telefono')) ms[1] = t('Escribe un correo o un teléfono para que Marta pueda contestarte.');
+      if (!v('correo') && !v('telefono')) ms[1] = falta;
       ks.forEach(function (k, i) { dice(k, ms[i]); if (ms[i] && !malo) malo = k; });
       if (malo) return f.elements[malo].focus();
       var b = f.querySelector('.ft-grande'), fallo = f.querySelector('[data-fallo]'), quien = { nombre: v('nombre'), marca: v('marca'), correo: v('correo'), telefono: v('telefono') };

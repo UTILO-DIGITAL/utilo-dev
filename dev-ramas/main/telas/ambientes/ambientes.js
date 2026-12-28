@@ -256,6 +256,37 @@
     var st = document.createElement('style'); st.id = 'amb-css'; st.textContent = CSS; document.head.appendChild(st);
   }
 
+  /* T1129 · ATRÁS (el gesto o el botón) cierra solo lo que está encima, y no la ficha de debajo ni la página: cada cosa que se
+     abre pone un paso en el historial y, al cerrarla con su botón, se quita. El marco (nucleo.js) no se entera de esos pasos.
+     La misma pieza en ambientes.js y fotos.js, que se cargan sueltos (probar-catalogo.js mira que no cambie una sin la otra).
+     poner(cerrar) → quitar(), que se llama al cerrar, venga de donde venga. */
+  var ATRAS = window.TELAS_ATRAS || (window.TELAS_ATRAS = (function () {
+    var capas = [], puestas = 0, volviendo = false, pedido = false, oye = false;
+    /** El historial, con tantos pasos como cosas abiertas (luego: así pasar de una pantalla a otra no lo toca). */
+    function cuadrar() {
+      pedido = false;
+      if (volviendo) return;
+      while (puestas < capas.length) { puestas++; window.history.pushState(Object.assign({}, window.history.state, { encima: puestas }), ''); }
+      if (puestas > capas.length) { var n = puestas - capas.length; puestas = capas.length; volviendo = true; window.history.go(-n); }
+    }
+    function luego() { if (!pedido) { pedido = true; window.setTimeout(cuadrar, 0); } }
+    function alVolver(e) {
+      if (!volviendo && !puestas) return; // es de otro: la ficha o la sección
+      e.stopImmediatePropagation();
+      if (volviendo) { volviendo = false; cuadrar(); return; }
+      puestas = Math.min(puestas - 1, Number(e.state && e.state.encima) || 0);
+      capas.slice(puestas).reverse().forEach(function (c) { c.cerrar(); });
+      luego();
+    }
+    return { poner: function (cerrar) {
+      var c = { cerrar: cerrar };
+      if (!oye) { oye = true; window.addEventListener('popstate', alVolver, true); }
+      capas.push(c); luego();
+      return function () { var i = capas.indexOf(c); if (i >= 0) { capas.splice(i, 1); luego(); } };
+    } };
+  })());
+  /* FIN DE ATRÁS */
+
   var cacheP = {}, cacheT = {}, abierta = null; // abierta: cómo cerrar la vista que está puesta
   function laPlantilla(a, maxW) { var k = a.id + '|' + (maxW || 0); return cacheP[k] || (cacheP[k] = plantilla(BASE + 'v-' + a.id + '.jpg', maxW)); }
   function laTela(src) { return cacheT[src] || (cacheT[src] = tela(src).catch(function (e) { delete cacheT[src]; throw e; })); }
@@ -286,8 +317,9 @@
     document.body.style.overflow = 'hidden';
     var $ = function (s) { return velo.querySelector(s); }, grande = $('[data-grande]');
 
+    var quitarPaso = ATRAS.poner(cerrar);
     function cerrar() {
-      turno++;
+      turno++; quitarPaso();
       window.removeEventListener('keydown', tecla, true);
       velo.remove();
       abierta = null;
