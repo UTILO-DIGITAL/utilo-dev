@@ -139,9 +139,9 @@
   function enPagina(h) { return h.matches('.aj5-ficha'); }
   function esFicha(h) { return h.matches('.aj5-ficha, .kb-ficha') || h.parentNode.classList.contains('li-es-ficha'); }
   function tituloDe(h) { var t = h.querySelector('h1, h2'); return t ? t.textContent : ''; }
-  /** La hoja, a y px de su sitio; con ms, moviéndose. */
-  function llevar(h, y, ms) {
-    h.style.transition = ms && !quieto.matches ? 'transform ' + ms + 'ms ease-out, max-height ' + ms + 'ms ease-out' : 'none';
+  /** La hoja, a y px de su sitio; con ms, moviéndose; con van, como si ya llevara esos ms moviéndose. */
+  function llevar(h, y, ms, van) {
+    h.style.transition = ms && !quieto.matches ? ['transform', 'max-height'].map(function (p) { return p + ' ' + ms + 'ms ease-out ' + -(van || 0) + 'ms'; }).join(', ') : 'none';
     h.style.transform = y ? 'translateY(' + (typeof y === 'number' ? y + 'px' : y) + ')' : '';
   }
   function limpia(h) { h.style.transition = h.style.transform = h.style.maxHeight = ''; }
@@ -158,7 +158,11 @@
       if (h.classList.contains('n-media') !== esFicha(h)) h.classList.toggle('n-media', esFicha(h));
       if (!h._hoja) atender(h);
       if (!a) { llena(h, false); h.scrollTop = 0; subir(h); return o; }
-      if (a.h !== h) { llena(h, a.llena); if (a.t === o.t) h.scrollTop = a.y; }
+      if (a.h !== h) {
+        llena(h, a.llena); if (a.t === o.t) h.scrollTop = a.y;
+        var van = Date.now() - a.h._hoja.sube; // repintada mientras subía (al llegar sus datos): sigue subiendo, no aparece de golpe
+        if (van >= 0 && van < SUBE) subir(h, van);
+      }
       else if (a.t !== o.t && !enPagina(h)) h.scrollTop = 0; // otra cosa en la misma ventana: desde arriba
       return o;
     });
@@ -168,11 +172,14 @@
     antes = ahora;
     if (cerradas && movil.matches && lista.donde === donde() && Math.abs(raiz.scrollY - lista.y) > 1) raiz.scrollTo(0, lista.y);
   }
-  function subir(h) {
+  var SUBE = 240;
+  /** van: los ms que ya llevaba subiendo la de antes, si es la misma ficha repintada. */
+  function subir(h, van) {
     if (quieto.matches) return;
+    h._hoja.sube = Date.now() - (van || 0);
     llevar(h, '100%');
     h.getBoundingClientRect(); // que parta de abajo
-    llevar(h, 0, 240);
+    llevar(h, 0, SUBE, van);
   }
   /** Lo mismo que tocar fuera (o «Volver»): cada sección ya sabe cerrar así. Si no se cierra (pregunta algo antes), vuelve a su sitio. */
   function cerrarHoja(h) {
@@ -188,7 +195,7 @@
     return false;
   }
   function atender(h) {
-    var s = h._hoja = { g: null, reloj: 0 };
+    var s = h._hoja = { g: null, reloj: 0, sube: 0 };
     h.addEventListener('touchstart', function (e) {
       var t = e.touches[0], el = e.target;
       s.g = null;
@@ -328,15 +335,16 @@
     alDia();
   }
 
-  raiz.addEventListener('scroll', function () {
-    if (!cab || !movil.matches) return;
-    var y = raiz.scrollY || 0;
-    barra = alMover(barra, y, doc.documentElement.scrollHeight - raiz.innerHeight);
+  // Con «true»: en el iPhone instalado se desplaza el body (nucleo.js · fijarPagina) y su aviso no llega a window de otra forma.
+  raiz.addEventListener('scroll', function (e) {
+    if (!cab || !movil.matches || (e.target !== doc && e.target !== body)) return;
+    var y = raiz.scrollY || 0, pag = doc.scrollingElement || doc.documentElement;
+    barra = alMover(barra, y, pag.scrollHeight - pag.clientHeight);
     var menu = doc.querySelector('.sx.u-sx');
     clase('u-mini', barra.mini && !(menu && (menu.classList.contains('sx-abierto') || menu.contains(doc.activeElement) && doc.activeElement.matches(':focus-visible'))));
     clase('u-baja', y > 30);
     if (buscando) sitio();
-  }, { passive: true });
+  }, { passive: true, capture: true });
   // Tocar la barra (o llegar a ella con el teclado) la despliega: «Más» abre su lista con el ancho de siempre.
   function desplegar(e) { if (e.target.closest && e.target.closest('.sx.u-sx')) { barra = { y: barra.y, mini: false }; clase('u-mini', false); } }
   doc.addEventListener('click', desplegar);

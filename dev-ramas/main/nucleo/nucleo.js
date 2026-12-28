@@ -907,6 +907,30 @@
     b.textContent = n ? String(n) : ''; b.hidden = !n;
   }
 
+  /* ---------- La app instalada en el iPhone: se desplaza el body ----------
+   * Si se desplaza la página (html), iOS a veces deja lo fijo (la barra de abajo, el «+», la cabecera) donde estaba antes de
+   * moverse, en mitad de la lista. Con html quieto no puede (como en T0224). Solo instalada: en Safari sigue desplazándose la
+   * página, para que esconda sus barras y tocar la hora suba (T0723). html.n-fija lleva los estilos (nucleo.css) y, con la app
+   * abierta, window.scrollTo, window.scrollY y document.scrollingElement son los del body: las secciones no tienen que saberlo. */
+  function fijarPagina() {
+    if (typeof navigator === 'undefined' || navigator.standalone !== true || Math.min(screen.width, screen.height) >= 700) return; // standalone: solo existe en iOS
+    var raiz = document.documentElement, irA = window.scrollTo, mover = window.scrollBy;
+    function conBarra() { return !!document.body && document.body.classList.contains('u-con-barra'); }
+    raiz.classList.add('n-fija');
+    window.scrollTo = function () { if (conBarra()) document.body.scrollTo.apply(document.body, arguments); else irA.apply(window, arguments); };
+    window.scrollBy = function () { if (conBarra()) document.body.scrollBy.apply(document.body, arguments); else mover.apply(window, arguments); };
+    Object.defineProperty(window, 'scrollY', { configurable: true, get: function () { return (conBarra() ? document.body : raiz).scrollTop; } });
+    Object.defineProperty(document, 'scrollingElement', { configurable: true, get: function () { return conBarra() ? document.body : raiz; } });
+    // Para que el teclado no tape el campo, iOS sube también html, y a veces no lo baja al esconderlo.
+    document.addEventListener('focusout', function () {
+      setTimeout(function () {
+        var a = document.activeElement;
+        if (conBarra() && raiz.scrollTop && !(a && a.matches('input, textarea, select, [contenteditable]'))) irA.call(window, 0, 0);
+      }, 100);
+    });
+  }
+  fijarPagina();
+
   /* ---------- T1087 · el diseño nuevo, detrás de un interruptor ----------
    * KANBAN.disenoNuevo: true en la página de una app (las tres sobre Supabase, desde T1108, y el modo local) pone body.u-nuevo, de la que
    * cuelgan sus estilos, y carga nucleo/diseno.js. Sin él, ni la clase ni el archivo: la app sale como siempre. */
@@ -916,7 +940,7 @@
     if (window.UDiseno) { window.UDiseno.marco(); return; }
     if ($('n-diseno')) return; // ya se está cargando: al llegar, coge el marco que haya
     var sc = document.createElement('script');
-    sc.id = 'n-diseno'; sc.src = RAIZ + 'nucleo/diseno.js?v=3';
+    sc.id = 'n-diseno'; sc.src = RAIZ + 'nucleo/diseno.js?v=4';
     sc.onload = function () { if (cred && window.UDiseno) window.UDiseno.marco(); };
     sc.onerror = function () { sc.remove(); }; // sin él, buscar y filtrar siguen en su sitio de siempre
     document.head.appendChild(sc);
