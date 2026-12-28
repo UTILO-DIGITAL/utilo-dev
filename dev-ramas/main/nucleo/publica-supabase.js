@@ -76,9 +76,11 @@
     var nombre = C.nombreApp || M.nombreApp || '';
     // T1010 · Con logo (KANBAN.logo), la cabecera de una página pública con su marca: el logo y el nombre a la izquierda (vuelven
     // a C.inicio) y, a la derecha, el título o la palabra de la cabecera (KANBAN.palabra). Sin logo, como antes.
-    var cab = C.logo
-      ? '<header class="u-cab n-cab pub-cab pub-con-logo"><a class="pub-marca" href="' + texto(C.inicio || './') + '"><img src="' + texto(C.logo) + '" alt="" width="36" height="36">' +
-        '<span>' + texto(nombre) + '</span></a><h1 id="pub-titulo">' + texto(C.palabra || titulo) + '</h1></header>'
+    // T1136 · Con logotipo (KANBAN.logotipo, el nombre dibujado de la marca), solo él: ni icono ni nombre escrito.
+    var cab = C.logo || C.logotipo
+      ? '<header class="u-cab n-cab pub-cab pub-con-logo"><a class="pub-marca" href="' + texto(C.inicio || './') + '">' + (C.logotipo
+        ? '<img class="pub-logotipo" src="' + texto(C.logotipo) + '" alt="' + texto(nombre) + '">'
+        : '<img src="' + texto(C.logo) + '" alt="" width="36" height="36"><span>' + texto(nombre) + '</span>') + '</a><h1 id="pub-titulo">' + texto(C.palabra || titulo) + '</h1></header>'
       : '<header class="u-cab n-cab pub-cab"><h1 id="pub-titulo">' + texto(titulo) + '</h1>' +
         (nombre ? '<span class="pub-marca">' + texto(nombre) + '</span>' : '') + '</header>';
     // T1010 · El pie (KANBAN.pie: [[texto, enlace], …]), como el de la inscripción: lo primero, destacado.

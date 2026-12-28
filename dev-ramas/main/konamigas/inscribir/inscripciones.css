@@ -21,7 +21,8 @@ small { font-size: var(--letra); } /* T1008: el «smaller» del navegador (13,3 
 .ins-cab { background: var(--color-principal); color: var(--color-sobre-principal); padding: 12px 16px; display: flex; align-items: center; justify-content: space-between; gap: 12px;
   padding-top: max(12px, env(safe-area-inset-top)); }
 .ins-marca { display: flex; align-items: center; gap: 10px; color: inherit; text-decoration: none; font: var(--peso-titulos) var(--letra-g)/1 var(--fuente-titulos); letter-spacing: .04em; }
-.ins-marca img { border-radius: var(--radio); }
+.ins-marca img { flex: none; display: block; width: auto; height: 24px; } /* T1136: el logotipo oficial */
+@media (max-width: 420px) { .ins-marca img { height: 20px; } }
 .ins-cab-que { margin: 0; font: var(--letra-g)/1 var(--fuente-destacar); color: var(--color-destacado); }
 
 .ins { max-width: 640px; margin: 0 auto; padding: 20px 16px 48px; }

@@ -25,7 +25,7 @@ body.pub-k .pub-cab { display: flex; align-items: center; justify-content: space
   padding: 12px var(--pub-lado); padding-top: max(12px, env(safe-area-inset-top)); background: var(--color-principal); color: var(--color-sobre-principal); }
 body.pub-k .pub-marca { display: flex; align-items: center; gap: 10px; min-width: 0; color: var(--color-sobre-principal); text-decoration: none;
   font: var(--peso-titulos) 17px/1 var(--fuente-titulos); letter-spacing: .04em; text-transform: uppercase; opacity: 1; }
-body.pub-k .pub-marca img { flex: none; border-radius: var(--radio); }
+body.pub-k .pub-logotipo { flex: none; display: block; width: auto; height: 20px; aspect-ratio: 1940 / 225; } /* T1136: el logotipo oficial */
 body.pub-k .pub-marca:focus-visible { outline: 3px solid var(--color-destacado); outline-offset: 3px; }
 body.pub-k #pub-titulo { flex: none; margin: 0; font: 400 22px/1 var(--fuente-destacar); color: var(--color-destacado); letter-spacing: 0; }
 
@@ -72,7 +72,8 @@ body.pub-k .pub-pie a { color: var(--color-principal-oscuro); }
 body.pub-k .pub-pie a:first-child { flex: 0 0 100%; margin-bottom: 4px; font-weight: 700; font-size: 15px; }
 
 @media (min-width: 700px) {
-  body.pub-k .pub-cab { padding-top: 14px; padding-bottom: 14px; }
+  body.pub-k .pub-cab { padding-top: 20px; padding-bottom: 20px; }
+  body.pub-k .pub-logotipo { height: 24px; }
   body.pub-k #pub .lg-viendo { padding-top: 28px; }
   body.pub-k #pub .lg-viendo b { font-size: 40px; }
 }
