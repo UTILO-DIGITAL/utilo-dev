@@ -4,10 +4,10 @@
    "tarea": "",
    "titulo": "Lo fusionado (aún no publicado)",
    "pr": null,
-   "commit": "eb253890",
-   "ultimo": "Merge pull request #809 from UTILO-DIGITAL/T1145-menu-por-papel",
+   "commit": "03975311",
+   "ultimo": "Merge pull request #810 from UTILO-DIGITAL/T1053-rentabilidad-temporadas",
    "quien": "",
-   "fecha": "2026-12-28T20:35:06.641Z",
+   "fecha": "2026-12-28T21:03:58.667Z",
    "toca": [],
    "comun": false,
    "paginas": [
@@ -543,7 +543,9 @@
      "20261227223001_campos_por_periodos.sql",
      "20261228090000_dia_aviso_en_madrid.sql",
      "20261228120000_ver_como.sql",
-     "20261228120100_unir_fichas.sql"
+     "20261228120100_unir_fichas.sql",
+     "20261228191501_partidos_sin_equipos.sql",
+     "20261228191502_rentabilidad_temporadas.sql"
     ],
     "telas": [
      "20261105150000_latido.sql",

@@ -166,7 +166,7 @@ window.NUCLEO_MONTAJE = {
    "titulo": "Economía",
    "icono": "<path d=\"M17.5 6.2A7 7 0 1 0 17.5 17.8\"/><path d=\"M4.5 10.5h9M4.5 13.5h9\"/>",
    "web": "konamigas/secciones/finanzas.js",
-   "version": "a044e22abc",
+   "version": "d3bd58be2d",
    "perfiles": [
     "socio"
    ],
@@ -1307,6 +1307,10 @@ window.NUCLEO_MONTAJE = {
      {
       "nombre": "CATEGORIA",
       "tipo": "texto"
+     },
+     {
+      "nombre": "PARTIDOS_SIN_EQUIPOS",
+      "tipo": "numero"
      }
     ],
     "restricciones": {
@@ -5233,6 +5237,14 @@ window.NUCLEO_MONTAJE = {
      {
       "nombre": "ORDEN",
       "tipo": "numero"
+     },
+     {
+      "nombre": "ACABADA",
+      "tipo": "booleano"
+     },
+     {
+      "nombre": "SIN_PAGOS",
+      "tipo": "texto"
      }
     ],
     "restricciones": {}
