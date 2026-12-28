@@ -255,6 +255,7 @@
 .u .bj-n { display: inline-block; min-width: 22px; margin-left: var(--e1); padding: 0 6px; border-radius: var(--radio-peq);
   background: var(--color-bloque); color: var(--color-texto); font: 700 var(--letra-p)/1.7 var(--fuente-texto); text-align: center; font-variant-numeric: tabular-nums; }
 .u .bj-n.hay { background: var(--color-texto); color: var(--color-fondo); }
+.u .bj-n[hidden] { display: none; } /* T1143: sin nada que contar, ni el punto */
 .u .bj { display: none; padding: var(--e3) var(--e4) 96px; max-width: 900px; }
 body.ver-bandeja .bj { display: block; }
 body.ver-bandeja .filtros, body.ver-bandeja #tablero { display: none; }

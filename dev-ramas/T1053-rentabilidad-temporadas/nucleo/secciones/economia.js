@@ -29,6 +29,8 @@
  *             (en euros; con MARGEN_MINIMO, también el % y el aviso de la que queda por debajo) y lo que falta por recuperar de lo invertido (los gastos sin venta);
  *             cada cifra se toca y dice de dónde sale. Cada venta abre sus pasos, sus cuentas y sus movimientos, y se da de
  *             alta y se cambia aquí. Desde el principio, no por periodo; sin IVA.
+ *   Suscripciones  T1143 · con SUSCRIPCIONES (su tabla): lo que se paga cada mes, cada año o según se usa. Arriba, el uso del
+ *             mes y lo que suman las fijas; cada una abre su ficha, con sus pagos (los gastos que la eligen).
  *
  * Personalización (config.json · nucleo.secciones.economia.config, declarada en su modulo.json):
  *   PERIODO / NOMBRE_PERIODO   columna de MOVIMIENTOS que da el periodo (p. ej. ID_TEMPORADA) y cómo se llama; vacía, el año
@@ -1809,7 +1811,93 @@
       return Promise.reject(new Error('SECCION: ' + fn + ' no está en esta app.'));
     };
   }
-  var CALC = { abonoEnVenta: abonoEnVenta, abonadoSinBajar: abonadoSinBajar, medio: medio, precioDe: precioDe, cuadrar: cuadrar, vuelveAPendiente: vuelveAPendiente, cobroDeFactura: cobroDeFactura, trimestreDelAno: trimestreDelAno, esRectificativa: esRectificativa, anticipoDeVenta: anticipoDeVenta, importeAnticipo: importeAnticipo, lineaAnticipo: lineaAnticipo, lineaDescuentoAnticipo: lineaDescuentoAnticipo,
+
+  /* ----- T1143 · Suscripciones: lo que se paga cada mes, cada año o según uso ----- */
+
+  function vacio(v) { return v === '' || v === null || v === undefined; }
+  /** Cuántas hay de esa moneda en un euro, para dar los euros aproximados: 1 en euros; de MONEDAS, su «cambio» o su «aproximado»; null si no se sabe. */
+  function cambioSusc(sim, cfgM) {
+    if (!sim || sim === '€') return 1;
+    var m = cfgM && cfgM[sim], c = m && typeof m === 'object' ? numeroEscrito(vacio(m.cambio) ? m.aproximado : m.cambio) : numeroEscrito(m);
+    return c > 0 ? c : null;
+  }
+  /** Un importe de una suscripción en céntimos de euro; null si está vacío o no se sabe el cambio. */
+  function eurosSusc(n, sim, cfgM) {
+    var c = cambioSusc(sim, cfgM);
+    return vacio(n) || !c ? null : Math.round(Number(n) / c * 100);
+  }
+  /** Lo que lleva de uso este mes: USO, si se apuntó este mes; si no, null (el de otro mes ya no cuenta). */
+  function usoDelMes(s, dia) { return !vacio(s.USO) && String(s.USO_FECHA || '').slice(0, 7) === dia.slice(0, 7) ? Number(s.USO) : null; }
+  /** La misma fecha un mes o un año después (el 31, el último día del mes que toque). */
+  function siguienteCobro(f, cobro) {
+    var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(f || '')); if (!m) return '';
+    var a = Number(m[1]), me = Number(m[2]) + (cobro === 'Cada año' ? 12 : 1);
+    a += Math.floor((me - 1) / 12); me = (me - 1) % 12 + 1;
+    var dd = Math.min(Number(m[3]), new Date(a, me, 0).getDate()), p = function (n) { return (n < 10 ? '0' : '') + n; };
+    return a + '-' + p(me) + '-' + p(dd);
+  }
+  /** «En 15 días», «Mañana», «En 11 meses»; ya pasado, vacío. */
+  function cuandoCobra(f, dia) {
+    var n = diasEntre(dia, f);
+    return n < 0 ? '' : n === 0 ? 'Hoy' : n === 1 ? 'Mañana' : n < 60 ? 'En ' + n + ' días' : 'En ' + Math.round(n / 30.4) + ' meses';
+  }
+  /**
+   * Lo que enseña la pestaña: { fijas, usos, bajas, mes, ano (céntimos de euro), sinImporte, uso, sinUso (nombres) }. Las fijas, las
+   * que no tienen importe delante y luego por su próximo cobro. Al mes, una anual cuenta su doceava parte.
+   */
+  function resumenSusc(filas, cfgM, dia) {
+    var o = { fijas: [], usos: [], bajas: [], mes: 0, ano: 0, sinImporte: [], uso: 0, sinUso: [] };
+    (filas || []).forEach(function (s) {
+      if (s.BAJA) { o.bajas.push(s); return; }
+      if (s.COBRO === 'Según uso') {
+        var u = eurosSusc(usoDelMes(s, dia), s.MONEDA, cfgM);
+        o.usos.push(s); if (u === null) o.sinUso.push(String(s.SERVICIO)); else o.uso += u;
+        return;
+      }
+      var i = eurosSusc(s.IMPORTE, s.MONEDA, cfgM);
+      o.fijas.push(s);
+      if (i === null) o.sinImporte.push(String(s.SERVICIO)); else o.ano += i * (s.COBRO === 'Cada año' ? 1 : 12);
+    });
+    o.mes = Math.round(o.ano / 12);
+    function clave(s) { return (vacio(s.IMPORTE) ? '0' : '1') + (s.PROXIMO_COBRO || '9999'); }
+    o.fijas.sort(function (a, b) { return clave(a) < clave(b) ? -1 : clave(a) > clave(b) ? 1 : 0; });
+    return o;
+  }
+  /** Los pagos de una suscripción (los gastos que la eligen), el último delante. */
+  function pagosSusc(mov, id) {
+    return (mov || []).filter(function (m) { return id && String(m.ID_SUSCRIPCION || '') === String(id); })
+      .sort(function (a, b) { return String(a.FECHA) < String(b.FECHA) ? 1 : -1; });
+  }
+  /** El gasto con el que se apunta un pago suyo: como el último o, si es el primero, con lo que dice su ficha. */
+  function pagoSusc(s, mov, cfgM, dia) {
+    var ult = pagosSusc(mov, s.ID)[0] || {}, iva = ult.TIPO_IVA || (s.MONEDA === '€' ? '21%' : '0%');
+    var total = eurosSusc(s.COBRO === 'Según uso' ? s.USO : s.IMPORTE, s.MONEDA, cfgM);
+    return { TIPO: 'Gasto', FECHA: s.PROXIMO_COBRO && s.PROXIMO_COBRO < dia ? s.PROXIMO_COBRO : dia, CONCEPTO: String(s.SERVICIO || ''), TIPO_IVA: iva,
+      BASE: total === null ? '' : baseDeTotal(total, iva) / 100, ID_SUSCRIPCION: s.ID, ID_CATEGORIA: ult.ID_CATEGORIA || s.ID_CATEGORIA || '',
+      ID_CUENTA: ult.ID_CUENTA || s.ID_CUENTA || '', ID_CONTRAPARTE: ult.ID_CONTRAPARTE || s.ID_CONTRAPARTE || '' };
+  }
+  /** Lo que cambia en la suscripción al apuntarle un pago: su próximo cobro (si el pago es el que tocaba, no uno antiguo) y, si no los tenía, su categoría, su cuenta y quién cobra. */
+  function trasPagoSusc(s, pago) {
+    var c = {}, toca = s.PROXIMO_COBRO;
+    if (s.COBRO !== 'Según uso' && pago.FECHA && (toca ? diasEntre(pago.FECHA, toca) <= 10 : true)) c.PROXIMO_COBRO = siguienteCobro(toca || pago.FECHA, s.COBRO);
+    ['ID_CATEGORIA', 'ID_CUENTA', 'ID_CONTRAPARTE'].forEach(function (k) { if (!s[k] && pago[k]) c[k] = pago[k]; });
+    return c;
+  }
+  /** Lo escrito en el formulario → { mal: [avisos] } o { fila }: solo lo que lleva esa forma de pago (la base no deja lo demás). */
+  function filaSusc(v, dia) {
+    var uso = v.COBRO === 'Según uso', mal = [], n = {};
+    if (!String(v.SERVICIO || '').trim()) mal.push('Escribe el nombre del servicio.');
+    [['CUANTO', uso ? 'el tope' : 'el importe', 0.01], ['USO', 'lo que lleva', 0]].forEach(function (x) {
+      var s = String(vacio(v[x[0]]) ? '' : v[x[0]]).trim();
+      n[x[0]] = s === '' || (x[0] === 'USO' && !uso) ? '' : Math.round(numeroEscrito(s) * 100) / 100;
+      if (n[x[0]] !== '' && !(n[x[0]] >= x[2])) mal.push('Escribe ' + x[1] + ' solo con números, por ejemplo 21,75.');
+    });
+    if (mal.length) return { mal: mal };
+    return { fila: { SERVICIO: String(v.SERVICIO).trim(), PARA_QUE: String(v.PARA_QUE || '').trim(), COBRO: v.COBRO, MONEDA: v.MONEDA, IMPORTE: uso ? '' : n.CUANTO, TOPE: uso ? n.CUANTO : '',
+      USO: n.USO, USO_FECHA: n.USO === '' ? '' : dia, PROXIMO_COBRO: uso ? '' : v.PROXIMO_COBRO || '' } };
+  }
+  var CALC = { cambioSusc: cambioSusc, eurosSusc: eurosSusc, usoDelMes: usoDelMes, siguienteCobro: siguienteCobro, cuandoCobra: cuandoCobra, resumenSusc: resumenSusc, pagosSusc: pagosSusc, pagoSusc: pagoSusc,
+    trasPagoSusc: trasPagoSusc, filaSusc: filaSusc, abonoEnVenta: abonoEnVenta, abonadoSinBajar: abonadoSinBajar, medio: medio, precioDe: precioDe, cuadrar: cuadrar, vuelveAPendiente: vuelveAPendiente, cobroDeFactura: cobroDeFactura, trimestreDelAno: trimestreDelAno, esRectificativa: esRectificativa, anticipoDeVenta: anticipoDeVenta, importeAnticipo: importeAnticipo, lineaAnticipo: lineaAnticipo, lineaDescuentoAnticipo: lineaDescuentoAnticipo,
     rectificativasDe: rectificativasDe, lineasRectificar: lineasRectificar, baseEmitidaMal: baseEmitidaMal, claseDicha: claseDicha, facturaDeVenta: facturaDeVenta, ventasSinFactura: ventasSinFactura, lineaDeVenta: lineaDeVenta, lineasVenta: lineasVenta, envioLinea: envioLinea, lineasFacturaVenta: lineasFacturaVenta, anticipoMarca: anticipoMarca, facturaDelCobro: facturaDelCobro, numeroTicket: numeroTicket, fotoNoSubida: fotoNoSubida, facturaCerrada: facturaCerrada, puedeSacarPdf: puedeSacarPdf, faltaCantidad: faltaCantidad, ultimaEmitida: ultimaEmitida, fechaEmitidaMal: fechaEmitidaMal,
     filtrosMovPuestos: filtrosMovPuestos, cajaPartes: cajaPartes, clientesFactura: clientesFactura, direccionCliente: direccionCliente, categoriaUnica: categoriaUnica, cts: cts, pct: pct, tipoIva: tipoIva, opciones: opciones, opcionesConValor: opcionesConValor, importe: importe, baseDeTotal: baseDeTotal, eur: eur, eur0: eur0, fecha: fecha, periodos: periodos, periodoActual: periodoActual,
     anteriores: anteriores, movDe: movDe, facDe: facDe, preDe: preDe, resumen: resumen, saldos: saldos, cuenta: cuenta, pendientes: pendientes,
@@ -1833,7 +1921,7 @@
   // T0726 (R56): el del PDF de una factura (una hoja con la esquina doblada), como los enlaces del Listado.
   var ICONO_PDF = '<svg class="u-icono" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h7l4 4v14H7z"/><path d="M14 3v4h4M10 12h5M10 15.5h5"/></svg>';
   var ICONO_FILTRO = '<svg class="u-icono" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16l-6 7.5V19l-4 1.5v-8L4 5z"/></svg>';
-  var PESTANAS = { RESUMEN: 'Resumen', VENTAS: 'Ventas', MOVIMIENTOS: 'Movimientos', CAJA: 'Caja', PENDIENTE: 'Pendiente', FACTURAS: 'Facturas', PRESUPUESTO: 'Presupuesto', GESTORIA: 'Para tu gestoría' }; // T0733: GESTORIA
+  var PESTANAS = { RESUMEN: 'Resumen', SUSCRIPCIONES: 'Suscripciones', VENTAS: 'Ventas', MOVIMIENTOS: 'Movimientos', CAJA: 'Caja', PENDIENTE: 'Pendiente', FACTURAS: 'Facturas', PRESUPUESTO: 'Presupuesto', GESTORIA: 'Para tu gestoría' }; // T0733: GESTORIA
   var VER = 150; // filas de una lista larga antes de «Ver más»
   // T0689 · La foto de un ticket: como mucho 20 MB al elegirla; se manda reducida (1.600 px, JPEG), que basta para leerla.
   var MAX_FOTO = 20 * 1024 * 1024, LADO_FOTO = 1600;
@@ -1915,6 +2003,8 @@
       function paso(t) { return pasoDicho(t, PV); }
       // T0627: con FACTURA_LINEAS, una factura emitida se hace por líneas (tabla FACTURA_LINEAS) y se ve como documento.
       var LINEAS = cfg.FACTURA_LINEAS === 'Sí';
+      // T1143 · FACTURA_PDF «No»: la factura se numera y se guarda con sus líneas, sin documento ni vista previa (Utilo aún no lo tiene).
+      var PDF = LINEAS && cfg.FACTURA_PDF !== 'No', CORREO = cfg.GESTORIA_CORREO !== 'No';
       // y los datos de la empresa para el documento salen de la tabla EMPRESA, que se cambia desde aquí (Datos de tu empresa).
       var tablas = TABLAS.concat(LINEAS ? ['FACTURA_LINEAS', 'EMPRESA'] : [], R.PERIODO ? [R.PERIODO] : [], R.DESGLOSE && R.DESGLOSE !== R.PERIODO ? [R.DESGLOSE] : []);
       // T0635: con ARTICULOS (Mis telas), en cada línea se elige lo que se vende y sale su precio recomendado.
@@ -1940,7 +2030,10 @@
       [LV ? 'VENTA_LINEAS' : '', VEN && CLIV ? CLIV.tabla : '', ANT ? ANT.tabla : '', ANT && ANT.si && ANT.si.tabla ? ANT.si.tabla : '']
         .concat(ARTV ? [ARTV.tabla].concat(Object.keys(ARTV._refs || {})) : [])
         .forEach(function (t) { if (t && tablas.indexOf(t) < 0) tablas.push(t); });
-      function hayPest(s) { return PESTANAS[s] && (s !== 'VENTAS' || VEN); }
+      // T1143 · SUSCRIPCIONES: su tabla, y la pestaña con lo que se paga cada mes, cada año o según uso.
+      var SUS = String(cfg.SUSCRIPCIONES || '');
+      if (SUS && tablas.indexOf(SUS) < 0) tablas.push(SUS);
+      function hayPest(s) { return PESTANAS[s] && (s !== 'VENTAS' || VEN) && (s !== 'SUSCRIPCIONES' || SUS); }
       var pest = String(cfg.PESTANAS || 'RESUMEN, MOVIMIENTOS, CAJA, PENDIENTE, FACTURAS, PRESUPUESTO').split(',').map(function (s) { return s.trim().toUpperCase(); })
         .filter(hayPest);
       if (!pest.length) pest = Object.keys(PESTANAS).filter(hayPest);
@@ -2015,7 +2108,8 @@
           colsPre: T.columnas ? T.columnas('PRESUPUESTOS') : [], colsMov: T.columnas ? T.columnas('MOVIMIENTOS') : [],
           lin: LINEAS ? T.filas('FACTURA_LINEAS') : [], emp: LINEAS ? T.filas('EMPRESA')[0] || null : null, colsEmp: LINEAS && T.columnas ? T.columnas('EMPRESA') || [] : [], colsCtr: T.columnas ? T.columnas('CONTRAPARTES') : [],
           colsFac: T.columnas ? T.columnas('FACTURAS') || [] : [],
-          lv: LV ? T.filas('VENTA_LINEAS') || [] : [] // T0739
+          lv: LV ? T.filas('VENTA_LINEAS') || [] : [], // T0739
+          sus: SUS ? T.filas(SUS) || [] : [] // T1143
         };
       }
       var d, lista, per, ix;
@@ -2023,7 +2117,7 @@
         d = datos();
         lista = periodos(d);
         per = lista.filter(function (p) { return p.id === S.per; })[0] || periodoActual(d, lista);
-        ix = { cat: indice(d.cat), cue: indice(d.cue), ctr: indice(d.ctr), fac: indice(d.fac), per: indice(d.per), des: indice(d.des) };
+        ix = { cat: indice(d.cat), cue: indice(d.cue), ctr: indice(d.ctr), fac: indice(d.fac), per: indice(d.per), des: indice(d.des), sus: indice(d.sus) };
         selPer.innerHTML = opciones(lista.map(function (p) { return [p.id, p.nombre]; }), per ? per.id : '');
       }
       function nombre(t, id) {
@@ -2055,9 +2149,12 @@
           b.setAttribute('aria-selected', si ? 'true' : 'false');
           if (si && b.parentNode.scrollWidth > b.parentNode.clientWidth) b.parentNode.scrollLeft = Math.max(0, b.offsetLeft - b.parentNode.offsetLeft - 16); // en el móvil, que se vea
         });
-        el.querySelector('.eco-fab').hidden = S.tab !== 'MOVIMIENTOS'; // T0272: añadir un movimiento, solo desde Movimientos
-        el.querySelector('.eco-per').style.display = S.tab === 'VENTAS' || S.tab === 'CAJA' || S.tab === 'GESTORIA' ? 'none' : ''; // T0733: la gestoría elige su trimestre; // T0628: las ventas, desde el principio (no por periodo). T0679: Caja tampoco (sus saldos son de siempre): el año sale solo donde cuenta
-        cont.classList.toggle('eco-con-fab', S.tab === 'MOVIMIENTOS'); // T0644: con sitio abajo para el botón
+        var fab = el.querySelector('.eco-fab'), enSus = S.tab === 'SUSCRIPCIONES'; // T0272: añadir un movimiento, solo desde Movimientos; T1143: y una suscripción, desde Suscripciones
+        fab.hidden = S.tab !== 'MOVIMIENTOS' && !enSus;
+        fab.textContent = enSus ? 'Añadir suscripción' : 'Añadir movimiento';
+        fab.setAttribute('data-accion', enSus ? 'nuevasusc' : 'apuntar');
+        el.querySelector('.eco-per').style.display = S.tab === 'VENTAS' || enSus || S.tab === 'CAJA' || S.tab === 'GESTORIA' ? 'none' : ''; // T0733: la gestoría elige su trimestre; // T0628: las ventas, desde el principio (no por periodo). T0679: Caja tampoco (sus saldos son de siempre): el año sale solo donde cuenta
+        cont.classList.toggle('eco-con-fab', !fab.hidden); // T0644: con sitio abajo para el botón
         var np = pendientes(d).filter(function (x) { return x.falta > 0; }).length + sinFactura(d, per).length, nb = el.querySelector('#eco-npend');
         if (nb) { nb.textContent = np; nb.hidden = !np; }
         if (!d.cue.length && !d.mov.length) {
@@ -2065,13 +2162,111 @@
           return;
         }
         // Cada tabla en su caja: si no cabe en el móvil, se desplaza ella y no la página.
-        cont.innerHTML = ({ RESUMEN: htmlResumen, VENTAS: htmlVentas, MOVIMIENTOS: htmlMovimientos, CAJA: htmlCaja, PENDIENTE: htmlPendiente, FACTURAS: htmlFacturas, PRESUPUESTO: htmlPresupuesto, GESTORIA: htmlGestoria })[S.tab]()
+        cont.innerHTML = ({ RESUMEN: htmlResumen, SUSCRIPCIONES: htmlSusc, VENTAS: htmlVentas, MOVIMIENTOS: htmlMovimientos, CAJA: htmlCaja, PENDIENTE: htmlPendiente, FACTURAS: htmlFacturas, PRESUPUESTO: htmlPresupuesto, GESTORIA: htmlGestoria })[S.tab]()
           .replace(/<table class="u-tabla eco-tabla">/g, '<div class="u-tabla-caja"><table class="u-tabla eco-tabla">').replace(/<\/table>/g, '</table></div>');
         var q = cont.querySelector('#eco-q');
         if (q && S.foco) { q.focus(); q.setSelectionRange(q.value.length, q.value.length); }
         S.foco = false;
       }
       function chip(f) { return f && (f._pendiente || f._nueva) ? ' <span class="u-chip">Guardando</span>' : ''; }
+
+      /* ----- T1143 · Suscripciones (maqueta con el visto bueno de Javi, 28/12/2026) ----- */
+
+      function dosDec(n) { return Number(n).toFixed(2).replace('.', ',').replace(/\B(?=(\d{3})+(?=,))/g, '.'); }
+      /** Un importe en su moneda («32,20 $»). */
+      function enSuya(n, s) { return dosDec(n) + ' ' + texto(s.MONEDA); }
+      /** En euros, si se sabe el cambio; si no, en su moneda. */
+      function enEuros(n, s) { var c = eurosSusc(n, s.MONEDA, cfg.MONEDAS); return c === null ? enSuya(n, s) : eur(c); }
+      function sinContar(xs, todas) { return xs.length ? 'Sin contar ' + texto(listaY(xs)) : todas; }
+      function proximoDicho(s) {
+        if (!s.PROXIMO_COBRO) return 'Sin fecha';
+        var c = cuandoCobra(s.PROXIMO_COBRO, hoy());
+        return c ? c + ', el ' + fecha(s.PROXIMO_COBRO) : '<span class="u-mal">Sin apuntar: fue el ' + fecha(s.PROXIMO_COBRO) + '</span>';
+      }
+      function htmlSusc() {
+        var r = resumenSusc(d.sus, cfg.MONEDAS, hoy()), mes = new Date(hoy() + 'T12:00').toLocaleDateString('es-ES', { month: 'long' });
+        if (!d.sus.length) return '<p class="u-vacio">Aún no hay suscripciones. Añade lo que pagas cada mes, cada año o según lo que usas.</p>';
+        var h = '<div class="eco-arriba"><div class="eco-kpis"><div class="eco-kpi eco-grande"><b>Uso de ' + texto(mes) + ', hasta hoy</b><span class="eco-val">' + eur(r.uso) + '</span><span class="eco-sub">' + sinContar(r.sinUso, 'Lo que sube y baja con el trabajo') + '</span></div>' +
+          '<div class="eco-kpi"><b>Fijas al mes</b><span class="eco-val">' + eur(r.mes) + '</span><span class="eco-sub">' + sinContar(r.sinImporte, 'Todas las fijas') + '</span></div>' +
+          '<div class="eco-kpi"><b>Fijas al año</b><span class="eco-val">' + eur(r.ano) + '</span><span class="eco-sub">' + sinContar(r.sinImporte, 'Todas las fijas') + '</span></div></div></div>';
+        if (r.fijas.length) h += '<h2 class="n-grupo">Fijas</h2><table class="u-tabla eco-tabla"><thead><tr><th>Suscripción</th><th class="u-solo-ancho">Se paga</th><th class="u-solo-ancho">Próximo cobro</th><th class="num">Importe</th></tr></thead><tbody>' + r.fijas.map(function (s) {
+          var prox = proximoDicho(s);
+          return '<tr tabindex="0" data-susc="' + texto(s.ID) + '"><td class="u-tabla-t">' + texto(s.SERVICIO) + chip(s) + (s.PARA_QUE ? '<div class="u-nota">' + texto(s.PARA_QUE) + '</div>' : '') +
+            '<div class="u-nota u-solo-movil">' + texto(s.COBRO) + '. ' + prox + '</div></td><td class="u-solo-ancho">' + texto(s.COBRO) + '</td><td class="u-solo-ancho">' + prox + '</td><td class="num">' +
+            (vacio(s.IMPORTE) ? '<span class="u-mal">Falta</span>' : enEuros(s.IMPORTE, s) + (s.MONEDA !== '€' && cambioSusc(s.MONEDA, cfg.MONEDAS) ? '<div class="u-nota">' + enSuya(s.IMPORTE, s) + '</div>' : '')) + '</td></tr>';
+        }).join('') + '</tbody></table>';
+        if (r.usos.length) h += '<h2 class="n-grupo">Según uso, este mes</h2><div class="eco-card">' + r.usos.map(function (s) {
+          var u = usoDelMes(s, hoy()), tope = Number(s.TOPE) || 0, pc = tope && u ? u / tope : 0, ojo = pc >= 0.75, queda = tope - (u || 0);
+          return '<div class="eco-grupo"><button type="button" class="eco-gb" data-susc="' + texto(s.ID) + '"><div class="eco-gl"><b>' + texto(s.SERVICIO) + '</b><span class="eco-num">' + (u === null ? 'Sin apuntar' : enEuros(u, s)) + ' <span class="eco-ir" aria-hidden="true">›</span></span></div>' +
+            (tope ? barra(pc, ojo) : '') + '<div class="eco-gs"><span>' + (u === null ? 'Este mes aún no lo has apuntado' : tope ? dosDec(u) + ' de ' + enSuya(tope, s) : enSuya(u, s)) + '</span><span class="' + (ojo || !tope ? 'u-mal' : '') + '"><b>' +
+            (!tope ? 'Sin tope' : u === null ? 'Tope: ' + enSuya(tope, s) : queda <= 0 ? 'Ha llegado al tope' : (ojo ? 'Queda poco: ' : 'Quedan ') + enSuya(queda, s)) + '</b></span></div></button></div>';
+        }).join('') + '</div><p class="u-nota">Lo que se paga según uso se cobra al cerrar el mes: hasta que apuntas el pago no sale en Movimientos.</p>';
+        // De dónde salen los euros de lo que se cobra en otra moneda.
+        var otras = {}; r.fijas.concat(r.usos).forEach(function (s) { if (s.MONEDA && s.MONEDA !== '€') otras[s.MONEDA] = cambioSusc(s.MONEDA, cfg.MONEDAS); });
+        h += Object.keys(otras).map(function (m) { return '<p class="u-nota">' + (otras[m] ? 'Los euros son aproximados: 1 ' + texto(m) + ' = ' + dosDec(1 / otras[m]) + ' €.' : 'Lo que se cobra en ' + texto(m) + ' no se suma: no se sabe su cambio.') + '</p>'; }).join('');
+        if (r.bajas.length) h += '<button type="button" class="u-btn u-btn-texto" data-accion="bajassusc" aria-expanded="' + !!S.bajas + '">' + (S.bajas ? 'Ocultar' : 'Ver') + ' las dadas de baja (' + r.bajas.length + ')</button>' +
+          (S.bajas ? '<table class="u-tabla eco-tabla"><tbody>' + r.bajas.map(function (s) { return '<tr tabindex="0" data-susc="' + texto(s.ID) + '"><td class="u-tabla-t">' + texto(s.SERVICIO) + '</td><td class="num">Desde el ' + fecha(s.BAJA) + '</td></tr>'; }).join('') + '</tbody></table>' : '');
+        return h;
+      }
+      function fichaSusc(s) {
+        var pg = pagosSusc(d.mov, s.ID), uso = s.COBRO === 'Según uso', u = usoDelMes(s, hoy()), tot = pg.reduce(function (a, m) { return a + importe(m).total; }, 0), TOPE_PAGOS = 12;
+        ventana('<h2 id="eco-vt">' + texto(s.SERVICIO) + '</h2><p class="eco-dimp">' + (uso ? (u === null ? 'Sin apuntar este mes' : enEuros(u, s)) : vacio(s.IMPORTE) ? '<span class="u-mal">Falta el importe</span>' : enEuros(s.IMPORTE, s)) + '</p><div class="eco-dl">' +
+          dato('Para qué', texto(s.PARA_QUE)) + dato('Cómo se paga', texto(s.COBRO)) +
+          (s.BAJA ? dato('De baja desde', fecha(s.BAJA)) : uso ? dato('Tope al mes', Number(s.TOPE) ? enSuya(s.TOPE, s) : 'Sin tope') + (u === null ? '' : dato('Apuntado', fecha(s.USO_FECHA))) : dato('Próximo cobro', proximoDicho(s))) +
+          dato('Se paga con', texto(nombre('cue', s.ID_CUENTA))) + dato('Pagado hasta hoy', eur(tot)) + '</div>' +
+          (pg.length ? '<div class="u-tabla-caja"><table class="u-tabla eco-tabla"><tbody>' + pg.slice(0, TOPE_PAGOS).map(function (m) { return '<tr><td>' + texto(m.CONCEPTO) + '<div class="u-nota">' + fecha(m.FECHA) + (m.ID_FACTURA ? '' : ', sin factura') + '</div></td><td class="num">' + eur(importe(m).total) + '</td></tr>'; }).join('') + '</tbody></table></div>' +
+            (pg.length > TOPE_PAGOS ? '<p class="u-nota">Los ' + TOPE_PAGOS + ' últimos de ' + pg.length + '.</p>' : '') : '') +
+          '<p class="u-error" role="alert" hidden></p><div class="n-botones">' + (s.BAJA ? '<button type="button" class="u-btn u-btn-accion" id="su-alta" data-foco>Volver a pagarla</button>' :
+            '<button type="button" class="u-btn u-btn-accion" id="su-editar" data-foco>Cambiar suscripción</button><button type="button" class="u-btn" id="su-pago">Apuntar un pago</button>') +
+          '<button type="button" class="u-btn" data-cerrar>Cerrar</button>' + (s.BAJA ? '' : '<button type="button" class="u-btn u-btn-texto" id="su-baja">' + (pg.length ? 'Darla de baja' : 'Borrarla') + '</button>') + '</div>', function () {
+          function oir(id, f) { var b = vent.querySelector('#' + id); if (b) b.onclick = function () { f(b); }; }
+          oir('su-editar', function () { formSusc(s); });
+          oir('su-pago', function () { formMov(null, pagoSusc(s, d.mov, cfg.MONEDAS, hoy())); });
+          oir('su-alta', function (b) { guardarEn(b, function () { return T.actualizar(SUS, s.ID, { BAJA: '' }); }, function () { if (ctx.abierta()) ctx.aviso(s.SERVICIO + ' vuelve a contar.'); }); });
+          // Con pagos no se borra (se quedarían sin su suscripción): se da de baja.
+          oir('su-baja', function (b) {
+            confirmar(b, pg.length ? 'Sí, darla de baja desde hoy' : 'Sí, borrarla', function () {
+              guardarEn(b, function () { return pg.length ? T.actualizar(SUS, s.ID, { BAJA: hoy() }) : T.borrar(SUS, s.ID); }, function () { if (ctx.abierta()) ctx.aviso(s.SERVICIO + (pg.length ? ', de baja. Sus pagos se quedan en Movimientos.' : ', borrada.')); });
+            });
+          });
+        });
+      }
+      function formSusc(s) {
+        var x = s || { COBRO: 'Cada mes', MONEDA: '€' }, u = s ? usoDelMes(s, hoy()) : null, cuanto = x.COBRO === 'Según uso' ? x.TOPE : x.IMPORTE;
+        function num(id, v) { return '<input type="text" inputmode="decimal" id="' + id + '" autocomplete="off" value="' + (vacio(v) ? '' : dosDec(v)) + '">'; }
+        var ms = [['€', 'Euros']].concat(Object.keys(cfg.MONEDAS || {}).map(function (k) { var n = String((cfg.MONEDAS[k] || {}).nombre || k); return [k, n.charAt(0).toUpperCase() + n.slice(1)]; }));
+        ventana('<h2 id="eco-vt">' + (s ? 'Cambiar ' + texto(s.SERVICIO) : 'Nueva suscripción') + '</h2><div class="u-campos">' +
+          campo('Servicio', '<input type="text" id="su-SERVICIO" maxlength="80" autocomplete="off" value="' + texto(x.SERVICIO) + '" data-foco>') +
+          campo('Para qué', '<input type="text" id="su-PARA_QUE" maxlength="160" autocomplete="off" value="' + texto(x.PARA_QUE) + '">') +
+          campo('Cómo se paga', '<select id="su-COBRO">' + opciones([['Cada mes', 'Cada mes'], ['Cada año', 'Cada año'], ['Según uso', 'Según uso']], x.COBRO) + '</select>') +
+          campo('<span id="su-cuanto-et"></span>', num('su-CUANTO', cuanto)) +
+          campo('Moneda', '<select id="su-MONEDA">' + opciones(ms, x.MONEDA) + '</select>') +
+          campo('Lleva este mes', num('su-USO', u), 'su-solo-uso') +
+          campo('Próximo cobro', '<input type="date" id="su-PROXIMO_COBRO" value="' + texto(x.PROXIMO_COBRO) + '">', 'su-solo-fija') +
+          '</div><p class="u-error" role="alert" hidden></p><div class="n-botones"><button type="button" class="u-btn u-btn-accion" id="su-guardar">Guardar suscripción</button><button type="button" class="u-btn" data-cerrar>Cancelar</button></div>', function () {
+          var sc = vent.querySelector('#su-COBRO');
+          function ver() {
+            var uso = sc.value === 'Según uso';
+            vent.querySelector('#su-cuanto-et').innerHTML = uso ? 'Tope al mes <span class="eco-opc">(si tiene)</span>' : 'Importe';
+            vent.querySelector('.su-solo-uso').hidden = !uso; vent.querySelector('.su-solo-fija').hidden = uso;
+          }
+          sc.onchange = ver; ver();
+          vent.querySelector('#su-guardar').onclick = function () {
+            var v = {}; ['SERVICIO', 'PARA_QUE', 'COBRO', 'CUANTO', 'MONEDA', 'USO', 'PROXIMO_COBRO'].forEach(function (k) { v[k] = val('su-' + k); });
+            var r = filaSusc(v, hoy()), mal = r.mal || [];
+            if (!mal.length && d.sus.some(function (y) { return norm(y.SERVICIO) === norm(r.fila.SERVICIO) && (!s || String(y.ID) !== String(s.ID)); })) mal = ['Ya tienes una que se llama así.'];
+            if (mal.length) { verError(mal); return; }
+            var sinDecir = {}; if (!s) Object.keys(r.fila).forEach(function (k) { if (!vacio(r.fila[k])) sinDecir[k] = r.fila[k]; });
+            guardarEn(this, function () { return s ? T.actualizar(SUS, s.ID, cambios(s, r.fila)) : T.crear(SUS, sinDecir); }, function () { if (ctx.abierta()) ctx.aviso(r.fila.SERVICIO + ' guardada.'); });
+          };
+        }, true);
+      }
+      /** Un gasto nuevo de una suscripción: su próximo cobro pasa al siguiente. Si falla, el gasto ya está: se dice. */
+      function pagadaSusc(pago) {
+        var s = SUS && pago.ID_SUSCRIPCION ? filaDe(SUS, pago.ID_SUSCRIPCION) : null, c = s ? trasPagoSusc(s, pago) : {};
+        if (!Object.keys(c).length) return;
+        T.actualizar(SUS, s.ID, c).then(function () {}, function (e) { if (ctx.abierta()) ctx.aviso('El pago está apuntado, pero no el próximo cobro de ' + s.SERVICIO + ': ' + claro(e)); });
+      }
 
       /* ----- Resumen ----- */
 
@@ -2476,6 +2671,9 @@
       }
       /** «Mandárselo a tu gestoría»: sin mandar, mandado y al día, o mandado y qué ha cambiado desde entonces. */
       function cajaEnvio(q, L, hayAlgo) {
+        // T1143 · Sin la función del correo (GESTORIA_CORREO «No»): solo bajarlo.
+        if (!CORREO) return '<section class="eco-envio"><h2>Para tu gestoría</h2><p class="u-nota">' + (hayAlgo ? 'Baja el trimestre con su Excel y sus facturas, y mándaselo desde tu correo.' : 'No hay facturas ni gastos en este trimestre.') +
+          '</p><div class="n-botones eco-gest-bot"><button type="button" class="u-btn u-btn-accion" data-accion="gestzip"' + (hayAlgo ? '' : ' disabled') + '>Bajar el ZIP y el Excel</button></div></section>';
         var x = envioDe(q), r = x.r, u = r && r.ultimo, mal = S.gest.mal[L.desde], pre = r && hayAlgo ? preparado(L.desde) : null, h = '<section class="eco-envio">';
         var cambios = u ? cambiosEnvio(u.contenido, contenidoEnvio(d, L)) : [];
         var bajar = '<button type="button" class="u-btn" data-accion="gestzip"' + (hayAlgo ? '' : ' disabled') + '>Bajar el ZIP y el Excel</button>';
@@ -2544,7 +2742,7 @@
       /** Las emitidas del trimestre que aún no tienen PDF y lo pueden tener (con el CIF y la dirección del cliente). */
       function porSacar(L) {
         var ctr = indice(d.ctr);
-        return LINEAS ? L.filas.filter(function (x) {
+        return PDF ? L.filas.filter(function (x) {
           var c = ctr[x.f.ID_CONTRAPARTE] || {};
           return x.f.TIPO === 'Emitida' && !x.anulada && !String(x.f.ARCHIVO_URL || '').trim() && String(c.NIF || '').trim() && String(c.DIRECCION || '').trim();
         }).map(function (x) { return x.f; }) : [];
@@ -2955,6 +3153,7 @@
             dato(m.TIPO === 'Ingreso' ? 'Entra en' : 'Sale de', texto(nombre('cue', m.ID_CUENTA))) +
             dato(m.TIPO === 'Ingreso' ? 'Quién paga' : 'Quién cobra', texto(nombre('ctr', m.ID_CONTRAPARTE)))) +
           (P && m[P] ? dato(nomPer, texto(nombre('per', m[P]))) : '') + (DS && m[DS] ? dato(nomDes, texto(nombre('des', m[DS]))) : '') +
+          (m.ID_SUSCRIPCION && ix.sus[m.ID_SUSCRIPCION] ? dato('Suscripción', texto(ix.sus[m.ID_SUSCRIPCION].SERVICIO)) : '') + // T1143
           (interno ? '' : dato('Sin IVA', eur(x.base)) + dato('IVA', texto(m.TIPO_IVA || '0%') + ' · ' + eur(x.cuota))) + // T1128: entre cuentas no lleva
           (x.dua ? dato('IVA de aduana (DUA)', eur(x.dua)) : '') + (x.ret ? dato('Retención de IRPF', texto(tipoIva(m.RETENCION)) + ' · −' + eur(x.ret)) : '') + // T0733
           dato('Total', eur(x.total)) +
@@ -3042,6 +3241,7 @@
         if (!m && P && !v[P] && per && d.colsMov.indexOf(P) >= 0) v[P] = per.id;
         if (!m && DS && !v[DS] && S.des && S.des !== '-' && d.colsMov.indexOf(DS) >= 0) v[DS] = S.des;
         var tienePer = P && d.colsMov.indexOf(P) >= 0, tieneDes = DS && d.colsMov.indexOf(DS) >= 0;
+        var tieneSus = SUS && d.sus.length && d.colsMov.indexOf('ID_SUSCRIPCION') >= 0; // T1143
         var cuentas = d.cue.map(function (c) { return [c.ID, c.NOMBRE]; }), st = { tipo: v.TIPO || 'Gasto' };
         var altaCtr = [].concat(cfg.ALTA_CONTRAPARTE || []).map(String).filter(Boolean);
         function opcContrapartes(sel) {
@@ -3064,6 +3264,7 @@
           (tienePer ? campo(texto(nomPer), '<select id="m-PER">' + opciones(lista.map(function (p) { return [p.id, p.nombre]; }), v[P], 'Elige') + '</select>') : '') +
           campo('Categoría', '<select id="m-ID_CATEGORIA"></select>', 'eco-no-interno') +
           (tieneDes ? campo(texto(nomDes), '<select id="m-DES" data-elegir="venta"></select>', 'eco-no-interno') : '') +
+          (tieneSus ? campo('Suscripción', '<select id="m-SUS">' + opciones(d.sus.filter(function (s) { return !s.BAJA || String(s.ID) === String(v.ID_SUSCRIPCION); }).map(function (s) { return [s.ID, s.SERVICIO]; }), v.ID_SUSCRIPCION, 'Ninguna') + '</select>', 'eco-solo-gasto') : '') +
           campo('<span id="m-cue-et">Cuenta</span>', '<select id="m-ID_CUENTA">' + opciones(cuentas, v.ID_CUENTA, 'Elige la cuenta') + '</select>') +
           campo('A la cuenta', '<select id="m-ID_CUENTA_DESTINO">' + opciones(cuentas, v.ID_CUENTA_DESTINO, 'Elige a dónde va') + '</select>', 'eco-interno') +
           campo('<span id="m-ctr-et">Quién paga o cobra</span>', '<select id="m-ID_CONTRAPARTE" data-elegir="contraparte">' + opcContrapartes(v.ID_CONTRAPARTE) + '</select>', 'eco-no-interno') +
@@ -3085,6 +3286,7 @@
             [].forEach.call(vent.querySelectorAll('.eco-sw [data-tipo]'), function (b) { b.setAttribute('aria-pressed', b.getAttribute('data-tipo') === tipo ? 'true' : 'false'); });
             [].forEach.call(vent.querySelectorAll('.eco-interno'), function (x) { x.hidden = !interno; });
             [].forEach.call(vent.querySelectorAll('.eco-no-interno'), function (x) { x.hidden = interno; });
+            var sg = vent.querySelector('.eco-solo-gasto'); if (sg) sg.hidden = tipo !== 'Gasto'; // T1143
             vent.querySelector('#m-cue-et').textContent = interno ? 'De la cuenta' : tipo === 'Ingreso' ? 'Entra en' : 'Sale de';
             vent.querySelector('#m-ctr-et').textContent = tipo === 'Ingreso' ? 'Quién paga' : 'Quién cobra';
             var sc = vent.querySelector('#m-ID_CATEGORIA'), cat = sc.value || v.ID_CATEGORIA;
@@ -3145,6 +3347,7 @@
             Object.assign(nv, valoresRetDua('m', d.colsMov)); // T0733: vacías si no es un gasto (la caja no se ve)
             if (tienePer) nv[P] = val('m-PER');
             if (tieneDes) nv[DS] = interno ? '' : val('m-DES');
+            if (tieneSus) nv.ID_SUSCRIPCION = tipo === 'Gasto' ? val('m-SUS') : '';
             // T0689: un cobro de un pedido con factura la lleva aunque no se elija.
             if (tieneDes && facPorVenta() && !nv.ID_FACTURA) nv.ID_FACTURA = facturaDelCobro(nv, d.fac, DS);
             var mal = problemasMov(Object.assign({}, nv, { BASE: val('m-BASE') }), Object.assign({}, cfg, { PERIODO: tienePer ? P : '' }));
@@ -3159,6 +3362,7 @@
             // T1128: la ventana espera a que esté guardado; y si a una factura pagada se le quita este pago (o baja), vuelve a Pendiente.
             var idF = m && m.ID_FACTURA, antes = idF ? pagadoPorFactura(datos())[idF] || 0 : 0;
             guardarEn(this, function () { return m ? T.actualizar('MOVIMIENTOS', m.ID, cambios(m, nv)) : T.crear('MOVIMIENTOS', nv); }, function (r) {
+              if (!m) pagadaSusc(nv); // T1143
               aPendiente(idF, antes).then(function (vuelta) {
                 if (!foto) { if (ctx.abierta()) ctx.aviso('Movimiento guardado en el Excel.' + (vuelta ? ' ' + vuelta : '')); if (!vuelta || nv.ID_FACTURA !== idF) revisarFactura(nv.ID_FACTURA); return; }
                 ticketDelGasto(m ? m.ID : (r && (r.id || (r.fila && r.fila.ID))), nv, foto);
@@ -3310,7 +3514,7 @@
         var datosCli = LINEAS && d.colsCtr.indexOf('NIF') >= 0 && d.colsCtr.indexOf('DIRECCION') >= 0;
         // T0726 (R60): el CIF o NIF del proveedor, también en una recibida (se guarda en su contraparte, como el del cliente).
         var nifProv = d.colsCtr.indexOf('NIF') >= 0;
-        var pdf = LINEAS && (SB || !!String(cfg.FACTURA_CARPETA || '').trim()); // T1027: sobre Supabase, la función «factura»
+        var pdf = PDF && (SB || !!String(cfg.FACTURA_CARPETA || '').trim()); // T1027: sobre Supabase, la función «factura»
         // T0725 (R12): una emitida con PDF, cobrada o anulada no se cambia; solo su estado y sus notas.
         var cerrada = LINEAS && facturaCerrada(f);
         // T0689 · Desde un pedido: a su marca y con lo que pidió; al guardarla queda unida a él (FACTURAS · ID_VENTA).
@@ -3384,7 +3588,7 @@
           (pdf && puedeSacarPdf(f) ? '<button type="button" class="u-btn" id="f-pdf" hidden>Guardar y sacar el PDF</button>' : '') +
           (f && f.ESTADO === 'Pendiente' && !esRectificativa(f) ? '<button type="button" class="u-btn" id="f-apuntar">' + (f.TIPO === 'Emitida' ? 'Apuntar el cobro' : 'Apuntar el pago') + '</button>' : '') +
           (puedeRect ? '<button type="button" class="u-btn" id="f-rectificar">Rectificar</button>' : '') + // T0747 (R13)
-          (LINEAS ? '<button type="button" class="u-btn u-btn-texto" id="f-ver" hidden title="Cómo queda con lo que hay ahora en pantalla, sin guardar">Vista previa</button>' : '') +
+          (PDF ? '<button type="button" class="u-btn u-btn-texto" id="f-ver" hidden title="Cómo queda con lo que hay ahora en pantalla, sin guardar">Vista previa</button>' : '') +
           '<button type="button" class="u-btn u-btn-texto" data-cerrar>Cancelar</button></div>';
         ventana(html, function () {
           var cajaLin = vent.querySelector('#f-lineas');
@@ -4509,6 +4713,8 @@
         if (t.closest('[data-fuera]')) return; // un enlace a Drive se abre en otra pestaña, sin abrir la fila
         if (t.closest('[data-cerrar]')) { pedirCerrar(); return; }
         if (velo.contains(t)) return; // lo de dentro de una ventana lo lleva su ventana
+        var su = t.closest('[data-susc]'); // T1143
+        if (su) { var fs = filaDe(SUS, su.getAttribute('data-susc')); if (fs && !fs._nueva && !(e.detail > 1 && Date.now() - cerrada < 600)) fichaSusc(fs); return; }
         var g = t.closest('[data-grupo]');
         if (g) { var id = g.getAttribute('data-grupo'); S.ab[id] = !S.ab[id]; g.setAttribute('aria-expanded', S.ab[id]); g.nextElementSibling.hidden = !S.ab[id]; return; }
         var vc = t.closest('[data-vercat]');
@@ -4530,6 +4736,8 @@
         if (a) {
           var ac = a.getAttribute('data-accion');
           if (ac === 'apuntar') formMov(null);
+          else if (ac === 'nuevasusc') formSusc(null); // T1143
+          else if (ac === 'bajassusc') { S.bajas = !S.bajas; pintar(); }
           else if (ac === 'factura') formFac(null);
           else if (ac === 'filtrarfac') filtrosFac();
           else if (ac === 'filtrarmov') filtrosMov();
