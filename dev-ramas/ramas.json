@@ -6565,9 +6565,9 @@
  },
  "bases": {
   "konamigas": {
-   "rama": "T0311-campos-por-periodos",
-   "commit": "c445aae4",
-   "fecha": "2026-12-28T03:26:37.362Z",
+   "rama": "T1133-dia-aviso-aplazamiento",
+   "commit": "90417b1c",
+   "fecha": "2026-12-28T07:25:36.707Z",
    "migraciones": [
     "20261105150000_latido.sql",
     "20261105170000_acceso.sql",
@@ -6728,7 +6728,8 @@
     "20261227221711_diseno_camiseta.sql",
     "20261227221712_disenos_camiseta.sql",
     "20261227223000_horarios_con_fechas.sql",
-    "20261227223001_campos_por_periodos.sql"
+    "20261227223001_campos_por_periodos.sql",
+    "20261228090000_dia_aviso_en_madrid.sql"
    ]
   },
   "utilo": {
