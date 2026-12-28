@@ -3915,10 +3915,10 @@
    "tarea": "T1124",
    "titulo": "Enlazar inscripción y portal en la plataforma",
    "pr": 788,
-   "commit": "a4f35931",
+   "commit": "e5d3946b",
    "ultimo": "Merge branch 'main' of https://github.com/UTILO-DIGITAL/utilo-apps into T1124-la-web",
    "quien": "Javi Canela",
-   "fecha": "2026-12-27T22:47:48.176Z",
+   "fecha": "2026-12-28T07:09:35.439Z",
    "toca": [
     "konamigas",
     "utilo"
@@ -3933,6 +3933,7 @@
      "carga": [
       "web/estilos/base.css",
       "web/kanban4/tablas.js",
+      "web/konamigas/camiseta.js",
       "web/konamigas/marca.css",
       "web/konamigas/plataforma/montaje.js",
       "web/konamigas/secciones/competicion.js",
@@ -4431,7 +4432,11 @@
      "20261227152324_sin_factura.sql",
      "20261227152325_pendientes_ordenados.sql",
      "20261227210000_deuda_anterior.sql",
-     "20261227220000_hoy_avisos_equipos.sql"
+     "20261227220000_hoy_avisos_equipos.sql",
+     "20261227221711_diseno_camiseta.sql",
+     "20261227221712_disenos_camiseta.sql",
+     "20261227223000_horarios_con_fechas.sql",
+     "20261227223001_campos_por_periodos.sql"
     ],
     "telas": [
      "20261105150000_latido.sql",
@@ -4487,7 +4492,9 @@
      "20261226225001_interesados.sql",
      "20261226225100_interesados_reglas.sql",
      "20261227001701_oferta_a_pedido.sql",
-     "20261227001702_oferta_a_pedido_reglas.sql"
+     "20261227001702_oferta_a_pedido_reglas.sql",
+     "20261227220001_decimales_dinero.sql",
+     "20261227220002_factura_sin_fecha_futura.sql"
     ],
     "utilo": [
      "20261105150000_latido.sql",

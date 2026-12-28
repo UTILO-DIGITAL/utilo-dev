@@ -135,8 +135,40 @@
   function sinIva(conIva, tipo) { return Math.round(precio(conIva) * 1000000 / (100 + pct(tipo))) / 10000; }
   /** T0627 · El precio con IVA (2 decimales) de uno sin IVA: para enseñarlo cuando se escriben con IVA. */
   function conIvaPrecio(sin, tipo) { return Math.round(precio(sin) * (100 + pct(tipo))) / 100; }
+  /**
+   * T1128 · Céntimos con decimales → enteros, el medio céntimo hacia fuera (874,5 → 875; −874,5 → −875), como redondea la base.
+   * El 1e-7 es por la coma flotante: 34,99 × 25 da 874,7499999…, y 1,005 × 100, 100,4999999… La misma regla en el PDF
+   * (functions/factura/documento.mjs), el motor (ECONOMIA_FACTURA.js), Hacer oferta (equivalencia.js · r2) y la base (round de numeric).
+   */
+  function medio(x) { return x < 0 ? -Math.round(-x + 1e-7) : Math.round(x + 1e-7); }
   /** T0627 · El importe (céntimos) de una línea de factura: cantidad × precio, redondeado al céntimo (como el documento). */
-  function importeLinea(l) { return Math.round(cantidad(l.CANTIDAD) * precio(l.PRECIO) * 100); }
+  function importeLinea(l) { return medio(cantidad(l.CANTIDAD) * precio(l.PRECIO) * 100); }
+  /**
+   * T1128 · El precio por unidad de un importe (céntimos) con los decimales que hacen falta para que cantidad × precio lo dé
+   * justo: 4 (1.000 € entre 30 m, 33,3333) o, con muchos metros, hasta 6, los que guarda la base.
+   */
+  function precioDe(imp, cant) {
+    for (var k = 4; k < 6; k++) { var p = Math.round(imp / cant * Math.pow(10, k - 2)) / Math.pow(10, k); if (medio(cant * p * 100) === imp) return p; }
+    return Math.round(imp / cant * 10000) / 1000000;
+  }
+  /**
+   * T1128 · Las líneas guardadas de una factura, de acuerdo con su BASE. La base guardaba el precio con 2 decimales (33,3333
+   * quedaba en 33,33) y 30 m sumaban 999,90 € en una factura de 1.000,00 €. Manda la BASE, que es la que se ha emitido y
+   * declarado: si lo que falta cabe en ese corte (medio céntimo por metro), se pone en el precio de las líneas. Si la
+   * diferencia es otra, null. → [líneas], las mismas si ya cuadran. Lo mismo que cuadrar() de functions/factura/documento.mjs.
+   */
+  function cuadrar(ls, base) {
+    var falta = Math.round(ctsExactos(base)) - baseLineas(ls);
+    if (!ls.length || !falta) return ls;
+    var r = ls.map(function (l) {
+      var c = cantidad(l.CANTIDAD), p = precio(l.PRECIO), cabe = Math.abs(p * 100 - Math.round(p * 100)) < 1e-6 && Math.abs(c) !== 1 ? Math.floor(Math.abs(c) / 2 + 1) : 0;
+      var pone = Math.max(-cabe, Math.min(cabe, falta));
+      if (!pone || !c) return l;
+      falta -= pone;
+      return Object.assign({}, l, { PRECIO: precioDe(importeLinea(l) + pone, c) });
+    });
+    return falta ? null : r;
+  }
   /** T0627 · La base (céntimos) de unas líneas: la suma de sus importes; las vacías (sin concepto ni precio) no cuentan. */
   function baseLineas(ls) {
     var b = 0;
@@ -286,9 +318,35 @@
   /* T0747 (R13) · Una emitida pendiente con rectificativas: lo que falta es su total más el de ellas (en negativo, lo que
    * se descuenta), y ellas no salen aparte. Una rectificativa de una ya cobrada sí sale, si está Pendiente: lo que hay
    * que devolver (en negativo). */
-  function pendientes(d) {
-    var pg = pagadoPorFactura(d), ix = indice(d.fac), rect = {};
+  function rectificadoPorFactura(d) {
+    var rect = {};
     d.fac.forEach(function (r) { if (esRectificativa(r) && r.ESTADO !== 'Anulada' && r.RECTIFICA) rect[r.RECTIFICA] = (rect[r.RECTIFICA] || 0) + importe(r).total; });
+    return rect;
+  }
+  /**
+   * T1128 · Una factura Pagada a la que se le quita un pago (se borra, se cambia de factura o baja su importe) y ya no está
+   * pagada del todo vuelve a Pendiente. antes y ahora: lo pagado con sus movimientos (céntimos) antes y después del cambio.
+   * Solo si lo pagado ha bajado: una que se marcó Pagada a mano no se toca por cambiarle otra cosa.
+   */
+  function vuelveAPendiente(d, id, antes) {
+    var f = d.fac.filter(function (x) { return String(x.ID) === String(id); })[0], ahora = pagadoPorFactura(d)[id] || 0;
+    if (!f || f.ESTADO !== 'Pagada' || esRectificativa(f)) return false;
+    return ahora < antes && ahora < importe(f).total + (rectificadoPorFactura(d)[id] || 0);
+  }
+  /**
+   * T1128 · El movimiento que cobra o paga lo que falta de una factura: con su pedido (DS), restando lo ya pagado y sus
+   * rectificativas, y con la retención y el IVA de aduana en proporción. El total es justo lo que falta.
+   */
+  function cobroDeFactura(d, f, DS) {
+    var t = importe(f), pagado = pagadoPorFactura(d)[f.ID] || 0, rect = rectificadoPorFactura(d)[f.ID] || 0, em = f.TIPO === 'Emitida';
+    var falta = Math.max(0, t.total + rect - pagado), entera = falta === t.total, k = t.total ? falta / t.total : 1, dua = entera ? t.dua : Math.round(t.dua * k);
+    var r = { TIPO: em ? 'Ingreso' : 'Gasto', CONCEPTO: (em ? 'Cobro ' : 'Pago ') + String(f.NUMERO || f.ID), ID_CONTRAPARTE: f.ID_CONTRAPARTE, ID_FACTURA: f.ID, TIPO_IVA: f.TIPO_IVA,
+      BASE: entera ? f.BASE : baseDeTotal(falta - dua, f.TIPO_IVA, f.RETENCION) / 100, RETENCION: f.RETENCION || '', IVA_IMPORTACION: dua ? dua / 100 : '' };
+    if (DS && f[DS]) r[DS] = f[DS];
+    return r;
+  }
+  function pendientes(d) {
+    var pg = pagadoPorFactura(d), ix = indice(d.fac), rect = rectificadoPorFactura(d);
     return d.fac.filter(function (f) {
       if (f.ESTADO !== 'Pendiente') return false;
       var o = esRectificativa(f) ? ix[f.RECTIFICA] : null;
@@ -414,7 +472,7 @@
         var tasa = real1 / n1;
         r.medida = n; r.porUna = tasa;
         r.rec = euro(tasa * n0);
-        r.razon = eur0(real1) + ' con ' + n1 + ' ' + uni + ' la ' + p1.nombre + ' → ' + n0 + ' ' + uni + ' ahora';
+        r.razon = eur0(real1) + ' con ' + n1 + ' ' + uni + ' ' + (/^\d{4}$/.test(p1.nombre) ? 'en ' : '') + laDe(p1.nombre) + ' → ' + n0 + ' ' + uni + ' ahora';
         var ks = Object.keys(M.desglose || {}).filter(function (k) { var x = ixDes[k]; return x && P && String(x[P] || '') === p.id; });
         if (ks.length && real1) {
           r.partes = {}; r.unidades = {}; var tot = 0;
@@ -423,12 +481,19 @@
         }
       } else {
         r.rec = euro(real1);
-        r.razon = M && n1 && !n0 ? 'Aún no hay ' + uni + ' de la ' + p.nombre + ': lo real de la ' + p1.nombre : 'Lo real de la ' + p1.nombre;
+        r.razon = M && n1 && !n0 ? 'Aún no hay ' + uni + ' de ' + laDe(p.nombre) + ': lo real de ' + laDe(p1.nombre) : 'Lo real de ' + laDe(p1.nombre);
       }
       return r;
     });
   }
 
+  /** T1128 · Lo que pasa de 200 letras se dice al guardar; antes, la casilla lo cortaba callada. '' si cabe. */
+  function muyLargo(v, que, y) {
+    var n = String(v || '').trim().length;
+    return n > 200 ? que + ' tiene ' + n + ' letras y caben 200: acórtalo.' + (y ? ' ' + y : '') : '';
+  }
+  /** T1128 · Un periodo dicho: «la 2025-2026» (una temporada), «2025» (un año). */
+  function laDe(n) { return /^\d{4}$/.test(String(n)) ? String(n) : 'la ' + n; }
   /**
    * Comprueba un movimiento antes de guardarlo (lo que el YAML deja como «condicional»): devuelve los problemas.
    * La validación de tipos, listas y referencias la hace además el motor (TABLAS_API.gs).
@@ -436,7 +501,9 @@
   function problemasMov(v, cfg) {
     var mal = [];
     if (!v.FECHA) mal.push('Falta la fecha.');
+    else if (!/^(20|21)\d\d-/.test(String(v.FECHA))) mal.push('Mira el año de la fecha: tiene que ser como 2026.'); // T1128: «26» se quedaba en el año 0026
     if (!String(v.CONCEPTO || '').trim()) mal.push('Falta el concepto.');
+    else if (muyLargo(v.CONCEPTO)) mal.push(muyLargo(v.CONCEPTO, 'El concepto', 'Lo demás, en las notas.'));
     // T0726 (R61): un importe que no se entiende («4.000 rupias») se dice; nunca se guarda como 0.
     if (typeof v.BASE !== 'number' && String(v.BASE == null ? '' : v.BASE).trim() && isNaN(numeroEscrito(v.BASE))) mal.push('No entiendo el importe «' + String(v.BASE).trim() + '»: escribe solo el número (por ejemplo, 36,36) y elige la moneda al lado.');
     else if (!(cts(numeroEscrito(v.BASE) || 0) > 0)) mal.push('El importe tiene que ser mayor que 0 (el signo lo da si entra o sale dinero).');
@@ -747,7 +814,8 @@
    * (la base): lo que ha pagado (gastos: taller, envío, aduanas) y lo que le ha pagado la marca (ingresos: anticipo, cobro).
    *   enJuego  lo pagado que aún no ha recuperado (pagado − cobrado, nunca menos de 0); en una venta cobrada, 0
    *   debe     lo que le falta por pagar a la marca (IMPORTE − cobrado); sin IMPORTE, no se sabe (null)
-   *   cobrada  la marca ha pagado todo el IMPORTE y ella ya ha pagado algo (T0673: hasta pagar al taller no se sabe lo ganado)
+   *   cobrada  la marca ha pagado todo el IMPORTE y ella ya ha pagado algo (T0673: hasta pagar al taller no se sabe lo ganado);
+   *            T1128: un céntimo por cobro (el redondeo del IVA de cada uno) no lo deja abierto
    *   adelantado  la marca lo ha pagado todo y ella aún no ha pagado nada (paso «Cobrada por adelantado»): ni ganado ni en juego
    *   ganado   en una cobrada, cobrado − pagado; margen = ganado / pagado (sobre lo que cuesta, como la calculadora)
    *   bajo     cobrada y por debajo del mínimo (minimo, fracción: 0,2 = 20 %; 0, sin aviso)
@@ -767,7 +835,7 @@
     var ix = indice(d.cat);
     var ms = d.mov.filter(function (m) { return DS && String(m[DS] || '') === String(v.ID) && (m.TIPO === 'Gasto' || m.TIPO === 'Ingreso'); })
       .sort(function (a, b) { return String(a.FECHA) < String(b.FECHA) ? -1 : String(a.FECHA) > String(b.FECHA) ? 1 : String(a.ID) < String(b.ID) ? -1 : 1; });
-    var pagado = 0, cobrado = 0, costes = {}, ordenC = [], primerPago = '', primerCobro = '', cobro = '';
+    var pagado = 0, cobrado = 0, cobros = 0, costes = {}, ordenC = [], primerPago = '', primerCobro = '', cobro = '';
     var imp = v.IMPORTE === '' || v.IMPORTE == null ? null : cts(v.IMPORTE);
     if (imp !== null && imp <= 0) imp = null;
     ms.forEach(function (m) {
@@ -779,20 +847,20 @@
         if (!(k in costes)) { costes[k] = 0; ordenC.push(k); }
         costes[k] += b;
       } else {
-        cobrado += b;
+        cobrado += b; cobros++;
         if (!primerCobro) primerCobro = String(m.FECHA || '');
-        if (!cobro && imp !== null && cobrado >= imp) cobro = String(m.FECHA || '');
+        if (!cobro && imp !== null && cobrado >= imp - cobros) cobro = String(m.FECHA || '');
       }
     });
     // T0673 · Pagada entera antes de pagar al taller: aún no es ganado (Javi, 19/11/2026); se da por cobrada al pagar algo.
-    var entera = imp !== null && cobrado >= imp, cobrada = entera && pagado > 0, adelantado = entera && !cobrada;
+    var entera = imp !== null && cobros > 0 && cobrado >= imp - cobros, cobrada = entera && pagado > 0, adelantado = entera && !cobrada;
     var ganado = cobrada ? cobrado - pagado : null;
     var margen = cobrada && pagado > 0 ? ganado / pagado : null;
     var paso = cobrada ? 'Cobrada' : adelantado ? 'Cobrada por adelantado' : v.FECHA_ENTREGA ? 'Entregada' : v.FECHA_ENVIO ? 'En camino' : pagado > 0 ? 'Pagada al taller' : 'Pedida';
     var fechaPaso = { Cobrada: cobro, 'Cobrada por adelantado': cobro, Entregada: v.FECHA_ENTREGA, 'En camino': v.FECHA_ENVIO, 'Pagada al taller': primerPago, Pedida: v.FECHA }[paso] || '';
     return {
       v: v, movs: ms, importe: imp, pagado: pagado, cobrado: cobrado, cobrada: cobrada, adelantado: adelantado, anticipo: fraccion(v.ANTICIPO),
-      enJuego: cobrada ? 0 : Math.max(0, pagado - cobrado), debe: imp === null ? null : Math.max(0, imp - cobrado),
+      enJuego: cobrada ? 0 : Math.max(0, pagado - cobrado), debe: imp === null ? null : entera ? 0 : imp - cobrado,
       ganado: ganado, margen: margen, bajo: !!(minimo && margen !== null && margen < minimo - 1e-9),
       // Lo que tendría que haber cobrado para llegar al mínimo, redondeado al céntimo.
       paraMinimo: minimo && cobrada && pagado > 0 ? Math.round(pagado * (1 + minimo)) : null,
@@ -1003,7 +1071,7 @@
     var mm = nom.match(/(\d+(?:[.,]\d+)?)\s*(m|metros)\b/i), metros = mm ? cantidad(mm[1]) : 0;
     var imp = v && v.IMPORTE !== '' && v.IMPORTE != null ? cts(v.IMPORTE) : 0;
     var r = { articulo: art ? art.codigo : '', concepto: art ? '' : nom, cantidad: metros > 0 ? metros : 1, unidad: metros > 0 ? 'm' : '', precio: NaN };
-    if (imp > 0) r.precio = Math.round(imp / r.cantidad * 100) / 10000;
+    if (imp > 0) r.precio = precioDe(imp, r.cantidad);
     return r;
   }
   /** T0739 · Las líneas de una venta (VENTA_LINEAS), en el orden en que se apuntaron. */
@@ -1030,14 +1098,14 @@
     var imp = v && v.IMPORTE !== '' && v.IMPORTE != null ? cts(v.IMPORTE) : 0;
     var env = v.ENVIO ? cts(v.ENVIO) : 0, suma = env, con = imp > 0 && ls.every(function (l) {
       var p = l.PRECIO ? cts(l.PRECIO) : 0, m = l.CANTIDAD ? cantidad(l.CANTIDAD) : 0;
-      suma += Math.round(p * m);
+      suma += medio(p * m);
       return p > 0 && m > 0;
     }) && Math.abs(suma - imp) <= ls.length;
     return ls.map(function (l) {
       var cod = String(l.ARTICULO || '').trim(), a = (arts || []).filter(function (x) { return x.codigo === cod; })[0] || null;
       var n = l.CANTIDAD === '' || l.CANTIDAD == null ? 0 : cantidad(l.CANTIDAD), r = { articulo: a ? cod : '', concepto: a ? '' : cod, cantidad: n > 0 ? n : '', unidad: a ? a.unidad : 'm', precio: NaN };
       if (con) r.precio = cts(l.PRECIO) / 100;
-      else if (ls.length === 1 && imp > 0 && n > 0) r.precio = Math.round(imp / n * 100) / 10000;
+      else if (ls.length === 1 && imp > 0 && n > 0) r.precio = precioDe(imp, n);
       return r;
     }).concat(con && env > 0 ? [{ articulo: '', concepto: 'Envío', cantidad: 1, unidad: '', precio: env / 100 }] : []);
   }
@@ -1089,7 +1157,9 @@
     return u;
   }
   /** T0725 (R14) · Lo que falla en la fecha de una emitida nueva: no puede ser anterior a la de la última de su serie. */
-  function fechaEmitidaMal(fac, serie, fe) {
+  function fechaEmitidaMal(fac, serie, fe, hoyIso) {
+    // T1128: ni de un día que aún no ha llegado (la numeración va por fecha: bloquearía las de antes).
+    if (hoyIso && String(fe || '').slice(0, 10) > hoyIso) return 'La fecha no puede ser posterior a hoy (' + fecha(hoyIso) + '): una factura se hace el día que se emite.';
     var u = ultimaEmitida(fac, serie);
     if (!u || !fe || String(fe).slice(0, 10) >= String(u.FECHA || '').slice(0, 10)) return '';
     return 'La fecha no puede ser anterior a la de la ' + String(u.NUMERO).trim() + ' (' + fecha(String(u.FECHA).slice(0, 10)) + '): las facturas van numeradas por orden de fecha.';
@@ -1142,6 +1212,13 @@
     var mes = Number(String(hoyIso).slice(5, 7)), dia = Number(String(hoyIso).slice(8, 10));
     if ((mes - 1) % 3 === 0 && dia <= (mes === 1 ? 30 : 20)) return q.t === 1 ? { ano: String(Number(q.ano) - 1), t: 4 } : { ano: q.ano, t: q.t - 1 };
     return q;
+  }
+  /**
+   * T1128 · El trimestre del IVA que enseña el Resumen de un año: en el de hoy (o si no es un año), el que toca presentar (en
+   * enero, el 4T del año anterior); en otro año, su 4T.
+   */
+  function trimestreDelAno(hoyIso, ano) {
+    return /^\d{4}$/.test(ano || '') && ano !== String(hoyIso).slice(0, 4) ? { ano: ano, t: 4 } : trimestrePorDefecto(hoyIso);
   }
   /** Los cuatro trimestres de un año, para elegir: [{ ano, t }]. */
   function trimestresDe(ano) { return [1, 2, 3, 4].map(function (t) { return { ano: String(ano), t: t }; }); }
@@ -1384,10 +1461,13 @@
     function archivo(f, est) {
       if (dentro[f.ID]) return { v: dentro[f.ID], estilo: 'enlace', enlace: dentro[f.ID] };
       if (f.ESTADO === 'Anulada') return est ? { v: 'Anulada', estilo: est } : 'Anulada';
+      if (deOtro(f)) return 'En el envío del ' + trimestreNombre(trimestreDe(f.FECHA));
       var t = /^https?:/i.test(String(f.ARCHIVO_URL || '')) ? 'En Drive (enlace)' : 'Sin archivo';
       return /^https?:/i.test(String(f.ARCHIVO_URL || '')) ? { v: t, estilo: 'enlace', enlace: String(f.ARCHIVO_URL) } : { v: t, estilo: 'falta' };
     }
-    function sinArchivo(f) { return f && f.ESTADO !== 'Anulada' && !dentro[f.ID] && !/^https?:/i.test(String(f.ARCHIVO_URL || '')); }
+    // T1128: un pago de este trimestre puede ser de una factura de otro: su archivo va en el envío de aquel, no falta.
+    function deOtro(f) { var s = String(f.FECHA || '').slice(0, 10); return (s < L.desde || s > L.hasta) && !!enAlmacen(f.ARCHIVO_URL) && !!trimestreDe(s); }
+    function sinArchivo(f) { return f && f.ESTADO !== 'Anulada' && !dentro[f.ID] && !deOtro(f) && !/^https?:/i.test(String(f.ARCHIVO_URL || '')); }
     var movs = movsTrimestre(d, L).map(function (m) {
       var f = m.ID_FACTURA ? fac[m.ID_FACTURA] : null, i = importe(m);
       return { m: m, f: f, i: i, falta: (!f && m.TIPO === 'Gasto' && i.iva > 0) || sinArchivo(f) };
@@ -1398,7 +1478,8 @@
       function c(v) { return est ? { v: v, estilo: est } : v; }
       var quien = (ctr[m.ID_CONTRAPARTE] || {}).NOMBRE || (f && (ctr[f.ID_CONTRAPARTE] || {}).NOMBRE) || '';
       return [c(fecha(String(m.FECHA || '').slice(0, 10))), c(m.TIPO), c(String(m.CONCEPTO || '')), c(quien), c((cat[m.ID_CATEGORIA] || {}).NOMBRE || ''),
-        { v: e(i.base), estilo: num }, c(tipoIva(m.TIPO_IVA) || '0%'), { v: e(i.iva), estilo: num }, { v: e(i.total), estilo: num },
+        { v: e(i.base), estilo: num }, c(tipoIva(m.TIPO_IVA) || '0%'), { v: e(i.cuota), estilo: num }, i.dua ? { v: e(i.dua), estilo: num } : c(''),
+        i.ret ? { v: e(i.ret), estilo: num } : c(''), { v: e(i.total), estilo: num },
         f ? c(String(f.NUMERO || f.TIPO || '')) : c(o.falta ? 'Falta' : ''), f ? archivo(f, est) : c('')];
     }
     var faltan = movs.filter(function (o) { return o.falta; }), sinFac = faltan.filter(function (o) { return !o.f; });
@@ -1407,13 +1488,13 @@
     var aviso = [];
     if (sinFac.length) aviso.push((sinFac.length === 1 ? 'Falta 1 factura' : 'Faltan ' + sinFac.length + ' facturas') + ' de gastos con IVA (' + eur(ivaFalta) + ' de IVA)');
     if (sinArch) aviso.push(sinArch === 1 ? '1 factura no tiene su archivo' : sinArch + ' facturas no tienen su archivo');
-    var N = 11, filasMov = [
+    var N = 13, filasMov = [ // T1128: con el IVA de aduana y la retención, como en «Facturas»: base + IVA + aduana − retención = total
       [{ v: (marca ? marca + ' · ' : '') + 'movimientos del ' + nq + ' (del ' + fecha(L.desde) + ' al ' + fecha(L.hasta) + ')', estilo: 'titulo', une: N }],
       [{ v: 'Cada ingreso y gasto con el número de su factura o ticket; el enlace abre su archivo, que está en la carpeta de al lado. Importes en euros.', estilo: 'nota', une: N }],
       aviso.length ? [{ v: aviso.join('; ') + ': ' + (faltan.length === 1 ? 'es la fila en amarillo, la primera.' : 'son las filas en amarillo, las primeras.'), estilo: 'aviso', une: N }]
         : [{ v: 'No falta ninguna factura ni ningún archivo.', estilo: 'nota', une: N }],
       [],
-      ['Fecha', 'Ingreso o gasto', 'Concepto', 'Quién', 'Categoría', 'Base', 'IVA %', 'IVA', 'Total', 'Factura', 'Archivo'].map(function (v) { return { v: v, estilo: 'cab' }; })
+      ['Fecha', 'Ingreso o gasto', 'Concepto', 'Quién', 'Categoría', 'Base', '% IVA', 'Cuota IVA', 'IVA aduana (DUA)', 'Retención', 'Total', 'Factura', 'Archivo'].map(function (v) { return { v: v, estilo: 'cab' }; })
     ];
     faltan.slice().sort(orden).forEach(function (o) { filasMov.push(fila(o)); });
     movs.filter(function (o) { return !o.falta; }).sort(orden).forEach(function (o) { filasMov.push(fila(o)); });
@@ -1422,7 +1503,7 @@
     ['Ingreso', 'Gasto'].forEach(function (t) {
       var xs = movs.filter(function (o) { return o.m.TIPO === t; }), s = function (k) { return e(xs.reduce(function (a, o) { return a + o.i[k]; }, 0)); };
       filasMov.push([{ v: t === 'Ingreso' ? 'Ingresos del trimestre' : 'Gastos del trimestre', estilo: 'total', une: 5 }, null, null, null, null,
-        { v: s('base'), estilo: 'totaleuros' }, { v: '', estilo: 'total' }, { v: s('iva'), estilo: 'totaleuros' }, { v: s('total'), estilo: 'totaleuros' }]);
+        { v: s('base'), estilo: 'totaleuros' }, { v: '', estilo: 'total' }, { v: s('cuota'), estilo: 'totaleuros' }, { v: s('dua'), estilo: 'totaleuros' }, { v: s('ret'), estilo: 'totaleuros' }, { v: s('total'), estilo: 'totaleuros' }]);
     });
 
     var filasFac = [
@@ -1457,7 +1538,7 @@
     if (L.rect.length) filasIva.push([], [{ v: 'Lleva ' + L.rect.length + (L.rect.length === 1 ? ' rectificativa' : ' rectificativas') + ': restan de lo facturado; en «Facturas», con la que corrigen.', estilo: 'nota', une: 3 }]);
     if (L.anticipos.length) filasIva.push([{ v: 'Lleva ' + L.anticipos.length + (L.anticipos.length === 1 ? ' factura de anticipo' : ' facturas de anticipo') + ': su IVA se declara al cobrarlo y la final lo descuenta.', estilo: 'nota', une: 3 }]);
     return [
-      { nombre: 'Movimientos', anchos: [11, 14, 40, 26, 22, 12, 7, 11, 12, 13, 46], filas: filasMov },
+      { nombre: 'Movimientos', anchos: [11, 14, 40, 26, 22, 12, 7, 11, 11, 11, 12, 13, 46], filas: filasMov },
       { nombre: 'Facturas', anchos: [10, 11, 10, 13, 28, 12, 7, 11, 11, 11, 11, 12, 11, 13, 11, 30, 46], filas: filasFac },
       { nombre: 'IVA del trimestre', anchos: [52, 14, 14], filas: filasIva }
     ];
@@ -1663,7 +1744,8 @@
         var filas = [];
         return (lineas || []).reduce(function (p, l) {
           return p.then(function () { return ctx.llamar('tablasCrear', ['FACTURA_LINEAS', Object.assign({}, l || {}, { ID_FACTURA: id })]).then(function (r) { filas.push(r.fila); }); });
-        }, Promise.resolve()).then(function () { return { filas: filas, otras: { FACTURA_LINEAS: filas } }; });
+        }, Promise.resolve()).then(function () { return { filas: filas, otras: { FACTURA_LINEAS: filas } }; },
+          function (e) { e = e instanceof Error ? e : new Error(String(e)); e.filas = filas; throw e; }); // T1128: las que sí han entrado, para no repetirlas
       },
       economiaTicket: function (a) {
         a = a || {};
@@ -1694,12 +1776,12 @@
       return Promise.reject(new Error('SECCION: ' + fn + ' no está en esta app.'));
     };
   }
-  var CALC = { esRectificativa: esRectificativa, anticipoDeVenta: anticipoDeVenta, importeAnticipo: importeAnticipo, lineaAnticipo: lineaAnticipo, lineaDescuentoAnticipo: lineaDescuentoAnticipo,
+  var CALC = { medio: medio, precioDe: precioDe, cuadrar: cuadrar, vuelveAPendiente: vuelveAPendiente, cobroDeFactura: cobroDeFactura, trimestreDelAno: trimestreDelAno, esRectificativa: esRectificativa, anticipoDeVenta: anticipoDeVenta, importeAnticipo: importeAnticipo, lineaAnticipo: lineaAnticipo, lineaDescuentoAnticipo: lineaDescuentoAnticipo,
     rectificativasDe: rectificativasDe, lineasRectificar: lineasRectificar, baseEmitidaMal: baseEmitidaMal, claseDicha: claseDicha, facturaDeVenta: facturaDeVenta, ventasSinFactura: ventasSinFactura, lineaDeVenta: lineaDeVenta, lineasVenta: lineasVenta, envioLinea: envioLinea, lineasFacturaVenta: lineasFacturaVenta, anticipoMarca: anticipoMarca, facturaDelCobro: facturaDelCobro, numeroTicket: numeroTicket, fotoNoSubida: fotoNoSubida, facturaCerrada: facturaCerrada, puedeSacarPdf: puedeSacarPdf, faltaCantidad: faltaCantidad, ultimaEmitida: ultimaEmitida, fechaEmitidaMal: fechaEmitidaMal,
     filtrosMovPuestos: filtrosMovPuestos, cajaPartes: cajaPartes, clientesFactura: clientesFactura, direccionCliente: direccionCliente, categoriaUnica: categoriaUnica, cts: cts, pct: pct, tipoIva: tipoIva, opciones: opciones, opcionesConValor: opcionesConValor, importe: importe, baseDeTotal: baseDeTotal, eur: eur, eur0: eur0, fecha: fecha, periodos: periodos, periodoActual: periodoActual,
     anteriores: anteriores, movDe: movDe, facDe: facDe, preDe: preDe, resumen: resumen, saldos: saldos, cuenta: cuenta, pendientes: pendientes,
     sinFactura: sinFactura, presupuesto: presupuesto, grupos: grupos, estadoLinea: estadoLinea, avisos: avisos, cruzados: cruzados,
-    desglose: desglose, recomendar: recomendar, esReparto: esReparto, problemasMov: problemasMov,
+    desglose: desglose, recomendar: recomendar, esReparto: esReparto, laDe: laDe, muyLargo: muyLargo, problemasMov: problemasMov,
     cantidad: cantidad, precio: precio, iban: iban, sinIva: sinIva, conIvaPrecio: conIvaPrecio, importeLinea: importeLinea, baseLineas: baseLineas, lineasDe: lineasDe,
     articulos: articulos, buscarArt: buscarArt, artDe: artDe, ultimoPrecio: ultimoPrecio, precioOpcion: precioOpcion, conQuien: conQuien,
     fraccion: fraccion, diasEntre: diasEntre, venta: venta, ventas: ventas, minimoDe: minimoDe, ventasPorQuien: ventasPorQuien,
@@ -1783,12 +1865,15 @@
     }).catch(function (e) { if (w) w.close(); ctx.aviso(String((e && e.message) || e).replace(/^[A-Z]+: /, '')); });
   }
 
+  var conAlgo = null; // T1128: con la sección abierta, da pedirCerrar si hay algo escrito sin guardar en su ventana
   window.UN.registrar('ECONOMIA', {
+    /** T1128 · Atrás con algo a medias pregunta como «Cancelar» (el marco lo llama, T1130); null si no hay nada que perder. */
+    aMedias: function () { return conAlgo ? conAlgo() : null; },
     abrir: function (el, ctx) {
       var T = ctx.tablas, cfg = ctx.config || {}, R = cfg._refs || {};
       var SB = sobreSupabase(), llamarApi = puente(ctx, SB);
       // T0776 · Sobre la base no hay Excel ni Drive: los avisos no los nombran («Factura FE.10 guardada.»).
-      if (SB) ctx = Object.assign({}, ctx, { aviso: (function (av) { return function (t) { return av.call(ctx, sinExcel(t)); }; })(ctx.aviso) });
+      if (SB) ctx = Object.assign({}, ctx, { aviso: (function (av) { return function (t, deshacer) { return av.call(ctx, sinExcel(t), deshacer); }; })(ctx.aviso) });
       var P = String(cfg.PERIODO || ''), DS = String(cfg.DESGLOSE || '');
       var nomPer = String(cfg.NOMBRE_PERIODO || 'Año'), nomDes = String(cfg.NOMBRE_DESGLOSE || DS);
       // T0726 (R26): cómo se llama aquí una venta (NOMBRE_VENTA: «pedido» en Telas), siempre la misma palabra.
@@ -2005,7 +2090,7 @@
         // T0726 (R56): el filtro, solo si hay alguna parte de verdad (sin ventas, solo saldría «General»).
         if (ds && ds.some(function (x) { return x.id; })) {
           h += '<div class="u-filtros eco-filtro-des"><label class="u-campo"><span class="u-etiqueta">' + texto(nomDes) + '</span><select id="eco-des">' +
-            opciones(ds.map(function (x) { return [x.id || '-', x.nombre]; }), S.des, 'Todas') + '</select></label></div>';
+            opciones(ds.map(function (x) { return [x.id || '-', x.nombre]; }), S.des, VEN ? V('Tod{a}s') : 'Todas') + '</select></label></div>';
         }
         // T0270: las cifras grandes y las pequeñas, juntas: en una pantalla ancha van en la misma fila.
         h += '<div class="eco-arriba"><div class="eco-kpis">' +
@@ -2034,7 +2119,7 @@
         if (ds && ds.length > 1 && !S.des) {
           h += '<h2 class="n-grupo">Por ' + texto(nomDes.toLowerCase()) + '</h2><table class="u-tabla eco-tabla"><thead><tr><th>' + texto(nomDes) + '</th><th class="num u-solo-ancho">Ingresos</th><th class="num u-solo-ancho">Gastos</th><th class="num">Beneficio</th></tr></thead><tbody>' +
             ds.map(function (x) { return '<tr tabindex="0" data-verdes="' + texto(x.id || '-') + '"><td class="u-tabla-t">' + texto(x.nombre) + '<div class="u-nota u-solo-movil">Ingresos ' + eur0(x.ingresos) + ' · gastos ' + eur0(x.gastos) + '</div></td><td class="num u-solo-ancho">' + eur0(x.ingresos) + '</td><td class="num u-solo-ancho">' + eur0(x.gastos) + '</td><td class="num"><span class="u-cifra' + (x.resultado < 0 ? ' u-mal' : '') + '">' + eur0(x.resultado) + '</span></td></tr>'; }).join('') +
-            '</tbody></table><p class="u-nota">Sin IVA. Toca una para ver solo la suya.</p>';
+            '</tbody></table><p class="u-nota">Sin IVA. ' + (VEN && !PV.f ? 'Toca uno para ver solo lo suyo.' : 'Toca una para ver solo la suya.') + '</p>';
         }
         var cz = cruzados(d, per, S.des);
         if (cz.length) h += '<p class="u-nota">' + cz.length + (cz.length === 1 ? ' movimiento tiene' : ' movimientos tienen') + ' una categoría del otro tipo: restan de su categoría, como una devolución. ' +
@@ -2212,7 +2297,7 @@
             '<td class="num u-solo-ancho"><span class="u-cifra' + an + '">' + eur(im.iva) + '</span></td>' +
             '<td class="num"><span class="u-cifra' + an + '">' + eur(im.total) + '</span></td></tr>';
         }).join('') + '</tbody></table>' +
-          (sinPdf ? '<p class="u-nota">' + sinPdf + (sinPdf === 1 ? ' factura no tiene' : ' facturas no tienen') + ' su archivo enlazado: ábrela y pega en «Enlace en Drive» el enlace del PDF (en Drive, Compartir › Copiar enlace).</p>' : '') + emp;
+          (sinPdf ? '<p class="u-nota">' + sinPdf + (sinPdf === 1 ? ' factura no tiene' : ' facturas no tienen') + ' su archivo' + (SB ? ': ábrela para sacar su PDF o ponerle la foto.</p>' : ' enlazado: ábrela y pega en «Enlace en Drive» el enlace del PDF (en Drive, Compartir › Copiar enlace).</p>') : '') + emp;
       }
 
       /* ----- T0733 · Para tu gestoría: el IVA del trimestre de las facturas (modelo 303), las retenciones (111) y la descarga ----- */
@@ -2220,8 +2305,7 @@
       function trimestreVisto() { return S.gest.q || trimestrePorDefecto(hoy()); }
       /** El trimestre del Resumen: el de entrada si el año mirado es el de hoy (o no es un año); si es otro año, su 4T. */
       function trimestreResumen() {
-        var q = trimestrePorDefecto(hoy()), y = per && /^\d{4}$/.test(per.id) ? per.id : '';
-        return y && y !== q.ano ? { ano: y, t: 4 } : q;
+        return trimestreDelAno(hoy(), per ? per.id : '');
       }
       function libroAhora() { return libroTrimestre(d, trimestreVisto()); }
       /** Los años que se pueden mirar: el de hoy y los que tienen facturas, el más reciente primero. */
@@ -2613,21 +2697,57 @@
 
       /* ---------- ventanas ---------- */
 
-      var alCerrar = null;
-      function ventana(html, alAbrir) {
+      var alCerrar = null, cerrada = 0, limpia = null; // cerrada (T1128): cuándo se cerró la última; limpia (T1128): lo que había en la ventana al abrirla, si pregunta antes de cerrarse
+      /** pregunta (T1128): si se ha escrito algo, cerrarla sin guardar lo pregunta antes. */
+      function ventana(html, alAbrir, pregunta) {
         vent.innerHTML = html;
         velo.classList.add('abierto');
+        limpia = null;
         if (alAbrir) alAbrir();
+        if (pregunta) limpia = escrito();
         var p = vent.querySelector('[data-foco]') || vent.querySelector('input:not([type=hidden]), select, textarea');
         if (p) p.focus();
       }
+      /** T1128 · Todo lo que hay escrito o elegido en la ventana, en un texto. */
+      function escrito() {
+        return [].map.call(vent.querySelectorAll('input, select, textarea, .eco-sw [aria-pressed="true"]'), function (x) {
+          return x.type === 'checkbox' ? String(x.checked) : x.tagName === 'BUTTON' ? String(x.getAttribute('data-tipo')) : String(x.value);
+        }).join('\n');
+      }
+      /** T1128 · «Cancelar», Escape o tocar fuera: con algo a medias, pregunta; si no, cierra. */
+      function pedirCerrar() {
+        if (limpia === null || limpia === escrito() || !(window.UN && window.UN.confirmar)) { cerrar(); return; }
+        window.UN.confirmar({ titulo: '¿Cerrar sin guardar?', texto: 'Se pierde lo que has escrito.', accion: 'Cerrar sin guardar', hecho: cerrar });
+      }
+      conAlgo = function () { return velo.classList.contains('abierto') && limpia !== null && limpia !== escrito() ? pedirCerrar : null; };
+      /** T1128 · Un fallo dicho claro (UN.fallo), sin su prefijo. */
+      function claro(e) {
+        if (window.UN && window.UN.fallo) return window.UN.fallo(e);
+        return String((e && e.message) || e).replace(/^[A-Z0-9]+: /, '');
+      }
+      /**
+       * T1128 · Guarda con la ventana abierta: solo se cierra si ha salido bien. Si falla, sigue abierta con todo lo escrito, el
+       * botón vuelve y se dice por qué. hacer() → promesa; hecho(valor), ya cerrada.
+       */
+      function guardarEn(b, hacer, hecho) {
+        if (b.disabled) return;
+        var et = b.textContent, dentro = function () { return vent.contains(b); };
+        b.disabled = true; b.textContent = 'Guardando…'; verError([]);
+        Promise.resolve().then(hacer).then(function (r) { if (dentro()) cerrar(); if (hecho) hecho(r); },
+          function (e) { b.disabled = false; b.textContent = et; if (dentro()) verError([claro(e)]); });
+      }
       function cerrar() {
         if (debajo) { volverDebajo(); return; } // T0726 (R64): cerrar la de encima vuelve a la de debajo
-        velo.classList.remove('abierto'); vent.innerHTML = ''; if (alCerrar) { var f = alCerrar; alCerrar = null; f(); }
+        velo.classList.remove('abierto'); vent.innerHTML = ''; limpia = null; cerrada = Date.now(); if (alCerrar) { var f = alCerrar; alCerrar = null; f(); }
       }
       function campo(et, html, extra) { return '<label class="u-campo' + (extra ? ' ' + extra : '') + '"><span class="u-etiqueta">' + et + '</span>' + html + '</label>'; }
       function val(id) { var e = vent.querySelector('#' + id); return e ? String(e.value).trim() : ''; }
-      function verError(mal) { var e = vent.querySelector('.u-error'); e.textContent = mal.join(' '); e.hidden = !mal.length; }
+      function verError(mal) {
+        var e = vent.querySelector('.u-error[role=alert]') || vent.querySelector('.u-error'); if (!e) return;
+        e.textContent = mal.join(' '); e.hidden = !mal.length;
+        // T1128: a la vista, que en una ventana larga quedaba más abajo (o detrás de los botones fijos).
+        if (mal.length && e.scrollIntoView) e.scrollIntoView({ block: 'center' });
+      }
       function ivas() { return ['21%', '10%', '4%', '0%']; }
       function cambios(f, v) { var c = {}; Object.keys(v).forEach(function (k) { if (String(f[k] == null ? '' : f[k]) !== String(v[k])) c[k] = v[k]; }); return c; }
       function confirmar(b, t, f) { if (b.getAttribute('data-ok')) { f(); return; } b.setAttribute('data-ok', '1'); b.textContent = t; }
@@ -2639,7 +2759,7 @@
       function conIva() { return guardado(CLAVE + 'coniva') !== '0'; }
       function verImporte(v) {
         if (v.BASE === '' || v.BASE == null) return '';
-        var x = conIva() ? importe(v).total : cts(v.BASE);
+        var x = conIva() || v.TIPO === 'Interno' ? importe(v).total : cts(v.BASE); // T1128: entre cuentas, lo que se mueve
         return (x / 100).toFixed(2).replace('.', ',').replace(/,00$/, '');
       }
       /** T0689 · Cómo se lee el importe: con el IVA incluido (de entrada) o sin él, con un botón de texto que lo cambia. La casilla
@@ -2651,6 +2771,9 @@
       /** La base escrita (en céntimos), o la que sale del total si la casilla del IVA incluido está marcada. */
       function baseEn(pre) {
         var mx = enOtraMoneda(pre), x = mx ? (mx.euros ? mx.euros.cts : 0) : cts(val(pre + '-BASE')), c = vent.querySelector('#' + pre + '-coniva');
+        // T1128: una base guardada con más de dos decimales (82,6446) y sin tocar se queda como está, no en lo que se lee (82,64).
+        var inp = vent.querySelector('#' + pre + '-BASE'), b0 = inp && inp.getAttribute('data-base');
+        if (!mx && b0 && c && !c.checked && inp.value === inp.getAttribute('data-val')) return ctsExactos(b0);
         // T0733: con el IVA incluido, lo escrito es lo que se paga: sin el IVA de aduana y con la retención ya descontada.
         return c && c.checked ? baseDeTotal(x - duaEn(pre), val(pre + '-TIPO_IVA'), retEn(pre)) : x;
       }
@@ -2669,6 +2792,11 @@
           (c.dua ? campo('IVA de aduana (DUA)', '<input type="text" inputmode="decimal" id="' + pre + '-IVA_IMPORTACION" value="' + texto(cts(v.IVA_IMPORTACION) ? (cts(v.IVA_IMPORTACION) / 100).toFixed(2).replace('.', ',') : '') + '" placeholder="0,00">') : '') +
           '<p class="u-nota u-ancho">' + [c.ret ? 'Retención: la de las facturas de profesionales (gestoría, abogados). Pagas menos a quien te factura y ese dinero lo ingresas tú a Hacienda cada trimestre.' : '',
             c.dua ? 'IVA de aduana: el que pagas al traer las telas, que viene en el DUA. Se recupera: no es un gasto del pedido.' : ''].filter(Boolean).join(' ') + '</p></div></div>';
+      }
+      /** T1128 · Apunta en la casilla de un importe guardado sin IVA su base exacta y cómo se enseña, para baseEn (con IVA, nada). */
+      function guardaBase(pre, v) {
+        if (conIva() || v.TIPO === 'Interno' || v.BASE === '' || v.BASE == null) return;
+        var e = vent.querySelector('#' + pre + '-BASE'); e.setAttribute('data-base', ctsExactos(v.BASE) / 100); e.setAttribute('data-val', e.value);
       }
       function retDuaVisible(pre) { var x = vent.querySelector('#' + pre + '-retdua'); return !!x && !x.hidden; }
       function retEn(pre) { var e = vent.querySelector('#' + pre + '-RETENCION'); return e && retDuaVisible(pre) ? e.value : ''; }
@@ -2794,7 +2922,7 @@
             dato(m.TIPO === 'Ingreso' ? 'Entra en' : 'Sale de', texto(nombre('cue', m.ID_CUENTA))) +
             dato(m.TIPO === 'Ingreso' ? 'Quién paga' : 'Quién cobra', texto(nombre('ctr', m.ID_CONTRAPARTE)))) +
           (P && m[P] ? dato(nomPer, texto(nombre('per', m[P]))) : '') + (DS && m[DS] ? dato(nomDes, texto(nombre('des', m[DS]))) : '') +
-          dato('Sin IVA', eur(x.base)) + dato('IVA', texto(m.TIPO_IVA || '0%') + ' · ' + eur(x.cuota)) +
+          (interno ? '' : dato('Sin IVA', eur(x.base)) + dato('IVA', texto(m.TIPO_IVA || '0%') + ' · ' + eur(x.cuota))) + // T1128: entre cuentas no lleva
           (x.dua ? dato('IVA de aduana (DUA)', eur(x.dua)) : '') + (x.ret ? dato('Retención de IRPF', texto(tipoIva(m.RETENCION)) + ' · −' + eur(x.ret)) : '') + // T0733
           dato('Total', eur(x.total)) +
           (interno ? '' : dato('Factura o ticket', f ? '<button type="button" class="u-btn u-btn-texto" data-verfac="' + texto(f.ID) + '">' + texto(numFac(f)) + ' ›</button>' + (f.ARCHIVO_URL ? ' · ' + enlaceDrive(f) : '') : sinFac(m) ? '<span class="u-mal">Falta</span>' : 'No lleva')) +
@@ -2818,12 +2946,48 @@
           if (vf) vf.onclick = function () { formFac(ix.fac[vf.getAttribute('data-verfac')]); };
           var bb = vent.querySelector('#d-borrar');
           bb.onclick = function () {
-            confirmar(bb, SB ? 'Sí, borrar este movimiento' : 'Sí, borrar este movimiento del Excel', function () {
-              cerrar();
-              T.borrar('MOVIMIENTOS', m.ID).then(function () { if (ctx.abierta()) ctx.aviso('Movimiento borrado del Excel.'); }, function () {});
-            });
+            // T1128: un gasto con su ticket (y ningún otro pago con él): si se queda, sigue descontando su IVA. Se pregunta.
+            var solo = f && f.TIPO !== 'Emitida' && f.ESTADO !== 'Anulada' && !d.mov.some(function (y) { return String(y.ID_FACTURA) === String(f.ID) && String(y.ID) !== String(m.ID); });
+            if (solo) { borrarConTicket(m, f); return; }
+            confirmar(bb, SB ? 'Sí, borrar este movimiento' : 'Sí, borrar este movimiento del Excel', function () { guardarEn(bb, function () { return borrarMov(m, null); }, null); });
           };
         });
+      }
+      /** T1128 · Borrar un gasto que tiene su ticket o su factura: los dos, o solo el gasto (y entonces, qué pasa con el ticket). */
+      function borrarConTicket(m, f) {
+        var es = f.TIPO === 'Ticket' ? 'ticket' : 'factura', su = es === 'ticket' ? 'el ticket' : 'la factura', iv = importe(f).iva;
+        ventana('<h2 id="eco-vt">¿Borrar también ' + su + '?</h2><p>«' + texto(m.CONCEPTO || 'Este gasto') + '» tiene ' + su + ' ' + texto(numFac(f)) + '.</p>' +
+          '<p class="u-nota">Si borras solo el gasto, ' + su + ' se queda en Facturas, por pagar' + (iv ? ', y sus ' + eur(iv) + ' de IVA siguen contando en tu trimestre' : '') + '.</p>' +
+          '<p class="u-error" role="alert" hidden></p><div class="n-botones"><button type="button" class="u-btn u-btn-peligro" id="b-dos">Borrar los dos</button>' +
+          '<button type="button" class="u-btn" id="b-uno">Borrar solo el gasto</button><button type="button" class="u-btn u-btn-texto" data-cerrar data-foco>Cancelar</button></div>', function () {
+          vent.querySelector('#b-dos').onclick = function () { guardarEn(this, function () { return borrarMov(m, f); }, null); };
+          vent.querySelector('#b-uno').onclick = function () { guardarEn(this, function () { return borrarMov(m, null); }, null); };
+        });
+        var c = vent.querySelector('[data-foco]'); if (c) c.focus();
+      }
+      /** T1128 · Una fila como estaba, para volver a crearla (sin su ID ni lo que pone la base). */
+      function copiaDe(fila, cols) { var o = {}; cols.forEach(function (k) { if (['ID', 'LOG'].indexOf(k) < 0 && fila[k] !== '' && fila[k] != null) o[k] = fila[k]; }); return o; }
+      /** T1128 · Borra un movimiento (y su ticket, f) y deja su factura como toca: si ya no está pagada, Pendiente. Con «Deshacer». */
+      function borrarMov(m, f) {
+        var copia = copiaDe(m, d.colsMov), copiaF = f ? copiaDe(f, d.colsFac) : null, idF = m.ID_FACTURA, antes = idF ? pagadoPorFactura(datos())[idF] || 0 : 0;
+        return T.borrar('MOVIMIENTOS', m.ID).then(function () {
+          if (f) return T.borrar('FACTURAS', f.ID).then(function () { return ''; }, function (e) { throw new Error('El gasto se ha borrado, pero su ' + (f.TIPO === 'Ticket' ? 'ticket' : 'factura') + ' no: ' + claro(e)); });
+          return aPendiente(idF, antes);
+        }).then(function (vuelta) {
+          if (!ctx.abierta()) return;
+          ctx.aviso((f ? 'Borrados el gasto y su ' + (f.TIPO === 'Ticket' ? 'ticket' : 'factura') + '.' : 'Movimiento borrado del Excel.') + (vuelta ? ' ' + vuelta : ''), function () {
+            var p = copiaF ? T.crear('FACTURAS', copiaF).then(function (r) { copia.ID_FACTURA = (r && r.id) || (r && r.fila && r.fila.ID); }) : Promise.resolve();
+            p.then(function () { return T.crear('MOVIMIENTOS', copia); }).then(function () { return vuelta ? T.actualizar('FACTURAS', idF, { ESTADO: 'Pagada' }) : null; })
+              .then(function () { if (ctx.abierta()) ctx.aviso('Recuperado.'); }, function (e) { if (ctx.abierta()) ctx.aviso('No se ha podido recuperar: ' + claro(e)); });
+          });
+        });
+      }
+      /** T1128 · Tras quitarle un pago a una factura (antes: lo pagado hasta entonces), si ya no está pagada vuelve a Pendiente → qué decir. */
+      function aPendiente(id, antes) {
+        var x = datos(); if (!id || !vuelveAPendiente(x, id, antes)) return Promise.resolve('');
+        var f = x.fac.filter(function (y) { return String(y.ID) === String(id); })[0];
+        return T.actualizar('FACTURAS', id, { ESTADO: 'Pendiente' }).then(function () { return 'La factura ' + numFac(f) + ' vuelve a estar pendiente.'; },
+          function () { return 'La factura ' + numFac(f) + ' sigue como Pagada: cámbiala a Pendiente.'; });
       }
 
       /** Categorías de un tipo, agrupadas por GRUPO (como en la 4.1), sin perder la que ya tiene. */
@@ -2858,11 +3022,11 @@
           (TICKETS && !(m && m.ID_FACTURA) ? cajaFoto('m', 'Foto del ticket') : '') +
           campo('<span id="m-imp-et">Importe sin IVA</span>', '<span class="eco-imp-m"><input type="text" inputmode="decimal" class="eco-imp" id="m-BASE" value="' + texto(verImporte(v)) + '" placeholder="0,00" data-foco>' + cajaMoneda('m') + '</span>') +
           cajaCambio('m') +
-          campo('IVA', '<select id="m-TIPO_IVA">' + opcionesConValor(ivas().map(function (x) { return [x, x]; }), v.TIPO_IVA) + '</select>') +
-          casillaIva('m') +
-          '<p class="u-nota u-ancho" id="m-total"></p>' +
+          campo('IVA', '<select id="m-TIPO_IVA">' + opcionesConValor(ivas().map(function (x) { return [x, x]; }), v.TIPO === 'Interno' ? '0%' : v.TIPO_IVA) + '</select>', 'eco-no-interno') +
+          casillaIva('m').replace('eco-iva-sw"', 'eco-iva-sw eco-no-interno"') +
+          '<p class="u-nota u-ancho eco-no-interno" id="m-total"></p>' +
           cajaRetDua('m', v, d.colsMov) + // T0733 (R101): solo en un gasto
-          campo('Concepto', '<input type="text" id="m-CONCEPTO" value="' + texto(v.CONCEPTO) + '" maxlength="200" placeholder="Por ejemplo: el dominio de la web">', 'u-ancho') +
+          campo('Concepto', '<input type="text" id="m-CONCEPTO" value="' + texto(v.CONCEPTO) + '" placeholder="Por ejemplo: el dominio de la web">', 'u-ancho') +
           campo('Fecha', '<input type="date" id="m-FECHA" value="' + texto(v.FECHA) + '">') +
           (tienePer ? campo(texto(nomPer), '<select id="m-PER">' + opciones(lista.map(function (p) { return [p.id, p.nombre]; }), v[P], 'Elige') + '</select>') : '') +
           campo('Categoría', '<select id="m-ID_CATEGORIA"></select>', 'eco-no-interno') +
@@ -2879,8 +3043,12 @@
           '</div><p class="u-error" role="alert" hidden></p><div class="n-botones">' +
           '<button type="button" class="u-btn u-btn-accion" id="m-guardar">Guardar movimiento</button><button type="button" class="u-btn" data-cerrar>Cancelar</button></div>';
         ventana(html, function () {
+          guardaBase('m', v);
           function refrescar() {
-            var tipo = st.tipo, interno = tipo === 'Interno';
+            var tipo = st.tipo, interno = tipo === 'Interno', si = vent.querySelector('#m-TIPO_IVA');
+            // T1128: pasar dinero de una cuenta a otra no lleva IVA; al volver a un gasto o un cobro, el que tenía.
+            if (interno && st.iva === undefined) { st.iva = m && m.TIPO === 'Interno' ? '21%' : si.value; si.value = '0%'; }
+            else if (!interno && st.iva !== undefined) { si.value = st.iva; st.iva = undefined; }
             [].forEach.call(vent.querySelectorAll('.eco-sw [data-tipo]'), function (b) { b.setAttribute('aria-pressed', b.getAttribute('data-tipo') === tipo ? 'true' : 'false'); });
             [].forEach.call(vent.querySelectorAll('.eco-interno'), function (x) { x.hidden = !interno; });
             [].forEach.call(vent.querySelectorAll('.eco-no-interno'), function (x) { x.hidden = interno; });
@@ -2902,9 +3070,9 @@
             var fs = d.fac.filter(function (f) { return String(f.ID) === String(fa) || (f.ESTADO !== 'Anulada' && (!ctr || String(f.ID_CONTRAPARTE) === ctr) && (tipo === 'Ingreso' ? f.TIPO === 'Emitida' : f.TIPO !== 'Emitida')); })
               .sort(function (a, b) { return String(a.FECHA) < String(b.FECHA) ? 1 : -1; }).slice(0, 60);
             sf.innerHTML = opciones(fs.map(function (f) { return [f.ID, numFac(f) + ' · ' + fecha(f.FECHA) + ' · ' + eur(importe(f).total)]; }), fa, 'Sin factura');
-            pintaImporte('m', 'Importe sin IVA', tipo === 'Gasto' ? 'Lo que pagaste, con IVA' : tipo === 'Ingreso' ? 'Lo que cobraste, con IVA' : 'Importe con IVA');
+            pintaImporte('m', interno ? 'Importe' : 'Importe sin IVA', tipo === 'Gasto' ? 'Lo que pagaste, con IVA' : tipo === 'Ingreso' ? 'Lo que cobraste, con IVA' : 'Importe');
             var cf = vent.querySelector('#m-foto-caja'); if (cf) cf.hidden = tipo !== 'Gasto';
-            var rd = vent.querySelector('#m-retdua'); if (rd && rd.hidden !== (tipo !== 'Gasto')) { rd.hidden = tipo !== 'Gasto'; pintaImporte('m', 'Importe sin IVA', tipo === 'Gasto' ? 'Lo que pagaste, con IVA' : tipo === 'Ingreso' ? 'Lo que cobraste, con IVA' : 'Importe con IVA'); }
+            var rd = vent.querySelector('#m-retdua'); if (rd && rd.hidden !== (tipo !== 'Gasto')) { rd.hidden = tipo !== 'Gasto'; pintaImporte('m', interno ? 'Importe' : 'Importe sin IVA', tipo === 'Gasto' ? 'Lo que pagaste, con IVA' : tipo === 'Ingreso' ? 'Lo que cobraste, con IVA' : 'Importe'); }
           }
           refrescar();
           vent.querySelector('.eco-sw').onclick = function (e) { var b = e.target.closest('[data-tipo]'); if (b) { st.tipo = b.getAttribute('data-tipo'); refrescar(); } };
@@ -2955,14 +3123,16 @@
             }
             if (mal.length) { verError(mal); return; }
             var foto = tipo === 'Gasto' ? fotoDe('m') : null; // T0689: se lee antes de cerrar la ventana
-            cerrar();
-            var p = m ? T.actualizar('MOVIMIENTOS', m.ID, cambios(m, nv)) : T.crear('MOVIMIENTOS', nv);
-            p.then(function (r) {
-              if (!foto) { if (ctx.abierta()) ctx.aviso('Movimiento guardado en el Excel.'); revisarFactura(nv.ID_FACTURA); return; }
-              ticketDelGasto(m ? m.ID : (r && (r.id || (r.fila && r.fila.ID))), nv, foto);
-            }, function () {});
+            // T1128: la ventana espera a que esté guardado; y si a una factura pagada se le quita este pago (o baja), vuelve a Pendiente.
+            var idF = m && m.ID_FACTURA, antes = idF ? pagadoPorFactura(datos())[idF] || 0 : 0;
+            guardarEn(this, function () { return m ? T.actualizar('MOVIMIENTOS', m.ID, cambios(m, nv)) : T.crear('MOVIMIENTOS', nv); }, function (r) {
+              aPendiente(idF, antes).then(function (vuelta) {
+                if (!foto) { if (ctx.abierta()) ctx.aviso('Movimiento guardado en el Excel.' + (vuelta ? ' ' + vuelta : '')); if (!vuelta || nv.ID_FACTURA !== idF) revisarFactura(nv.ID_FACTURA); return; }
+                ticketDelGasto(m ? m.ID : (r && (r.id || (r.fila && r.fila.ID))), nv, foto);
+              });
+            });
           };
-        });
+        }, true);
       }
 
       /**
@@ -3024,11 +3194,11 @@
       function apartar(alVolver) {
         var fr = document.createDocumentFragment(), uv = vent.closest('.u-ventana');
         while (vent.firstChild) fr.appendChild(vent.firstChild);
-        debajo = { fr: fr, arriba: uv ? uv.scrollTop : 0, alVolver: alVolver || null };
+        debajo = { fr: fr, arriba: uv ? uv.scrollTop : 0, alVolver: alVolver || null, limpia: limpia };
       }
       function volverDebajo() {
         var x = debajo; debajo = null;
-        vent.innerHTML = ''; vent.appendChild(x.fr);
+        vent.innerHTML = ''; vent.appendChild(x.fr); limpia = x.limpia;
         var uv = vent.closest('.u-ventana'); if (uv) uv.scrollTop = x.arriba;
         if (x.alVolver) x.alVolver();
       }
@@ -3056,12 +3226,11 @@
             nv.NIF = nv.NIF.toUpperCase().replace(/\s+/g, '');
             if (nv.EMAIL && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(nv.EMAIL)) { verError(['El email no parece bien escrito.']); return; }
             if ('IBAN' in nv) { var ib = iban(nv.IBAN); if (!ib.ok) { verError(['El IBAN no cuadra: revisa que esté entero y sin cambiar ningún número.']); return; } nv.IBAN = ib.texto; }
-            // T0726: primero a la copia (al momento) y después se cierra: si vuelve a una factura, ya los tiene.
-            var e0 = empresaAhora(), p = e0 && e0.ID ? T.actualizar('EMPRESA', e0.ID, cambios(e0, nv)) : T.crear('EMPRESA', nv);
-            cerrar();
-            p.then(function () { if (ctx.abierta()) ctx.aviso('Datos de tu empresa guardados en el Excel.'); }, function () {});
+            // T0726: se cierra con los datos ya guardados: si vuelve a una factura, ya los tiene.
+            guardarEn(this, function () { var e0 = empresaAhora(); return e0 && e0.ID ? T.actualizar('EMPRESA', e0.ID, cambios(e0, nv)) : T.crear('EMPRESA', nv); },
+              function () { if (ctx.abierta()) ctx.aviso('Datos de tu empresa guardados en el Excel.'); });
           };
-        });
+        }, true);
       }
 
       /**
@@ -3102,6 +3271,8 @@
         var movs = f ? d.mov.filter(function (m) { return String(m.ID_FACTURA) === String(f.ID); }) : [];
         var pagado = 0; movs.forEach(function (m) { pagado += importe(m).total; });
         var lin0 = f && LINEAS ? lineasDe(d.lin, f.ID) : [];
+        if (f && f.TIPO === 'Emitida') lin0 = cuadrar(lin0, f.BASE) || lin0; // T1128: lo que suma es su base, la emitida
+        var creada = null, altaCli = null; // T1128: lo ya guardado si algo falla a medias, para no repetirlo al volver a darle
         var ARTS = ART ? articulos(ART, { filas: function (t) { return T.filas(t) || []; }, fila: filaDe }) : [];
         var datosCli = LINEAS && d.colsCtr.indexOf('NIF') >= 0 && d.colsCtr.indexOf('DIRECCION') >= 0;
         // T0726 (R60): el CIF o NIF del proveedor, también en una recibida (se guarda en su contraparte, como el del cliente).
@@ -3149,7 +3320,7 @@
           (datosCli || nifProv ? '<div class="u-campos u-ancho" id="f-cli">' + campo('<span id="f-nif-et">CIF o NIF del cliente</span>', '<input type="text" id="f-NIF" maxlength="20" autocomplete="off">') +
             (datosCli ? campo('Dirección del cliente', '<textarea id="f-DIRECCION" rows="2" placeholder="Calle y número&#10;Código postal y ciudad"></textarea>', 'u-ancho eco-dir-cli') : '') +
             '<p class="u-nota u-ancho" id="f-cli-nota">Salen en su factura. Se guardan en el cliente: la próxima vez ya están.</p></div>' : '') +
-          (rect ? campo('Por qué la corriges', '<input type="text" id="f-CAUSA" list="f-causas" maxlength="200" value="' + texto(v.CAUSA) + '" placeholder="Un descuento, tela devuelta, un precio mal puesto…" autocomplete="off">' +
+          (rect ? campo('Por qué la corriges', '<input type="text" id="f-CAUSA" list="f-causas" value="' + texto(v.CAUSA) + '" placeholder="Un descuento, tela devuelta, un precio mal puesto…" autocomplete="off">' +
             '<datalist id="f-causas">' + ['Descuento por tela con defecto', 'Devolución de tela', 'Precio mal puesto', 'Metros de más en la factura', 'Datos del cliente mal puestos', 'Pedido anulado'].map(function (c) { return '<option value="' + c + '"></option>'; }).join('') + '</datalist>' +
             '<span class="u-nota">Sale en la rectificativa, como pide la ley.</span>', 'u-ancho') : '') +
           (LINEAS ? '<div class="u-ancho" id="f-lin"><span class="u-etiqueta">' + (rect ? 'Lo que cambia' : 'Qué se vende') + '</span><div id="f-lineas"></div>' +
@@ -3166,10 +3337,11 @@
           // T0689 · La foto o el PDF de una recibida o un ticket, desde el móvil (la sube el motor a Drive al guardar).
           (TICKETS && !(f && f.ARCHIVO_URL) ? cajaFoto('f', 'Foto o PDF de la factura') : '') +
           // T0776: la foto subida al almacén de la base no se escribe a mano: el enlace de arriba la abre.
-          (enAlmacen(v.ARCHIVO_URL) ? '<input type="hidden" id="f-ARCHIVO_URL" value="' + texto(v.ARCHIVO_URL) + '"><p class="u-nota u-ancho" id="f-url-nota" hidden>' :
+          // T1128: y sobre la base no hay nada que enlazar de Drive (salvo que ya lleve un enlace).
+          (enAlmacen(v.ARCHIVO_URL) || (SB && !/^https?:/i.test(String(v.ARCHIVO_URL || ''))) ? '<input type="hidden" id="f-ARCHIVO_URL" value="' + texto(v.ARCHIVO_URL) + '"><p class="u-nota u-ancho" id="f-url-nota" hidden>' :
           campo('Enlace en Drive', '<input type="url" id="f-ARCHIVO_URL" value="' + texto(v.ARCHIVO_URL) + '" placeholder="https://drive.google.com/…">', 'u-ancho eco-url') +
           '<p class="u-nota u-ancho" id="f-url-nota">') + (TICKETS && !(f && f.ARCHIVO_URL) ? 'O, si ya está en Drive, su enlace: Compartir › Copiar enlace.' : 'El del PDF o la foto de la factura: en Drive, Compartir › Copiar enlace.') + '</p>' +
-          campo('Notas', '<textarea id="f-NOTAS" rows="2">' + texto(v.NOTAS) + '</textarea>', 'u-ancho') + '</div>' +
+          campo('Notas <span class="eco-opc">(solo para ti: no salen en la factura)</span>', '<textarea id="f-NOTAS" rows="2">' + texto(v.NOTAS) + '</textarea>', 'u-ancho') + '</div>' +
           (f ? '<p class="u-nota">' + (movs.length ? movs.length + (movs.length === 1 ? ' movimiento' : ' movimientos') + ' con esta factura: ' + eur(pagado) + ' de ' + eur(importe(f).total) + '.' : 'Ningún movimiento lleva todavía esta factura.') + '</p>' : '') +
           // T0646 · Lo que se hace, primero (guardar, sacar el PDF, apuntar el cobro); «Vista previa» y «Cancelar», como texto, al final.
           '<p class="u-error" role="alert" hidden></p><div class="n-botones eco-fbotones">' +
@@ -3183,6 +3355,7 @@
           '<button type="button" class="u-btn u-btn-texto" data-cerrar>Cancelar</button></div>';
         ventana(html, function () {
           var cajaLin = vent.querySelector('#f-lineas');
+          guardaBase('f', v);
           function tipoAhora() { return f ? f.TIPO : val('f-TIPO'); }
           function porLineas() { return LINEAS && tipoAhora() === 'Emitida'; }
           /** T0627 · ¿El precio de esta línea (la fila o algo dentro de ella) se escribió con el IVA incluido? (su casilla «IVA incl.») */
@@ -3376,8 +3549,9 @@
               var bv = vent.querySelector('#f-ver'); if (bv) bv.hidden = !lin;
               var bp = vent.querySelector('#f-pdf'); if (bp) bp.hidden = !lin;
               // Por líneas, el enlace al PDF lo pone la app: no se enseña el campo (sale arriba, «Abrir el PDF»).
-              vent.querySelector('.eco-url').hidden = lin && pdf;
-              vent.querySelector('#f-url-nota').hidden = lin && pdf;
+              // T1128: con el PDF o la foto en el almacén no hay campo (daba un error y los botones no respondían).
+              var eu = vent.querySelector('.eco-url');
+              if (eu) { eu.hidden = lin && pdf; vent.querySelector('#f-url-nota').hidden = lin && pdf; }
             }
             var cf = vent.querySelector('#f-foto-caja'); if (cf) cf.hidden = tipo === 'Emitida';
             var rd = vent.querySelector('#f-retdua'); if (rd) rd.hidden = tipo === 'Emitida';
@@ -3538,8 +3712,10 @@
             var mal = [], ls = lin ? lineasAhora() : [];
             if (conNumero && !nv.NUMERO) mal.push('Falta el número.');
             if (!nv.FECHA) mal.push('Falta la fecha.');
-            var fm = em ? fechaEmitidaMal(d.fac, cfg.SERIE_EMITIDAS || 'FE.', nv.FECHA) : ''; if (fm) mal.push(fm); // T0725 (R14)
             if (!nv.ID_CONTRAPARTE) mal.push('Falta ' + (tipo === 'Emitida' ? 'el cliente.' : 'el proveedor.'));
+            // T0725 (R14); T1128: con su serie (la rectificativa va por la suya) y nunca de un día que aún no ha llegado.
+            var fm = em && !creada ? fechaEmitidaMal(d.fac, serieNueva || 'FE.', nv.FECHA, hoy()) : ''; if (fm) mal.push(fm);
+            else if (tipo === 'Emitida' && f && nv.FECHA > hoy() && nv.FECHA !== String(f.FECHA || '').slice(0, 10)) mal.push('La fecha no puede ser posterior a hoy.'); // T1128
             if (lin && ls.some(function (l) { return !l.CONCEPTO; })) mal.push('Cada línea necesita qué se vende.');
             if (lin && ls.some(function (l) { return l.PRECIO === ''; })) mal.push('Cada línea necesita su precio.');
             var fcs = lin ? ls.map(faltaCantidad).filter(Boolean) : []; if (fcs.length) mal.push(fcs[0]); // T0725 (R62)
@@ -3547,23 +3723,28 @@
             var bm = lin && tipo === 'Emitida' ? baseEmitidaMal(cts(val('f-BASE')), rect, ls) : !(cts(val('f-BASE')) > 0) ? (lin ? 'Añade lo que se vende, con su precio.' : 'La base tiene que ser mayor que 0.') : '';
             if (bm) mal.push(bm);
             if (rect && em && !val('f-CAUSA')) mal.push('Falta por qué la corriges: sale en la rectificativa.');
-            if (conNumero && nv.NUMERO && d.fac.some(function (x) { return x !== f && x.TIPO === tipo && String(x.NUMERO).trim() === nv.NUMERO; })) mal.push('Ya hay una ' + tipo.toLowerCase() + ' con el número ' + nv.NUMERO + '.');
+            else if (rect && em && muyLargo(val('f-CAUSA'))) mal.push(muyLargo(val('f-CAUSA'), 'Por qué la corriges'));
+            if (conNumero && nv.NUMERO && d.fac.some(function (x) { return x !== f && !(creada && String(x.ID) === String(creada.id)) && x.TIPO === tipo && String(x.NUMERO).trim() === nv.NUMERO; })) mal.push('Ya hay una ' + tipo.toLowerCase() + ' con el número ' + nv.NUMERO + '.');
             if (mal.length) { verError(mal); return null; }
             var cli = clienteElegido(), cliNuevo = datosCli && lin && cli ? { NIF: val('f-NIF'), DIRECCION: val('f-DIRECCION') } : pideNifProv() && cli ? { NIF: val('f-NIF').toUpperCase().replace(/\s+/g, '') } : null;
             if (cliNuevo && !cli._nuevo && Object.keys(cliNuevo).every(function (k) { return String(cli[k] || '') === cliNuevo[k]; })) cliNuevo = null;
             // T0646 · Una marca que aún no es contraparte se da de alta como Cliente, con su ficha, antes de la factura.
-            var alta = cli && cli._nuevo ? T.crear('CONTRAPARTES', Object.assign({ NOMBRE: cli.NOMBRE, TIPO: 'Cliente' }, cliNuevo || {},
+            var alta = cli && cli._nuevo && altaCli && altaCli.ficha === cli._ficha.ID ? Promise.resolve().then(function () { nv.ID_CONTRAPARTE = altaCli.id; }) : cli && cli._nuevo ? T.crear('CONTRAPARTES', Object.assign({ NOMBRE: cli.NOMBRE, TIPO: 'Cliente' }, cliNuevo || {},
               (function () { var o = {}; o[String(CLI.campo || 'ID_MARCA')] = cli._ficha.ID; return o; })())).then(function (r) {
               var idc = (r && r.id) || (r && r.fila && r.fila.ID); if (!idc) throw new Error('No se ha podido dar de alta el cliente.');
+              altaCli = { ficha: cli._ficha.ID, id: idc };
               nv.ID_CONTRAPARTE = idc; cliNuevo = null; return idc;
             }) : Promise.resolve();
             return alta.then(function () {
               if (f) return T.actualizar('FACTURAS', f.ID, cambios(f, nv));
+              // T1128: ya se dio de alta en un intento que falló a medias: es esa, con su número; se pone al día.
+              if (creada) return T.actualizar('FACTURAS', creada.id, cambios(T.fila('FACTURAS', creada.id) || {}, nv)).then(function () { return { id: creada.id, fila: { ID: creada.id, NUMERO: creada.numero } }; });
               // T0776: sobre Supabase, el número lo pone la base al darla de alta (economia.numerar), como el motor aquí.
               if (em) return T.crear('FACTURAS', altaEmitida(nv, SB), SB ? {} : { fn: 'economiaEmitir' });
               return T.crear('FACTURAS', Object.assign({ TIPO: tipo }, nv));
             }).then(function (r) {
               var x = r && r.fila ? r.fila : null, id = (f && f.ID) || (r && r.id) || (x && x.ID), numero = (x && x.NUMERO) || nv.NUMERO || (f && f.NUMERO) || '';
+              if (!f && id) creada = { id: id, numero: numero };
               if (movId && id) T.actualizar('MOVIMIENTOS', movId, { ID_FACTURA: id }).then(function () {}, function () {});
               // T0689: los cobros de su pedido que aún no llevaban factura, ahora la llevan (y, si ya está cobrada, queda Pagada).
               if (id && nv[DS] && !rect) {
@@ -3575,7 +3756,9 @@
               var res = { id: id, numero: numero, nueva: !f && em };
               if (rect && rectDe && em) revisarFactura(rectDe.ID); // T0747: con su rectificativa, la corregida puede quedar ya cobrada
               // T0681: la factura no está guardada hasta que lo están sus líneas (reabierta antes, salía a medias).
-              return lin && id ? guardarLineas(id, ls).then(function () { return res; }) : res;
+              return lin && id ? guardarLineas(id, ls).then(function () { return res; }, function (e) {
+                throw new Error('La factura ' + numero + ' está guardada, pero no todo lo que se vende: ' + claro(e) + ' Vuelve a darle al botón antes de cerrar: no se repite.');
+              }) : res;
             });
           }
           /**
@@ -3584,7 +3767,7 @@
            * factura salía a medias). Devuelve una promesa que acaba cuando está todo.
            */
           function guardarLineas(id, ls) {
-            var antes = lineasDe(d.lin, id), vistas = {}, nuevas = [], va = [];
+            var antes = lineasDe(datos().lin, id), vistas = {}, nuevas = [], va = [];
             ls.forEach(function (l) {
               var fila = { ID_FACTURA: id, CONCEPTO: l.CONCEPTO, DETALLE: l.DETALLE, CANTIDAD: l.CANTIDAD, UNIDAD: l.UNIDAD, PRECIO: l.PRECIO, IVA_INCLUIDO: !!l.IVA_INCLUIDO };
               var a = l.ID && antes.filter(function (x) { return String(x.ID) === String(l.ID); })[0];
@@ -3592,9 +3775,21 @@
               else nuevas.push(fila);
             });
             antes.forEach(function (a) { if (!vistas[a.ID]) va.push(T.borrar('FACTURA_LINEAS', a.ID)); });
-            // T0726 (R63): las filas que devuelve van a la copia, sin volver a leer FACTURA_LINEAS del Excel.
-            if (nuevas.length) va.push(llamarApi('economiaLineasCrear', [id, nuevas]).then(anotar(['FACTURA_LINEAS'])));
-            return Promise.all(va.map(function (p) { return Promise.resolve(p).then(null, function (e) { ctx.aviso('Alguna línea no se ha guardado: ' + String((e && e.message) || e)); }); }));
+            // T1128: si algo falla, se dice (la factura no puede quedar numerada y a medias); las líneas que sí han entrado se
+            // marcan con su ID, para no repetirlas al volver a guardar. Primero los cambios y después las nuevas.
+            function marcar(filas) {
+              var sin = cajaLin ? [].filter.call(cajaLin.querySelectorAll('.eco-lin'), function (r) { return !r.getAttribute('data-id') && (r.querySelector('.eco-lin-c').value.trim() || r.querySelector('.eco-lin-p').value.trim()); }) : [];
+              (filas || []).forEach(function (x, i) { if (sin[i] && x && x.ID) sin[i].setAttribute('data-id', x.ID); });
+            }
+            return Promise.all(va).then(function () {
+              if (!nuevas.length) return null;
+              // T0726 (R63): las filas que devuelve van a la copia, sin volver a leer FACTURA_LINEAS del Excel.
+              return llamarApi('economiaLineasCrear', [id, nuevas]).then(anotar(['FACTURA_LINEAS'])).then(function (r) { marcar(r && r.filas); }, function (e) {
+                if (!(e && e.filas && e.filas.length)) throw e;
+                marcar(e.filas);
+                return Promise.resolve(anotar(['FACTURA_LINEAS'])({ filas: e.filas, otras: { FACTURA_LINEAS: e.filas } })).then(function () { throw e; });
+              });
+            });
           }
           vent.querySelector('#f-guardar').onclick = function () {
             // T0689 · Con foto (una recibida o un ticket): primero se sube y su enlace queda en «Enlace en Drive».
@@ -3607,14 +3802,11 @@
               }, function (e) { bf0.disabled = false; bf0.textContent = 'Guardar factura'; verError([fotoNoSubida(e, 'factura')]); });
               return;
             }
-            var lin = porLineas(), p = guardar(); if (!p) return;
-            // T0681: con líneas, la ventana espera a que estén guardadas (si se cerrara antes, se podría reabrir a medias).
-            var bg = vent.querySelector('#f-guardar');
-            if (lin) { bg.disabled = true; bg.textContent = 'Guardando…'; } else cerrar();
-            p.then(function (r) {
-              if (lin) cerrar();
+            var p = guardar(); if (!p) return;
+            // T0681: la ventana espera a que esté todo guardado (si se cerrara antes, se podría reabrir a medias). T1128: siempre.
+            guardarEn(bf0, function () { return p; }, function (r) {
               if (ctx.abierta()) ctx.aviso(r.nueva ? 'Factura ' + r.numero + ' guardada en el Excel.' : 'Factura guardada en el Excel.');
-            }, function () { if (lin) { bg.disabled = false; bg.textContent = 'Guardar factura'; } });
+            });
           };
           /**
            * T0689 · «Hacer la factura y el PDF»: comprueba que no le falta nada, la guarda (el motor le pone el número), saca su
@@ -3636,11 +3828,11 @@
               bh.textContent = 'Sacando el PDF…';
               return llamarApi('economiaFacturaPdf', [doc]).then(function (x) { anotar(['FACTURAS'])(x); hecha(g, doc, x.url, ''); },
                 function (e) { hecha(g, doc, '', String((e && e.message) || e).replace(/^[A-Z]+: /, '')); });
-            }, function (e) { vuelta(String((e && e.message) || e).replace(/^[A-Z]+: /, '')); });
+            }, function (e) { vuelta(claro(e)); });
           };
           /** La factura ya hecha: su número, a quién y cuánto, y su PDF (o por qué no ha salido). */
           function hecha(g, doc, url, err) {
-            var t = importe({ BASE: doc.base, TIPO_IVA: doc.factura.TIPO_IVA }).total, va = volverTras; volverTras = null;
+            var t = importe({ BASE: doc.base, TIPO_IVA: doc.factura.TIPO_IVA }).total, va = volverTras; volverTras = null; limpia = null;
             if (!velo.classList.contains('abierto')) { if (ctx.abierta()) ctx.aviso(url ? 'Factura ' + g.numero + ' hecha, con su PDF.' : 'Factura ' + g.numero + ' guardada, sin PDF: ' + err); return; }
             vent.innerHTML = '<div class="eco-hecha"><div class="eco-hecha-ic" aria-hidden="true">' + window.UN.icono('ok') + '</div><h2 id="eco-vt">Factura ' + texto(g.numero) + ' hecha</h2>' +
               '<p>' + texto(doc.cliente.NOMBRE) + ' · ' + eur(t) + ' con IVA.</p>' +
@@ -3684,8 +3876,12 @@
               if (r.pdf) {
                 var url = URL.createObjectURL(pdfDe(r.pdf));
                 hoja.classList.add('eco-previa-conpdf');
-                hoja.innerHTML = '<iframe class="eco-previa-pdf" title="Factura en borrador" src="' + texto(url) + '#view=FitH"></iframe>' +
-                  '<p class="eco-previa-abrir"><a class="u-btn" href="' + texto(url) + '" target="_blank" rel="noopener" download="' + texto(r.nombre || 'Factura (borrador).pdf') + '">Abrir el borrador</a></p>';
+                // T1128: las hojas, como imágenes (un marco con el PDF salía en blanco: la política de la web no los deja).
+                hoja.innerHTML = '<div class="eco-previa-hojas">' + (aviso.length ? '<p class="u-error" role="status">' + texto(aviso[0]) + '</p>' : '') + (r.hojas || []).map(function (s, i) {
+                  return '<img class="eco-previa-pag" alt="Factura en borrador, hoja ' + (i + 1) + '" src="data:image/svg+xml;charset=utf-8,' + encodeURIComponent(s) + '">';
+                }).join('') + (r.hojas && r.hojas.length ? '' : '<p class="u-nota">Ábrelo para verlo.</p>') + '</div><p class="eco-previa-abrir"><a class="u-btn" href="' + texto(url) + '" target="_blank" rel="noopener" download="' + texto(r.nombre || 'Factura (borrador).pdf') + '">Abrir el borrador</a></p>';
+                var hs = hoja.querySelector('.eco-previa-hojas'); hs.style.cssText = 'flex:1;min-height:0;overflow:auto;padding:8px';
+                [].forEach.call(hs.querySelectorAll('img'), function (g) { g.style.cssText = 'display:block;width:100%;height:auto;margin:0 auto 8px;background:#fff'; });
                 var quitar0 = quitar; quitar = function () { quitar0(); setTimeout(function () { URL.revokeObjectURL(url); }, 60000); };
                 verError(aviso);
                 return;
@@ -3712,27 +3908,18 @@
             var ft = faltanTexto(faltanFactura(doc));
             if (ft) { verError(['Antes de sacar el PDF ' + ft + '.']); return; }
             var p = guardar(); if (!p) return;
-            bpdf.disabled = true; bpdf.textContent = 'Sacando el PDF…';
             // T0681: la ventana se cierra cuando la factura y sus líneas están guardadas (antes, se podía reabrir a medias).
-            p.then(function () {
-              cerrar();
+            guardarEn(bpdf, function () { return p; }, function () {
               ctx.aviso('Sacando el PDF de la factura ' + numFac(f) + '…');
-              return llamarApi('economiaFacturaPdf', [doc]);
-            }).then(function (x) {
-              anotar(['FACTURAS'])(x);
-              if (ctx.abierta()) ctx.aviso('PDF de la factura ' + numFac(f) + ' guardado en Drive y enlazado.');
-            }, function (e) { bpdf.disabled = false; bpdf.textContent = 'Guardar y sacar el PDF'; if (ctx.abierta()) ctx.aviso(String((e && e.message) || e).replace(/^[A-Z]+: /, '')); });
+              llamarApi('economiaFacturaPdf', [doc]).then(function (x) {
+                anotar(['FACTURAS'])(x);
+                if (ctx.abierta()) ctx.aviso('PDF de la factura ' + numFac(f) + ' guardado en Drive y enlazado.');
+              }, function (e) { if (ctx.abierta()) ctx.aviso('La factura está guardada, pero el PDF no ha salido: ' + claro(e)); });
+            });
           };
           var ba = vent.querySelector('#f-apuntar');
-          if (ba) ba.onclick = function () {
-            // T0733: con la retención y el IVA de aduana de la factura; si ya se ha pagado una parte, en proporción a lo que falta.
-            var t = importe(f), falta = t.total - pagado, k = t.total ? falta / t.total : 1, base = pagado ? Math.round(cts(f.BASE) * k) : null;
-            var pre = { TIPO: f.TIPO === 'Emitida' ? 'Ingreso' : 'Gasto', CONCEPTO: (f.TIPO === 'Emitida' ? 'Cobro ' : 'Pago ') + numFac(f), ID_CONTRAPARTE: f.ID_CONTRAPARTE,
-              ID_FACTURA: f.ID, TIPO_IVA: f.TIPO_IVA, BASE: base === null ? f.BASE : base / 100, RETENCION: f.RETENCION || '',
-              IVA_IMPORTACION: t.dua ? Math.round(t.dua * (pagado ? k : 1)) / 100 : '' };
-            formMov(null, pre);
-          };
-        });
+          if (ba) ba.onclick = function () { formMov(null, cobroDeFactura(datos(), f, DS)); }; // T1128: lo que falta, con su pedido
+        }, true);
       }
 
       /** T0747 (R13) · Abre la rectificativa de una emitida: su cliente, su IVA, sus líneas en negativo y la causa por poner. */
@@ -3829,7 +4016,7 @@
         }
         var h = '<h2 id="eco-vt">' + texto(c.NOMBRE) + '</h2>' +
           '<p class="u-nota">' + texto([c.GRUPO, c.TIPO === 'Ingreso' ? 'ingreso' : 'gasto', 'sin IVA'].filter(Boolean).join(' · ')) + (presPorPeriodo(d) ? ' · ' + texto(nomPeriodo()) : '') + '</p>' +
-          '<div class="eco-dl">' + x.ant.map(function (a) { return dato('Real la ' + a.p.nombre, eur0(a.real)); }).join('') +
+          '<div class="eco-dl">' + x.ant.map(function (a) { return dato('Real ' + laDe(a.p.nombre), eur0(a.real)); }).join('') +
           dato('Real ahora', eur0(real)) + dato('Previsto ahora', antes ? eur0(antes) : 'Sin previsto') + '</div>' +
           (x.rec != null ? '<div class="u-bloque eco-rec"><b>Recomendado: ' + eur0(x.rec) + '</b><p class="u-nota">' + texto(x.razon) +
             (x.partes ? '. Sale a ' + eur(Math.round(x.porUna)) + ' por ' + texto(uni.replace(/s$/, '')) + ', repartido así:' : '') + '</p>' +
@@ -3874,16 +4061,17 @@
             }
             var ops = cs.map(function (i) {
               var id = i.getAttribute('data-pre'), n = cts(i.value) / 100, des = i.getAttribute('data-des');
-              if (id) return function () { return T.actualizar('PRESUPUESTOS', id, { IMPORTE: n }); };
+              // T1128: lo que ya ha entrado no se repite si otro falla y se vuelve a dar.
+              var ok = function (r) { i.setAttribute('data-antes', cts(i.value)); if (r && r.id) i.setAttribute('data-pre', r.id); };
+              if (id) return function () { return T.actualizar('PRESUPUESTOS', id, { IMPORTE: n }).then(ok); };
               var nv = { ID_CATEGORIA: c.ID, IMPORTE: n };
               if (presPorPeriodo(d)) nv[P] = per.id;
               if (conDes && des) nv[DS] = des;
-              return function () { return T.crear('PRESUPUESTOS', nv); };
+              return function () { return T.crear('PRESUPUESTOS', nv).then(ok); };
             });
-            cerrar();
-            Promise.all(ops.map(function (f) { return f(); })).then(function () { if (ctx.abierta()) ctx.aviso('Lo previsto de ' + c.NOMBRE + ' guardado en el Excel.'); }, function () {});
+            guardarEn(bg, function () { return Promise.all(ops.map(function (f) { return f(); })); }, function () { if (ctx.abierta()) ctx.aviso('Lo previsto de ' + c.NOMBRE + ' guardado en el Excel.'); });
           };
-        });
+        }, true);
       }
 
       /* ---------- T0628 · Ventas ---------- */
@@ -3892,6 +4080,8 @@
       function dondeMov() { return pest.indexOf('MOVIMIENTOS') >= 0 ? 'Movimientos' : 'Economía › Movimientos'; }
       function minimo() { return MIN ? minimoDe(MIN, T.filas(MIN.tabla)) : minimoDe(cfg.MARGEN_MINIMO); }
       function pc(x) { return Math.round(x * 100) + ' %'; }
+      /** T1128 · El anticipo, como se ha pactado: «12,5 %» (con pc salía 13 %). */
+      function pcAnt(x) { return String(Math.round(x * 1000) / 10).replace('.', ',') + ' %'; }
       function deMas(n, uno, varios) { return n + ' ' + (n === 1 ? uno : varios); }
       /** Lo que ha pagado en una venta, por categoría: «Telas 2.760 € + Transporte 450 €». */
       function costesTxt(x) { return x.costes.map(function (c) { return texto(c.nombre) + ' ' + eur0(c.base); }).join(' + '); }
@@ -3901,7 +4091,7 @@
         if (x.cobrada) return h;
         if (x.adelantado) return h + ', aún sin pagar al taller';
         if (x.debe === null) return h + ', sin precio cerrado';
-        if (!x.cobrado) return h + ', te debe los ' + eur0(x.importe) + (x.anticipo ? ', aún sin el anticipo del ' + pc(x.anticipo) : ', sin anticipo');
+        if (!x.cobrado) return h + ', te debe los ' + eur0(x.importe) + (x.anticipo ? ', aún sin el anticipo del ' + pcAnt(x.anticipo) : ', sin anticipo');
         return h + ', te debe ' + eur0(x.debe) + ' de ' + eur0(x.importe);
       }
       function kpi(id, titulo, valor, sub, grande) {
@@ -4025,7 +4215,7 @@
         var fa = conAnt ? anticipoDeVenta(d.fac, DS, v.ID) : null;
         var pasos = [[paso('Pedida'), v.FECHA]];
         if (conAnt) pasos.push([fa ? 'Anticipo facturado · ' + numFac(fa) : 'Anticipo facturado', fa ? fa.FECHA : '']);
-        if (x.anticipo) pasos.push(['Anticipo cobrado · ' + pc(x.anticipo), x.primerCobro]);
+        if (x.anticipo) pasos.push(['Anticipo cobrado · ' + pcAnt(x.anticipo), x.primerCobro]);
         if (facPorVenta()) pasos.push([fv ? paso('Facturada') + ' · ' + numFac(fv) : paso('Facturada'), fv ? fv.FECHA : '']);
         pasos.push([paso('Pagada al taller'), x.primerPago], ['En camino', v.FECHA_ENVIO], [paso('Entregada'), v.FECHA_ENTREGA], [paso('Cobrada'), x.cobro]);
         h += '<h2 class="n-grupo">Dónde está</h2><ol class="eco-pasos">' + pasos.map(function (p) {
@@ -4040,7 +4230,7 @@
            x.importe === null ? '' : '<tr class="eco-total"><td class="u-tabla-t">' + (x.cobrada ? 'Has ganado' : 'Ganarás, si no hay más gastos') +
             (m && x.pagado ? '<div class="u-nota">' + pc(gan / x.pagado) + ' sobre lo que te cuesta</div>' : '') + '</td><td class="num"><span class="u-cifra' +
             (gan < 0 ? ' u-mal' : ' eco-bien') + '">' + eur0(gan) + '</span></td></tr>') +
-          '</tbody></table><p class="u-nota">Sin IVA.' + (x.anticipo ? ' Anticipo pactado: ' + pc(x.anticipo) + (x.importe !== null ? ' (' + eur0(Math.round(x.importe * x.anticipo)) + ')' : '') + '.' : '') + '</p>';
+          '</tbody></table><p class="u-nota">Sin IVA.' + (x.anticipo ? ' Anticipo pactado: ' + pcAnt(x.anticipo) + (x.importe !== null ? ' (' + eur0(Math.round(x.importe * x.anticipo)) + ')' : '') + '.' : '') + '</p>';
         h += '<h2 class="n-grupo">Sus movimientos</h2>' + (x.movs.length ? '<table class="u-tabla eco-tabla"><thead><tr><th>Movimiento</th><th class="num u-solo-ancho">Cuenta</th><th class="num">Importe</th></tr></thead><tbody>' +
           x.movs.slice().reverse().map(function (mv) { return filaMov(mv); }).join('') + '</tbody></table>' :
           '<p class="u-vacio">' + V('Todavía no hay pagos ni cobros de {esta} {venta}. Al apuntarlos, elige {esta} {venta}.') + '</p>');
@@ -4118,17 +4308,15 @@
             if (!a) mal.push(val('l-ART') ? 'Esa tela no está en ' + (ARTV && ARTV.titulo ? ARTV.titulo : 'la lista') + ': elígela de la lista.' : 'Falta la tela.');
             if (tm !== '' && !(cantidad(tm) > 0)) mal.push('Los metros tienen que ser un número mayor que 0 (o vacío).');
             if (mal.length) { verError(mal); return; }
-            cerrar();
-            if (l) T.actualizar('VENTA_LINEAS', l.ID, cambios(l, nl)).then(function () { if (ctx.abierta()) ctx.aviso('Línea guardada en el Excel.'); }, function () {});
-            else T.crear('VENTA_LINEAS', Object.assign({ ID_VENTA: v.ID }, nl)).then(function () { if (ctx.abierta()) ctx.aviso('Línea añadida.'); }, function () {});
+            guardarEn(this, function () { return l ? T.actualizar('VENTA_LINEAS', l.ID, cambios(l, nl)) : T.crear('VENTA_LINEAS', Object.assign({ ID_VENTA: v.ID }, nl)); },
+              function () { if (ctx.abierta()) ctx.aviso(l ? 'Línea guardada en el Excel.' : 'Línea añadida.'); });
           };
           var bq = vent.querySelector('#l-quitar');
           if (bq) bq.onclick = function () {
             if (bq.getAttribute('data-seguro') !== '1') { bq.setAttribute('data-seguro', '1'); bq.textContent = '¿Seguro? Quitarla'; return; }
-            cerrar();
-            T.borrar('VENTA_LINEAS', l.ID).then(function () { if (ctx.abierta()) ctx.aviso('Línea quitada.'); }, function () {});
+            guardarEn(bq, function () { return T.borrar('VENTA_LINEAS', l.ID); }, function () { if (ctx.abierta()) ctx.aviso('Línea quitada.'); });
           };
-        });
+        }, true);
       }
 
       /**
@@ -4212,18 +4400,18 @@
             if (!nv.FECHA) mal.push('Falta la fecha del pedido.');
             if (nv.FECHA_ENTREGA && nv.FECHA_ENVIO && nv.FECHA_ENTREGA < nv.FECHA_ENVIO) mal.push('La entrega no puede ser antes de que salieran las telas.');
             if (mal.length) { verError(mal); return; }
-            var bg = vent.querySelector('#v-guardar'); bg.disabled = true;
-            contraparteDe(nv.ID_CONTRAPARTE).then(function (idc) {
-              if (hay('ID_CONTRAPARTE')) nv.ID_CONTRAPARTE = idc;
-              cerrar();
-              if (v) {
-                T.actualizar(VEN, v.ID, cambios(v, nv)).then(function () { if (ctx.abierta()) ctx.aviso(V('{Venta} guardad{a} en el Excel.')); }, function () {});
-              } else {
-                T.crear(VEN, nv).then(function (r) { if (r && r.id) { S.ven.id = String(r.id); pintar(); arriba(); } if (ctx.abierta()) ctx.aviso(V('{Venta} cread{a}. Apunta sus pagos y cobros eligiéndo{lo}.')); }, function () {});
-              }
-            }, function (e) { bg.disabled = false; verError([String((e && e.message) || e).replace(/^[A-Z]+: /, '')]); });
+            guardarEn(this, function () {
+              return contraparteDe(nv.ID_CONTRAPARTE).then(function (idc) {
+                if (hay('ID_CONTRAPARTE')) nv.ID_CONTRAPARTE = idc;
+                return v ? T.actualizar(VEN, v.ID, cambios(v, nv)) : T.crear(VEN, nv);
+              });
+            }, function (r) {
+              if (v) { if (ctx.abierta()) ctx.aviso(V('{Venta} guardad{a} en el Excel.')); return; }
+              if (r && r.id) { S.ven.id = String(r.id); pintar(); arriba(); }
+              if (ctx.abierta()) ctx.aviso(V('{Venta} cread{a}. Apunta sus pagos y cobros eligiéndo{lo}.'));
+            });
           };
-        });
+        }, true);
       }
 
       /* ---------- eventos ---------- */
@@ -4236,7 +4424,7 @@
         var t = e.target;
         var b = t.closest('[data-tab]'); if (b) { if (b.getAttribute('data-tab') === 'MOVIMIENTOS') S.mov.desde = ''; if (b.getAttribute('data-tab') === 'CAJA') S.caja.cue = ''; if (b.getAttribute('data-tab') === 'VENTAS') { S.ven.id = ''; S.ven.volver = null; } irA(b.getAttribute('data-tab')); return; }
         if (t.closest('[data-fuera]')) return; // un enlace a Drive se abre en otra pestaña, sin abrir la fila
-        if (t.closest('[data-cerrar]')) { cerrar(); return; }
+        if (t.closest('[data-cerrar]')) { pedirCerrar(); return; }
         if (velo.contains(t)) return; // lo de dentro de una ventana lo lleva su ventana
         var g = t.closest('[data-grupo]');
         if (g) { var id = g.getAttribute('data-grupo'); S.ab[id] = !S.ab[id]; g.setAttribute('aria-expanded', S.ab[id]); g.nextElementSibling.hidden = !S.ab[id]; return; }
@@ -4292,7 +4480,7 @@
           return;
         }
         var tr = t.closest('tr[tabindex]');
-        if (!tr) return;
+        if (!tr || (e.detail > 1 && Date.now() - cerrada < 600)) return; // T1128: el segundo clic de un doble clic en «Guardar» caía en la fila de debajo
         if (tr.hasAttribute('data-mov')) { var m = T.fila('MOVIMIENTOS', tr.getAttribute('data-mov')); if (m && !m._nueva) fichaMov(m); }
         else if (tr.hasAttribute('data-fac')) { var f = T.fila('FACTURAS', tr.getAttribute('data-fac')); if (f && !f._nueva) formFac(f); }
         else if (tr.hasAttribute('data-precat')) formPresCat(tr.getAttribute('data-precat'));
@@ -4302,11 +4490,11 @@
         else if (tr.hasAttribute('data-cuenta')) { S.caja.cue = tr.getAttribute('data-cuenta'); S.caja.ver = VER; pintar(); arriba(); }
       });
       el.addEventListener('keydown', function (e) {
-        if (e.key === 'Escape' && velo.classList.contains('abierto')) { cerrar(); return; }
+        if (e.key === 'Escape' && velo.classList.contains('abierto')) { pedirCerrar(); return; }
         var tr = e.target.closest && e.target.closest('tr[tabindex]');
         if (tr && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); tr.click(); }
       });
-      velo.addEventListener('click', function (e) { if (e.target === velo) cerrar(); });
+      velo.addEventListener('click', function (e) { if (e.target === velo) pedirCerrar(); });
       el.addEventListener('toggle', function (e) { var x = e.target; if (x.id === 'eco-iva') S.ab.iva = x.open; else if (x.id === 'eco-rep') S.ab.rep = x.open; }, true);
       el.addEventListener('change', function (e) {
         var t = e.target;
@@ -4363,7 +4551,7 @@
       });
       this._cerrar = cerrar;
     },
-    cerrar: function () { if (this._cerrar) this._cerrar(); },
+    cerrar: function () { conAlgo = null; if (this._cerrar) this._cerrar(); },
     /**
      * T0692 · Las ventas de cada uno con quien se trata, para otra sección (la ficha de una marca en Clientes) sin abrir esta:
      * lee lo que hace falta con las tablas de quien ha entrado (el permiso es el de esta sección) y da ventasPorQuien() por

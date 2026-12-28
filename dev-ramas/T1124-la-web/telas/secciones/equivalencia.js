@@ -23,7 +23,13 @@
     s = s.replace(',', '.');
     return /^-?\d+(\.\d+)?$/.test(s) ? Number(s) : NaN;
   }
-  function r2(n) { return Math.round(n * 100) / 100; }
+  /** T1128 · Unos euros que escribe ella: la coma son siempre los decimales («25,555» no son 25.555 €); lo demás, como aNum. */
+  function euros(v) {
+    var s = typeof v === 'string' ? v.replace(/[€\s]/g, '').replace(/^[\u2212\u2013]/, '-') : '';
+    return /^-?\d+,\d+$/.test(s) ? Number(s.replace(',', '.')) : aNum(v);
+  }
+  /** Al céntimo. T1128: el medio céntimo, hacia fuera, como la base (34,995 × 25 = 874,875 → 874,88), aunque la coma flotante diga 874,8749999. */
+  function r2(n) { return (n < 0 ? -Math.round(-n * 100 + 1e-7) : Math.round(n * 100 + 1e-7)) / 100; }
   /** 1.020,50 · con d decimales (2 por defecto). */
   function cifra(n, d) {
     if (d == null) d = 2;
@@ -343,7 +349,7 @@
     }).filter(function (x) { return x.eq.si; }).sort(function (x, y) { return masParecida(x, y) || (x.diseno < y.diseno ? -1 : 1); }) };
   }
 
-  var Q = { aNum: aNum, r2: r2, cifra: cifra, plano: plano, casaCodigo: casaCodigo, nombre: nombre, ajustes: ajustes, telas: telas, fotoMini: fotoMini, costeEur: costeEur, arancelDe: arancelDe, sinEnvio: sinEnvio,
+  var Q = { aNum: aNum, euros: euros, r2: r2, cifra: cifra, plano: plano, casaCodigo: casaCodigo, nombre: nombre, ajustes: ajustes, telas: telas, fotoMini: fotoMini, costeEur: costeEur, arancelDe: arancelDe, sinEnvio: sinEnvio,
     fibraDe: fibraDe, partesDeTexto: partesDeTexto, partesDeDiseno: partesDeDiseno, claseDe: claseDe, familiaDe: familiaDe, productosDe: productosDe, exige: exige, lista: lista,
     equivalencia: equivalencia, equivalentes: equivalentes, parecidas: parecidas, basesDe: basesDe };
   if (typeof module !== 'undefined' && module.exports) module.exports = Q;

@@ -6,7 +6,8 @@
  * estaba en ella sigue su estilo y PROTOCOLO_DISENO, y va apuntado para revisar (CLAUDE.md del módulo). Lo que lee y llama:
  * el contrato con la base (clientes/konamigas/modulos/equipaciones/CONTRATO.md). Las cuentas del stock y de lo incluido las
  * hace la base: aquí solo se enseñan.
- * - Entregas: cada equipo con lo que le falta y su próximo partido; «Piden algo» arriba (bajas por recuperar, la que no
+ * - Entregas: las cifras de arriba son el filtro y el día, la liga y el color están a la vista (T1118); cada equipo con su
+ *   camiseta, lo que le falta y su próximo partido; «Piden algo» arriba (bajas por recuperar, la que no
  *   aparece, defectuosas, atrasadas, sin partido), luego lo que se entrega en su próximo partido y lo que está por pedir. Al
  *   tocarlo, sus jugadoras una por línea con el botón de lo que toca («Preparar», «Entregar»), «Entregar todo el equipo» con
  *   la lista, el pack que le queda, sus dorsales repetidos y el mensaje para la capitana. Al tocar una jugadora, la ficha de
@@ -15,7 +16,8 @@
  * - Pedidos: cuándo pedir, preparar el pedido con el proveedor que hace todos los colores, el pedido para el local, y cada
  *   pedido con sus pasos (confirmar, ha llegado, incompleto), su factura, el extracto en texto y el PDF.
  * - Recuento: color a color en el móvil, con lo que dice la app al lado; lo contado se guarda en el móvil hasta aplicarlo.
- * - Modelos: los modelos, los colores, el catálogo de cada proveedor y el modelo y el pack de cada competición.
+ * - Diseños (T1118): cómo es la camiseta de cada modelo, montada aquí (logo, lema y sponsors en sitios fijos) o con su diseño
+ *   adjunto; sale así en Equipos y en Camisetas (el dibujo, en konamigas/camiseta.js). Debajo, los colores, el catálogo de cada proveedor y el modelo y el pack de cada competición.
  * El árbitro y el gestor: «Camisetas del partido», las de sus partidos, y solo marcar la entrega (y deshacerla el mismo día).
  * Los cálculos (CALC) se prueban en node (herramientas/probar-equipaciones.js). Estilos: los de Ajustes (.aj5-*) y los suyos (.cm6-*).
  */
@@ -23,21 +25,24 @@
   'use strict';
 
   var DE_SOCIO = ['CAMISETAS_EQUIPOS', 'CAMISETAS_LISTA', 'CAMISETAS_AVISOS', 'CAMISETAS_STOCK', 'CAMISETAS_PEDIDOS', 'CAMISETAS_PROVEEDORES', 'CAMISETAS_MODELOS',
-    'CAMISETAS_COMPETICIONES', 'TEMPORADAS', 'COLORES', 'MODELOS', 'CATALOGO', 'PEDIDOS_LINEAS', 'FACTURAS'];
-  var DE_ARBITRO = ['CAMISETAS_PARTIDO'];
+    'CAMISETAS_COMPETICIONES', 'CAMISETAS_DISENOS', 'TEMPORADAS', 'COLORES', 'MODELOS', 'CATALOGO', 'PEDIDOS_LINEAS', 'FACTURAS'];
+  var DE_ARBITRO = ['CAMISETAS_PARTIDO', 'CAMISETAS_DISENOS'];
   var TODO = ['CAMISETAS_EQUIPOS', 'CAMISETAS_LISTA', 'CAMISETAS_AVISOS', 'CAMISETAS_STOCK', 'CAMISETAS_PEDIDOS', 'CAMISETAS_MODELOS', 'CAMISETAS_COMPETICIONES', 'CAMISETAS_PARTIDO'];
   /** Lo que cambia en la base con cada función: se vuelve a leer al acabar. */
   var CAMBIA = {
     camisetas_marcar: TODO, camisetas_recuperar: TODO, camisetas_reponer: TODO, camisetas_talla: TODO, camisetas_dar_libres: TODO,
     camisetas_pedir: TODO.concat(['PEDIDOS_LINEAS']), camisetas_pedir_local: TODO.concat(['PEDIDOS_LINEAS']), camisetas_pedido: ['CAMISETAS_PEDIDOS', 'CAMISETAS_AVISOS', 'PEDIDOS_LINEAS', 'CAMISETAS_PROVEEDORES'],
     camisetas_recibir: TODO.concat(['PEDIDOS_LINEAS']), camisetas_pedido_resto: TODO.concat(['PEDIDOS_LINEAS']), camisetas_recuento: ['CAMISETAS_STOCK', 'CAMISETAS_MODELOS', 'CAMISETAS_AVISOS'],
-    camisetas_sacar: ['CAMISETAS_STOCK', 'CAMISETAS_MODELOS'], camisetas_competicion: TODO.concat(['MODELOS']), camisetas_quitar_cambio: TODO
+    camisetas_sacar: ['CAMISETAS_STOCK', 'CAMISETAS_MODELOS'], camisetas_competicion: TODO.concat(['MODELOS', 'CAMISETAS_DISENOS']), camisetas_quitar_cambio: TODO.concat(['CAMISETAS_DISENOS'])
   };
   var TALLAS = ['XS', 'S', 'M', 'L', 'XL', 'XXL'];
   var DIAS = ['lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado', 'domingo'];
-  var PESTANAS = [['entregas', 'Entregas'], ['stock', 'Stock'], ['pedidos', 'Pedidos'], ['recuento', 'Recuento'], ['modelos', 'Modelos']];
-  var QUE = [['hacer', 'Para hacer', 'Lo que pide algo, por entregar o por pedir'], ['entregar', 'Por entregar'], ['pedir', 'Por pedir'], ['recuperar', 'Por recuperar'], ['todos', 'Todos los equipos']];
-  var JUEGAN = [['', 'Cualquier día'], ['hoy', 'Hoy'], ['manana', 'Mañana'], ['7', 'Los próximos 7 días']];
+  var PESTANAS = [['entregas', 'Entregas'], ['stock', 'Stock'], ['pedidos', 'Pedidos'], ['recuento', 'Recuento'], ['modelos', 'Diseños']];
+  /** T1118 · Las cifras de Entregas, que son el filtro: equipos (hacer y todos) o camisetas (las demás). */
+  var QUE = [['hacer', 'Equipos por hacer'], ['entregar', 'Por entregar'], ['pedir', 'Por pedir'], ['camino', 'En camino'], ['recuperar', 'Por recuperar'], ['todos', 'Todos los equipos']];
+  var JUEGAN = [['', 'Cualquier día'], ['hoy', 'Juegan hoy'], ['manana', 'Juegan mañana'], ['7', 'En los próximos 7 días']];
+  /** Las camisetas de cada cifra, por su QUE (CAMISETAS_LISTA). */
+  var QUE_CAMS = { recuperar: ['recuperar'], no_aparece: ['no_aparece'], quitar: ['quitar'], entregar: ['preparar', 'entregar'], pedir: ['pedir'], camino: ['pedida'] };
   var SALEN = [['Regalada', 'Regalada'], ['Donada', 'Donada'], ['Perdida', 'Perdida'], ['Defectuosa', 'Defectuosa'], ['Otro', 'Otro motivo']];
   var FALTA = [['', 'No sé'], ['Perdida', 'Perdida'], ['Regalada', 'Regalada'], ['Donada', 'Donada'], ['Defectuosa', 'Defectuosa'], ['Otro', 'Otro motivo']];
   /** El color de cada estado (variables de nucleo.css): lo que espera, lo que se hace, lo hecho y lo que falla. */
@@ -148,10 +153,13 @@
     var ini = F.juegan === 'manana' ? sumarDias(h, 1) : h;
     return (equipos || []).filter(function (e) {
       if (F.comp && e.ID_COMPETICION !== F.comp) return false;
+      if (F.liga && e.ID_LIGA !== F.liga) return false;
+      if (F.color && (F.color === '-' ? e.ID_COLOR : e.ID_COLOR !== F.color)) return false;
       if (fin && !(e.PROX_FECHA && e.PROX_FECHA >= ini && e.PROX_FECHA <= fin)) return false;
       var g = grupoDe(e, h);
       if (F.que === 'entregar' && !porEntregar(e)) return false;
       if (F.que === 'pedir' && !n0(e.POR_PEDIR)) return false;
+      if (F.que === 'camino' && !n0(e.PEDIDAS)) return false;
       if (F.que === 'recuperar' && !n0(e.RECUPERAR)) return false;
       if ((!F.que || F.que === 'hacer') && g === 'ok' && !q) return false;
       return casa(e, (camsPorEq || {})[e.ID], q);
@@ -222,19 +230,51 @@
     return t;
   }
 
-  /** ¿El color es claro? Para poner el dorsal de la camiseta dibujada en oscuro o en blanco. Sin color, claro. */
-  function claro(hex) {
-    var h = String(hex || '');
-    if (!/^#[0-9a-f]{6}$/i.test(h)) return true;
-    return (parseInt(h.substr(1, 2), 16) * 299 + parseInt(h.substr(3, 2), 16) * 587 + parseInt(h.substr(5, 2), 16) * 114) / 1000 > 150;
-  }
   /** Cuántas camisetas de un equipo ya tienen su dueña: { hechas, total } (sin bajas ni «Sin camiseta»). */
   function progreso(e) { return { hechas: n0(e.ENTREGADAS), total: n0(e.CAMISETAS) }; }
-  /** Cuántos equipos salen con cada «Qué enseñar», con los demás filtros y lo buscado: { hacer: n, entregar: n, … }. */
+  /** Lo de cada cifra con los demás filtros puestos: equipos en hacer y todos; camisetas en las demás. */
   function cuentas(equipos, F, q, camsPorEq, h) {
-    var r = {};
-    QUE.forEach(function (x) { r[x[0]] = filtrarEquipos(equipos, Object.assign({}, F, { que: x[0] }), q, camsPorEq, h).length; });
-    return r;
+    var de = function (que) { return filtrarEquipos(equipos, Object.assign({}, F, { que: que }), q, camsPorEq, h); };
+    var todos = de('todos'), r = resumen(todos, h);
+    return { hacer: de('hacer').length, entregar: r.entregar, pedir: r.pedir, camino: r.camino, recuperar: r.recuperar, todos: todos.length, llegan: r.llegan };
+  }
+  /** T1118 · Las camisetas que se dibujan en la fila de un equipo: las de la cifra elegida o, en «hacer» y «todos», las de lo
+   *  más urgente que tenga. { que, cams } o null si no le falta nada. */
+  function camsFila(cams, que) {
+    var de = function (k) { return (cams || []).filter(function (c) { return QUE_CAMS[k].indexOf(c.QUE) >= 0; }).sort(ordenDorsal); };
+    var ks = QUE_CAMS[que] ? [que] : Object.keys(QUE_CAMS);
+    for (var i = 0; i < ks.length; i++) { var l = de(ks[i]); if (l.length) return { que: ks[i], cams: l }; }
+    return null;
+  }
+  /** Las opciones de un filtro, de lo que hay en los equipos: [[id, nombre]], por nombre. */
+  function opcionesDe(equipos, id, nombre) {
+    var v = {};
+    (equipos || []).forEach(function (e) { if (e[id]) v[e[id]] = e[nombre] || e[id]; });
+    return Object.keys(v).map(function (k) { return [k, v[k]]; }).sort(function (a, b) { return String(a[1]).localeCompare(String(b[1]), 'es', { numeric: true }); });
+  }
+
+  /* ---------- diseños (T1118) ---------- */
+
+  /** Quita un sponsor del diseño: su sitio se queda vacío y los que van detrás bajan un número. */
+  function quitarSponsor(d, i) {
+    d.sp.splice(i, 1);
+    ['f', 'e'].forEach(function (l) {
+      Object.keys(d[l]).forEach(function (k) { var q = d[l][k][0]; if (/^\d+$/.test(q)) d[l][k][0] = +q === i ? '' : +q > i ? String(q - 1) : q; });
+    });
+    return d;
+  }
+  /** Lo que se guarda: sin los sponsors que se han quedado sin nombre ni logo. */
+  function limpiarDiseno(d) {
+    d = JSON.parse(JSON.stringify(d));
+    for (var i = d.sp.length - 1; i >= 0; i--) { d.sp[i].n = String(d.sp[i].n || '').trim(); if (!d.sp[i].n && !d.sp[i].i) quitarSponsor(d, i); }
+    return d;
+  }
+  /** Un sponsor nuevo sale en el primer sitio libre de delante, para que se vea al momento. */
+  function colocarSponsor(d, i) {
+    var ya = ['f', 'e'].some(function (l) { return Object.keys(d[l]).some(function (k) { return d[l][k][0] === String(i); }); });
+    var libre = ['bajo', 'centro', 'manga', 'alto'].filter(function (k) { return d.f[k][0] === ''; })[0];
+    if (!ya && libre) d.f[libre][0] = String(i);
+    return d;
   }
   /** Los dorsales que llevan dos o más jugadoras de un equipo, con sus nombres: «El 7 lo llevan Ana y Laia». */
   function repetidosTxt(cams) {
@@ -443,7 +483,8 @@
     gruposEquipos: gruposEquipos, partidoTxt: partidoTxt, lleva: lleva, botonFila: botonFila, estadoTxt: estadoTxt, acciones: acciones, seCobra: seCobra,
     mensajeEquipo: mensajeEquipo, cuadro: cuadro, pasoN: pasoN, pasoTxt: pasoTxt, enMarcha: enMarcha, proveedoresPara: proveedoresPara, contacto: contacto,
     extracto: extracto, resumenTallas: resumenTallas, filasRecuento: filasRecuento, baseRecuento: baseRecuento, diferencias: diferencias, leerPack: leerPack,
-    anterior: anterior, partidosArbitro: partidosArbitro, claro: claro, progreso: progreso, cuentas: cuentas, repetidosTxt: repetidosTxt, mensajeRecuperar: mensajeRecuperar,
+    anterior: anterior, partidosArbitro: partidosArbitro, progreso: progreso, cuentas: cuentas, camsFila: camsFila, opcionesDe: opcionesDe,
+    quitarSponsor: quitarSponsor, limpiarDiseno: limpiarDiseno, colocarSponsor: colocarSponsor, repetidosTxt: repetidosTxt, mensajeRecuperar: mensajeRecuperar,
     equipoAEquipo: equipoAEquipo, entregadasPedido: entregadasPedido, lineasLocal: lineasLocal, tablaStock: tablaStock, historia: historia, limpio: limpio, euros: euros, fecha: fecha, diaCorto: diaCorto, corto: corto,
     CAMBIA: CAMBIA, DE_SOCIO: DE_SOCIO, DE_ARBITRO: DE_ARBITRO };
   if (typeof module !== 'undefined' && module.exports) { module.exports = CALC; return; }
@@ -467,13 +508,6 @@
   var CLAVE = 'konamigas-camisetas';
   function nada() {}
   function pill(t, c) { return '<span class="aj5-pill" style="--c:var(--estado-' + (c || 'ni') + ')">' + texto(t) + '</span>'; }
-  /** La camiseta dibujada, del color del equipo y con el dorsal encima (como en la versión del núcleo): se reconoce de un vistazo. */
-  function camiseta(hex, dorsal, peq) {
-    var ok = /^#[0-9a-f]{6}$/i.test(String(hex || ''));
-    return '<span class="cm6-cami' + (peq ? ' cm6-cami-p' : '') + (claro(hex) ? ' cm6-cami-clara' : '') + '" aria-hidden="true"' + (ok ? ' style="--cm-c:' + hex + '"' : '') + '>' +
-      '<svg viewBox="0 0 24 24"><path d="M6.5 3 1.5 6.2l2.1 4.2 2.9-1.1V21.5h11V9.3l2.9 1.1 2.1-4.2L17.5 3c-.7 1.7-2.8 2.8-5.5 2.8S7.2 4.7 6.5 3z"/></svg>' +
-      '<b' + (String(dorsal || '').length > 1 ? ' class="cm6-cami-2"' : '') + '>' + texto(dorsal || '–') + '</b></span>';
-  }
   function barra(h, t) { return '<span class="cm6-avbar" aria-hidden="true"><i style="width:' + (t ? Math.round(100 * h / t) : 100) + '%"></i></span>'; }
   function muestra(hex) { return '<span class="cm6-muestra" style="--m:' + texto(hex || 'transparent') + '"></span>'; }
 
@@ -494,7 +528,7 @@
         if (/^CMS/.test(fi)) ABRIR = fi; else S.sel = fi;
         url.searchParams.delete('ficha'); history.replaceState(history.state, '', url.pathname + url.search);
       }
-      var DESHACER = null, RELOJ = null;
+      var DESHACER = null, RELOJ = null, D = null; // D: el diseño que se está cambiando (T1118)
       function leerLocal(k) { try { return localStorage.getItem(CLAVE + '_' + k) || ''; } catch (e) { return ''; } }
       function guardarLocal(k, v) { try { localStorage.setItem(CLAVE + '_' + k, v); } catch (e) {} }
 
@@ -513,6 +547,7 @@
       function preparar() {
         var h = hoy();
         M.h = h;
+        M.disenos = window.KN_CAMISETA.porModelo(filas('CAMISETAS_DISENOS'));
         if (!SOCIO) { M.partidos = partidosArbitro(filas('CAMISETAS_PARTIDO'), h); return; }
         M.temps = filas('TEMPORADAS');
         M.temp = M.temps.filter(function (t) { return t.ID === S.temp; })[0] || temporadaDe(M.temps, h);
@@ -530,7 +565,7 @@
         M.pedidos = filas('CAMISETAS_PEDIDOS');
         M.provs = filas('CAMISETAS_PROVEEDORES');
         M.modelos = filas('CAMISETAS_MODELOS');
-        M.colores = filas('COLORES');
+        M.colores = filas('COLORES'); M.ixColor = indice(M.colores);
         M.catalogo = filas('CATALOGO');
         M.lineas = filas('PEDIDOS_LINEAS');
         if (!S.modelo || !M.modelos.some(function (m) { return m.ID === S.modelo; })) {
@@ -538,6 +573,14 @@
           S.modelo = (conStock[0] || M.modelos[0] || {}).ID || '';
         }
       }
+      /** T1118 · La camiseta de una fila (con su modelo y su color): la de una jugadora por detrás, con su dorsal; la de un equipo
+       *  o un color, por delante. */
+      function dibujo(x, lado, mini) {
+        return window.KN_CAMISETA.dibujo({ hex: x.COLOR_HEX, tinta: x.ESTAMPADO || ((M.ixColor || {})[x.ID_COLOR] || {}).ESTAMPADO, diseno: M.disenos[x.ID_MODELO], lado: lado, dorsal: lado === 'e' ? x.DORSAL : null, mini: mini });
+      }
+      function camiseta(c, grande) { return dibujo(c, 'e', !grande); }
+      function camisetaEq(e, grande) { return dibujo(e, 'f', !grande); }
+      function camisetaColor(id, hex) { return dibujo({ ID_COLOR: id, COLOR_HEX: hex, ID_MODELO: S.modelo }, 'f', true); }
       function llamar(fn, args) {
         return ctx.llamar(fn, [args]).then(function (r) { return T.refrescar(CAMBIA[fn] || [], true).catch(nada).then(function () { return r; }); });
       }
@@ -554,16 +597,17 @@
       function pintar() {
         if (!ctx.abierta()) return;
         preparar();
+        if (D) { if (!cuerpo.querySelector('.cm6-dis')) pintarDiseno(); return; } // T1118: lo que se está diseñando no se pisa al llegar datos
         if (!SOCIO) { cuerpo.innerHTML = S.partido ? htmlPartido() : htmlPartidos(); return; }
         [].forEach.call(el.querySelectorAll('[data-tab]'), function (b) { b.setAttribute('aria-selected', b.getAttribute('data-tab') === S.tab ? 'true' : 'false'); });
         var ts = $('cm-temp');
-        ts.innerHTML = opciones(M.temps.slice().sort(function (a, b) { return String(b.FECHA_INICIO).localeCompare(String(a.FECHA_INICIO)); }).map(function (t) { return [t.ID, 'Temporada ' + t.NOMBRE]; }), S.temp);
-        // T1103 · En el diseño nuevo, dentro de Filtros (como Equipos): Entregas ya tiene ese botón; Pedidos y Modelos llevan el de la barra.
+        ts.innerHTML = opciones(tempsOrden().map(function (t) { return [t.ID, 'Temporada ' + t.NOMBRE]; }), S.temp);
+        // T1103 · En el diseño nuevo, dentro de Filtros (como Equipos): Entregas ya tiene ese botón; Pedidos y Diseños llevan el de la barra.
         var conTemp = M.temps.length > 1 && ['stock', 'recuento'].indexOf(S.tab) < 0, deOtra = conTemp && otraTemp();
         $('cm-temp-l').hidden = !!ctx.disenoNuevo || !conTemp;
         $('cm-filtros').hidden = !ctx.disenoNuevo || !conTemp || S.tab === 'entregas';
-        $('cm-filtros-t').textContent = 'Filtros' + (deOtra && S.tab !== 'entregas' ? ' (1)' : '');
-        $('cm-chips').innerHTML = deOtra ? '<button type="button" class="eq5-chip" data-quitar-temp>' + texto('Temporada ' + M.temp.NOMBRE) + ' <span aria-hidden="true">' + window.UN.icono('x') + '</span></button>' : '';
+        $('cm-filtros-t').textContent = 'Filtros' + (deOtra ? ' (1)' : '');
+        $('cm-chips').innerHTML = deOtra && S.tab !== 'entregas' ? '<button type="button" class="eq5-chip" data-quitar-temp>' + texto('Temporada ' + M.temp.NOMBRE) + ' <span aria-hidden="true">' + window.UN.icono('x') + '</span></button>' : '';
         var html = S.tab === 'stock' ? htmlStock() : S.tab === 'pedidos' ? htmlPedidos() : S.tab === 'recuento' ? htmlRecuento() : S.tab === 'modelos' ? htmlModelos() : htmlEntregas();
         cuerpo.innerHTML = html;
         if (S.tab === 'pedidos' && S.pedido) registro(S.pedido);
@@ -573,48 +617,56 @@
       /* ---------- entregas ---------- */
 
       function htmlEntregas() {
-        var h = M.h, r = resumen(M.equipos, h);
-        var comps = M.compsT.filter(function (c) { return M.equipos.some(function (e) { return e.ID_COMPETICION === c.ID; }); });
-        if (S.F.comp && !comps.some(function (c) { return c.ID === S.F.comp; })) S.F.comp = '';
-        var cab = '<div class="cm6-cifras">' + cifra(r.entregar, 'camisetas por entregar') + cifra(r.pedir, 'por pedir') + cifra(r.recuperar, 'por recuperar de bajas', '', r.recuperar ? 'cm6-mal' : '') +
-          cifra(r.camino, 'en camino' + (r.llegan ? ', llegan el ' + fecha(r.llegan, true) : '')) + '</div>';
-        var mandos = '<div class="cm6-mandos"><label class="aj5-busca cm6-busca" data-cab-buscar><span class="u-oculto">Buscar equipo, jugadora, color o «7M»</span><input type="search" id="cm-busca" autocomplete="off" placeholder="Equipo o jugadora" value="' + texto(S.busca) + '"></label>' +
-          '<button type="button" class="u-btn" data-filtros data-cab-filtrar>' + ICO.filtro + '<span>Filtros' + (nFiltros() ? ' (' + nFiltros() + ')' : '') + '</span></button></div>';
-        M.compsCon = comps;
-        var cu = cuentas(M.equipos, S.F, S.busca, M.camsEq, h);
-        mandos += '<div class="cm6-chips" role="group" aria-label="Qué enseñar">' + QUE.map(function (x) {
-          return '<button type="button" class="cm6-chip" data-que="' + x[0] + '" aria-pressed="' + (S.F.que === x[0]) + '">' + texto(x[1]) + ' <span>' + cu[x[0]] + '</span></button>';
+        var h = M.h, F = S.F;
+        var comps = M.compsT.filter(function (c) { return M.equipos.some(function (e) { return e.ID_COMPETICION === c.ID; }); }).map(function (c) { return [c.ID, c.NOMBRE]; });
+        var ligas = opcionesDe(M.equipos, 'ID_LIGA', 'LIGA'), cols = opcionesDe(M.equipos, 'ID_COLOR', 'COLOR');
+        if (M.equipos.some(function (e) { return !e.ID_COLOR; })) cols.push(['-', 'Sin color']);
+        [['comp', comps], ['liga', ligas], ['color', cols]].forEach(function (x) { if (F[x[0]] && !x[1].some(function (o) { return o[0] === F[x[0]]; })) F[x[0]] = ''; });
+        if (!QUE.some(function (x) { return x[0] === F.que; })) F.que = 'hacer';
+        var cu = cuentas(M.equipos, F, S.busca, M.camsEq, h);
+        var cab = '<div class="cm6-filtro" role="group" aria-label="Qué enseñar">' + QUE.map(function (x) {
+          return '<button type="button" data-que="' + x[0] + '" aria-pressed="' + (F.que === x[0]) + '"' + (x[0] === 'recuperar' && cu.recuperar ? ' class="cm6-mal"' : '') + '><b>' + cu[x[0]] + '</b>' + texto(x[1]) + (x[0] === 'camino' && cu.llegan ? '<small>Llegan el ' + fecha(cu.llegan, true) + '</small>' : '') + '</button>';
         }).join('') + '</div>';
+        var filtro = function (k, et, ops) { return ops.length < 2 && !F[k] ? '' : '<select class="cm6-sel' + (F[k] ? ' on' : '') + '" id="cm-f-' + k + '" data-filtro="' + k + '" aria-label="' + texto(et) + '">' + opciones(ops, F[k], k === 'juegan' ? undefined : et) + '</select>'; };
+        var hayTemp = !!ctx.disenoNuevo && M.temps.length > 1;
+        var mandos = '<div class="cm6-mandos cm6-fila-f"><label class="aj5-busca cm6-busca" data-cab-buscar><span class="u-oculto">Buscar equipo, jugadora, color o «7M»</span><input type="search" id="cm-busca" autocomplete="off" placeholder="Equipo o jugadora" value="' + texto(S.busca) + '"></label>' +
+          filtro('juegan', 'Cuándo juegan', JUEGAN) + filtro('liga', 'Todas las ligas', ligas) + filtro('color', 'Cualquier color', cols) + (comps.length > 1 ? filtro('comp', 'Todas las competiciones', comps) : '') +
+          (hayTemp ? '<select class="cm6-sel' + (otraTemp() ? ' on' : '') + '" id="cm-temp-f" aria-label="Temporada">' + opciones(tempsOrden().map(function (t) { return [t.ID, 'Temporada ' + t.NOMBRE]; }), S.temp) + '</select>' : '') +
+          (S.busca || F.juegan || F.liga || F.color || F.comp ? '<button type="button" class="u-btn u-btn-texto" data-limpiar>Quitar filtros</button>' : '') + '</div>';
         var lst = filtrarEquipos(M.equipos, S.F, S.busca, M.camsEq, h);
         var g = gruposEquipos(lst, h);
         var resto = M.equipos.filter(function (e) { return grupoDe(e, h) === 'ok'; }).length;
-        var tabla = !M.equipos.length ? vacio('Aún no hay camisetas esta temporada', 'Salen solas cuando cada equipo elige su color y su competición tiene modelo (pestaña Modelos).') :
-          !g.length ? vacio('Nada que hacer con estos filtros', S.busca ? 'Nada casa con «' + S.busca + '».' : 'Todo está entregado.') :
-          '<div class="aj5-lista"><table class="u-tabla aj5-t cm6-t"><thead><tr><th>Equipo</th><th>Qué le falta</th><th class="cm6-pc">Próximo partido</th></tr></thead><tbody>' +
+        var tabla = !M.equipos.length ? vacio('Aún no hay camisetas esta temporada', 'Salen solas cuando cada equipo elige su color y su competición tiene modelo (pestaña Diseños).') :
+          !g.length ? vacio('Nada que hacer con estos filtros', S.busca ? 'Nada casa con «' + S.busca + '».' : F.juegan || F.liga || F.color || F.comp ? 'Quita alguno para ver más equipos.' : 'Todo está entregado.') :
+          '<div class="aj5-lista"><table class="u-tabla aj5-t cm6-t cm6-te"><thead><tr><th>Equipo</th><th>Qué le falta</th><th class="cm6-pc">Próximo partido</th></tr></thead><tbody>' +
           g.map(function (x) {
             return '<tr class="aj5-grp"><td colspan="3">' + texto(x.titulo) + '</td></tr>' + x.filas.map(function (e) {
               var q = queFalta(e, M.camsEq[e.ID], h), p = partidoTxt(e, h), q0 = q[0] || { t: 'Todo entregado', d: '' };
-              return '<tr data-sel="' + texto(e.ID) + '" tabindex="0"' + (S.sel === e.ID ? ' aria-current="true"' : '') + ' style="--m:' + texto(e.COLOR_HEX || 'transparent') + '" class="cm6-eq' + (esBaja(e) ? ' aj5-baja' : '') + '">' +
-                '<td><b>' + texto(e.NOMBRE) + '</b><small>' + texto(esBaja(e) ? 'De baja' : e.LIGA || e.COMPETICION) + '</small>' + (progreso(e).total ? '<small>' + progreso(e).hechas + ' de ' + progreso(e).total + ' entregadas</small>' : '') +
-                  (progreso(e).total && !esBaja(e) ? barra(progreso(e).hechas, progreso(e).total) : '') + '</td>' +
-                '<td><b class="' + (q0.c === 'bl' ? 'cm6-rojo' : q0.c === 'pr' ? 'cm6-ambar' : '') + '">' + texto(q0.t) + (q.length > 1 ? ' <span class="aj5-suave">y ' + (q.length - 1) + ' más</span>' : '') + '</b><small>' + texto(q0.d) + '</small></td>' +
+              var fc = camsFila(M.camsEq[e.ID], F.que), pr = progreso(e);
+              if (QUE_CAMS[F.que] && fc) q0 = { t: fc.cams.length + ' ' + QUE.filter(function (y) { return y[0] === F.que; })[0][1].toLowerCase(), d: F.que === 'camino' && e.LLEGAN ? 'Llegan el ' + fecha(e.LLEGAN, true) : '', c: F.que === 'recuperar' ? 'bl' : '' };
+              var mas = QUE_CAMS[F.que] ? 0 : q.length - 1;
+              return '<tr data-sel="' + texto(e.ID) + '" tabindex="0"' + (S.sel === e.ID ? ' aria-current="true"' : '') + ' class="cm6-eq' + (esBaja(e) ? ' aj5-baja' : '') + '">' +
+                '<td><span class="cm6-e">' + camisetaEq(e) + '<span><b>' + texto(e.NOMBRE) + '</b><small>' + texto(esBaja(e) ? 'De baja' : e.LIGA || e.COMPETICION) + '</small>' + (pr.total ? '<small>' + pr.hechas + ' de ' + pr.total + ' entregadas</small>' : '') +
+                  (pr.total && !esBaja(e) ? barra(pr.hechas, pr.total) : '') + '</span></span></td>' +
+                '<td>' + (fc ? '<span class="cm6-minis">' + fc.cams.slice(0, 4).map(function (c) { return camiseta(c); }).join('') + (fc.cams.length > 4 ? '<i>+' + (fc.cams.length - 4) + '</i>' : '') + '</span>' : '') +
+                  '<b class="' + (q0.c === 'bl' ? 'cm6-rojo' : q0.c === 'pr' ? 'cm6-ambar' : '') + '">' + texto(q0.t) + (mas > 0 ? ' <span class="aj5-suave">y ' + mas + ' más</span>' : '') + '</b><small>' + texto(q0.d) + '</small></td>' +
                 '<td class="cm6-pc">' + texto(p.t) + '<small class="' + (p.sin ? 'cm6-ambar' : '') + '">' + texto(p.d) + '</small></td></tr>';
             }).join('');
           }).join('') + '</tbody></table>' + (resto && S.F.que === 'hacer' && !S.busca ? '<p class="aj5-nota">' + plural(resto, 'equipo más lo tiene', 'equipos más lo tienen') + ' todo entregado. <button type="button" class="u-btn u-btn-texto" data-que="todos">Ver todos</button></p>' : '') + '</div>';
         var e = S.sel && M.ixEq[S.sel];
         return cab + mandos + marco(tabla, e ? fichaEquipo(e) : '');
       }
-      function nFiltros() { return !!S.F.juegan + !!S.F.comp + otraTemp(); }
+      function tempsOrden() { return M.temps.slice().sort(function (a, b) { return String(b.FECHA_INICIO).localeCompare(String(a.FECHA_INICIO)); }); }
       /** T1103 · En el diseño nuevo, si la temporada elegida no es la de ahora: cuenta como un filtro y se ve su nombre. */
       function otraTemp() { return !!ctx.disenoNuevo && !!M.temp && M.temp.ID !== (temporadaDe(M.temps, hoy()) || {}).ID; }
-      function ponerTemp(id) { S.temp = id; S.sel = ''; S.pedido = ''; S.F.comp = ''; }
+      function ponerTemp(id) { S.temp = id; S.sel = ''; S.pedido = ''; S.F.comp = S.F.liga = S.F.color = ''; }
       function fichaEquipo(e) {
         var h = M.h, cams = (M.camsEq[e.ID] || []).slice().sort(ordenDorsal), ll = lleva(e, h);
         var act = cams.filter(function (c) { return c.QUE !== 'sin'; }), hechas = act.filter(function (c) { return c.QUE === 'hecha'; });
         var ver = S.todas ? act : act.filter(function (c) { return c.QUE !== 'hecha' || noCoinciden([c]).length; });
         var prep = cams.filter(function (c) { return c.QUE === 'entregar'; });
         var avs = M.avisos.filter(function (a) { return a.ID_INSCRIPCION_EQUIPO === e.ID; });
-        return '<div class="aj5-fcab cm6-fcab" style="--m:' + texto(e.COLOR_HEX || 'transparent') + '"><div><h2>' + texto(e.NOMBRE) + '</h2><span class="aj5-suave">' +
+        return '<div class="aj5-fcab eq5-fcab">' + camisetaEq(e, true) + '<div><h2>' + texto(e.NOMBRE) + '</h2><span class="aj5-suave">' +
             texto([esBaja(e) ? 'De baja' : e.LIGA, [e.MODELO, e.COLOR ? String(e.COLOR).toLowerCase() : ''].filter(Boolean).join(', ')].filter(Boolean).join('. ')) + '</span>' +
             (progreso(e).total && !esBaja(e) ? '<span class="cm6-avance"><b>' + progreso(e).hechas + ' de ' + progreso(e).total + '</b> entregadas' + barra(progreso(e).hechas, progreso(e).total) + '</span>' : '') + '</div></div>' +
           (n0(e.RECUPERAR) ? '<div class="aj5-toca"><div><b>' + plural(n0(e.RECUPERAR), 'camiseta por recuperar', 'camisetas por recuperar') + '</b>De jugadoras que se han dado de baja. Al devolverla, toca su nombre › «La ha devuelto».</div>' +
@@ -623,7 +675,7 @@
           avs.filter(function (a) { return a.TIPO !== 'hoy'; }).map(function (a) { return '<div class="aj5-toca"><div><b>' + texto(a.TITULO.replace(e.NOMBRE + ': ', '')) + '</b>' + texto(a.DETALLE) + '</div></div>'; }).join('') +
           ap('Jugadoras', String(act.length), (ver.length ? ver.map(function (c) {
             var b = botonFila(c);
-            return '<div class="aj5-per cm6-jug" data-cam="' + texto(c.ID) + '" role="button" tabindex="0"' + (b ? ' data-desliza="' + b.t + '"' : '') + '>' + camiseta(c.COLOR_HEX, c.DORSAL, true) + '<span><b>' + texto(c.NOMBRE) + '</b><small>' + (c.DORSAL != null && c.DORSAL !== '' ? 'Dorsal ' + texto(c.DORSAL) + ', talla ' : 'Talla ') + texto(c.TALLA) +
+            return '<div class="aj5-per cm6-jug" data-cam="' + texto(c.ID) + '" role="button" tabindex="0"' + (b ? ' data-desliza="' + b.t + '"' : '') + '>' + camiseta(c) + '<span><b>' + texto(c.NOMBRE) + '</b><small>' + (c.DORSAL != null && c.DORSAL !== '' ? 'Dorsal ' + texto(c.DORSAL) + ', talla ' : 'Talla ') + texto(c.TALLA) +
               (si(c.PERSONALIZADA) && c.PRECIO ? ', personalizada' : '') + '</small></span><span class="aj5-fin">' +
               (b ? '<button type="button" class="u-btn cm6-marca" data-desliza-boton data-marcar="' + texto(c.ID) + '" data-estado="' + b.estado + '" data-visto="' + texto(c.ESTADO) + '" style="--c:var(--estado-' + COLOR_ESTADO[b.estado] + ')">' + b.t + '</button>'
                 : '<span class="cm6-est cm6-e-' + texto(c.QUE) + '">' + texto(estadoTxt(c)) + (c.QUE === 'hecha' && c.FECHA_ENTREGA ? '<small>' + fecha(c.FECHA_ENTREGA, true) + '</small>' : c.QUE === 'pedida' ? '<small>' + (si(c.PEDIDO_LLEGADO) ? 'Pendiente con el proveedor' : c.PEDIDO_LLEGA ? 'Llega el ' + fecha(c.PEDIDO_LLEGA, true) : 'Pedida') + '</small>' : '') + '</span>') +
@@ -641,7 +693,7 @@
 
       function fichaCamiseta(id) {
         var c = M.ixCam[id]; if (!c) return;
-        ventana('<div class="cm6-fcami">' + camiseta(c.COLOR_HEX, c.DORSAL) + '<h2 id="cm-vt">' + texto(c.NOMBRE) + '</h2></div><p class="u-nota">' + texto(c.EQUIPO + ', talla ' + c.TALLA + (c.COLOR ? ', ' + String(c.COLOR).toLowerCase() : '')) + '</p>' +
+        ventana('<div class="cm6-fcami">' + camiseta(c, true) + '<h2 id="cm-vt">' + texto(c.NOMBRE) + '</h2></div><p class="u-nota">' + texto(c.EQUIPO + ', talla ' + c.TALLA + (c.COLOR ? ', ' + String(c.COLOR).toLowerCase() : '')) + '</p>' +
           '<p>' + pill(estadoTxt(c), COLOR_ESTADO[c.ESTADO]) + (si(c.PERSONALIZADA) ? ' ' + pill('Personalizada' + (c.PRECIO ? ', ' + euros(c.PRECIO) : ''), 'pr') : '') + '</p>' +
           (si(c.NO_COINCIDE) ? '<p class="aj5-nota">Se ha inscrito con <b>' + texto(corto(nueva(c).d, nueva(c).t)) + '</b> y su camiseta es ' + texto(corto(c.DORSAL, c.TALLA)) + '.' +
             (c.ESTADO === 'Pedida' ? ' Cuando llegue, decide qué hacer con ella.' : '') + '</p>' : '') +
@@ -718,7 +770,7 @@
       function formTodo(e) {
         var prep = (M.camsEq[e.ID] || []).filter(function (c) { return c.QUE === 'entregar'; }).sort(ordenDorsal);
         formulario('Entregar todo el equipo', e.NOMBRE, '<div class="cm6-lista-ck">' + prep.map(function (c) {
-          return '<label class="aj5-check"><input type="checkbox" name="f-c" value="' + texto(c.ID) + '" data-visto="' + texto(c.ESTADO) + '" checked>' + camiseta(c.COLOR_HEX, c.DORSAL, true) + '<span><b>' + texto(corto(c.DORSAL, c.TALLA)) + '</b> ' + texto(c.NOMBRE) + '</span></label>';
+          return '<label class="aj5-check"><input type="checkbox" name="f-c" value="' + texto(c.ID) + '" data-visto="' + texto(c.ESTADO) + '" checked>' + camiseta(c) + '<span><b>' + texto(corto(c.DORSAL, c.TALLA)) + '</b> ' + texto(c.NOMBRE) + '</span></label>';
         }).join('') + '</div><p class="aj5-nota">Quita las que no se lleven hoy.</p>', 'Entregarlas', function () {
           var ids = [].map.call(vent.querySelectorAll('input[name="f-c"]:checked') || [], function (x) { return x.value; });
           if (!ids.length) throw new Error('Marca alguna.');
@@ -757,10 +809,10 @@
         h += '<div class="cm6-solo-pc"><div class="cm6-chips" role="group" aria-label="Qué contar">' + [['local', 'En el local'], ['libres', 'Libres']].map(function (x) {
             return '<button type="button" class="cm6-chip" data-ver-stock="' + x[0] + '" aria-pressed="' + ((S.verStock || 'local') === x[0]) + '">' + x[1] + '</button>'; }).join('') + '</div>' +
           (tb.filas.length ? '<div class="aj5-lista"><table class="u-tabla aj5-t cm6-tstock"><thead><tr><th>Color</th>' + tb.columnas.map(function (k) { return '<th class="num">' + texto(k) + '</th>'; }).join('') + '<th class="num">Total</th></tr></thead><tbody>' +
-            tb.filas.map(function (r) { return '<tr><td>' + muestra(r.hex) + texto(r.nombre) + '</td>' + r.celdas.map(function (n) { return '<td class="num' + (n < 0 ? ' cm6-rojo' : '') + '">' + (n || '') + '</td>'; }).join('') + '<td class="num"><b>' + r.total + '</b></td></tr>'; }).join('') +
+            tb.filas.map(function (r) { return '<tr><td><span class="cm6-c">' + camisetaColor(r.id, r.hex) + texto(r.nombre) + '</span>' + '</td>' + r.celdas.map(function (n) { return '<td class="num' + (n < 0 ? ' cm6-rojo' : '') + '">' + (n || '') + '</td>'; }).join('') + '<td class="num"><b>' + r.total + '</b></td></tr>'; }).join('') +
             '</tbody></table></div>' : '<p class="aj5-nota">Ninguna libre de este modelo.</p>') + '</div>';
         return h + '<div class="cm6-solo-movil">' + cs.map(function (c) {
-          return '<section class="aj5-ap cm6-color"><h3>' + muestra(c.hex) + texto(c.nombre) + ' <span>' + plural(c.local, 'en el local', 'en el local') + ', ' + plural(c.libres, 'libre', 'libres') + (c.camino ? ', ' + c.camino + ' en camino' : '') + '</span></h3>' +
+          return '<section class="aj5-ap cm6-color"><h3>' + camisetaColor(c.id, c.hex) + texto(c.nombre) + ' <span>' + plural(c.local, 'en el local', 'en el local') + ', ' + plural(c.libres, 'libre', 'libres') + (c.camino ? ', ' + c.camino + ' en camino' : '') + '</span></h3>' +
             '<div class="cm6-cuadro">' + c.filas.map(function (s) {
               var mal = n0(s.LOCAL) < 0 || n0(s.LIBRES) < 0;
               return '<div class="cm6-celda' + (mal ? ' cm6-mal' : n0(s.LIBRES) > 0 ? ' cm6-libre' : '') + '" title="' + texto(corto(s.DORSAL, s.TALLA) + ': ' + n0(s.LOCAL) + ' en el local, ' + n0(s.RESERVADAS) + ' apartadas, ' + n0(s.LIBRES) + ' libres' + (n0(s.EN_CAMINO) ? ', ' + n0(s.EN_CAMINO) + ' en camino' : '')) + '">' +
@@ -866,7 +918,7 @@
         var ops = opcionesProv(modelo, coloresPorPedir(modelo)), bueno = ops.filter(function (o) { return !o[2]; });
         var def = bueno.some(function (o) { return o[0] === m.ID_PROVEEDOR; }) ? m.ID_PROVEEDOR : (bueno[0] || [])[0] || '';
         formulario('Preparar el pedido', m.NOMBRE + ': ' + plural(n0(m.POR_PEDIR), 'camiseta por pedir', 'camisetas por pedir') + (n0(m.DEL_LOCAL) ? ' (antes se dan ' + n0(m.DEL_LOCAL) + ' del local)' : ''),
-          campo('Proveedor', sel('f-prov', ops, def, 'Elige'), bueno.length ? 'Solo los que hacen todos sus colores.' : 'Ninguno hace todos los colores: añádelos a su catálogo en Modelos.') +
+          campo('Proveedor', sel('f-prov', ops, def, 'Elige'), bueno.length ? 'Solo los que hacen todos sus colores.' : 'Ninguno hace todos los colores: añádelos a su catálogo en Diseños.') +
           '<div id="f-contacto"></div>' + campo('Llegada prevista', inp('f-llega', sumarDias(M.h, n0(m.DIAS_ENTREGA) || 20), 'date')) + campo('Notas', inp('f-notas', '', 'text', ' maxlength="200"')),
           'Preparar el pedido', function () {
             if (!val('f-prov')) throw new Error('Elige el proveedor.');
@@ -880,7 +932,7 @@
       }
       function formLocal() {
         var comps = M.compsT.filter(function (c) { return c.ID_MODELO && c.PACK; });
-        if (!comps.length) { ctx.aviso('Ninguna competición de esta temporada tiene modelo y pack: ponlos en Modelos.'); return; }
+        if (!comps.length) { ctx.aviso('Ninguna competición de esta temporada tiene modelo y pack: ponlos en Diseños.'); return; }
         var N = {}, c0 = comps[0];
         formulario('Pedido para el local', 'Antes de que las jugadoras elijan: al llegar quedan libres. De entrada, una de cada dorsal por equipo de ese color; los dorsales bajos se acaban antes, súbelos; los que sobran, a 0.',
           campo('Competición', sel('f-comp', comps.map(function (c) { return [c.ID, c.NOMBRE]; }), c0.ID)) + '<div class="aj5-lista" id="f-rej"></div>' +
@@ -1044,7 +1096,16 @@
       function htmlModelos() {
         var col = indice(M.colores), mods = filas('MODELOS');
         var comps = M.compsT.slice().sort(function (a, b) { return String(a.FECHA_INICIO).localeCompare(String(b.FECHA_INICIO)); });
-        return ap('Competiciones de la temporada', String(comps.length), comps.length ? comps.map(function (c) {
+        var conHex = M.colores.filter(function (c) { return window.KN_CAMISETA.color(c.COLOR_HEX); });
+        return '<div class="cm6-mods">' + mods.map(function (m, n) {
+            var x = M.modelos.filter(function (y) { return y.ID === m.ID; })[0] || {}, usos = usosModelo(comps, m.ID);
+            var e = M.equipos.filter(function (y) { return y.ID_MODELO === m.ID && y.COLOR_HEX; })[0], c = e || conHex[n % (conHex.length || 1)] || {};
+            var v = { ID_MODELO: m.ID, ID_COLOR: c.ID_COLOR || c.ID, COLOR_HEX: c.COLOR_HEX, DORSAL: '10' };
+            return '<section class="cm6-mod"><div class="cm6-dos">' + dibujo(v, 'f') + dibujo(v, 'e') + '</div><div class="cm6-mod-t"><h3>' + texto(m.NOMBRE) + '</h3><small>' + texto(usos || 'No la lleva ninguna competición de esta temporada') + '</small>' +
+              '<small>' + texto([m.PRENDA, x.PROVEEDOR ? 'proveedor habitual: ' + x.PROVEEDOR : 'sin proveedor habitual', m.PEDIDO_MINIMO ? 'pedir a partir de ' + m.PEDIDO_MINIMO : '', m.DIAS_ENTREGA ? 'tarda ' + m.DIAS_ENTREGA + ' días' : ''].filter(Boolean).join(', ')) + '</small></div>' +
+              '<div class="n-botones"><button type="button" class="u-btn" data-disenar="' + texto(m.ID) + '">Cambiar el diseño</button><button type="button" class="u-btn u-btn-texto" data-modelo="' + texto(m.ID) + '">Sus datos</button></div></section>';
+          }).join('') + '</div><div class="n-botones cm6-nuevo"><button type="button" class="u-btn" data-modelo="">' + ICO.mas + 'Modelo nuevo</button></div>' +
+          ap('Competiciones de la temporada', String(comps.length), comps.length ? comps.map(function (c) {
             // T0912: el modelo de ahora (desde cuándo, si cambió), el de antes con sus camisetas y el cambio programado.
             return '<div class="aj5-per cm6-comp"><span><b>' + texto(c.NOMBRE) + '</b><small>' + (si(c.INCLUIDA) ? 'Va incluida en otra: usa las camisetas de la suya' : c.MODELO ? (c.DESDE ? '<b>' + texto(c.MODELO) + ' desde el ' + fecha(c.DESDE) + '</b>' : texto(c.MODELO)) + ', ' + plural(n0(c.POR_JUGADORA), 'por jugadora', 'por jugadora') + '. Pack: ' + texto(c.PACK || 'sin pack (todas personalizadas)') : 'Sin modelo') + '</small>' +
               (c.MODELO_ANTES ? '<small>Hasta el ' + fecha(diaAntes(c.DESDE)) + ', ' + texto(c.MODELO_ANTES) + ': ' + plural(n0(c.CAMISETAS_ANTES), 'camiseta', 'camisetas') + '</small>' : '') +
@@ -1054,12 +1115,6 @@
                 (n0(c.CAMISETAS) ? '<button type="button" class="u-btn u-btn-texto" data-cobro="' + texto(c.ID) + '">Equipo a equipo</button>' : '') +
                 '<button type="button" class="u-btn" data-comp="' + texto(c.ID) + '">' + (c.MODELO ? 'Cambiar el modelo' : 'Ponerle modelo') + '</button></span>') + '</div>';
           }).join('') : '<p class="aj5-nota">Esta temporada aún no tiene competiciones (Temporada).</p>') +
-          ap('Modelos', String(mods.length), mods.map(function (m) {
-            var x = M.modelos.filter(function (y) { return y.ID === m.ID; })[0] || {};
-            var usos = usosModelo(comps, m.ID);
-            return '<div class="aj5-per"><span><b>' + texto(m.NOMBRE) + '</b>' + (usos ? '<small>' + texto(usos) + '</small>' : '') + '<small>' + texto([m.PRENDA, x.PROVEEDOR ? 'proveedor habitual: ' + x.PROVEEDOR : 'sin proveedor habitual', m.PEDIDO_MINIMO ? 'pedir a partir de ' + m.PEDIDO_MINIMO : '', m.DIAS_ENTREGA ? 'tarda ' + m.DIAS_ENTREGA + ' días' : ''].filter(Boolean).join(', ')) + '</small></span>' +
-              '<span class="aj5-fin"><button type="button" class="u-btn" data-modelo="' + texto(m.ID) + '">Cambiar el modelo</button></span></div>';
-          }).join('') + '<div class="aj5-bots"><button type="button" class="u-btn" data-modelo="">' + ICO.mas + 'Modelo nuevo</button></div>') +
           ap('Colores', String(M.colores.length), M.colores.map(function (c) {
             return '<div class="aj5-per"><span>' + muestra(c.COLOR_HEX) + ' <b>' + texto(c.NOMBRE) + '</b><small>' + texto([c.CODIGO, c.ESTAMPADO ? 'estampado ' + String(c.ESTAMPADO).toLowerCase() : ''].filter(Boolean).join(', ')) + '</small></span>' +
               '<span class="aj5-fin"><button type="button" class="u-btn" data-color="' + texto(c.ID) + '">Cambiar el color</button></span></div>';
@@ -1071,6 +1126,159 @@
                 '<td class="num">' + (c.PRECIO !== '' && c.PRECIO != null ? euros(c.PRECIO) : '') + '</td><td class="num"><button type="button" class="u-btn u-btn-texto" data-cat="' + texto(c.ID) + '">Cambiar la prenda</button></td></tr>';
             }).join('') + '</table>' : '<p class="aj5-nota">Aún no tiene nada en su catálogo.</p>') + '<div class="aj5-bots"><button type="button" class="u-btn" data-cat="" data-prov="' + texto(p.ID) + '">' + ICO.mas + 'Añadir al catálogo</button></div>');
           }).join('') + '<p class="aj5-nota">Los proveedores, con su contacto, se dan de alta en Economía.</p>';
+      }
+      /* ---------- el diseñador (T1118) ---------- */
+
+      function abrirDiseno(id) {
+        var m = filas('MODELOS').filter(function (x) { return x.ID === id; })[0]; if (!m) return;
+        var e = M.equipos.filter(function (y) { return y.ID_MODELO === id && window.KN_CAMISETA.color(y.COLOR_HEX); })[0];
+        var c = (e && M.ixColor[e.ID_COLOR]) || M.colores.filter(function (x) { return window.KN_CAMISETA.color(x.COLOR_HEX); })[0] || {};
+        D = { id: id, nombre: m.NOMBRE, d: window.KN_CAMISETA.leer(m.DISENO), lado: 'f', color: c.ID || '', antes: [] };
+        pintarDiseno(); window.scrollTo(0, 0);
+      }
+      /** Sale del diseñador (a otra pestaña, si la dice); con cambios sin guardar, pregunta. */
+      function salirDiseno(tab) {
+        var ir = function () { D = null; if (tab) { S.tab = tab; S.sel = ''; S.pedido = ''; guardarLocal('tab', tab); } pintar(); window.scrollTo(0, 0); };
+        if (!D.antes.length) { ir(); return; }
+        window.UN.confirmar({ titulo: '¿Salir sin guardar?', texto: 'Se pierden los cambios en el diseño de ' + D.nombre + '.', accion: 'Salir sin guardar', hacer: function () { return Promise.resolve(); }, hecho: ir });
+      }
+      function caraDiseno(l) {
+        var c = M.ixColor[D.color] || {};
+        return window.KN_CAMISETA.dibujo({ hex: c.COLOR_HEX, tinta: c.ESTAMPADO, diseno: D.d, lado: l, dorsal: l === 'e' ? '10' : null });
+      }
+      function pintarDiseno() {
+        var d = D.d, l = D.lado, montar = d.modo === 'montar', foco = document.activeElement && document.activeElement.id;
+        var SITIO = { alto: 'Arriba', centro: 'Centro', bajo: 'Abajo', manga: 'Manga', cuello: 'Bajo el cuello', debajo: 'Bajo el dorsal' };
+        var TIPOS = 'image/png,image/svg+xml,image/webp';
+        var que = [['', 'Nada'], ['K', 'Logo K.'], ['lema', 'Cool girls play football']].concat(d.sp.map(function (s, i) { return [String(i), s.n || 'Sponsor ' + (i + 1)]; }));
+        var col = M.ixColor[D.color] || {};
+        var izq = '<div class="cm6-lienzo"><div class="cm6-lados">' + [['f', 'Por delante'], ['e', 'Por detrás']].map(function (x) {
+            return '<button type="button" id="cm-d-lado-' + x[0] + '" data-d-lado="' + x[0] + '" aria-pressed="' + (l === x[0]) + '">' + caraDiseno(x[0]) + '<span>' + x[1] + '</span></button>'; }).join('') + '</div>' +
+          '<div class="cm6-colores" role="group" aria-label="Verla en otro color">' + M.colores.filter(function (c) { return window.KN_CAMISETA.color(c.COLOR_HEX); }).map(function (c) {
+            return '<button type="button" id="cm-d-c-' + texto(c.ID) + '" data-d-color="' + texto(c.ID) + '" aria-pressed="' + (D.color === c.ID) + '" style="--m:' + window.KN_CAMISETA.color(c.COLOR_HEX) + '" aria-label="' + texto(c.NOMBRE) + '" title="' + texto(c.NOMBRE) + '"></button>'; }).join('') + '</div>' +
+          '<p>' + (col.NOMBRE ? texto(col.NOMBRE) + '. ' : '') + 'El color lo pone cada equipo; el diseño es el mismo para todos.</p></div>';
+        var der = '<div class="cm6-panel"><div class="cm6-chips" role="group" aria-label="Cómo se hace"><button type="button" class="cm6-chip" id="cm-d-montar" data-d-modo="montar" aria-pressed="' + montar + '">Montarlo aquí</button>' +
+            '<button type="button" class="cm6-chip" id="cm-d-adjuntar" data-d-modo="adjuntar" aria-pressed="' + !montar + '">Adjuntar el diseño</button></div>' +
+          (montar ? '<h3>' + (l === 'f' ? 'Por delante' : 'Por detrás') + '</h3>' + window.KN_CAMISETA.SITIOS[l].map(function (k) {
+              var v = d[l][k];
+              return '<div class="cm6-sitio"><label for="cm-d-q-' + k + '">' + SITIO[k] + '</label><select id="cm-d-q-' + k + '" data-d-que="' + k + '">' + opciones(que, v[0]) + '</select>' +
+                '<select id="cm-d-t-' + k + '" data-d-tam="' + k + '" aria-label="Tamaño, ' + SITIO[k].toLowerCase() + '"' + (v[0] === '' ? ' disabled' : '') + '>' + opciones([['S', 'Pequeño'], ['M', 'Medio'], ['L', 'Grande']], v[1]) + '</select></div>';
+            }).join('') + '<h3>Sponsors</h3>' + d.sp.map(function (s, i) {
+              return '<div class="cm6-sp"><input type="text" id="cm-d-n-' + i + '" data-d-nombre="' + i + '" value="' + texto(s.n) + '" maxlength="24" placeholder="Nombre" aria-label="Nombre del sponsor ' + (i + 1) + '">' +
+                '<label class="u-btn cm6-subir">' + (s.i ? 'Cambiar el logo' : 'Subir el logo') + '<input type="file" accept="' + TIPOS + '" data-d-logo="' + i + '" aria-label="Logo del sponsor ' + (i + 1) + '"></label>' +
+                '<button type="button" class="u-btn u-btn-texto" data-d-quitar="' + i + '" aria-label="Quitar el sponsor ' + (i + 1) + '">Quitar</button></div>';
+            }).join('') + (d.sp.length < window.KN_CAMISETA.MAX_SP ? '<button type="button" class="u-btn" id="cm-d-mas" data-d-mas>' + ICO.mas + 'Añadir sponsor</button>' : '') +
+              '<p class="aj5-nota">El logo, en PNG o SVG con el fondo transparente. Sale con la tinta de cada camiseta.</p>'
+            : [['f', 'Por delante'], ['e', 'Por detrás']].map(function (x) {
+                var hay = !!d.adj[x[0]];
+                return '<div class="cm6-adj"><span><b>' + x[1] + '</b><small>' + (hay ? 'Adjuntado' : x[0] === 'e' ? 'Sin el dorsal: lo pone cada jugadora' : 'PNG o SVG con el fondo transparente') + '</small></span>' +
+                  '<span class="aj5-fin"><label class="u-btn cm6-subir">' + (hay ? 'Cambiar el archivo' : 'Elegir el archivo') + '<input type="file" accept="' + TIPOS + ',image/jpeg" data-d-adj="' + x[0] + '" aria-label="Diseño ' + x[1].toLowerCase() + '"></label>' +
+                  (hay ? '<button type="button" class="u-btn u-btn-texto" data-d-sin="' + x[0] + '">Quitar</button>' : '') + '</span></div>';
+              }).join('') + '<label class="aj5-check"><input type="checkbox" id="cm-d-tinta"' + (d.adj.tinta ? ' checked' : '') + '><span>Con la tinta de cada camiseta (blanca o negra)</span></label>' +
+              '<p class="aj5-nota">Sin marcar, sale con los colores del archivo. Si solo adjuntas un lado, el otro sigue como lo tengas montado.</p>') +
+          '<p class="u-error" id="cm-d-error" role="alert" hidden></p><div class="n-botones"><button type="button" class="u-btn u-btn-accion" id="cm-d-guardar" data-d-guardar>Guardar el diseño</button>' +
+          '<button type="button" class="u-btn" id="cm-d-atras" data-d-atras' + (D.antes.length ? '' : ' disabled') + '>Deshacer</button><button type="button" class="u-btn u-btn-texto" data-d-salir>Salir</button></div></div>';
+        cuerpo.innerHTML = '<div class="cm6-dis-cab"><button type="button" class="u-btn u-btn-texto aj5-atras" data-d-salir>' + ICO.atras + 'Diseños</button><h2>' + texto(D.nombre) + '</h2></div><div class="cm6-dis">' + izq + der + '</div>';
+        $('cm-chips').innerHTML = ''; $('cm-filtros').hidden = true;
+        var f = foco && /^cm-d-/.test(foco) && $(foco); if (f) f.focus({ preventScroll: true });
+      }
+      function cambiarDiseno(f) { D.antes.push(JSON.stringify(D.d)); f(D.d); pintarDiseno(); }
+      function errorDiseno(t) { var e = $('cm-d-error'); if (e) { e.textContent = t || ''; e.hidden = !t; } }
+      /** Los botones del diseñador. true si era uno suyo. */
+      function tocaDiseno(t) {
+        var b;
+        if ((b = t.closest('[data-d-lado]'))) { D.lado = b.getAttribute('data-d-lado'); pintarDiseno(); return true; }
+        if ((b = t.closest('[data-d-color]'))) { D.color = b.getAttribute('data-d-color'); pintarDiseno(); return true; }
+        if ((b = t.closest('[data-d-modo]'))) { var mo = b.getAttribute('data-d-modo'); if (mo !== D.d.modo) cambiarDiseno(function (d) { d.modo = mo; }); return true; }
+        if (t.closest('[data-d-mas]')) { cambiarDiseno(function (d) { d.sp.push({ n: '', i: '' }); }); var n = $('cm-d-n-' + (D.d.sp.length - 1)); if (n) n.focus(); return true; }
+        if ((b = t.closest('[data-d-quitar]'))) { cambiarDiseno(function (d) { quitarSponsor(d, +b.getAttribute('data-d-quitar')); }); return true; }
+        if ((b = t.closest('[data-d-sin]'))) { cambiarDiseno(function (d) { d.adj[b.getAttribute('data-d-sin')] = ''; }); return true; }
+        if (t.closest('[data-d-atras]')) { if (D.antes.length) { D.d = JSON.parse(D.antes.pop()); pintarDiseno(); } return true; }
+        if (t.closest('[data-d-salir]')) { salirDiseno(''); return true; }
+        if (t.closest('[data-d-guardar]')) { guardarDiseno(); return true; }
+        return false;
+      }
+      /** El nombre de un sponsor se ve en la camiseta mientras se escribe, sin repintar lo demás. */
+      function escribeDiseno(t) {
+        var i = t.getAttribute('data-d-nombre');
+        if (i === null) return;
+        if (D.escribe !== i) { D.antes.push(JSON.stringify(D.d)); D.escribe = i; $('cm-d-atras').disabled = false; }
+        D.d.sp[+i].n = t.value; if (t.value) colocarSponsor(D.d, +i);
+        ['f', 'e'].forEach(function (l) { var k = el.querySelector('[data-d-lado="' + l + '"] .kc'); if (k) k.outerHTML = caraDiseno(l); });
+        [].forEach.call(cuerpo.querySelectorAll('[data-d-que]'), function (s) {
+          var o = s.querySelector('option[value="' + i + '"]'), k = s.getAttribute('data-d-que'), v = D.d[D.lado][k][0];
+          if (o) o.textContent = t.value || 'Sponsor ' + (+i + 1);
+          if (s.value !== v) { s.value = v; $('cm-d-t-' + k).disabled = v === ''; }
+        });
+      }
+      function cambiaDiseno(t) {
+        var k;
+        if (t.hasAttribute('data-d-nombre')) { D.escribe = null; return; } // sin repintar: el botón que se está pulsando desaparecería debajo del dedo
+        if ((k = t.getAttribute('data-d-que'))) { cambiarDiseno(function (d) { d[D.lado][k][0] = t.value; }); return; }
+        if ((k = t.getAttribute('data-d-tam'))) { cambiarDiseno(function (d) { d[D.lado][k][1] = t.value; }); return; }
+        if (t.id === 'cm-d-tinta') { cambiarDiseno(function (d) { d.adj.tinta = t.checked; }); return; }
+        if (t.type !== 'file' || !t.files || !t.files[0]) return;
+        var logo = t.getAttribute('data-d-logo'), lado = t.getAttribute('data-d-adj'), suyo = D;
+        errorDiseno('');
+        aPng(t.files[0], logo !== null).then(function (r) {
+          if (D !== suyo) return;
+          if (logo !== null && r.opaca) throw new Error('Ese logo lleva fondo y saldría como un recuadro. Súbelo en PNG o SVG con el fondo transparente.');
+          cambiarDiseno(function (d) {
+            if (logo !== null) { if (!d.sp[+logo]) return; d.sp[+logo].i = r.url; colocarSponsor(d, +logo); }
+            else { d.adj[lado] = r.url; if (r.opaca) d.adj.tinta = false; } // con fondo, teñida sería una mancha: con sus colores
+          });
+        }).catch(function (er) { if (D === suyo) { errorDiseno(limpio(er)); t.value = ''; } });
+      }
+      /** Lo elegido, en PNG de 900 px como mucho: un SVG deja de poder llevar nada dentro y pesa poco. Un logo, sin sus márgenes.
+       *  { url: data:…, opaca: no tiene nada transparente }. */
+      function aPng(archivo, recortar) {
+        return new Promise(function (ok, mal) {
+          var u = URL.createObjectURL(archivo), im = new Image();
+          im.onerror = function () { URL.revokeObjectURL(u); mal(new Error('No se puede leer ese archivo. Prueba con un PNG o un SVG.')); };
+          im.onload = function () {
+            try {
+              var w = im.naturalWidth || 600, h = im.naturalHeight || 600, svgA = /svg/.test(archivo.type), z = Math.min(svgA ? 99 : 1, 900 / Math.max(w, h));
+              w = Math.max(1, Math.round(w * z)); h = Math.max(1, Math.round(h * z));
+              var cv = document.createElement('canvas'), g = cv.getContext('2d', { willReadFrequently: true });
+              cv.width = w; cv.height = h; g.drawImage(im, 0, 0, w, h);
+              var p = g.getImageData(0, 0, w, h).data, x0 = w, y0 = h, x1 = -1, y1 = -1, opaca = true;
+              for (var y = 0; y < h; y++) for (var x = 0; x < w; x++) {
+                var a = p[(y * w + x) * 4 + 3];
+                if (a < 250) opaca = false;
+                if (a > 8) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+              }
+              if (x1 < 0) throw new Error('Ese archivo está vacío: no tiene nada dibujado.');
+              if (recortar && !opaca) {
+                var r = document.createElement('canvas'); r.width = x1 - x0 + 1; r.height = y1 - y0 + 1;
+                r.getContext('2d').drawImage(cv, -x0, -y0); cv = r;
+              }
+              ok({ url: cv.toDataURL('image/png'), opaca: opaca });
+            } catch (e) { mal(e); }
+            URL.revokeObjectURL(u);
+          };
+          im.src = u;
+        });
+      }
+      function aBlob(url) {
+        var b = atob(url.split(',')[1]), n = new Uint8Array(b.length);
+        for (var i = 0; i < b.length; i++) n[i] = b.charCodeAt(i);
+        return new Blob([n], { type: 'image/png' });
+      }
+      /** Sube lo que se ha elegido (al cubo «disenos») y guarda el diseño en su modelo con las direcciones de sus archivos. */
+      function guardarDiseno() {
+        var suyo = D, d = limpiarDiseno(D.d), b = $('cm-d-guardar'), sube = [];
+        d.sp.forEach(function (s) { if (/^data:/.test(s.i)) sube.push([s, 'i']); });
+        ['f', 'e'].forEach(function (l) { if (/^data:/.test(d.adj[l])) sube.push([d.adj, l]); });
+        b.disabled = true; b.textContent = 'Guardando…'; errorDiseno('');
+        sube.reduce(function (p, x, n) {
+          return p.then(function () {
+            return ctx.llamar('archivo_subir', [{ cubo: 'disenos', ruta: suyo.id + '/' + Date.now().toString(36) + '-' + n + '.png', archivo: aBlob(x[0][x[1]]), tipo: 'image/png' }]).then(function (r) { x[0][x[1]] = r.publica; });
+          });
+        }, Promise.resolve()).then(function () { return T.actualizar('MODELOS', suyo.id, { DISENO: JSON.stringify(d) }); })
+          .then(function () { return T.refrescar(['CAMISETAS_DISENOS'], true).catch(nada); }).then(function () {
+            if (D === suyo) D = null;
+            ctx.aviso('Guardado. Ya sale así en Equipos y en Camisetas'); pintar();
+          }, function (er) { if (D !== suyo) return; b.disabled = false; b.textContent = 'Guardar el diseño'; errorDiseno(limpio(er)); });
       }
       function verCobro(id) {
         var c = M.comps.filter(function (x) { return x.ID === id; })[0] || {}, d = equipoAEquipo(M.equipos, id);
@@ -1150,12 +1358,12 @@
         formulario(m.ID ? m.NOMBRE : 'Modelo nuevo', 'Una prenda por combinación de sponsors y temporada', campo('Nombre', inp('f-nombre', m.NOMBRE, 'text', ' maxlength="80"')) +
           campo('Prenda', inp('f-prenda', m.PRENDA || 'Camiseta', 'text', ' maxlength="80"'), 'La del proveedor (SOL\'S REGENT WOMEN), o camiseta, peto…') +
           campo('Proveedor habitual', sel('f-prov', M.provs.map(function (p) { return [p.ID, p.NOMBRE]; }), m.ID_PROVEEDOR || '', 'Ninguno')) +
-          campo('Diseño', inp('f-diseno', m.DISENO_URL, 'url', ' placeholder="https://drive.google.com/…"'), 'El PDF con los logos y estampados: va con cada pedido.') +
+          campo('Archivo para el proveedor', inp('f-diseno', m.DISENO_URL, 'url', ' placeholder="https://drive.google.com/…"'), 'El PDF con los logos y estampados: va con cada pedido. Cómo sale en la app, en «Cambiar el diseño».') +
           '<div class="aj5-dos">' + campo('Pedir a partir de', inp('f-min', m.PEDIDO_MINIMO || '300', 'number', ' min="1" inputmode="numeric"')) + campo('Días que tarda', inp('f-dias', m.DIAS_ENTREGA || '20', 'number', ' min="1" inputmode="numeric"')) + '</div>',
           'Guardar el modelo', function () {
             var v = { NOMBRE: val('f-nombre'), PRENDA: val('f-prenda'), ID_PROVEEDOR: val('f-prov'), DISENO_URL: val('f-diseno'), PEDIDO_MINIMO: parseInt(val('f-min'), 10) || '', DIAS_ENTREGA: parseInt(val('f-dias'), 10) || '' };
             if (!v.NOMBRE) throw new Error('Pon el nombre.');
-            return (m.ID ? T.actualizar('MODELOS', m.ID, v) : T.crear('MODELOS', v)).then(function () { return T.refrescar(['CAMISETAS_MODELOS'], true).catch(nada); }).then(function () { return 'Guardado'; });
+            return (m.ID ? T.actualizar('MODELOS', m.ID, v) : T.crear('MODELOS', v)).then(function () { return T.refrescar(['CAMISETAS_MODELOS', 'CAMISETAS_DISENOS'], true).catch(nada); }).then(function () { return 'Guardado'; });
           });
       }
       function formColor(id) {
@@ -1201,7 +1409,7 @@
           p.equipos.map(function (e) {
             return ap('Para ' + e.nombre, e.hechas + ' de ' + e.cams.length, e.cams.map(function (c) {
               var hecha = c.ESTADO === 'Entregada';
-              return '<div class="aj5-per cm6-jug"' + (p.puede && !hecha ? ' data-desliza="Entregar"' : '') + '>' + camiseta(c.COLOR_HEX, c.DORSAL, true) + '<span><b>' + texto(c.NOMBRE) + '</b><small>Talla ' + texto(c.TALLA) + (hecha ? ', entregada' + (c.FECHA_ENTREGA === M.h ? ' ahora' : ' el ' + fecha(c.FECHA_ENTREGA, true)) : '') + '</small></span>' +
+              return '<div class="aj5-per cm6-jug"' + (p.puede && !hecha ? ' data-desliza="Entregar"' : '') + '>' + camiseta(c) + '<span><b>' + texto(c.NOMBRE) + '</b><small>Talla ' + texto(c.TALLA) + (hecha ? ', entregada' + (c.FECHA_ENTREGA === M.h ? ' ahora' : ' el ' + fecha(c.FECHA_ENTREGA, true)) : '') + '</small></span>' +
                 '<span class="aj5-fin">' + (p.puede ? '<button type="button" class="cm6-ck' + (hecha ? ' on' : '') + '"' + (hecha ? '' : ' data-desliza-boton') + ' data-entregar="' + texto(c.ID_CAMISETA) + '" data-nombre="' + texto(c.NOMBRE) + '" data-visto="' + texto(c.ESTADO) + '" aria-pressed="' + hecha + '" aria-label="' + (hecha ? 'Entregada' : 'Entregar') + ' a ' + texto(c.NOMBRE) + '">' + ICO.check + '</button>' : '') + '</span></div>';
             }).join(''));
           }).join('') + '<p class="aj5-nota">Lo que no entregues vuelve al local y sale al árbitro de su próximo partido.</p>';
@@ -1239,14 +1447,10 @@
           return '<label class="eq5-radio"><input type="radio" name="' + nombre + '" value="' + texto(o[0]) + '"' + (String(o[0]) === String(v) ? ' checked' : '') + (o[3] ? ' disabled' : '') + '><span>' + texto(o[1]) + (o[2] ? '<small>' + texto(o[2]) + '</small>' : '') + '</span></label>';
         }).join('') + '</div>';
       }
+      /** T1103 · La temporada, en el diseño nuevo (Pedidos y Diseños); en Entregas está a la vista (T1118). */
       function formFiltros() {
-        var cs = M.compsCon || [];
-        var temp = !ctx.disenoNuevo || M.temps.length < 2 ? '' : campo('Temporada', sel('f-temp', M.temps.slice().sort(function (a, b) { return String(b.FECHA_INICIO).localeCompare(String(a.FECHA_INICIO)); }).map(function (t) { return [t.ID, t.NOMBRE]; }), S.temp)); // T1103
-        function guardarTemp() { var id = val('f-temp'); if (id && id !== S.temp) ponerTemp(id); }
-        if (S.tab !== 'entregas') { formulario('Filtros', '', temp, 'Ver la temporada', function () { guardarTemp(); return ''; }); return; }
-        formulario('Filtros', '', temp + campo('Juegan', radios('f-juegan', JUEGAN, S.F.juegan)) +
-          (cs.length > 1 ? campo('Competición', radios('f-comp', [['', 'Todas']].concat(cs.map(function (c) { return [c.ID, c.NOMBRE]; })), S.F.comp)) : ''), 'Ver los equipos', function () {
-          S.F.juegan = marcado('f-juegan') || ''; S.F.comp = marcado('f-comp') || ''; guardarTemp(); return '';
+        formulario('Filtros', '', campo('Temporada', sel('f-temp', tempsOrden().map(function (t) { return [t.ID, t.NOMBRE]; }), S.temp)), 'Ver la temporada', function () {
+          var id = val('f-temp'); if (id && id !== S.temp) ponerTemp(id); return '';
         });
       }
 
@@ -1257,7 +1461,8 @@
         var t = ev.target, b;
         if (!t || !t.closest) return;
         if (t.closest('#cm-velo')) return;
-        if ((b = t.closest('[data-tab]'))) { S.tab = b.getAttribute('data-tab'); S.sel = ''; S.pedido = ''; guardarLocal('tab', S.tab); pintar(); return; }
+        if (D && tocaDiseno(t)) return;
+        if ((b = t.closest('[data-tab]'))) { if (D) { salirDiseno(b.getAttribute('data-tab')); return; } S.tab = b.getAttribute('data-tab'); S.sel = ''; S.pedido = ''; guardarLocal('tab', S.tab); pintar(); return; }
         if ((b = t.closest('[data-deshacer]'))) {
           var dh = DESHACER; if (!dh) return;
           $('cm-deshacer').hidden = true; DESHACER = null;
@@ -1281,6 +1486,8 @@
         if (t.closest('[data-todas]')) { S.todas = !S.todas; pintar(); return; }
         if ((b = t.closest('[data-que]'))) { S.F.que = b.getAttribute('data-que'); pintar(); return; }
         if (t.closest('[data-filtros]')) { formFiltros(); return; }
+        if (t.closest('[data-limpiar]')) { S.busca = ''; S.F = { que: S.F.que, juegan: '' }; pintar(); return; }
+        if ((b = t.closest('[data-disenar]'))) { abrirDiseno(b.getAttribute('data-disenar')); return; }
         if (t.closest('[data-quitar-temp]')) { ponerTemp(''); pintar(); return; }
         if ((b = t.closest('[data-todo]'))) { var e1 = M.ixEq[b.getAttribute('data-todo')]; if (e1) formTodo(e1); return; }
         if ((b = t.closest('[data-mensaje]'))) { var e2 = M.ixEq[b.getAttribute('data-mensaje')]; if (e2) verMensaje(e2); return; }
@@ -1317,13 +1524,17 @@
         if (ev.key === 'Escape' && velo.classList.contains('abierto')) cerrar();
       });
       el.addEventListener('input', function (ev) {
+        if (D) { escribeDiseno(ev.target); return; }
         if (ev.target.id !== 'cm-busca') return;
         S.busca = ev.target.value;
         var pos = ev.target.selectionStart; pintar();
         var b = $('cm-busca'); if (b) { b.focus(); try { b.setSelectionRange(pos, pos); } catch (x) {} }
       });
       el.addEventListener('change', function (ev) {
-        var id = ev.target.id;
+        var id = ev.target.id, fk = ev.target.getAttribute && ev.target.getAttribute('data-filtro');
+        if (D) { cambiaDiseno(ev.target); return; }
+        if (fk) { S.F[fk] = ev.target.value; pintar(); var fs = $('cm-f-' + fk); if (fs) fs.focus(); return; }
+        if (id === 'cm-temp-f') { ponerTemp(ev.target.value); pintar(); return; }
         if (id === 'cm-temp') { S.temp = ev.target.value; S.sel = ''; S.pedido = ''; pintar(); }
         if (id === 'cm-comp') { S.F.comp = ev.target.value; pintar(); }
         if (id === 'cm-modelo') { S.modelo = ev.target.value; S.color = ''; pintar(); }

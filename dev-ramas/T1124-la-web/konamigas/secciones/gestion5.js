@@ -447,9 +447,12 @@
 
   /** T0304 · ¿Está cerrada la liga? (LIGAS · FECHA_CIERRE: la pone «Cerrar la liga» en Ajustes). */
   function ligaCerrada(l) { return !!(l && txt(l.FECHA_CIERRE)); }
-  /** T0304 · Las horas de los horarios de una liga (HUECOS): «a las 20:00» o «entre las 20:00 y las 22:00»; '' sin horarios. */
-  function horasLiga(huecos, idLiga) {
-    var hs = (huecos || []).filter(function (h) { return String(h.ID_LIGA) === String(idLiga) && /^\d\d:\d\d$/.test(txt(h.HORA)); }).map(function (h) { return txt(h.HORA); })
+  /** T0304 · Las horas de los horarios de una liga (HUECOS): «a las 20:00» o «entre las 20:00 y las 22:00»; '' sin horarios.
+   *  dia (T0311): solo los que valen ese día (hoy); si no vale ninguno, todos. */
+  function horasLiga(huecos, idLiga, dia) {
+    var suyos = (huecos || []).filter(function (h) { return String(h.ID_LIGA) === String(idLiga); });
+    var deHoy = !dia ? [] : suyos.filter(function (h) { return (!h.FECHA_DESDE || h.FECHA_DESDE <= dia) && (!h.FECHA_HASTA || dia <= h.FECHA_HASTA); });
+    var hs = (deHoy.length ? deHoy : suyos).filter(function (h) { return /^\d\d:\d\d$/.test(txt(h.HORA)); }).map(function (h) { return txt(h.HORA); })
       .filter(function (h, i, a) { return a.indexOf(h) === i; }).sort();
     return !hs.length ? '' : hs.length === 1 ? 'a las ' + hs[0] : 'entre las ' + hs[0] + ' y las ' + hs[hs.length - 1];
   }
@@ -1971,7 +1974,7 @@
           var i = d.ins.filter(function (x) { return String(x.ID) === String(c.ID_INSTALACION); })[0], n = txt(i ? i.NOMBRE : c.NOMBRE);
           if (n && lugares.indexOf(n) < 0) lugares.push(n);
         });
-        var t0 = mensajeLiga(cfg.MENSAJE_LIGA, { CAPITANA: cap ? cap.NOMBRE : '', EQUIPO: nomIe(ie.ID), LIGA: txt(l.NOMBRE), DIA: diaNorm(l.DIA_SEMANA), HORAS: horasLiga(d.hue, l.ID),
+        var t0 = mensajeLiga(cfg.MENSAJE_LIGA, { CAPITANA: cap ? cap.NOMBRE : '', EQUIPO: nomIe(ie.ID), LIGA: txt(l.NOMBRE), DIA: diaNorm(l.DIA_SEMANA), HORAS: horasLiga(d.hue, l.ID, [hoy(), primerDiaLiga(l, comp)].sort().pop()),
           LUGAR: lugares.length < 2 ? lugares.join('') : lugares.slice(0, -1).join(', ') + ' y ' + lugares[lugares.length - 1], INICIO: primerDiaLiga(l, comp),
           GESTOR: g ? txt(g.APODO || g.NOMBRE) : '', TELEFONO_GESTOR: g ? txt(g.TELEFONO) : '' });
         var html = '<p class="gs-nota gs-sub">' + texto([nomComp(ie.ID_COMPETICION), txt(l.NOMBRE), cap ? 'capitana ' + nombreJug(cap) : 'sin capitana'].filter(Boolean).join(' · ')) + '</p>' +
