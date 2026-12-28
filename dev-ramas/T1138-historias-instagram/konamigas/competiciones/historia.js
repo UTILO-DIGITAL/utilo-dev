@@ -24,14 +24,23 @@
 
   /* ======================= qué dice ======================= */
 
-  /** El puesto tras cada jornada, con el desempate de la base (T0913). La última tiene que salir como la clasificación; si no, no se dice nada. */
+  /** Un partido anulado porque un equipo no se presentó cuenta con el marcador de la configuración, que no es público. */
+  function noPresentado(p) { return p.ESTADO === 'Anulado' && !!p.ANULADO_POR && !isFinite(num(p.GOLES_LOCAL)); }
+  /**
+   * El puesto tras cada jornada, con el desempate de la base (T0913). La última tiene que salir como la clasificación; si no, no se
+   * dice nada. Si hay partidos por no presentarse, su marcador (0-3, 0-5…) es el que cuadra los puntos y la diferencia de todas.
+   */
   function evolucion(M, eq) {
     var e = M.equipo(eq), l = e && M.liga(e.ID_LIGA), hoy = l && !l.copa ? M.tabla(e.ID_LIGA).filter(function (x) { return !x.baja; }) : [];
     if (!hoy.length || !M.puesto(eq)) return [];
-    var todos = M.partidos.filter(function (p) { return String(p.ID_LIGA) === String(e.ID_LIGA) && !p.FASE && !p.CRUCE && M.conMarcador(p) && isFinite(num(p.JORNADA)); });
+    var todos = M.partidos.filter(function (p) { return String(p.ID_LIGA) === String(e.ID_LIGA) && !p.FASE && !p.CRUCE && (M.conMarcador(p) || noPresentado(p)) && isFinite(num(p.JORNADA)); }), faltas = todos.some(noPresentado);
     var js = todos.map(function (p) { return num(p.JORNADA); }).filter(function (j, i, t) { return t.indexOf(j) === i; }).sort(function (a, b) { return a - b; });
-    function tabla(hasta) {
-      var t = {}, ps = todos.filter(function (p) { return num(p.JORNADA) <= hasta; });
+    function tabla(hasta, n) {
+      var t = {}, ps = todos.filter(function (p) { return num(p.JORNADA) <= hasta && (n || !noPresentado(p)); }).map(function (p) {
+        if (!noPresentado(p)) return p;
+        var l = String(p.ANULADO_POR) === String(p.ID_INSCRIPCION_LOCAL);
+        return { ID_INSCRIPCION_LOCAL: p.ID_INSCRIPCION_LOCAL, ID_INSCRIPCION_VISITANTE: p.ID_INSCRIPCION_VISITANTE, GOLES_LOCAL: l ? 0 : n, GOLES_VISITANTE: l ? n : 0 };
+      });
       hoy.forEach(function (x) { t[x.id] = { id: x.id, ahora: x.pos, pts: 0, dg: 0, gf: 0, mp: 0, md: 0 }; });
       var apunta = function (id, a, b, pt, dg, gf) { var x = t[id]; if (!x) return; x[pt] += a > b ? 3 : a === b ? 1 : 0; x[dg] += a - b; if (gf) x[gf] += a; };
       ps.forEach(function (p) { var a = num(p.GOLES_LOCAL), b = num(p.GOLES_VISITANTE); apunta(p.ID_INSCRIPCION_LOCAL, a, b, 'pts', 'dg', 'gf'); apunta(p.ID_INSCRIPCION_VISITANTE, b, a, 'pts', 'dg', 'gf'); });
@@ -42,9 +51,12 @@
       });
       return Object.keys(t).map(function (k) { return t[k]; }).sort(function (a, b) { return b.pts - a.pts || b.mp - a.mp || b.md - a.md || b.dg - a.dg || b.gf - a.gf || a.ahora - b.ahora; });
     }
-    var fin = js.length ? tabla(js[js.length - 1]) : [];
-    if (!fin.length || fin.some(function (x, i) { return x.id !== hoy[i].id || x.pts !== hoy[i].pts; })) return [];
-    return js.map(function (j) { return { j: j, pos: tabla(j).map(function (x) { return x.id; }).indexOf(String(eq)) + 1 }; });
+    if (!js.length) return [];
+    var n = (faltas ? [3, 5, 1, 2, 4, 6, 7, 8, 9, 10, 0] : [0]).filter(function (g) {
+      return tabla(js[js.length - 1], g).every(function (x, i) { return x.id === hoy[i].id && x.pts === hoy[i].pts && (!faltas || x.dg === hoy[i].dg); });
+    })[0];
+    if (n === undefined) return [];
+    return js.map(function (j) { return { j: j, pos: tabla(j, n).map(function (x) { return x.id; }).indexOf(String(eq)) + 1 }; });
   }
 
   function camiseta(M, id, dorsal) { var o = { hex: M.hex(id), tinta: M.tinta(id) }; if (dorsal !== undefined) o.dorsal = String(dorsal || ''); return o; }
@@ -88,8 +100,8 @@
     if (String(p.FECHA) < M.hoy) return null; // ya pasó y no hay resultado
     if (p.ESTADO === 'Anulado') return Object.assign(h, { que: 'aviso', titulo: H.noSeJuega, antes: h.cuando + (h.hora ? ', ' + h.hora : ''), dice: H.anulado });
     if (!M.porJugar(p)) return null;
-    var esHoy = String(p.FECHA) === M.hoy;
-    return Object.assign(h, { titulo: alta(M.di(mio ? (esHoy ? H.hoyJugamos : H.jugamos) : (esHoy ? H.partidoHoy : H.partidoDel), { DIA: dia })), donde: dondeEs(M, p) });
+    var esHoy = String(p.FECHA) === M.hoy, lejos = (Date.parse(p.FECHA) - Date.parse(M.hoy)) / 864e5 > 6; // «el lunes» es el que viene
+    return Object.assign(h, { titulo: alta(M.di(mio ? (esHoy ? H.hoyJugamos : lejos ? H.jugamosEl : H.jugamos) : (esHoy ? H.partidoHoy : lejos ? H.partidoEl : H.partidoDel), { DIA: dia, N: +p.FECHA.slice(8, 10) })), donde: dondeEs(M, p) });
   }
 
   function clasificacion(M, eq) {

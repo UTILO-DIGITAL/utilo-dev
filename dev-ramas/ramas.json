@@ -3935,10 +3935,10 @@
    "tarea": "T1138",
    "titulo": "Compartir partidos y goles en historias",
    "pr": 803,
-   "commit": "44c73d5e",
-   "ultimo": "T1138: La prueba de la plantilla espera a las jugadoras",
+   "commit": "ad4d65e4",
+   "ultimo": "T1138: La evolución cuenta los partidos por no presentarse, y la fecha en los partidos que faltan más de una semana",
    "quien": "Javi Canela",
-   "fecha": "2026-12-28T16:11:06.536Z",
+   "fecha": "2026-12-28T16:21:40.281Z",
    "toca": [
     "konamigas"
    ],
