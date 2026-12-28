@@ -4565,10 +4565,10 @@
    "tarea": "T1118",
    "titulo": "Diseñar la camiseta y pulir Camisetas",
    "pr": 789,
-   "commit": "d702f5ca",
-   "ultimo": "Merge remote-tracking branch 'origin/main' into T1118-disenar-camiseta",
+   "commit": "dda0a6af",
+   "ultimo": "T1118: Las pruebas de Jugadoras y «Ver su área» buscan el dorsal en la camiseta, y las de letra no cuentan lo impreso en ella",
    "quien": "Javi Canela",
-   "fecha": "2026-12-27T22:52:41.941Z",
+   "fecha": "2026-12-28T01:43:51.600Z",
    "toca": [
     "konamigas"
    ],
