@@ -78,6 +78,7 @@ window.NUCLEO_MONTAJE = {
     "mi_area",
     "asistencia_decir"
    ],
+   "soloSuRol": true,
    "perfil": true
   },
   {
@@ -94,7 +95,8 @@ window.NUCLEO_MONTAJE = {
    "config": {},
    "api": [
     "mi_area"
-   ]
+   ],
+   "soloSuRol": true
   },
   {
    "id": "EQUIPOS",
@@ -384,6 +386,155 @@ window.NUCLEO_MONTAJE = {
    "perfil": true
   }
  ],
+ "menu": {
+  "admin": [
+   {
+    "id": "HOY"
+   },
+   {
+    "id": "TAREAS"
+   },
+   {
+    "id": "EQUIPOS"
+   },
+   {
+    "id": "ECONOMIA"
+   },
+   {
+    "id": "LIGAS"
+   },
+   {
+    "id": "CAMISETAS"
+   },
+   {
+    "id": "TEMPORADA"
+   },
+   {
+    "id": "AJUSTES"
+   },
+   {
+    "id": "LAWEB"
+   },
+   {
+    "id": "MIAREA",
+    "titulo": "Partidos que juego",
+    "corto": "Juego"
+   },
+   {
+    "id": "MIEQUIPO",
+    "titulo": "Mi equipo"
+   }
+  ],
+  "socio": [
+   {
+    "id": "HOY"
+   },
+   {
+    "id": "TAREAS"
+   },
+   {
+    "id": "EQUIPOS"
+   },
+   {
+    "id": "ECONOMIA"
+   },
+   {
+    "id": "LIGAS"
+   },
+   {
+    "id": "CAMISETAS"
+   },
+   {
+    "id": "TEMPORADA"
+   },
+   {
+    "id": "AJUSTES"
+   },
+   {
+    "id": "LAWEB"
+   },
+   {
+    "id": "MIAREA",
+    "titulo": "Partidos que juego",
+    "corto": "Juego"
+   },
+   {
+    "id": "MIEQUIPO",
+    "titulo": "Mi equipo"
+   }
+  ],
+  "gestor": [
+   {
+    "id": "HOY"
+   },
+   {
+    "id": "LIGAS"
+   },
+   {
+    "id": "EQUIPOS"
+   },
+   {
+    "id": "TAREAS"
+   },
+   {
+    "id": "CAMISETAS"
+   },
+   {
+    "id": "MIAREA",
+    "titulo": "Partidos que juego",
+    "corto": "Juego"
+   },
+   {
+    "id": "MIEQUIPO",
+    "titulo": "Mi equipo"
+   }
+  ],
+  "arbitro": [
+   {
+    "id": "HOY"
+   },
+   {
+    "id": "LIGAS",
+    "corto": "Partidos"
+   },
+   {
+    "id": "CAMISETAS"
+   },
+   {
+    "id": "TAREAS"
+   },
+   {
+    "id": "MIAREA",
+    "titulo": "Partidos que juego",
+    "corto": "Juego"
+   },
+   {
+    "id": "MIEQUIPO",
+    "titulo": "Mi equipo"
+   }
+  ],
+  "staff": [
+   {
+    "id": "HOY"
+   },
+   {
+    "id": "LIGAS",
+    "corto": "Partidos"
+   },
+   {
+    "id": "TAREAS"
+   },
+   {
+    "id": "MIAREA",
+    "titulo": "Partidos que juego",
+    "corto": "Juego"
+   },
+   {
+    "id": "MIEQUIPO",
+    "titulo": "Mi equipo"
+   }
+  ]
+ },
  "entrar": [
   "google",
   "codigo"
