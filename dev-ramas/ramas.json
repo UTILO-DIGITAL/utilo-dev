@@ -6018,10 +6018,10 @@
    "tarea": "T1155",
    "titulo": "Los datos de tu empresa ya no se borran al guardar desde otra ventana abierta",
    "pr": 819,
-   "commit": "208f02f2",
-   "ultimo": "T1155: Una ventana vieja ya no borra los datos de la empresa ni crea otra fila",
+   "commit": "acf46a69",
+   "ultimo": "T1155: TE-04 (con el arreglo de la T1140) y RE-04 no fallan si la página se recoloca mientras se miran",
    "quien": "Javi Canela",
-   "fecha": "2026-12-28T23:46:44.131Z",
+   "fecha": "2026-12-29T00:51:35.924Z",
    "toca": [],
    "comun": true,
    "paginas": [
