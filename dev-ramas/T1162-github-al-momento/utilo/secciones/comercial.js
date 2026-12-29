@@ -830,7 +830,7 @@
       gente().catch(function () {});
 
       var directo = null, tDirecto = null;
-      if (ctx.enDirecto) directo = ctx.enDirecto(['negocios', 'contactos', 'propuestas', 'servicios'], function () {
+      if (ctx.enDirecto && !ctx.enDirectoTodo) directo = ctx.enDirecto(['negocios', 'contactos', 'propuestas', 'servicios'], function () {
         if (tDirecto) return;
         tDirecto = setTimeout(function () { tDirecto = null; if (ctx.abierta()) ctx.tablas.refrescar([TN, TC, TP, TS], true).catch(function () {}); }, 800);
       });

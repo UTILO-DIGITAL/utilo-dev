@@ -26,6 +26,9 @@
  *   lo leído, columnas y filas (T1106): si no ha cambiado desde lo que tiene la web (desde), va { igual: true } y no se
  *   vuelve a pintar.
  * - En directo (T0386): US.directo({ url, clave, token, tablas, alCambiar }) avisa de cada cambio en esas tablas (Realtime).
+ * - T1160 · Solo lo que cambia: con la función cambios_desde de la base (motor/supabase · al_dia), v lleva además una marca, y
+ *   una tablasLeer con desde pide las filas tocadas desde ella: { v, igual: true } o { v, cambios: [filas], quitar: [IDs] }. Entera
+ *   (como antes) si la base no lo tiene, si la tabla no se vigila, si han cambiado muchas, o una vez al día, por si acaso.
  * - Partes (T0256): { col, valores } → col=in.(…), de 100 en 100 valores.
  * - Actualizar con antes (lo que había en la pantalla): solo cambia la fila si sigue así; si otra persona la ha cambiado,
  *   CAMBIADO (tablas.js la vuelve a leer). Una fila que no se puede cambiar no da error en la API (las reglas por fila la
@@ -48,6 +51,7 @@
   'use strict';
 
   var PAGINA = 1000; // filas por petición: lo más que da la API de Supabase (max_rows)
+  var DIA = 24 * 3600 * 1000; // T1160: lo que vale una marca sin volver a leer la tabla entera
   var LOTE = 100;    // valores de una parte por petición (la dirección no puede ser infinita)
   var UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -196,6 +200,17 @@
     return 'sb' + s.length.toString(36) + h.toString(36);
   }
 
+  /** T1160 · La versión con marca: «m1~<marca>~<cuándo se leyó entera>~<huella>~<huella de sus columnas>». Sin marca, solo la
+   *  huella (como antes). Si la web estrena una columna, la copia guardada no la tiene: esa marca ya no vale. */
+  function version(marca, entera, h, cols) { return marca ? 'm1~' + marca + '~' + entera + '~' + h + '~' + cols : h; }
+  function deCols(T) { return huella(T.columnas.map(function (c) { return c.nombre; }).join()); }
+  function deVersion(v) {
+    var p = String(v || '').split('~');
+    return p.length === 5 && p[0] === 'm1' && /^\d+$/.test(p[1]) ? { marca: p[1], entera: Number(p[2]) || 0, huella: p[3], cols: p[4] } : { marca: '', entera: 0, huella: String(v || ''), cols: '' };
+  }
+  /** La más vieja de dos marcas (números de hasta 19 cifras: no caben en un Number). */
+  function menor(a, b) { return !a ? b : a.length !== b.length ? (a.length < b.length ? a : b) : (a < b ? a : b); }
+
   /* ---------- errores de la API, en castellano ---------- */
 
   function nombreTabla(TS, db) {
@@ -256,6 +271,7 @@
 
   /* ---------- la capa ---------- */
 
+  var PRISA = 'PRISA: todavía no.'; // T1160
   var MIRANDO = 'SECCION: estás mirando lo que ve otra persona: no puedes cambiar nada.'; // T1125
   function crear(o) {
     o = o || {};
@@ -356,18 +372,103 @@
 
     /* --- lo que pide tablas.js --- */
 
+    var sinCambios = !!como, ultimaMarca = ''; // T1160: sinCambios, la base no tiene cambios_desde (o se mira a otra persona: solo GET)
+    /**
+     * T1160 · cambios_desde de la base: qué filas de esas tablas se han tocado desde la marca. null si la base no la tiene.
+     * ms: como mucho eso (al volver a la app, con la red quizá aún dormida); si no llega, falla y la petición se corta.
+     */
+    function cambiosDesde(marca, pide, tengo, ms) {
+      if (sinCambios) return Promise.resolve(null);
+      var corte = ms && typeof AbortController === 'function' ? new AbortController() : null, reloj = null;
+      var p = Promise.resolve(o.token ? o.token() : '').then(function (tok) {
+        if (!tok) return null; // sin entrar (una página pública) no hay cambios_desde
+        var h = { apikey: o.clave, Accept: 'application/json', 'Content-Type': 'application/json', Authorization: 'Bearer ' + tok };
+        var x = { method: 'POST', headers: h, body: JSON.stringify({ marca: marca || null, pide: pide || {}, tengo: tengo || {} }) };
+        if (corte) x.signal = corte.signal;
+        return traer(base + 'rpc/cambios_desde', x);
+      }).then(function (r) {
+        if (!r) return null;
+        return r.text().then(function (s) {
+          var j = null;
+          try { j = s ? JSON.parse(s) : null; } catch (e) {}
+          if (r.ok && j && j.marca && j.tablas) { ultimaMarca = String(j.marca); return j; }
+          // Sin la función (la web se ha publicado antes que la base): no se vuelve a preguntar en esta página.
+          if (r.status === 404 || (j && (j.code === 'PGRST202' || j.code === '42883' || j.code === '42501'))) sinCambios = true;
+          return null; // cualquier otro no: enteras, que dirán lo que pasa
+        });
+      }, function (e) {
+        if (e && /^(VALIDAR|SECCION|ACCESO|CAMBIADO):/.test(e.message)) throw e;
+        throw new Error('No hay conexión con Supabase (' + ((e && e.message) || e) + ').');
+      });
+      if (!ms) return p;
+      return Promise.race([p, new Promise(function (ok, no) { reloj = setTimeout(function () { if (corte) corte.abort(); no(new Error(PRISA)); }, ms); })])
+        .then(function (r) { clearTimeout(reloj); return r; }, function (e) { clearTimeout(reloj); throw e; });
+    }
+    /**
+     * T1160 · De esas tablas, lo que ha cambiado desde lo que tiene la web: { TABLA: lo que contesta tablasLeer }. Las que no
+     * salen hay que leerlas enteras.
+     */
+    function soloCambios(nombres, desde, partes, op) {
+      var out = {}, marca = '', pide = {}, ahora = Date.now();
+      var ns = nombres.filter(function (n) {
+        var x = deVersion(desde[n]), p = partes[n];
+        if (!x.marca || x.cols !== deCols(TS[n]) || ahora - x.entera > DIA || x.entera > ahora || (p && !(p.col && TS[n].pos[p.col]))) return false;
+        marca = menor(marca, x.marca);
+        pide[TS[n].db] = { clave: TS[n].pos[TS[n].clave].db, columnas: TS[n].columnas.map(function (c) { return c.db; }) };
+        return true;
+      });
+      if (!ns.length || sinCambios) return Promise.resolve(out);
+      return cambiosDesde(marca, pide, null, op.prisa).then(function (r) {
+        if (!r) return out;
+        // «fuera»: se han tocado filas que no se ven (borradas o de otros). Si la web tiene filas, se pregunta cuáles quitar.
+        var falta = {}, tengo = {}, hayQue = false;
+        ns.forEach(function (n) {
+          var t = r.tablas[TS[n].db], ids = t && !t.todo && t.fuera && op.tengo ? op.tengo(n) : [];
+          if (ids.length) { hayQue = true; falta[TS[n].db] = pide[TS[n].db]; tengo[TS[n].db] = ids; }
+        });
+        return (hayQue ? cambiosDesde(marca, falta, tengo, op.prisa) : Promise.resolve({ tablas: {} })).then(function (q) {
+          if (!q) return out;
+          ns.forEach(function (n) {
+            var T = TS[n], t = r.tablas[T.db], x = deVersion(desde[n]), s = falta[T.db] ? q.tablas[T.db] : null;
+            if (!t || t.todo || (falta[T.db] && (!s || s.todo))) return;
+            var v = version(String(r.marca), x.entera, x.huella, x.cols), quitar = (s && s.quitar) || [];
+            // Una que solo se quita en la segunda respuesta ya no se ve: su fila de la primera, si estaba, tampoco vale.
+            var filas = t.filas.filter(function (f) { return quitar.indexOf(String(f[T.pos[T.clave].db])) < 0; }).map(function (f) { return lista(T, f); });
+            out[n] = !filas.length && !quitar.length ? { v: v, igual: true }
+              : { cols: T.columnas.map(function (c) { return c.nombre; }), cambios: filas, quitar: quitar, v: v, leido: ahora };
+            if (partes[n] && !out[n].igual) out[n].parte = true;
+          });
+          return out;
+        });
+      });
+    }
+
     function tablasLeer(nombres, op) {
       op = op || {};
       nombres = [].concat(nombres).map(String);
       var desde = op.desde || {}, partes = op.partes || {}, out = {};
       var aqui = nombres.filter(es), fuera = nombres.filter(function (n) { return !es(n); });
-      var ps = aqui.map(function (n) {
-        return leerUna(tabla(n), partes[n] || null).then(function (t) {
-          if (desde[n] && desde[n] === t.v) { out[n] = { v: t.v, igual: true }; return; }
-          if (partes[n]) t.parte = true;
-          out[n] = t;
+      // T1160 · Con prisa (al volver a la app), solo lo que se sabe pedir por cambios y con la sesión sin renovar: nada que se
+      // pueda quedar colgado con la red dormida (T0987). Si no se puede, falla y tablas.js lo pide como siempre un poco después.
+      if (op.prisa && (fuera.length || sinCambios || (o.lista && !o.lista()))) return Promise.reject(new Error(PRISA));
+      var ps = !aqui.length ? [] : [soloCambios(aqui, desde, partes, op).then(function (hechas) {
+        var enteras = aqui.filter(function (n) { if (hechas[n]) out[n] = hechas[n]; return !hechas[n]; });
+        if (!enteras.length) return null;
+        if (op.prisa) throw new Error(PRISA);
+        // La marca, de antes de leer: lo que cambie mientras se lee sale la próxima vez. Vale cualquiera de antes.
+        return (ultimaMarca ? Promise.resolve() : cambiosDesde('', {})).then(function () {
+          var marca = ultimaMarca, cuando = Date.now();
+          return Promise.all(enteras.map(function (n) {
+            return leerUna(tabla(n), partes[n] || null).then(function (t) {
+              var h = t.v;
+              t.v = version(marca, cuando, h, deCols(TS[n]));
+              if (desde[n] && deVersion(desde[n]).huella === h) { out[n] = { v: t.v, igual: true }; return; }
+              if (partes[n]) t.parte = true;
+              out[n] = t;
+            });
+          }));
         });
-      });
+      })];
       if (fuera.length) {
         if (!o.otro) ps.push(Promise.reject(new Error('No conozco la tabla ' + fuera.join(', ') + ' en Supabase (no está en su esquema).')));
         else {
@@ -594,7 +695,8 @@
    *
    * alCambiar(tabla) va por cada cambio (insert, update o delete), con el nombre de la tabla de la base; y alCambiar('*') al volver
    * a conectar tras un corte (pudo cambiar algo mientras tanto). Se reconecta sola, cada vez esperando más (hasta 30 s), y cada
-   * 25 s da señales de vida; la sesión renovada se le pasa sola. Sin WebSocket o sin sesión no hace nada (la web sigue con ↻).
+   * 25 s da señales de vida; la sesión renovada se le pasa sola. T1160: al volver a la app o a tener red, no espera: si se cortó,
+   * conecta ya; si parece abierta, pregunta y, sin respuesta en 3 s (el móvil que despierta), abre otra. Sin WebSocket o sin sesión no hace nada (la web sigue con ↻).
    */
   function directo(o) {
     o = o || {};
@@ -605,14 +707,20 @@
     var TEMA = 'realtime:utilo-' + o.tablas.join('-'), ref = 0, ws = null, vivo = null, espera = 1000, cerrado = false, unida = false, ultimo = '', otra = false;
     var avisar = o.alCambiar || function () {};
     var poner = o.setTimeout || setTimeout, quitar = o.clearTimeout || clearTimeout, cada = o.setInterval || setInterval, parar = o.clearInterval || clearInterval;
+    var doc = o.documento || (typeof document !== 'undefined' ? document : null), ven = o.ventana || (typeof window !== 'undefined' ? window : null);
+    var latido = null; // T1160: espera la respuesta a «¿sigues ahí?»
     function enviar(tema, ev, carga) { try { ws.send(JSON.stringify({ topic: tema, event: ev, payload: carga || {}, ref: String(++ref) })); } catch (e) {} }
     function sesion() { return Promise.resolve(o.token ? o.token() : '').catch(function () { return ''; }); }
+    var vez = 0; // T1160: solo vale el último intento de abrir
     function abrir() {
       if (cerrado) return;
+      var mia = ++vez;
       sesion().then(function (tok) {
-        if (cerrado) return;
-        try { ws = new WS(dir); } catch (e) { reintentar(); return; }
+        if (cerrado || mia !== vez) return;
+        var este;
+        try { este = ws = new WS(dir); } catch (e) { reintentar(); return; }
         ws.onopen = function () {
+          if (este !== ws) return;
           ultimo = tok || '';
           enviar(TEMA, 'phx_join', {
             config: { broadcast: { self: false }, presence: { key: '' }, private: false,
@@ -626,7 +734,9 @@
           }, 25000);
         };
         ws.onmessage = function (m) {
+          if (este !== ws) return;
           var x; try { x = JSON.parse(m.data); } catch (e) { return; }
+          if (latido) { quitar(latido); latido = null; } // T1160: contesta
           if (x.topic !== TEMA) return;
           if (x.event === 'phx_reply' && x.payload && x.payload.status === 'ok' && !unida) {
             unida = true; espera = 1000;
@@ -639,7 +749,7 @@
             try { ws.close(); } catch (e) {}
           }
         };
-        ws.onclose = function () { unida = false; if (vivo) { parar(vivo); vivo = null; } reintentar(); };
+        ws.onclose = function () { if (este !== ws) return; unida = false; if (vivo) { parar(vivo); vivo = null; } reintentar(); };
         ws.onerror = function () {};
       });
     }
@@ -649,14 +759,38 @@
       t = poner(function () { t = null; abrir(); }, espera);
       espera = Math.min(espera * 2, 30000);
     }
+    /** T1160 · Al volver a la app o a tener red. */
+    function despertar() {
+      if (cerrado || (doc && doc.visibilityState && doc.visibilityState !== 'visible')) return;
+      if (ven && ven.navigator && ven.navigator.onLine === false) return; // al tener red, «online» vuelve aquí
+      if (t) { quitar(t); t = null; espera = 1000; abrir(); return; }
+      if (latido) return;
+      if (unida) enviar('phoenix', 'heartbeat', {}); // sin unir, se está conectando: también tiene 3 s
+      latido = poner(function () {
+        latido = null;
+        if (cerrado) return;
+        var viejo = ws;
+        ws = null; unida = false; espera = 1000;
+        if (vivo) { parar(vivo); vivo = null; }
+        try { if (viejo) viejo.close(); } catch (e) {}
+        abrir();
+      }, 3000);
+    }
+    if (doc && doc.addEventListener) doc.addEventListener('visibilitychange', despertar);
+    if (ven && ven.addEventListener) ven.addEventListener('online', despertar);
     abrir();
     return {
-      cerrar: function () { cerrado = true; if (t) quitar(t); if (vivo) parar(vivo); try { if (ws) ws.close(); } catch (e) {} },
+      cerrar: function () {
+        if (doc && doc.removeEventListener) doc.removeEventListener('visibilitychange', despertar);
+        if (ven && ven.removeEventListener) ven.removeEventListener('online', despertar);
+        if (latido) quitar(latido);
+        cerrado = true; if (t) quitar(t); if (vivo) parar(vivo); try { if (ws) ws.close(); } catch (e) {}
+      },
       activo: function () { return unida; }
     };
   }
 
-  var US = { crear: crear, directo: directo, _: { aPared: aPared, dePared: dePared, fechaWeb: fechaWeb, deBase: deBase, aBase: aBase, validar: validar, preparar: preparar, traducir: traducir, huella: huella, errorFuncion: errorFuncion } };
+  var US = { crear: crear, directo: directo, _: { aPared: aPared, dePared: dePared, fechaWeb: fechaWeb, deBase: deBase, aBase: aBase, validar: validar, preparar: preparar, traducir: traducir, huella: huella, version: version, deVersion: deVersion, menor: menor, errorFuncion: errorFuncion } };
   if (typeof module === 'object' && module.exports) module.exports = US;
   else raiz.US = US;
 })(typeof window !== 'undefined' ? window : this);

@@ -4650,10 +4650,10 @@
    "tarea": "T1162",
    "titulo": "Mostrar al momento cómo va GitHub",
    "pr": 831,
-   "commit": "d57fb3a9",
-   "ultimo": "T1162: caso de pantalla de la ficha",
+   "commit": "f68e2c91",
+   "ultimo": "Merge remote-tracking branch 'origin/main' into T1162-github-al-momento",
    "quien": "Javi Canela",
-   "fecha": "2026-12-29T13:14:02.902Z",
+   "fecha": "2026-12-29T14:23:07.374Z",
    "toca": [
     "utilo"
    ],
@@ -5196,7 +5196,8 @@
      "20261228150000_supercopa.sql",
      "20261228191501_partidos_sin_equipos.sql",
      "20261228191502_rentabilidad_temporadas.sql",
-     "20261229100000_extracto_rapido.sql"
+     "20261229100000_extracto_rapido.sql",
+     "20261229140000_al_dia.sql"
     ],
     "telas": [
      "20261105150000_latido.sql",
@@ -5257,7 +5258,9 @@
      "20261227220002_factura_sin_fecha_futura.sql",
      "20261227230000_borrar_con.sql",
      "20261229100000_me_gusta_ipad.sql",
-     "20261229110000_avisos.sql"
+     "20261229110000_avisos.sql",
+     "20261229140000_al_dia.sql",
+     "20261229140100_al_dia_telas.sql"
     ],
     "utilo": [
      "20261105150000_latido.sql",
@@ -5338,7 +5341,10 @@
      "20261228174646_economia.sql",
      "20261228174647_economia_datos.sql",
      "20261229100000_posponer.sql",
-     "20261229150000_github_al_momento.sql"
+     "20261229140000_al_dia.sql",
+     "20261229140100_al_dia_utilo.sql",
+     "20261229150000_github_al_momento.sql",
+     "20261229153000_github_sin_enlace.sql"
     ]
    },
    "rama": "T1162-github-al-momento"

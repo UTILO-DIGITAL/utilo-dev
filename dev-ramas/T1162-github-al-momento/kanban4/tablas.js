@@ -42,6 +42,9 @@
  * cuándo en '<clave><tabla>#g'; una copia sin confirmar en 7 días, o de antes de T0229, no se usa (se borra y se espera al
  * motor, con el esqueleto). Mientras se pone al día por detrás lo que ya se ha pintado con la copia, se avisa con
  * «leyendo» (n: cuántas lecturas van; 0 al acabar), para el «Actualizando…» de la cabecera.
+ * T1160 · Solo lo que cambia: si quien contesta sabe decirlo (web/nucleo/supabase.js), en vez de la tabla entera manda
+ * { cambios: [filas], quitar: [IDs] } y se ponen en la copia. Al volver a la app se pide en el acto, como mucho PRISA ms; si
+ * no se puede (sin marca, sin red aún), como siempre: VOLVER ms después.
  */
 (function () {
   'use strict';
@@ -52,6 +55,7 @@
   var PARTES = 6; // T0256: partes de una tabla que se refrescan solas (las últimas leídas)
   var CADUCA = 7 * 24 * 3600 * 1000; // T0229: días que vale la copia del dispositivo sin que el motor la confirme
   var VOLVER = 2000; // T0987: lo que se espera al volver a la pestaña antes de refrescar (que haya red)
+  var PRISA = 2500; // T1160: lo que se espera a lo pedido nada más volver; si no llega, se corta y se pide como siempre
   /** T0229 · ¿Sirve una copia confirmada en g (ms) a la hora ahora? Sin fecha (de antes de T0229), no. */
   function vigente(g, ahora) { return typeof g === 'number' && g > 0 && (ahora || Date.now()) - g <= CADUCA; }
   function bd() {
@@ -120,6 +124,8 @@
     var mem = {};       // tabla → { cols, filas: [objetos], ids: { ID: objeto }, v, leido, clave }
     var colas = {};     // 'tabla|id' → promesa de lo último enviado de esa fila (los cambios de una fila van en orden)
     var enVuelo = {};   // 'tabla|id' → [cambios aún sin confirmar], para no perderlos si llega un refresco
+    var guardadas = {}, turno = 0; // T1160: 'tabla|id' → turno en que se confirmó un cambio propio (una lectura pedida antes puede traer lo viejo)
+    var borrando = {};  // T1160: 'tabla|id' que se está borrando aquí
     var oyentes = { cambio: [], error: [], leyendo: [] };
     var leyendo = 0; // T0229: lecturas por detrás de lo que ya se ha pintado con la copia
     var nuevos = 0, pendientes = 0;
@@ -153,8 +159,8 @@
 
     function claveDe(cols) { var ki = cols.indexOf('ID'); return cols[ki >= 0 ? ki : 0]; }
     /** Filas del motor (listas) → objetos, con los cambios aún en vuelo puestos encima. */
-    function filasDe(nombre, t, k) {
-      return t.filas.map(function (r) {
+    function filasDe(nombre, t, k, filas) {
+      return (filas || t.filas).map(function (r) {
         var f = {};
         t.cols.forEach(function (c, j) { f[c] = r[j]; });
         (enVuelo[nombre + '|' + String(f[k])] || []).forEach(function (x) { for (var c in x) f[c] = x[c]; f._pendiente = (f._pendiente || 0) + 1; });
@@ -218,6 +224,51 @@
       }
       return m;
     }
+    /**
+     * T1160 · Solo lo que ha cambiado (t.cambios: filas en listas; t.quitar: IDs que ya no están o no se ven) → a la copia. Lo
+     * demás se queda igual. pedida: el turno en que se pidió; lo que se ha confirmado aquí después no se pisa (saldrá en la
+     * siguiente: la marca aún no lo había visto). Con p (una parte { col, valores }), solo entran las filas suyas, y la que
+     * deja de serlo sale si no es de otra parte. Devuelve la copia nueva, o null si no cambia nada.
+     */
+    function deCambios(nombre, t, p, pedida) {
+      var ant = mem[nombre], k = ant.clave, cambia = false;
+      var m = { cols: t.cols, filas: ant.filas.slice(), ids: copia(ant.ids), v: ant.v, leido: t.leido, clave: k, entera: ant.entera, partes: ant.partes };
+      function es(q, f) { return !!q && !!q.col && [].concat(q.valores || []).map(String).indexOf(String(f[q.col] == null ? '' : f[q.col])) >= 0; }
+      function vale(id) { var kq = nombre + '|' + id; return !borrando[kq] && !(guardadas[kq] > pedida); }
+      function fuera(id) { var i = m.filas.indexOf(m.ids[id]); if (i >= 0) m.filas.splice(i, 1); delete m.ids[id]; cambia = true; }
+      filasDe(nombre, t, k, t.cambios).forEach(function (f) {
+        var id = String(f[k]), vieja = m.ids[id];
+        if (!vale(id)) return;
+        if (p && !es(p, f)) {
+          if (!vieja) return;
+          if (es(p, vieja) && !Object.keys(m.partes || {}).some(function (x) { return es(m.partes[x], f); })) { fuera(id); return; }
+        }
+        if (vieja) {
+          if (!f._pendiente && !vieja._pendiente && t.cols.every(function (c) { return f[c] === vieja[c]; })) return; // lo propio, que ya está
+          m.filas[m.filas.indexOf(vieja)] = f;
+        } else {
+          var i = m.filas.length; // en el orden de la clave, como la tabla entera
+          while (i > 0 && (m.filas[i - 1]._nueva || String(m.filas[i - 1][k]) > id)) i--;
+          m.filas.splice(i, 0, f);
+        }
+        m.ids[id] = f; cambia = true;
+      });
+      (t.quitar || []).forEach(function (id) { id = String(id); if (m.ids[id] && vale(id) && !enVuelo[nombre + '|' + id]) fuera(id); });
+      return cambia ? m : null;
+    }
+    /** T1160 · La versión de lo que se ha pedido: la de la tabla o la de su parte. */
+    function ponerV(n, p, v) {
+      var m = mem[n];
+      if (!m || !v) return;
+      if (!p) { if (m.entera !== false) m.v = v; } else if (m.partes && m.partes[p.clave]) m.partes[p.clave].v = v;
+    }
+    function conMarca(v) { return /^m1~/.test(String(v || '')); }
+    /** T1160 · ¿Es una respuesta más vieja que lo que ya hay? Dos lecturas a la vez (volver a la app y reconectar) pueden llegar
+     *  al revés: la vieja no pisa. Las marcas, como texto: no caben en un Number. */
+    function atrasada(n, p, v) {
+      var m = mem[n], x = m && (p ? (m.partes || {})[p.clave] : m), a = conMarca(v) && v.split('~')[1], b = x && conMarca(x.v) && x.v.split('~')[1];
+      return !!a && !!b && (a.length !== b.length ? a.length < b.length : a < b);
+    }
     /** Copia del dispositivo, en listas (ocupa menos), sin lo que está en vuelo. */
     function guardarLocal(nombre) {
       var m = mem[nombre];
@@ -264,7 +315,11 @@
       var rf = ((r && r.refrescar) || []).filter(function (x) { return mem[x]; });
       // T0808: enteras, sin decir qué versión se tiene: con lo que esta copia ha apuntado de paso (otras), un «Deshacer» deja la
       // tabla como en esa versión, el motor contestaría «igual» y lo deshecho se quedaría en la pantalla.
-      rf.forEach(function (n) { mem[n].v = ''; Object.keys(mem[n].partes || {}).forEach(function (k) { mem[n].partes[k].v = ''; }); });
+      // T1160: con marca no hace falta: lo que se deshace también es una fila tocada, y vuelve.
+      rf.forEach(function (n) {
+        if (!conMarca(mem[n].v)) mem[n].v = '';
+        Object.keys(mem[n].partes || {}).forEach(function (k) { if (!conMarca(mem[n].partes[k].v)) mem[n].partes[k].v = ''; });
+      });
       if (rf.length) refrescarTodo(rf, true).catch(function () {});
     }
 
@@ -280,13 +335,25 @@
         if (p) { pm[n] = aMotor(p); if (m && m.entera === false && m.partes[p.clave] && m.partes[p.clave].v) desde[n] = m.partes[p.clave].v; }
         else if (m && m.entera !== false && m.v) desde[n] = m.v;
       });
-      return llamar('tablasLeer', [nombres, { desde: desde, fresco: !!fresco, partes: pm }], op && op.sinConectar ? { sinConectar: true } : null).then(function (r) {
+      var pide = { desde: desde, fresco: !!fresco, partes: pm }, pedida = ++turno;
+      if (nombres.some(function (n) { return conMarca(desde[n]); })) pide.tengo = function (n) { return mem[n] ? Object.keys(mem[n].ids).filter(function (id) { return !mem[n].ids[id]._nueva; }) : []; };
+      if (op && op.prisa) pide.prisa = op.prisa;
+      return llamar('tablasLeer', [nombres, pide], op && op.sinConectar ? { sinConectar: true } : null).then(function (r) {
         var cambiadas = [];
         if (cerrada) return cambiadas;  // T0275: llega tarde, para una copia que ya no se usa
         nombres.forEach(function (n) {
           var t = (r.tablas || {})[n];
           if (t && guardaLocal()) bdGuardar(clave + n + '#g', Date.now()); // T0229: el motor la ha confirmado
-          if (!t || t.igual) return;
+          if (!t || ((t.igual || t.cambios) && atrasada(n, partes[n], t.v))) return;
+          if (t.igual) { ponerV(n, partes[n], t.v); return; }
+          if (t.cambios) { // T1160
+            if (!mem[n]) return;
+            var nueva = deCambios(n, t, partes[n], pedida);
+            if (nueva) mem[n] = nueva;
+            ponerV(n, partes[n], t.v);
+            if (nueva) { guardarLocal(n); cambiadas.push(n); }
+            return;
+          }
           if (partes[n] && t.parte) mem[n] = deParte(n, t, partes[n]);
           else mem[n] = deMotor(n, t);
           guardarLocal(n);
@@ -297,16 +364,16 @@
       });
     }
     /** Refresca lo que hay en la copia: las tablas enteras de una vez y, de las que solo tienen partes, cada parte. */
-    function refrescarTodo(nombres, fresco) {
+    function refrescarTodo(nombres, fresco, op) {
       var enteras = [], ps = [];
       nombres.forEach(function (n) {
         var m = mem[n];
         // T0742: una tabla por partes que aún tiene la copia entera, por su parte viva.
-        if (porPartes[n] && (!m || m.entera !== false)) { var v = {}; v[n] = parteFecha(n); ps.push(refrescar([n], fresco, v)); return; }
+        if (porPartes[n] && (!m || m.entera !== false)) { var v = {}; v[n] = parteFecha(n); ps.push(refrescar([n], fresco, v, op)); return; }
         if (!m || m.entera !== false) { enteras.push(n); return; }
-        Object.keys(m.partes || {}).forEach(function (k) { var o = {}; o[n] = aMotor(m.partes[k]); o[n].clave = k; ps.push(refrescar([n], fresco, o)); });
+        Object.keys(m.partes || {}).forEach(function (k) { var o = {}; o[n] = aMotor(m.partes[k]); o[n].clave = k; ps.push(refrescar([n], fresco, o, op)); });
       });
-      if (enteras.length) ps.unshift(refrescar(enteras, fresco));
+      if (enteras.length) ps.unshift(refrescar(enteras, fresco, null, op));
       return Promise.all(ps).then(function (rs) { return [].concat.apply([], rs); });
     }
 
@@ -440,6 +507,7 @@
           return op && op.fn ? llamar(op.fn, op.args || []) : llamar('tablasActualizar', [n, id, cambios, { antes: antes }]);
         }).then(function (r) {
           var g = fin();
+          guardadas[kq] = ++turno; // T1160
           // Lo que ha quedado en el Excel (puede traer columnas que ha cambiado otra persona), salvo lo que sigue en vuelo.
           for (var c in r.fila) if (!(enVuelo[kq] || []).some(function (x) { return c in x; })) g[c] = r.fila[c];
           guardarLocal(n);
@@ -481,6 +549,7 @@
           delete m.ids[tmp];
           delete f._nueva; delete f._pendiente;
           for (var c in r.fila) f[c] = r.fila[c];
+          guardadas[n + '|' + r.id] = ++turno; // T1160
           var mm = mem[n];
           if (mm !== m) { if (!mm.ids[r.id]) { mm.filas.push(f); mm.ids[r.id] = f; } else { mm.filas.splice(mm.filas.indexOf(f), 1); } }
           else m.ids[r.id] = f;
@@ -518,10 +587,12 @@
         var i = m.filas.indexOf(f);
         m.filas.splice(i, 1); delete m.ids[id];
         pendientes++;
-        emitir('cambio', n, { id: id, optimista: true, borrada: true });
         var kq = n + '|' + id;
+        borrando[kq] = 1; // T1160
+        emitir('cambio', n, { id: id, optimista: true, borrada: true });
         var p = (colas[kq] || Promise.resolve()).catch(function () {}).then(function () { return op && op.fn ? llamar(op.fn, op.args || [id]) : llamar('tablasBorrar', con.length ? [n, id, { con: con }] : [n, id]); }).then(function (r) {
           pendientes--;
+          delete borrando[kq]; guardadas[kq] = ++turno; // T1160
           r = r || {};
           if (op && op.fn && con.length) {
             r.con = {};
@@ -540,6 +611,7 @@
           return r;
         }, function (e) {
           pendientes--;
+          delete borrando[kq];
           var mm = mem[n];
           if (!mm.ids[id]) { mm.filas.splice(Math.min(i, mm.filas.length), 0, f); mm.ids[id] = f; }
           emitir('cambio', n, { id: id, deshecho: true });
@@ -559,6 +631,17 @@
     var tVolver = null;
     function alVolver() {
       if (document.visibilityState !== 'visible' || cerrada) return;
+      if (tVolver) clearTimeout(tVolver);
+      tVolver = null;
+      // T1160: si se sabe pedir solo lo que ha cambiado, en el acto, con un tope de tiempo y cortando la petición si no llega.
+      var ns = Object.keys(mem), con = ns.length && ns.every(function (n) {
+        var m = mem[n], ks = Object.keys(m.partes || {});
+        return m.entera !== false ? conMarca(m.v) : ks.length > 0 && ks.every(function (k) { return conMarca(m.partes[k].v); });
+      });
+      if (con && !(typeof navigator !== 'undefined' && navigator.onLine === false)) porDetras(refrescarTodo(ns, false, { prisa: PRISA })).catch(masTarde);
+      else masTarde();
+    }
+    function masTarde() {
       if (tVolver) clearTimeout(tVolver);
       tVolver = setTimeout(function () {
         tVolver = null;

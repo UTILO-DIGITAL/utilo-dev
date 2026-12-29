@@ -1362,7 +1362,7 @@
           var p = pendientes; pendientes = {};
           if (!ctx.abierta()) return;
           var ts = p['*'] ? [TE, T, TD, TB] : [].concat(p.entregas ? [TE] : [], p.tareas || p.dependencias || p.bitacora ? [T, TD, TB] : []);
-          ctx.tablas.refrescar(ts, true).catch(function () {});
+          if (!ctx.enDirectoTodo) ctx.tablas.refrescar(ts, true).catch(function () {}); // T1160: si no, ya lo hace el marco
           if (fichaId && (p['*'] || p.entregas || p.bitacora)) bitacoraE(fichaId, true);
         }, 800);
       });
