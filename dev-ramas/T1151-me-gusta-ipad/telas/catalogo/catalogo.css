@@ -1,0 +1,130 @@
+/*
+ * Catálogo de Marta para enseñar a una marca · T0686 · los colores y las letras, de ../marca.css (T0679).
+ * Muestrario a pantalla completa: la marca de Marta arriba, filtros por técnica y rejilla de telas; la ficha se abre al
+ * lado (abajo en el móvil). Sin menú de la app ni base.css: la página es solo esto.
+ */
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body.ca { margin: 0; background: var(--color-fondo); color: var(--color-texto); font-family: var(--fuente-texto); font-size: 15px; line-height: 1.45;
+  padding-top: env(safe-area-inset-top, 0px); padding-bottom: env(safe-area-inset-bottom, 0px); }
+body.ca::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--color-fondo); }
+.ca [hidden] { display: none !important; }
+.ca-env { padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); max-width: 1240px; margin: 0 auto; }
+
+.ca-cab { padding-block: 28px 8px; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+/* T0801 · «ES | EN»: a la derecha, con el dedo (44 px). */
+.ca-idioma { display: flex; margin-left: auto; border: 1px solid #E3E1DA; border-radius: var(--radio); overflow: hidden; background: var(--color-superficie); }
+.ca-idioma button { font: inherit; font-size: 14px; min-width: 44px; min-height: 44px; border: 0; background: none; color: #5A564E; cursor: pointer; }
+.ca-idioma button[aria-pressed="true"] { background: var(--color-bloque); color: var(--color-texto); font-weight: 600; }
+.ca-idioma button:focus-visible { outline: 2px solid var(--color-principal-oscuro); outline-offset: -2px; }
+.ca-marca { font-family: var(--fuente-marca); font-weight: var(--peso-marca); font-size: 30px; letter-spacing: .02em; margin: 0; color: var(--color-principal); }
+
+.ca-barra { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; background: var(--color-fondo); border-bottom: 1px solid var(--color-bloque); }
+.ca-barra .ca-env { padding-block: 12px; display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; }
+.ca-filtros { display: flex; flex-wrap: wrap; gap: 6px; }
+.ca-filtro, .ca-boton { font: inherit; font-size: 14px; border: 1px solid #E3E1DA; background: var(--color-superficie); color: var(--color-texto); border-radius: 999px; padding: 6px 14px; cursor: pointer; }
+.ca-filtro[aria-pressed="true"] { background: var(--color-accion); border-color: var(--color-accion); color: var(--color-sobre-accion); }
+/* T1151 · Técnica, Color y Dibujo: una línea; cada uno abre su lista debajo. */
+.ca-fil { position: relative; }
+.ca-fil .ca-filtro { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; }
+.ca-fil .ca-filtro::after { content: ""; width: 7px; height: 7px; border: solid currentColor; border-width: 0 1.5px 1.5px 0; transform: translateY(-2px) rotate(45deg); }
+.ca-punto { width: 18px; height: 18px; border-radius: 50%; border: 1px solid rgba(28, 27, 24, .18); flex: none; }
+.ca-limpia { font: inherit; font-size: 14px; min-height: 44px; border: 0; background: none; color: #5A564E; text-decoration: underline; cursor: pointer; padding: 6px 8px; }
+.ca-menu { position: absolute; z-index: 8; top: calc(100% + 6px); left: 0; width: 290px; max-height: min(460px, 65vh); overflow-y: auto; overscroll-behavior: contain; padding: 6px; background: var(--color-superficie);
+  border: 1px solid #E3E1DA; border-radius: var(--radio); box-shadow: 0 8px 24px rgba(28, 27, 24, .12); }
+.ca-menu.ca-dos { width: 450px; display: grid; grid-template-columns: 1fr 1fr; }
+.ca-op { font: inherit; font-size: 15px; text-align: left; display: flex; align-items: center; gap: 10px; width: 100%; min-height: 44px; padding: 6px 10px; border: 0; border-radius: var(--radio); background: none; color: var(--color-texto); cursor: pointer; }
+.ca-op[aria-pressed="true"] { background: var(--color-bloque); font-weight: 600; }
+.ca-op:disabled { color: #8A8578; cursor: default; }
+@media (hover: hover) { .ca-op:hover:not(:disabled) { background: var(--color-bloque); } }
+.ca-num { margin-left: auto; font-size: 13px; font-weight: 400; color: #5A564E; font-variant-numeric: tabular-nums; }
+.ca-op:focus-visible, .ca-limpia:focus-visible { outline: 2px solid var(--color-principal-oscuro); outline-offset: 2px; }
+@media (max-width: 640px) {
+  .ca-barra .ca-env { position: relative; }
+  .ca-fil { position: static; }
+  .ca-fil .ca-filtro { padding-inline: 12px; }
+  .ca-menu, .ca-menu.ca-dos { left: 16px; right: 16px; width: auto; top: 62px; grid-template-columns: 1fr; }
+}
+.ca-boton.ca-principal-b { background: var(--color-accion); border-color: var(--color-accion); color: var(--color-sobre-accion); padding: 10px 18px; font-size: 15px; }
+a.ca-boton { display: inline-block; text-decoration: none; }
+#ca-buscar { font: inherit; font-size: 16px; flex: 1 1 200px; min-width: 0; max-width: 320px; min-height: 44px; margin-left: auto; padding: 7px 12px; border: 1px solid #E3E1DA; border-radius: var(--radio); background: var(--color-superficie); color: var(--color-texto); }
+/* En el móvil el buscador va debajo de los filtros, a todo el ancho (y a 16 px, para que Safari no amplíe al tocarlo). */
+@media (max-width: 640px) { #ca-buscar { margin-left: 0; max-width: none; flex-basis: 100%; } }
+.ca-filtro:focus-visible, .ca-boton:focus-visible, .ca-tarjeta:focus-visible, .ca-muestra:focus-visible, #ca-buscar:focus-visible { outline: 2px solid var(--color-principal-oscuro); outline-offset: 2px; }
+
+.ca-principal { padding-block: 20px 48px; }
+.ca-nota { color: #5A564E; margin: 0 0 16px; font-size: 14px; }
+.ca-entrar { padding-block: 32px; display: flex; flex-direction: column; align-items: flex-start; gap: 14px; max-width: 48ch; }
+.ca-entrar p { margin: 0; }
+.ca-error { color: #8A2A1E; }
+/* T1151 · Las técnicas con una o dos telas comparten fila, para no dejar huecos. */
+.ca-grupos, .ca-rejilla { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(240px, 100%), 1fr)); align-items: start; }
+.ca-grupos { gap: 36px 20px; }
+.ca-grupo { grid-column: 1 / -1; min-width: 0; }
+.ca-grupo[data-n="1"] { grid-column: auto; }
+.ca-grupo[data-n="1"] .ca-rejilla { display: block; }
+@media (min-width: 641px) { .ca-grupo[data-n="2"] { grid-column: span 2; } .ca-grupo[data-n="2"] .ca-rejilla { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.ca-grupo h2 { font-family: var(--fuente-display); font-weight: var(--peso-display); font-size: 26px; margin: 0 0 16px; }
+.ca-rejilla { gap: 24px 20px; }
+@media (max-width: 640px) { .ca-grupos, .ca-rejilla { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px 12px; } .ca-grupos { row-gap: 32px; } }
+
+.ca-tarjeta { all: unset; cursor: pointer; display: flex; flex-direction: column; gap: 8px; min-width: 0; border-radius: var(--radio); }
+.ca-foto { position: relative; aspect-ratio: 1 / 1; width: 100%; max-width: 100%; border-radius: var(--radio); overflow: hidden; background: var(--color-bloque); display: flex; align-items: center; justify-content: center; }
+.ca-foto img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.ca-foto .ca-sin { color: #5A564E; font-size: 13px; }
+/* T1151 · El corazón de lo que ha marcado el cliente. */
+.ca-sello { position: absolute; right: 8px; bottom: 8px; width: 34px; height: 34px; border-radius: 50%; background: var(--color-superficie); color: var(--color-accion); display: grid; place-items: center; }
+.ca-sello svg { width: 20px; height: 20px; fill: currentColor; }
+.ca-m-foto .ca-sello { width: 24px; height: 24px; right: 4px; bottom: 4px; }
+.ca-m-foto .ca-sello svg { width: 14px; height: 14px; }
+@media (hover: hover) { .ca-tarjeta:hover .ca-foto { box-shadow: 0 0 0 1px var(--color-destacado); } }
+.ca-color { font-weight: 500; margin: 0; overflow-wrap: anywhere; }
+.ca-datos { font-size: 13px; color: #5A564E; margin: 0; }
+.ca-codigo { font-variant-numeric: tabular-nums; letter-spacing: .03em; }
+
+.ca-velo { position: fixed; inset: 0; background: rgba(28, 27, 24, .35); z-index: 20; }
+.ca-ficha { position: fixed; z-index: 21; top: 0; right: 0; bottom: 0; width: min(520px, 100%); background: var(--color-superficie); overflow-y: auto;
+  padding: calc(20px + env(safe-area-inset-top, 0px)) max(24px, env(safe-area-inset-right, 0px)) calc(32px + env(safe-area-inset-bottom, 0px)) 24px; box-shadow: -8px 0 32px rgba(0,0,0,.12); }
+@media (max-width: 640px) {
+  .ca-ficha { top: auto; left: 0; width: 100%; max-height: 92%; border-radius: 14px 14px 0 0; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+}
+.ca-arriba { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
+.ca-tecnica { font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: #5A564E; }
+.ca-ficha .ca-foto { aspect-ratio: 4 / 3; }
+.ca-ficha h3 { font-family: var(--fuente-display); font-weight: var(--peso-display); font-size: 28px; line-height: 1.15; margin: 16px 0 2px; overflow-wrap: anywhere; text-wrap: balance; }
+.ca-ficha .ca-codigo { color: #5A564E; font-size: 14px; }
+.ca-colores { margin-top: 18px; }
+.ca-colores p { font-size: 13px; color: #5A564E; margin: 0 0 8px; }
+/* T0788 · Los colores del diseño, bajo su nombre: la foto y cómo se llama cada uno. */
+.ca-muestras { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 12px 10px; }
+.ca-muestra { all: unset; cursor: pointer; display: flex; flex-direction: column; gap: 5px; min-width: 0; font-size: 13px; line-height: 1.3; color: #5A564E; overflow-wrap: anywhere; border-radius: var(--radio); }
+.ca-m-foto { position: relative; display: flex; align-items: center; justify-content: center; aspect-ratio: 1 / 1; border-radius: var(--radio); overflow: hidden; background: var(--color-bloque); text-align: center; }
+.ca-muestra[aria-current="true"] { color: var(--color-texto); font-weight: 600; }
+.ca-muestra[aria-current="true"] .ca-m-foto { box-shadow: 0 0 0 2px var(--color-superficie), 0 0 0 4px var(--color-accion); font-weight: 400; }
+.ca-m-foto img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.ca-ficha .ca-del-color { margin: 0; overflow-wrap: anywhere; }
+.ca-tecnico { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 10px 20px; margin: 22px 0 0; padding-top: 18px; border-top: 1px solid #E3E1DA; }
+.ca-tecnico dt { color: #5A564E; font-size: 14px; }
+.ca-tecnico dd { margin: 0; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+@media (prefers-reduced-motion: no-preference) { .ca-ficha:not([hidden]) { animation: ca-entra .18s ease-out; } @keyframes ca-entra { from { transform: translateY(12px); opacity: .6; } } }
+
+/* T0805 · «En ambientes»: la tela pintada en 4 productos, bajo el nombre, y «Verla en los 15 productos». */
+.ca-ambientes { margin-top: 18px; }
+.ca-ambientes > p { font-size: 13px; color: #5A564E; margin: 0 0 8px; }
+.ca-amb-tira { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.ca-amb { all: unset; cursor: pointer; display: flex; flex-direction: column; gap: 4px; min-width: 0; font-size: 13px; color: #5A564E; border-radius: var(--radio); }
+.ca-amb canvas { display: block; width: 100%; aspect-ratio: 4 / 5; object-fit: cover; border-radius: var(--radio); background: var(--color-bloque); }
+.ca-amb:focus-visible { outline: 2px solid var(--color-principal-oscuro); outline-offset: 2px; }
+.ca-amb-todos { margin-top: 10px; width: 100%; min-height: 44px; border-radius: var(--radio); }
+/* «Guardar imagen» de la vista grande: aquí no está el núcleo, que da .u-btn. */
+.amb-velo .u-btn { font: inherit; font-size: 15px; min-height: 44px; padding: 10px 18px; border: 1px solid var(--color-accion); border-radius: var(--radio); background: var(--color-accion); color: var(--color-sobre-accion); cursor: pointer; }
+/* T0789 · Las telas base de una block print: nombre, ancho y peso en una línea; debajo, de qué es y para qué sirve. */
+.ca-bases { margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--color-bloque); }
+.ca-bases h4 { font-size: 15px; font-weight: 600; margin: 0 0 2px; }
+.ca-bases p { font-size: 13px; color: #5A564E; margin: 0; }
+.ca-bases ul { list-style: none; margin: 6px 0 0; padding: 0; }
+.ca-bases li { display: grid; grid-template-columns: minmax(0, 1fr) 88px 96px; gap: 0 6px; align-items: baseline; padding: 10px 0; }
+.ca-bases li + li { border-top: 1px solid var(--color-bloque); }
+.ca-bases b { font-weight: 500; }
+.ca-bases span { font-size: 14px; text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.ca-bases li p { grid-column: 1 / -1; }
