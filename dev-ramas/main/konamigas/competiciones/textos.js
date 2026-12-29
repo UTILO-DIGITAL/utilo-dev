@@ -9,6 +9,7 @@
   'use strict';
   var T = {
     es: {
+      plano: { pista: 'Pista {P}', colegio: 'Sagrado Corazón', c: 'Césped artificial', h: 'Suelo de cemento', otra: 'Ver otra vez', volver: 'Volver a {P}', dice: 'Plano del colegio. Se juega en: {P}.', entrada: 'Entrada', bar: ['Vestuario', 'y bar'], de: 'Plano: © colaboradores de OpenStreetMap' },
       his: {
         compartir: 'Compartir en historias', cual: 'Qué quieres compartir', partido: 'Partido', resultado: 'Resultado', clasificacion: 'Clasificación', goleadoras: 'Goleadoras', evolucion: 'Evolución', temporada: 'Mi temporada',
         deQue: 'Con la camiseta de', losDos: 'Los dos equipos', imagen: 'Historia de Instagram: {X}', haciendo: 'Preparando la imagen', compartirImg: 'Compartir la imagen', bajar: 'Descargar la imagen', bajada: 'Imagen descargada. Súbela a tu historia desde Instagram.',
@@ -59,6 +60,7 @@
       noExiste: 'Eso ya no está aquí', noExisteTxt: 'Puede ser de otra temporada o haber cambiado.', irPartidos: 'Ver los partidos', cargando: 'Cargando', sinLeer: 'No hemos podido cargar las ligas. Revisa la conexión y vuelve a probar.', reintentar: 'Volver a probar', titulo: 'Competiciones'
     },
     ca: {
+      plano: { pista: 'Pista {P}', colegio: 'Sagrat Cor', c: 'Gespa artificial', h: 'Terra de ciment', otra: 'Torna-ho a veure', volver: 'Torna a {P}', dice: 'Plànol del col·legi. Es juga a: {P}.', entrada: 'Entrada', bar: ['Vestidor', 'i bar'], de: 'Plànol: © col·laboradors d\'OpenStreetMap' },
       his: {
         compartir: 'Compartir a històries', cual: 'Què vols compartir', partido: 'Partit', resultado: 'Resultat', clasificacion: 'Classificació', goleadoras: 'Golejadores', evolucion: 'Evolució', temporada: 'La meva temporada',
         deQue: 'Amb la samarreta de', losDos: 'Els dos equips', imagen: 'Història d\'Instagram: {X}', haciendo: 'Preparant la imatge', compartirImg: 'Compartir la imatge', bajar: 'Descarregar la imatge', bajada: 'Imatge descarregada. Puja-la a la teva història des d\'Instagram.',
@@ -109,6 +111,7 @@
       noExiste: 'Això ja no és aquí', noExisteTxt: 'Pot ser d\'una altra temporada o haver canviat.', irPartidos: 'Veure els partits', cargando: 'Carregant', sinLeer: 'No hem pogut carregar les lligues. Revisa la connexió i torna-ho a provar.', reintentar: 'Tornar-ho a provar', titulo: 'Competicions'
     },
     en: {
+      plano: { pista: '{P} pitch', colegio: 'Sagrat Cor school', c: 'Artificial turf', h: 'Concrete floor', otra: 'Play again', volver: 'Back to {P}', dice: 'Map of the school. The match is on: {P}.', entrada: 'Entrance', bar: ['Lockers', 'and bar'], de: 'Map: © OpenStreetMap contributors' },
       his: {
         compartir: 'Share to stories', cual: 'What to share', partido: 'Match', resultado: 'Result', clasificacion: 'Table', goleadoras: 'Scorers', evolucion: 'Progress', temporada: 'My season',
         deQue: 'In the shirt of', losDos: 'Both teams', imagen: 'Instagram story: {X}', haciendo: 'Preparing the image', compartirImg: 'Share the image', bajar: 'Download the image', bajada: 'Image downloaded. Add it to your story from Instagram.',
