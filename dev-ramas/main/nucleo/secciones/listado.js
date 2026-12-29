@@ -989,8 +989,10 @@
         // T1090: «enTarjetas», con «dentro»: una vez en cada tarjeta del relacionado de «junto», no detrás de él.
         if (x.enTarjetas !== undefined && !(x.enTarjetas === true && x.dentro === true && lista(ap.relacionados).some(function (r) { return r.titulo === x.junto && r.tarjeta; }))) errores.push(donde + bt + ': «enTarjetas» es true, con «dentro», y «junto» es el título de un relacionado con «tarjeta».');
         if (x.tablas !== undefined && !(Array.isArray(x.tablas) && x.tablas.length && x.tablas.every(function (t) { return typeof t === 'string' && t; }))) errores.push(donde + bt + ': «tablas» es la lista de las que lee su vista.');
+        // T1152: «enFila», el botón también en su fila de la lista, sin abrir la ficha; «perfiles», quién lo ve.
+        if (x.enFila !== undefined && (x.enFila !== true || !lista(x.si).length || x.dentro !== undefined || x.falta !== undefined)) errores.push(donde + bt + ': «enFila» es true, con «si» (en qué filas sale) y sin «dentro» ni «falta».');
         if (x.cargar !== undefined && x.cargar !== true) errores.push(donde + bt + ': «cargar» es true (se carga al abrir la sección) o no va.');
-      } else if (x.junto !== undefined || x.falta !== undefined || x.alta !== undefined || x.cargar !== undefined || x.cubos !== undefined || x.dentro !== undefined || x.tablas !== undefined || x.enTarjetas !== undefined) errores.push(donde + 'el botón «' + (x.titulo || '') + '»: «junto», «falta», «alta», «cargar», «cubos», «tablas», «dentro» y «enTarjetas» son de un botón con «vista».');
+      } else if (x.junto !== undefined || x.falta !== undefined || x.alta !== undefined || x.cargar !== undefined || x.cubos !== undefined || x.dentro !== undefined || x.tablas !== undefined || x.enTarjetas !== undefined || x.enFila !== undefined) errores.push(donde + 'el botón «' + (x.titulo || '') + '»: «junto», «falta», «alta», «cargar», «cubos», «tablas», «dentro», «enTarjetas» y «enFila» son de un botón con «vista».');
       Object.keys(x.con || {}).forEach(function (k) { columnasCon(x.con[k]).forEach(function (c) { hay(c, 'el botón «' + (x.titulo || '') + '» usa'); }); }); // T0689: también las {COLUMNA} de una plantilla
       // T1017: «principal», true o { si } (cuándo es la principal), y solo en uno que lleva a otra sección (va en el pie).
       if (x.principal !== undefined && x.principal !== true && x.principal !== false && !(x.principal && typeof x.principal === 'object' && !Array.isArray(x.principal) && lista(x.principal.si).length)) errores.push(donde + 'el botón «' + (x.titulo || '') + '»: «principal» es true o { si: [condiciones] }.');
@@ -3224,6 +3226,12 @@
         if (!r.hecha || editables(a).indexOf(r.hecha.campo) < 0) return '';
         return '<button type="button" class="li-circ" data-desliza-boton data-hecha="' + texto(id) + '" aria-label="Marcar como ' + texto(String(r.hecha.valor).toLowerCase()) + ': ' + texto(cod) + '" title="Marcar como ' + texto(String(r.hecha.valor).toLowerCase()) + '">' + ICONO_OK + '</button>';
       }
+      /** T1152 · Los botones de ACCIONES con «enFila» de esa fila: abren su vista sin pasar por la ficha. */
+      function enFila(a, f, hoy) {
+        return a.acciones.map(function (x, i) {
+          return x.vista && x.enFila && veRelacionado(x, ctx) && cumple(f, x.si, { hoy: hoy }) ? '<button type="button" class="u-btn u-btn-accion li-enfila" data-enfila="' + i + '" data-enfila-id="' + texto(f[a.clave]) + '" aria-label="' + texto(x.titulo) + ': ' + texto(quien(a, f)) + '">' + texto(x.titulo) + '</button>' : '';
+        }).join('');
+      }
       function botonPasar(a, f) {
         if (!a.rapidas.pasar || editables(a).indexOf(a.rapidas.pasar) < 0) return '';
         var id = String(f[a.clave]);
@@ -3346,7 +3354,7 @@
       function filaMovil(a, f, det, cli, hoy, tituloGrupo, foto, plazo, rap, vista, sub) {
         var avs = cli ? [] : avisosDe(a, f, hoy, vista), mar = sinMarcas(vista) ? [] : sinRepetir(avs, tituloGrupo, plazo);
         var cx = !cli && a.contexto && contextoCol(a, f.__crudo) ? a.contexto.campo : '';
-        var r = rap && rapidaEn(a, f, hoy), ci = r ? circulo(a, f) : '', pa = r ? botonPasar(a, f) : '';
+        var r = rap && rapidaEn(a, f, hoy), ci = r ? circulo(a, f) : '', pa = r ? botonPasar(a, f) : '', en = cli ? '' : enFila(a, f, hoy);
         var bc = cx ? botonCtx(a, f, celda(a, cx, f, false, cli)) : '';
         var cs = det.filter(function (x) { return x !== cx && x !== foto; });
         var hay = function (h) { return h && !/class="li-(nada|sinvalor)/.test(h); };
@@ -3361,12 +3369,12 @@
         var src = foto && !prohibido(f[foto], PROHIB).length ? imagen(f[foto], true) : '';
         // T0643: con lo de un toque, el círculo a la izquierda y «Pasar» a la derecha, encima de la fila (no dentro: un botón no va dentro de otro).
         var img = ci ? ' ' : !foto ? null : src ? '<img class="li-mini li-t-img" src="' + texto(src) + '" alt="" referrerpolicy="no-referrer" loading="lazy" data-li-foto>' : '';
-        return '<li' + (ci || pa || bc ? ' class="li-t-rap' + (ci ? ' li-t-ci' : '') + (pa ? ' li-t-pa' : '') + (bc ? ' li-t-ctx' : '') + '"' : '') + (ci ? ' data-desliza="' + texto(a.rapidas.hecha.valor) + '"' : '') + '>' + ci +
+        return '<li' + (ci || pa || bc ? ' class="li-t-rap' + (ci ? ' li-t-ci' : '') + (pa ? ' li-t-pa' : '') + (bc && !en ? ' li-t-ctx' : '') + '"' : '') + (ci ? ' data-desliza="' + texto(a.rapidas.hecha.valor) + '"' : '') + '>' + ci +
           '<button type="button" class="li-fila" data-id="' + texto(f[a.clave]) + '">' + window.UN.fila({
             imagen: img, nombre: titulo2(a, f, cli), linea: linea.concat(mar.length ? ['<span class="li-marcas">' + marcas(mar) + '</span>'] : []).map(function (h) { return '<span>' + h + '</span>'; }).join(''),
             mas: (sub || '') + (cli ? '' : htmlMuestras(a, f)),
             dato: dato, tono: niv === 'alto' ? 'tarde' : ''
-          }) + '</button>' + pa + bc + '</li>';
+          }) + '</button>' + pa + (en ? '<div class="li-t-enfila">' + bc + en + '</div>' : bc) + '</li>';
       }
       /** T1017 · Las muestras de una fila (MUESTRAS) debajo de su nombre: hasta «max» fotos pequeñas y «+N»; sin foto, el
        *  cuadro en gris liso. Sin ninguna, nada. */
@@ -3400,8 +3408,9 @@
         var num = function (cp) { return /importe|numero|porcentaje/.test(cp.tipo); };
         var cabG = function (g) { return '<h2 class="n-grupo">' + texto(g.titulo) + ' <span class="u-cifra">' + g.filas.length + '</span></h2>'; };
         // T0643: el círculo, delante del código; «Pasar», al final. Solo si alguna fila de la vista los lleva.
-        var rap = conRapidas(a, vista), conCi = rap && !!a.rapidas.hecha, conPa = rap && !!a.rapidas.pasar;
+        var rap = conRapidas(a, vista), conCi = rap && !!a.rapidas.hecha, conPa = rap && !!a.rapidas.pasar, conEn = !cli && a.acciones.some(function (x) { return x.enFila; });
         if (rap && !gs.some(function (g) { return g.filas.some(function (f) { return rapidaEn(a, f, hoy); }); })) conCi = conPa = false;
+        conPa = conPa || conEn;
         var nCols = conCod.length + (conCi ? 1 : 0) + (conPa ? 1 : 0);
         // T0690: cada grupo, en trozos: lo pendiente (50 y «Ver más»), lo hecho plegado (50 y «Ver más») y lo de antes.
         var trozos = gs.map(function (g) { return trozosDe(vista, g, hoy); });
@@ -3422,7 +3431,7 @@
             var corta = !principal && (num(cp) || /^(fecha|estado|sino)$/.test(cp.tipo) || h.replace(/<[^>]*>/g, '').length <= 14);
             return '<td class="' + (num(cp) ? 'num' : '') + (corta ? ' li-td-corta' : '') + (cp.tipo === 'fecha' ? ' li-td-fecha' : '') + (cp.tipo === 'estado' || cp.colores ? ' li-td-estado' : '') + (principal ? ' u-tabla-t' : '') + (c === a.codigo ? ' li-td-cod' : '') + '">' + h +
               (principal && mar.length ? '<div class="li-marcas">' + marcas(mar) + '</div>' : '') + '</td>';
-          }).join('') + (conPa ? '<td class="li-td-pa">' + (r ? botonPasar(a, f) : '') + '</td>' : '') + '</tr>';
+          }).join('') + (conPa ? '<td class="li-td-pa">' + (conEn ? enFila(a, f, hoy) : '') + (r ? botonPasar(a, f) : '') + '</td>' : '') + '</tr>';
         };
         // T0690: el título de cada columna ordena al tocarlo (otra vez, al revés; a la tercera, el orden de la vista).
         var th = function (c) {
@@ -3861,7 +3870,7 @@
         var grupos = a.ficha.length ? a.ficha : [{ titulo: '', campos: columnasDe(a, vista) }];
         var avs = nueva || cli ? [] : avisosDe(a, f, hoy).filter(function (x) { return x.ficha !== false; }); // T1017: «ficha: false», solo en la lista
         // T0706: los botones de ACCIONES que se recomiendan ahora; el aviso que dice lo mismo («recomendar».aviso) no sale dos veces.
-        var acc = nueva || cli ? [] : accionesDe(a, f, hoy).filter(function (x) { return !x.ir || veo[String(x.ir).toUpperCase()]; });
+        var acc = nueva || cli ? [] : accionesDe(a, f, hoy).filter(function (x) { return veRelacionado(x, ctx) && (!x.ir || veo[String(x.ir).toUpperCase()]); });
         var accRec = acc.filter(function (x) { return !x.ir && !x.vista && recomendacionDe(x, f, hoy); });
         // T1003: los que abren una vista encima (la tela en sus ambientes): junto a su campo («junto») o, si no, en el pie;
         // apagados, con su «falta» debajo, cuando la fila no cumple su «si» (sin foto no hay nada que pintar).
@@ -5168,6 +5177,15 @@
           var c = rp.getAttribute('data-rapido'), v = rp.getAttribute('data-v');
           if (v && rp.getAttribute('aria-pressed') !== 'true') S.filtros[c] = v === '!' ? { vacio: true } : { es: v }; else delete S.filtros[c];
           pintar(); return;
+        }
+        // T1152: el botón de una vista en su fila («Mandárselas»).
+        var bf = ev.target.closest('[data-enfila]');
+        if (bf) {
+          var af = ap(), xf = af.acciones[+bf.getAttribute('data-enfila')], ff = filaVista(af, bf.getAttribute('data-enfila-id'));
+          if (!xf || !ff) return;
+          bf.disabled = true;
+          abrirVista(xf, af, ff, ff.__crudo || ff, 'fila').then(function () { bf.disabled = false; }, function (e) { bf.disabled = false; ctx.aviso('No se ha podido abrir: ' + ((e && e.message) || e)); });
+          return;
         }
         // T0643: el círculo, «Pasar» y su menú. Con el menú abierto, tocar fuera solo lo cierra.
         var r = ev.target.closest('[data-hecha],[data-pasar-menu],[data-pasar-a],[data-pasar-otro]');

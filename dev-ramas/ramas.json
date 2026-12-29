@@ -4,10 +4,10 @@
    "tarea": "",
    "titulo": "Lo fusionado (aún no publicado)",
    "pr": null,
-   "commit": "f01b58c7",
-   "ultimo": "Merge pull request #839 from UTILO-DIGITAL/T1172-pulir-economia-cobros",
+   "commit": "7d49b5e3",
+   "ultimo": "Merge pull request #842 from UTILO-DIGITAL/T1152-resumen-reunion-cliente",
    "quien": "",
-   "fecha": "2026-12-29T18:50:52.136Z",
+   "fecha": "2026-12-29T19:10:25.348Z",
    "toca": [],
    "comun": false,
    "paginas": [
@@ -619,7 +619,9 @@
      "20261229140100_al_dia_telas.sql",
      "20261229160000_seguridad.sql",
      "20261229170000_al_dia_persona.sql",
-     "20261229180000_fotos_originales.sql"
+     "20261229180000_fotos_originales.sql",
+     "20261229190000_esquema.sql",
+     "20261229191500_resumen_reunion.sql"
     ],
     "utilo": [
      "20261105150000_latido.sql",

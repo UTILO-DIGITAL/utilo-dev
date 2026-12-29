@@ -115,8 +115,8 @@
       '<button class="ap-b" type="button" data-nogusta="' + texto(id) + '" aria-pressed="' + !!(a && !a.gusta) + '">No le va</button></div>';
   }
 
-  /** El apunte abierto: metros, otro color, muestra y nota. hermanas: las otras telas de su diseño. */
-  function editor(a, info, hermanas) {
+  /** El apunte abierto: metros, otro color, muestra y nota. hermanas: las otras telas de su diseño. T1152: también en el repaso. */
+  function editor(a, info, hermanas, enRepaso) {
     var t = info(a.tela), otros = a.metros && METROS.indexOf(a.metros) < 0 ? decirMetros(a.metros).replace(' m', '') : '';
     return '<div class="ap-ed"><div class="ap-lin">' + img(t) + '<div><b>' + texto(t.nombre) + '</b><span class="ap-n">Le gusta</span>' + (t.marco ? marca(LA_MARCO) : '') + '</div><button class="ap-b ap-te" type="button" data-ap-listo>Listo</button></div>' +
       '<p class="ap-q">Metros</p><div class="ap-chips">' + METROS.map(function (m) { return '<button class="ap-b" type="button" data-metros="' + m + '" aria-pressed="' + (a.metros === m) + '">' + m + '</button>'; }).join('') +
@@ -126,7 +126,7 @@
       }).join('') + '<input class="ap-la" id="ap-color" maxlength="80" autocomplete="off" placeholder="Uno que no tengo" aria-label="Un color que no está en el catálogo" value="' + texto(a.color) + '"></div>' +
       '<div class="ap-chips ap-mas"><button class="ap-b" type="button" data-ap-muestra aria-pressed="' + !!a.muestra + '">Quiere muestra</button>' +
       '<input class="ap-la" id="ap-nota" maxlength="500" autocomplete="off" placeholder="Nota" aria-label="Nota" value="' + texto(a.nota) + '"></div>' +
-      '<button class="ap-b ap-te" type="button" data-ap-quitar>Quitar el apunte</button></div>';
+      '<button class="ap-b ap-te" type="button" data-ap-quitar>' + (enRepaso ? 'Quitar esta tela' : 'Quitar el apunte') + '</button></div>';
   }
 
   /** La lista de lo apuntado, con el que está abierto. */
@@ -140,21 +140,27 @@
   }
 
   /**
-   * El repaso al acabar. o: { ap, info, interes, duracion (de un rato), marca, pedirMarca, marcaEscrita, cuando, nota, tareas,
+   * El repaso al acabar. T1152: lo que le gusta se completa ahí mismo («abierto»: la tela que se está cambiando; «hermanas»).
+   * o: { ap, info, interes, duracion (de un rato), marca, pedirMarca, marcaEscrita, cuando, nota, tareas,
    * marcadas (las del iPad, T1151), enIpad (el cliente las está viendo), fuera: { id de la tarea: true }, perder (segundo toque de «Acabar sin guardar»), tarde (se repasa después) }.
    */
   function repaso(o) {
     var fila = function (a) {
-      var t = o.info(a.tela), d = [a.color ? 'La quiere en ' + a.color : '', a.nota].filter(Boolean).join('. ') || a.tela;
-      return '<div class="ap-r">' + img(t) + '<div><b>' + texto(t.nombre) + '</b><span class="ap-n">' + texto(d) + '</span>' + (t.marco ? marca(LA_MARCO) : '') + '</div><div class="ap-d">' +
-        (a.gusta ? '<b class="ap-me">' + (decirMetros(a.metros) || 'Sin metros') + '</b>' + (a.muestra ? '<span class="ap-n">Quiere muestra</span>' : '') : '') + '</div></div>';
+      var t = o.info(a.tela), d = a.nota || a.tela;
+      return '<div class="ap-r">' + img(t) + '<div><b>' + texto(t.nombre) + '</b><span class="ap-n">' + texto(d) + '</span>' + (t.marco ? marca(LA_MARCO) : '') + '</div></div>';
+    };
+    /** T1152 · Una que le gusta: su resumen y «Cambiar», o abierta. */
+    var gusta = function (a) {
+      if (a.tela === o.abierto) return editor(a, o.info, o.hermanas ? o.hermanas(a.tela) : [], true);
+      var t = o.info(a.tela), d = [decirMetros(a.metros) || 'Sin metros', a.color ? 'la quiere en ' + a.color : '', a.muestra ? 'quiere muestra' : '', a.nota].filter(Boolean).join(', ');
+      return '<button class="ap-fila" type="button" data-ap-abrir="' + texto(a.tela) + '">' + img(t) + '<span><b>' + texto(t.nombre) + '</b><span class="ap-n">' + texto(d) + '</span>' + (t.marco ? marca(LA_MARCO) : '') + '</span><span class="ap-cambiar">Cambiar</span></button>';
     };
     var si = gustan(o.ap), no = noVan(o.ap), suyas = sinPasar(o.marcadas, o.ap);
     var vistas = sinApuntar(o.ap, (o.interes || []).filter(function (x) { return !suyas.some(function (m) { return m.tela === x.tela; }); }));
     var falta = function (id, dato) { var t = o.info(id); return '<div class="ap-r">' + img(t) + '<div><b>' + texto(t.nombre) + '</b>' + (dato ? '<span class="ap-n">' + texto(dato) + '</span>' : '') + '</div><button class="ap-b" type="button" data-gusta="' + texto(id) + '">Le gusta</button></div>'; };
-    return '<h2 id="ru-modal-titulo">Reunión' + (o.marca ? ' con ' + texto(o.marca) : '') + '</h2><p class="ca-nota">' + texto(o.cuando) + '. Repásalo antes de guardar.' + (o.enIpad && (o.marcadas || []).length ? ' El cliente ve en el iPad las que ha marcado.' : '') + '</p>' +
+    return '<h2 id="ru-modal-titulo">Reunión' + (o.marca ? ' con ' + texto(o.marca) : '') + '</h2><p class="ca-nota">' + texto(o.cuando) + '. ' + (gustan(o.ap).length ? 'Toca una tela para completar lo que quiere.' : 'Repásalo antes de guardar.') + (o.enIpad && (o.marcadas || []).length ? ' El cliente ve en el iPad las que ha marcado.' : '') + '</p>' +
       (o.pedirMarca ? '<label class="ru-campo"><span>¿Con qué marca era?</span><input id="ap-marca" list="ap-marcas" autocomplete="off" placeholder="Escribe para buscar" value="' + texto(o.marcaEscrita) + '"><datalist id="ap-marcas"></datalist></label>' : '') +
-      '<h3>Le gusta</h3>' + (si.length ? si.map(fila).join('') : '<p class="ca-nota">Nada apuntado.</p>') +
+      '<h3>Le gusta</h3>' + (si.length ? si.map(gusta).join('') : '<p class="ca-nota">Nada apuntado.</p>') +
       (suyas.length ? '<h3 class="ap-h">' + corazon() + (suyas.length === 1 ? 'La marcó en el iPad y no está apuntada' : 'Las marcó en el iPad y no están apuntadas') + '</h3>' + suyas.map(function (m) { return falta(m.tela, ''); }).join('') : '') +
       (no.length ? '<h3>No le va</h3>' + no.map(fila).join('') : '') +
       (vistas.length ? '<h3>La miró un rato y no está apuntada</h3>' + vistas.map(function (x) { return falta(x.tela, o.duracion(x.segundos)); }).join('') : '') +

@@ -100,7 +100,7 @@
         var grupos = a.ficha.length ? a.ficha : [{ titulo: '', campos: columnasDe(a, vista) }];
         var avs = nueva || cli ? [] : avisosDe(a, f, hoy).filter(function (x) { return x.ficha !== false; }); // T1017: «ficha: false», solo en la lista
         // T0706: los botones de ACCIONES que se recomiendan ahora; el aviso que dice lo mismo («recomendar».aviso) no sale dos veces.
-        var acc = nueva || cli ? [] : accionesDe(a, f, hoy).filter(function (x) { return !x.ir || veo[String(x.ir).toUpperCase()]; });
+        var acc = nueva || cli ? [] : accionesDe(a, f, hoy).filter(function (x) { return veRelacionado(x, ctx) && (!x.ir || veo[String(x.ir).toUpperCase()]); });
         var accRec = acc.filter(function (x) { return !x.ir && !x.vista && recomendacionDe(x, f, hoy); });
         // T1003: los que abren una vista encima (la tela en sus ambientes): junto a su campo («junto») o, si no, en el pie;
         // apagados, con su «falta» debajo, cuando la fila no cumple su «si» (sin foto no hay nada que pintar).

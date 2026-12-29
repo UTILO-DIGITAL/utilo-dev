@@ -166,6 +166,12 @@
         if (!r.hecha || editables(a).indexOf(r.hecha.campo) < 0) return '';
         return '<button type="button" class="li-circ" data-desliza-boton data-hecha="' + texto(id) + '" aria-label="Marcar como ' + texto(String(r.hecha.valor).toLowerCase()) + ': ' + texto(cod) + '" title="Marcar como ' + texto(String(r.hecha.valor).toLowerCase()) + '">' + ICONO_OK + '</button>';
       }
+      /** T1152 · Los botones de ACCIONES con «enFila» de esa fila: abren su vista sin pasar por la ficha. */
+      function enFila(a, f, hoy) {
+        return a.acciones.map(function (x, i) {
+          return x.vista && x.enFila && veRelacionado(x, ctx) && cumple(f, x.si, { hoy: hoy }) ? '<button type="button" class="u-btn u-btn-accion li-enfila" data-enfila="' + i + '" data-enfila-id="' + texto(f[a.clave]) + '" aria-label="' + texto(x.titulo) + ': ' + texto(quien(a, f)) + '">' + texto(x.titulo) + '</button>' : '';
+        }).join('');
+      }
       function botonPasar(a, f) {
         if (!a.rapidas.pasar || editables(a).indexOf(a.rapidas.pasar) < 0) return '';
         var id = String(f[a.clave]);

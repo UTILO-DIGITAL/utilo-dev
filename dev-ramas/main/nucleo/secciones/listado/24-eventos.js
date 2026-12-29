@@ -60,6 +60,15 @@
           if (v && rp.getAttribute('aria-pressed') !== 'true') S.filtros[c] = v === '!' ? { vacio: true } : { es: v }; else delete S.filtros[c];
           pintar(); return;
         }
+        // T1152: el botón de una vista en su fila («Mandárselas»).
+        var bf = ev.target.closest('[data-enfila]');
+        if (bf) {
+          var af = ap(), xf = af.acciones[+bf.getAttribute('data-enfila')], ff = filaVista(af, bf.getAttribute('data-enfila-id'));
+          if (!xf || !ff) return;
+          bf.disabled = true;
+          abrirVista(xf, af, ff, ff.__crudo || ff, 'fila').then(function () { bf.disabled = false; }, function (e) { bf.disabled = false; ctx.aviso('No se ha podido abrir: ' + ((e && e.message) || e)); });
+          return;
+        }
         // T0643: el círculo, «Pasar» y su menú. Con el menú abierto, tocar fuera solo lo cierra.
         var r = ev.target.closest('[data-hecha],[data-pasar-menu],[data-pasar-a],[data-pasar-otro]');
         if (r) {

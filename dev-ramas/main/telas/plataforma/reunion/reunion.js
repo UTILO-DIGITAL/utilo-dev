@@ -102,7 +102,7 @@
   /** Con la reunión, recién unida o seguida de lo guardado. */
   function entrar(r) {
     llave = r.llave; visto = Number(r.visto) || 0; suyo = S.suyo(llave);
-    dentro(r.catalogo);
+    dentro(r.catalogo); decirIdioma();
     clearInterval(tEstado); tEstado = setInterval(estado, 2000);
   }
   function teclear(n) {
@@ -136,6 +136,8 @@
   /* ---------- lo que hace el cliente ---------- */
 
   function apuntar(ev) { if (llave) S.apuntar(llave, ev); }
+  /** T1152 · En qué idioma lo ve: en ese le escribe Marta después. Va como un filtro más («suyas:1»). */
+  function decirIdioma() { apuntar({ tipo: 'filtro', texto: 'idioma:' + I.actual() }); }
   function mandar() {
     var tanda = !mandando && S.tanda(); if (!tanda) return;
     mandando = true;
@@ -243,7 +245,7 @@
       (via === 'marta' ? '<div class="ru-la-ensena"><p class="ru-ensena">' + t('Te la enseña Marta') + '</p></div>' : '');
   });
   CAT.sello(function (id) { return suyo.gusta[id] ? t('Me gusta') : ''; });
-  I.oir(function () { pintarSuyo(); pintarCapa(); });
+  I.oir(function () { pintarSuyo(); pintarCapa(); decirIdioma(); });
   $('ca-ficha').addEventListener('click', function (e) { var b = e.target.closest('[data-gusta]'); if (b) marcar(b.getAttribute('data-gusta')); });
   $('ru-capa').addEventListener('click', function (e) {
     var b = e.target.closest('button'); if (!b) return;

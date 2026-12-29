@@ -1693,6 +1693,14 @@ body.u-con-barra .u-cab h1 { color: var(--color-texto); }
   border: 0; border-radius: 8px; background: color-mix(in srgb, var(--estado-ec, var(--color-enlace)) 9%, var(--color-superficie)); color: var(--color-texto); font: 600 var(--letra) / 1.25 var(--fuente-texto); }
 .u .li-vaviso .u-nota { font-weight: 400; }
 
+/* T1152 · Un botón de ACCIONES en su fila («Mandárselas»): en la tabla, delante de «Pasar»; en el móvil, debajo de la fila. */
+.u .li-enfila { min-height: 32px; padding: 0 var(--e3); white-space: nowrap; }
+.u .li-td-pa .li-enfila { margin-right: var(--e2); }
+.u .li-t-enfila { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--e2); padding: 0 var(--e4) var(--e3); }
+.u .li-t-enfila > .li-ctx-b { font-size: var(--letra); }
+.u .li-t-ci .li-t-enfila { padding-left: calc(var(--e4) + 40px + var(--e3)); }
+@media (max-width: 639px) { .u .li-enfila { min-height: 44px; } }
+
 /* ---------- T1087 · El diseño nuevo en el móvil (body.u-nuevo) ----------
    Solo con KANBAN.disenoNuevo (las tres apps, T1108; nucleo/diseno.js): sin esa clase, nada de aquí se aplica. Solo cómo funciona: la
    cabecera en una línea con buscar y filtrar como iconos, la barra que se encoge al bajar y el «+» a su lado. Letra, colores e

@@ -23,7 +23,7 @@
       function filaMovil(a, f, det, cli, hoy, tituloGrupo, foto, plazo, rap, vista, sub) {
         var avs = cli ? [] : avisosDe(a, f, hoy, vista), mar = sinMarcas(vista) ? [] : sinRepetir(avs, tituloGrupo, plazo);
         var cx = !cli && a.contexto && contextoCol(a, f.__crudo) ? a.contexto.campo : '';
-        var r = rap && rapidaEn(a, f, hoy), ci = r ? circulo(a, f) : '', pa = r ? botonPasar(a, f) : '';
+        var r = rap && rapidaEn(a, f, hoy), ci = r ? circulo(a, f) : '', pa = r ? botonPasar(a, f) : '', en = cli ? '' : enFila(a, f, hoy);
         var bc = cx ? botonCtx(a, f, celda(a, cx, f, false, cli)) : '';
         var cs = det.filter(function (x) { return x !== cx && x !== foto; });
         var hay = function (h) { return h && !/class="li-(nada|sinvalor)/.test(h); };
@@ -38,12 +38,12 @@
         var src = foto && !prohibido(f[foto], PROHIB).length ? imagen(f[foto], true) : '';
         // T0643: con lo de un toque, el círculo a la izquierda y «Pasar» a la derecha, encima de la fila (no dentro: un botón no va dentro de otro).
         var img = ci ? ' ' : !foto ? null : src ? '<img class="li-mini li-t-img" src="' + texto(src) + '" alt="" referrerpolicy="no-referrer" loading="lazy" data-li-foto>' : '';
-        return '<li' + (ci || pa || bc ? ' class="li-t-rap' + (ci ? ' li-t-ci' : '') + (pa ? ' li-t-pa' : '') + (bc ? ' li-t-ctx' : '') + '"' : '') + (ci ? ' data-desliza="' + texto(a.rapidas.hecha.valor) + '"' : '') + '>' + ci +
+        return '<li' + (ci || pa || bc ? ' class="li-t-rap' + (ci ? ' li-t-ci' : '') + (pa ? ' li-t-pa' : '') + (bc && !en ? ' li-t-ctx' : '') + '"' : '') + (ci ? ' data-desliza="' + texto(a.rapidas.hecha.valor) + '"' : '') + '>' + ci +
           '<button type="button" class="li-fila" data-id="' + texto(f[a.clave]) + '">' + window.UN.fila({
             imagen: img, nombre: titulo2(a, f, cli), linea: linea.concat(mar.length ? ['<span class="li-marcas">' + marcas(mar) + '</span>'] : []).map(function (h) { return '<span>' + h + '</span>'; }).join(''),
             mas: (sub || '') + (cli ? '' : htmlMuestras(a, f)),
             dato: dato, tono: niv === 'alto' ? 'tarde' : ''
-          }) + '</button>' + pa + bc + '</li>';
+          }) + '</button>' + pa + (en ? '<div class="li-t-enfila">' + bc + en + '</div>' : bc) + '</li>';
       }
       /** T1017 · Las muestras de una fila (MUESTRAS) debajo de su nombre: hasta «max» fotos pequeñas y «+N»; sin foto, el
        *  cuadro en gris liso. Sin ninguna, nada. */
@@ -77,8 +77,9 @@
         var num = function (cp) { return /importe|numero|porcentaje/.test(cp.tipo); };
         var cabG = function (g) { return '<h2 class="n-grupo">' + texto(g.titulo) + ' <span class="u-cifra">' + g.filas.length + '</span></h2>'; };
         // T0643: el círculo, delante del código; «Pasar», al final. Solo si alguna fila de la vista los lleva.
-        var rap = conRapidas(a, vista), conCi = rap && !!a.rapidas.hecha, conPa = rap && !!a.rapidas.pasar;
+        var rap = conRapidas(a, vista), conCi = rap && !!a.rapidas.hecha, conPa = rap && !!a.rapidas.pasar, conEn = !cli && a.acciones.some(function (x) { return x.enFila; });
         if (rap && !gs.some(function (g) { return g.filas.some(function (f) { return rapidaEn(a, f, hoy); }); })) conCi = conPa = false;
+        conPa = conPa || conEn;
         var nCols = conCod.length + (conCi ? 1 : 0) + (conPa ? 1 : 0);
         // T0690: cada grupo, en trozos: lo pendiente (50 y «Ver más»), lo hecho plegado (50 y «Ver más») y lo de antes.
         var trozos = gs.map(function (g) { return trozosDe(vista, g, hoy); });
@@ -99,7 +100,7 @@
             var corta = !principal && (num(cp) || /^(fecha|estado|sino)$/.test(cp.tipo) || h.replace(/<[^>]*>/g, '').length <= 14);
             return '<td class="' + (num(cp) ? 'num' : '') + (corta ? ' li-td-corta' : '') + (cp.tipo === 'fecha' ? ' li-td-fecha' : '') + (cp.tipo === 'estado' || cp.colores ? ' li-td-estado' : '') + (principal ? ' u-tabla-t' : '') + (c === a.codigo ? ' li-td-cod' : '') + '">' + h +
               (principal && mar.length ? '<div class="li-marcas">' + marcas(mar) + '</div>' : '') + '</td>';
-          }).join('') + (conPa ? '<td class="li-td-pa">' + (r ? botonPasar(a, f) : '') + '</td>' : '') + '</tr>';
+          }).join('') + (conPa ? '<td class="li-td-pa">' + (conEn ? enFila(a, f, hoy) : '') + (r ? botonPasar(a, f) : '') + '</td>' : '') + '</tr>';
         };
         // T0690: el título de cada columna ordena al tocarlo (otra vez, al revés; a la tercera, el orden de la vista).
         var th = function (c) {

@@ -32,7 +32,7 @@
 
   var MINIMO = 5, POR_VUELTA = 20, POR_COLOR = 10;
   var NUEVA = 5000; // ms que se resalta en el panel lo que acaba de marcar
-  var OTRO = /^(color|dibujo|suyas):(.*)$/; // T1151: lo que filtra que no es la técnica
+  var OTRO = /^(color|dibujo|suyas|idioma):(.*)$/; // T1151: lo que filtra que no es la técnica (T1152: «idioma:en», en qué idioma lo ve)
 
   function texto(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
 
@@ -67,7 +67,7 @@
       }
       else if (t === 'filtro' && OTRO.test(e.texto || '')) {
         var o = OTRO.exec(e.texto); otros[o[1]] = o[2];
-        if (o[2] && o[1] !== 'suyas') filtros[o[2]] = (filtros[o[2]] || 0) + 1;
+        if (o[2] && o[1] !== 'suyas' && o[1] !== 'idioma') filtros[o[2]] = (filtros[o[2]] || 0) + 1;
       }
       else if (t === 'filtro') { tecnica = e.texto || 'Todas'; if (tecnica !== 'Todas') filtros[tecnica] = (filtros[tecnica] || 0) + 1; }
       else if (t === 'busca') { busca = String(e.texto || '').trim(); var q = busca.toLowerCase(); if (q) busquedas[q] = (busquedas[q] || 0) + 1; }
@@ -126,7 +126,7 @@
         : e.tipo === 'cierra' ? (Number(e.segundos) >= MINIMO ? 'Deja ' + n + ' tras ' + duracion(e.segundos) : '')
         : e.tipo === 'gusta' ? 'Marca «Me gusta» en ' + n
         : e.tipo === 'nogusta' ? 'Quita el «Me gusta» de ' + n
-        : e.tipo === 'filtro' && OTRO.test(via) ? (via === 'suyas:1' ? 'Mira las que le han gustado' : via === 'suyas:' ? '' : /:$/.test(via) ? 'Quita el filtro de ' + via.slice(0, -1) : 'Filtra ' + via.replace(OTRO, '$2'))
+        : e.tipo === 'filtro' && OTRO.test(via) ? (via === 'suyas:1' ? 'Mira las que le han gustado' : via === 'suyas:' || via.indexOf('idioma:') === 0 ? '' : /:$/.test(via) ? 'Quita el filtro de ' + via.slice(0, -1) : 'Filtra ' + via.replace(OTRO, '$2'))
         : e.tipo === 'filtro' ? (via && via !== 'Todas' ? 'Filtra ' + via : 'Vuelve a todas las telas')
         : e.tipo === 'busca' ? (via ? 'Busca «' + via + '»' : 'Borra la búsqueda') : '';
       return f ? { en: e.en, frase: f } : null;
@@ -346,10 +346,10 @@
     return subiendo;
   }
   function leGusta(id) {
-    var a = apunte(id), enRepaso = !$('ru-modal').hidden;
+    var a = apunte(id);
     if (!a || !a.gusta) apuntar(id, { tela: id, gusta: true });
-    if (enRepaso) return pintarRepaso();
     abierto = id;
+    if (enRepaso()) { pintarRepaso(); return aLaVista(); }
     if (window.innerWidth <= 900 && !$('ca-ficha').hidden) CAT.cerrar(); // en estrecho, la ficha tapa el panel
     pintar(); CAT.repintarFicha(); aLaVista();
   }
@@ -358,14 +358,17 @@
     if (abierto === id) abierto = '';
     pintar(); CAT.repintarFicha(); aviso('Apuntado: «' + nombre(id) + '» no le va.');
   }
-  function aLaVista() { var e = $('ru-panel').querySelector('.ap-ed'); if (e) e.scrollIntoView({ block: 'nearest' }); }
+  function enRepaso() { return !!repaso && !$('ru-modal').hidden && !!$('ap-nota-reunion'); }
+  /** T1152 · Lo que se está cambiando, donde esté: el repaso o el panel. */
+  function repintar() { if (enRepaso()) pintarRepaso(); else pintar(); }
+  function aLaVista() { var e = $(enRepaso() ? 'ru-caja' : 'ru-panel').querySelector('.ap-ed'); if (e) e.scrollIntoView({ block: 'nearest' }); }
   /** «En otro color» que está en el catálogo: el apunte pasa a esa tela, con sus metros. */
   function otroColor(id) {
     var a = apunte(abierto), antes = abierto; if (!a) return;
     apuntar(id, { tela: id, gusta: true, metros: a.metros, color: '', muestra: a.muestra, nota: a.nota });
     apuntar(antes, null);
     abierto = id;
-    pintar(); CAT.repintarFicha(); aviso('Apuntada «' + nombre(id) + '» en lugar de «' + nombre(antes) + '».');
+    repintar(); CAT.repintarFicha(); aviso('Apuntada «' + nombre(id) + '» en lugar de «' + nombre(antes) + '».');
   }
   /** Lo apuntado, en las tarjetas del catálogo de Marta: cada una es un diseño, con lo de todos sus colores (T0788). */
   function decorar() {
@@ -455,7 +458,7 @@
     trozo('ap-sube', corte && !sinRed && Object.keys(cola).length ? '<p class="ap-sube" role="status">Aún sin guardar. Lo apuntado está en este ordenador y se guarda solo en cuanto haya conexión.</p>' : '');
     var ya = Date.now() + (sala.desfase || 0);
     trozo('ap-marcadas', !unido ? '' : AP.marcadas(res.marcadas, ap, info, function (m) { return ya - Date.parse(m.en) < NUEVA; }));
-    trozo('ap-lista', '<h3>Apuntado por ti' + (ap.length ? ' (' + ap.length + ')' : '') + '</h3>' + AP.lista(ap, abierto, info, hermanas));
+    trozo('ap-lista', '<h3>Apuntado por ti' + (ap.length ? ' (' + ap.length + ')' : '') + '</h3>' + AP.lista(ap, enRepaso() ? '' : abierto, info, hermanas));
     trozo('ap-recomendar', parecidas());
     var max = res.interes.length ? res.interes[0].puntos : 1;
     trozo('ap-interes', '<h3>Lo que más mira (solo lo ves tú)</h3>' + (res.interes.length ? '<ol class="ru-interes">' + res.interes.slice(0, 8).map(function (x) {
@@ -484,10 +487,14 @@
     var r = resumir(sala.eventos, tarde ? fin() : hastaCuando()), marca = sala.marca || ((marcaDe(repaso.marca) || {}).nombre || '');
     res = r; // de aquí sale también lo que ha marcado (info), que en una de antes no lo ha puesto el panel
     repaso.r = r; repaso.tareas = AP.tareas(ap, marca, nombre);
-    $('ru-caja').classList.add('ap-repaso');
-    $('ru-caja').innerHTML = AP.repaso({ ap: ap, info: info, marcadas: r.marcadas.filter(function (x) { return tela(x.tela); }), enIpad: !tarde && !!sala.unido && !SR.sinRed(), interes: r.interes.filter(function (x) { return tela(x.tela); }), duracion: duracion, marca: sala.marca, pedirMarca: !sala.idMarca, marcaEscrita: repaso.marca,
+    var caja = $('ru-caja'), alto = caja.scrollTop, f = document.activeElement, foco = '';
+    if (f && caja.contains(f)) foco = f.id ? '#' + f.id : ['data-metros', 'data-otra', 'data-ap-abrir', 'data-ap-muestra', 'data-gusta'].filter(function (x) { return f.hasAttribute(x); }).map(function (x) { return '[' + x + '="' + f.getAttribute(x) + '"]'; })[0] || '';
+    caja.classList.add('ap-repaso');
+    caja.innerHTML = AP.repaso({ ap: ap, abierto: abierto, hermanas: hermanas, info: info, marcadas: r.marcadas.filter(function (x) { return tela(x.tela); }), enIpad: !tarde && !!sala.unido && !SR.sinRed(), interes: r.interes.filter(function (x) { return tela(x.tela); }), duracion: duracion, marca: sala.marca, pedirMarca: !sala.idMarca, marcaEscrita: repaso.marca,
       cuando: new Date(sala.empezada).toLocaleDateString('es-ES') + ', ' + duracion((fin() - Date.parse(sala.empezada)) / 1000), nota: repaso.nota, tareas: repaso.tareas, fuera: repaso.fuera, perder: repaso.perder, tarde: tarde, sinRed: SR.sinRed() });
     if (!sala.idMarca) listaMarcas('ap-marcas');
+    caja.scrollTop = alto;
+    var v = foco && caja.querySelector(foco); if (v) v.focus({ preventScroll: true });
   }
   /**
    * T1158 · Elegida la marca, las tareas ya la dicen: cambia solo su texto. Rehacer la caja quitaba el botón (o el campo) que se
@@ -514,13 +521,19 @@
   }
   function preguntarAcabar() {
     repaso = repaso || notas()[sala.id] || { nota: '', fuera: {}, marca: '' };
-    repaso.perder = false;
+    repaso.perder = false; abierto = '';
     pintarRepaso(); repasar(true);
-    $('ru-modal').hidden = false;
+    $('ru-modal').hidden = false; $('ru-caja').scrollTop = 0; pintar();
     var b = $('ap-marca') || $('ru-caja').querySelector('[data-guardar]'); if (b) b.focus({ preventScroll: true });
   }
   function errorRepaso(m) { var e = $('ap-error'); if (!e) return aviso(m); e.textContent = m; e.hidden = false; e.scrollIntoView({ block: 'nearest' }); }
   function acabada(m) { guardarNotas(true); $('ru-modal').hidden = true; cola = {}; guardarCola(); cerrarSala(); aviso(m); buscarPendiente(); }
+  /** T1152 · Guardada: la ventana para mandarle las telas que le han gustado. La base ya ha dejado la tarea para mañana en Hoy. */
+  function mandarselas(id, marca) {
+    if (!window.TELAS_RESUMEN) return;
+    window.TELAS_RESUMEN.abrir({ sala: id, llamar: llamar, arriba: 'Reunión guardada en ' + (marca || 'la marca') + '.', aviso: aviso, alSalir: 'Te lo recuerdo mañana en Hoy.' })
+      .catch(function () { aviso('Reunión guardada en ' + (marca || 'la marca') + '. El mensaje para el cliente no se ha podido abrir: lo tienes mañana en Hoy.'); });
+  }
   function guardar() {
     if (!sala || pidiendo) return;
     var id = sala.idMarca;
@@ -538,9 +551,11 @@
         });
       }
       id = m.id;
-      repaso.tareas = AP.tareas(ap, m.nombre, nombre); // la lista de marcas puede llegar con el repaso ya abierto: que digan su nombre
+      repaso.tareas = AP.tareas(ap, m.nombre, nombre); // T1129: la lista de marcas puede llegar con el repaso ya abierto: que digan su nombre
     }
     repaso.r = resumir(sala.eventos, tarde ? fin() : hastaCuando()); // T1151: con el repaso abierto, el cliente aún puede marcar o quitar
+    if (sala.idMarca) repaso.tareas = AP.tareas(ap, sala.marca, nombre); // T1152: con una tela aún abierta, lo último que se ha escrito
+    var hay = AP.gustan(ap).length || repaso.r.marcadas.length, cual = sala.id;
     var b = $('ru-caja').querySelector('[data-guardar]');
     pidiendo = true; b.disabled = true;
     var c = { tipo: 'guardar', idMarca: id, marca: (marcas.filter(function (x) { return x.id === id; })[0] || {}).nombre || sala.marca, texto: AP.textoHistorial(ap, repaso.r, repaso.nota, nombre),
@@ -548,7 +563,11 @@
     subir().then(function (bien) {
       if (!bien) throw new Error(SR.sinRed() ? 'No hay conexión.' : 'No se ha podido guardar. Lo apuntado sigue aquí: vuelve a probar en un momento.');
       return llamar('reunion_guardar', { la_sala: sala.id, la_marca: id, el_texto: c.texto, las_tareas: c.tareas });
-    }).catch(function (e) { return enEsteMac(e, c); }).then(function (s) { pidiendo = false; acabada(s ? 'Reunión guardada en ' + (s.marca || 'la marca') + '.' : 'Guardada en este Mac. Se sube sola al volver la conexión.'); },
+    }).catch(function (e) { return enEsteMac(e, c); }).then(function (s) {
+      pidiendo = false;
+      acabada(s ? 'Reunión guardada en ' + (s.marca || 'la marca') + '.' : 'Guardada en este Mac. Se sube sola al volver la conexión' + (hay ? ', y mandarle las telas te saldrá en Hoy.' : '.'));
+      if (s && hay) mandarselas(cual, s.marca);
+    },
       function (e) { pidiendo = false; b.disabled = false; errorRepaso(e.message); });
   }
   /** T0802 · Si no se ha podido por la conexión, la reunión se queda en este Mac (→ null); si es por otra cosa, el mismo error. */
@@ -590,7 +609,7 @@
     preguntarAcabar();
   }
   function cerrarModal() {
-    $('ru-modal').hidden = true;
+    $('ru-modal').hidden = true; abierto = '';
     if (tarde) { sala = null; res = null; ap = []; tarde = false; repaso = null; } // «Más tarde»: el aviso sigue
     else if (sala) { repasar(false); pintar(); decorar(); }
   }
@@ -616,13 +635,13 @@
     if (b.hasAttribute('data-gusta')) return leGusta(b.getAttribute('data-gusta'));
     if (b.hasAttribute('data-nogusta')) return noLeVa(b.getAttribute('data-nogusta'));
     if (b.hasAttribute('data-ap-abrir')) return leGusta(b.getAttribute('data-ap-abrir'));
-    if (b.hasAttribute('data-ap-listo')) { abierto = ''; return pintar(); }
-    if (b.hasAttribute('data-ap-quitar')) { apuntar(abierto, null); abierto = ''; pintar(); return CAT.repintarFicha(); }
-    if (b.hasAttribute('data-ap-muestra')) { apuntar(abierto, { muestra: !(apunte(abierto) || {}).muestra }); return pintar(); }
+    if (b.hasAttribute('data-ap-listo')) { abierto = ''; return repintar(); }
+    if (b.hasAttribute('data-ap-quitar')) { apuntar(abierto, null); abierto = ''; repintar(); return CAT.repintarFicha(); }
+    if (b.hasAttribute('data-ap-muestra')) { apuntar(abierto, { muestra: !(apunte(abierto) || {}).muestra }); return repintar(); }
     if (b.hasAttribute('data-otra')) return otroColor(b.getAttribute('data-otra'));
     if (b.hasAttribute('data-metros')) {
       var m = Number(b.getAttribute('data-metros'));
-      apuntar(abierto, { metros: (apunte(abierto) || {}).metros === m ? null : m }); return pintar();
+      apuntar(abierto, { metros: (apunte(abierto) || {}).metros === m ? null : m }); return repintar();
     }
     if (b.hasAttribute('data-acabar-ya')) return acabar();
     if (b.hasAttribute('data-copiar')) {
@@ -632,7 +651,7 @@
   });
   document.addEventListener('keydown', function (e) {
     if (e.key === 'Escape' && $('ru-modal') && !$('ru-modal').hidden) cerrarModal();
-    if (e.key === 'Enter' && e.target.closest('.ap-ed') && e.target.tagName === 'INPUT') { abierto = ''; pintar(); } // «Listo»
+    if (e.key === 'Enter' && e.target.closest('.ap-ed') && e.target.tagName === 'INPUT') { abierto = ''; repintar(); } // «Listo»
     if (e.key === 'Enter' && $('ru-marca') && document.activeElement === $('ru-marca')) empezar();
   });
 
@@ -640,7 +659,7 @@
     var i = e.target;
     if (i.id === 'ap-otros') {
       var m = AP.leerMetros(i.value); apuntar(abierto, { metros: m }, true);
-      [].forEach.call($('ap-lista').querySelectorAll('[data-metros]'), function (b) { b.setAttribute('aria-pressed', Number(b.getAttribute('data-metros')) === m); });
+      [].forEach.call(i.closest('.ap-ed').querySelectorAll('[data-metros]'), function (b) { b.setAttribute('aria-pressed', Number(b.getAttribute('data-metros')) === m); });
     } else if (i.id === 'ap-color') apuntar(abierto, { color: i.value.trim() }, true);
     else if (i.id === 'ap-nota') apuntar(abierto, { nota: i.value.trim() }, true);
     else if (!repaso) return;
