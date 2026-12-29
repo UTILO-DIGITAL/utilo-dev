@@ -4936,9 +4936,9 @@
    ]
   },
   "telas": {
-   "rama": "T1163-al-dia-konamigas",
-   "commit": "06c44253",
-   "fecha": "2026-12-29T15:52:46.359Z",
+   "rama": "T1167-fotos-originales-privadas",
+   "commit": "2043cef3",
+   "fecha": "2026-12-29T16:20:10.118Z",
    "migraciones": [
     "20261105150000_latido.sql",
     "20261105170000_acceso.sql",
@@ -5002,7 +5002,8 @@
     "20261229140000_al_dia.sql",
     "20261229140100_al_dia_telas.sql",
     "20261229160000_seguridad.sql",
-    "20261229170000_al_dia_persona.sql"
+    "20261229170000_al_dia_persona.sql",
+    "20261229180000_fotos_originales.sql"
    ]
   }
  },
