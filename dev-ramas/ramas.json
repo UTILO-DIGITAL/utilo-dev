@@ -5327,10 +5327,10 @@
    "tarea": "T1155",
    "titulo": "Los datos de tu empresa ya no se borran al guardar desde otra ventana abierta",
    "pr": 819,
-   "commit": "acf46a69",
-   "ultimo": "T1155: TE-04 (con el arreglo de la T1140) y RE-04 no fallan si la página se recoloca mientras se miran",
+   "commit": "b19f0467",
+   "ultimo": "T1155: Al día con main (T1156)",
    "quien": "Javi Canela",
-   "fecha": "2026-12-29T00:51:35.924Z",
+   "fecha": "2026-12-29T08:42:54.221Z",
    "toca": [],
    "comun": true,
    "paginas": [
