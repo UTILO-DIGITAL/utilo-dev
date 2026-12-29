@@ -3966,10 +3966,10 @@
    "tarea": "T1179",
    "titulo": "La ficha del partido, más clara en el móvil y fácil de compartir",
    "pr": 841,
-   "commit": "de892818",
-   "ultimo": "T1179: Unir main",
+   "commit": "0497c3ca",
+   "ultimo": "T1179: C-22 mide sin carreras y comprueba que el repintado no mueve la ficha",
    "quien": "Javi Canela",
-   "fecha": "2026-12-29T19:02:05.586Z",
+   "fecha": "2026-12-29T19:35:57.029Z",
    "toca": [
     "konamigas"
    ],
