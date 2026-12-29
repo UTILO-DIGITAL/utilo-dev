@@ -1864,7 +1864,7 @@ window.NUCLEO_MONTAJE = {
       "api": [
        "telas_recomendar"
       ],
-      "version": "2d49b56b28"
+      "version": "c9c2924c1f"
      },
      {
       "titulo": "Tus equivalentes",
@@ -5112,7 +5112,7 @@ window.NUCLEO_MONTAJE = {
    "titulo": "Pedidos",
    "icono": "<path d=\"M9 4h6v3H9z\"/><path d=\"M7 5.5H5v15h14v-15h-2M8.5 11.5h7M8.5 15.5h5\"/>",
    "web": "nucleo/secciones/economia.js",
-   "version": "b403ca0940",
+   "version": "3b79fd8aaf",
    "perfiles": [
     "equipo"
    ],
@@ -5240,7 +5240,7 @@ window.NUCLEO_MONTAJE = {
    "titulo": "Economía",
    "icono": "<circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M15.5 8.6a4 4 0 1 0 0 6.8M7.5 10.5h6M7.5 13.5h6\"/>",
    "web": "nucleo/secciones/economia.js",
-   "version": "b403ca0940",
+   "version": "3b79fd8aaf",
    "perfiles": [
     "equipo"
    ],
@@ -5443,7 +5443,7 @@ window.NUCLEO_MONTAJE = {
    "titulo": "Catálogo para marcas",
    "icono": "<rect x=\"3\" y=\"3\" width=\"7\" height=\"7\" rx=\"1\"/><rect x=\"14\" y=\"3\" width=\"7\" height=\"7\" rx=\"1\"/><rect x=\"3\" y=\"14\" width=\"7\" height=\"7\" rx=\"1\"/><rect x=\"14\" y=\"14\" width=\"7\" height=\"7\" rx=\"1\"/>",
    "web": "telas/secciones/catalogo.js",
-   "version": "9dd39deef6",
+   "version": "664153c692",
    "perfiles": [
     "equipo"
    ],

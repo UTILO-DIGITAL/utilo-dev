@@ -3944,10 +3944,10 @@
    "tarea": "T1140",
    "titulo": "En la ficha de tu partido en el Sagrado Corazón, un plano animado te lleva a tu pista",
    "pr": 814,
-   "commit": "b3068e68",
-   "ultimo": "T1140: C-18, C-21 y TE-04 no fallan si la página se repinta mientras bajan a un botón",
+   "commit": "ed5a18b8",
+   "ultimo": "Merge remote-tracking branch 'origin/main' into T1140-animar-instalaciones",
    "quien": "Javi Canela",
-   "fecha": "2026-12-28T23:35:54.011Z",
+   "fecha": "2026-12-29T09:14:35.139Z",
    "toca": [
     "konamigas"
    ],
