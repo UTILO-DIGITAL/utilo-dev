@@ -3961,10 +3961,10 @@
    "tarea": "T1167",
    "titulo": "Las fotos originales de Telas, con el nombre del proveedor, ya no se abren sin entrar",
    "pr": 836,
-   "commit": "957d590c",
-   "ultimo": "T1167: T-04 de Telas, en cuarentena con T1176 (falla a ratos en iPhone)",
+   "commit": "b84ac6de",
+   "ultimo": "T1167: RE-05 de Telas, en cuarentena con T1176 (falla a ratos en iPhone)",
    "quien": "Javi Canela",
-   "fecha": "2026-12-29T16:41:05.655Z",
+   "fecha": "2026-12-29T16:55:59.679Z",
    "toca": [
     "telas"
    ],
