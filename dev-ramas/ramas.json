@@ -4641,10 +4641,10 @@
    "tarea": "T1142",
    "titulo": "«Pruebas» gasta menos y no falla por la hora ni por otras ramas",
    "pr": 827,
-   "commit": "b61c288e",
-   "ultimo": "T1142: Al día con main (T1158)",
+   "commit": "3be4d238",
+   "ultimo": "T1142: Al día con main (T1158, números de prueba)",
    "quien": "Javi Canela",
-   "fecha": "2026-12-29T10:58:45.492Z",
+   "fecha": "2026-12-29T11:27:10.828Z",
    "toca": [
     "konamigas",
     "telas",
