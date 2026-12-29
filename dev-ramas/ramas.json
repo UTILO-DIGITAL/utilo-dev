@@ -8357,9 +8357,9 @@
    ]
   },
   "telas": {
-   "rama": "main y las ramas abiertas",
-   "commit": "3c0bf803",
-   "fecha": "2026-12-28T12:25:05.039Z",
+   "rama": "T1153-avisos-iphone",
+   "commit": "922aebfc",
+   "fecha": "2026-12-29T10:08:56.443Z",
    "migraciones": [
     "20261105150000_latido.sql",
     "20261105170000_acceso.sql",
@@ -8417,7 +8417,8 @@
     "20261227001702_oferta_a_pedido_reglas.sql",
     "20261227220001_decimales_dinero.sql",
     "20261227220002_factura_sin_fecha_futura.sql",
-    "20261227230000_borrar_con.sql"
+    "20261227230000_borrar_con.sql",
+    "20261229110000_avisos.sql"
    ]
   }
  },
