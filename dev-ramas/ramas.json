@@ -5512,9 +5512,9 @@
    ]
   },
   "utilo": {
-   "rama": "T1154-posponer-fecha",
-   "commit": "922aebfc",
-   "fecha": "2026-12-29T10:18:16.383Z",
+   "rama": "main y las ramas abiertas",
+   "commit": "504c6715",
+   "fecha": "2026-12-29T11:40:25.968Z",
    "migraciones": [
     "20261105150000_latido.sql",
     "20261105170000_acceso.sql",
