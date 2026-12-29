@@ -3949,10 +3949,10 @@
    "tarea": "T1109",
    "titulo": "Las copias de Telas, en el Drive de Marta, y la plantilla de contrato v2",
    "pr": 817,
-   "commit": "7a237bc4",
-   "ultimo": "T1109: Al día con main (T1140, T1155): un toque ya no se pierde si llegan datos (C-14)",
+   "commit": "68a02e72",
+   "ultimo": "T1109: Al día con main (T1142, T1158, T1161)",
    "quien": "Javi Canela",
-   "fecha": "2026-12-29T09:56:28.714Z",
+   "fecha": "2026-12-29T12:54:42.053Z",
    "toca": [
     "telas"
    ],
@@ -4494,7 +4494,8 @@
      "20261228120100_unir_fichas.sql",
      "20261228150000_supercopa.sql",
      "20261228191501_partidos_sin_equipos.sql",
-     "20261228191502_rentabilidad_temporadas.sql"
+     "20261228191502_rentabilidad_temporadas.sql",
+     "20261229100000_extracto_rapido.sql"
     ],
     "telas": [
      "20261105150000_latido.sql",
@@ -4553,7 +4554,9 @@
      "20261227001702_oferta_a_pedido_reglas.sql",
      "20261227220001_decimales_dinero.sql",
      "20261227220002_factura_sin_fecha_futura.sql",
-     "20261227230000_borrar_con.sql"
+     "20261227230000_borrar_con.sql",
+     "20261229100000_me_gusta_ipad.sql",
+     "20261229110000_avisos.sql"
     ],
     "utilo": [
      "20261105150000_latido.sql",
@@ -4632,7 +4635,8 @@
      "20261227220000_uso_konamigas.sql",
      "20261228174645_economia_tablas.sql",
      "20261228174646_economia.sql",
-     "20261228174647_economia_datos.sql"
+     "20261228174647_economia_datos.sql",
+     "20261229100000_posponer.sql"
     ]
    },
    "rama": "T1109-contrato-tipo"

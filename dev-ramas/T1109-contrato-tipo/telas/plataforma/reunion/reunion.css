@@ -33,6 +33,70 @@
 }
 .ru-ensena { display: inline-block; margin: 10px 0 0; font-size: 13px; color: var(--color-sobre-accion); background: var(--color-accion); border-radius: 999px; padding: 4px 12px; }
 
+/* ---------- el iPad: a toda la pantalla (T1151) ---------- */
+.ru-ipad { --ru-alto: calc(64px + env(safe-area-inset-top, 0px)); }
+.ru-arriba { position: sticky; top: 0; z-index: 22; background: var(--color-fondo); padding-top: env(safe-area-inset-top, 0px); margin-top: calc(-1 * env(safe-area-inset-top, 0px)); border-bottom: 1px solid var(--color-bloque); }
+.ru-ipad .ru-cab { flex-wrap: nowrap; height: 64px; padding-block: 0; }
+.ru-ipad .ca-marca { white-space: nowrap; }
+.ru-ipad .ca-barra { top: var(--ru-alto); }
+.ru-tuyas { order: 1; margin-left: auto; font: inherit; font-size: 14px; display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 6px 10px; border: 0; background: none; color: var(--color-texto); cursor: pointer; border-radius: var(--radio); white-space: nowrap; }
+.ru-tuyas:not([hidden]) + .ca-idioma { margin-left: 0; }
+.ru-tuyas svg, .ru-gusta svg, .ru-quitar svg { width: 20px; height: 20px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linejoin: round; }
+.ru-tuyas svg { color: var(--color-accion); }
+.ru-alguna svg, .ru-gusta[aria-pressed="true"] svg, .ru-quitar svg { fill: currentColor; }
+@media (max-width: 640px) { .ru-ipad .ru-con, .ru-tuyas span { display: none; } .ru-ipad .ca-marca { font-size: 25px; } .ru-ipad .ru-cab { gap: 6px; } }
+
+/* Lo último: discreto, y se va al bajar. */
+.ru-ultimo { display: flex; align-items: center; gap: 8px; min-height: 44px; margin-top: 14px; font-size: 13px; color: #5A564E; overflow-x: auto; white-space: nowrap; }
+.ru-ultimo:not([hidden]) { margin-bottom: -8px; }
+.ru-mini-f, .ru-otra { all: unset; box-sizing: border-box; cursor: pointer; flex: none; min-height: 44px; display: inline-grid; place-items: center; }
+.ru-mini-f { width: 44px; }
+.ru-mini-f > span { display: grid; place-items: center; width: 40px; height: 40px; border-radius: var(--radio); overflow: hidden; background: var(--color-bloque); }
+.ru-mini-f img { display: block; width: 40px; height: 40px; object-fit: cover; }
+.ru-mini-f .ca-sin { font-size: 0; }
+.ru-otra { padding: 0 8px; font-size: 14px; color: var(--color-texto); text-decoration: underline; text-decoration-color: #B9B4A8; text-underline-offset: 3px; }
+.ru-ultimo i { width: 1px; height: 22px; background: #E3E1DA; flex: none; margin: 0 6px; }
+
+/* La tela abierta: la foto en grande y lo demás a su lado (debajo, en vertical). */
+.ru-ipad .ca-velo { display: none; }
+.ru-ipad .ca-ficha { inset: var(--ru-alto) 0 0 0; width: auto; max-height: none; border-radius: 0; box-shadow: none; background: var(--color-fondo); overscroll-behavior: contain;
+  padding: 14px max(20px, env(safe-area-inset-right, 0px)) calc(24px + env(safe-area-inset-bottom, 0px)) max(20px, env(safe-area-inset-left, 0px)); }
+.ru-ipad .ca-arriba { flex-direction: row-reverse; }
+.ru-ipad .ca-arriba .ca-boton { min-height: 44px; border-radius: var(--radio); }
+.ru-ipad .ca-tit { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 0 16px; margin-top: 16px; }
+.ru-ipad .ca-tit > div:first-child { flex: 1 1 200px; min-width: 0; }
+.ru-ipad .ca-tit h3 { margin-top: 0; }
+.ru-la-ensena { flex-basis: 100%; }
+.ru-gusta { font: inherit; font-weight: 500; display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; padding: 8px 16px; flex: none; border: 1px solid var(--color-principal-oscuro); border-radius: var(--radio); background: var(--color-superficie); color: var(--color-principal-oscuro); cursor: pointer; touch-action: manipulation; }
+.ru-gusta[aria-pressed="true"] { background: var(--color-accion); border-color: var(--color-accion); color: var(--color-sobre-accion); }
+@media (min-width: 641px) {
+  .ru-ipad .ca-lado { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 32px; }
+  .ru-ipad .ca-tit, .ca-a:empty + div { grid-column: 1 / -1; }
+  .ru-ipad .ca-a:empty { display: none; }
+}
+@media (min-width: 641px) and (max-width: 879px) { .ru-ipad .ca-tecnico { border-top: 0; padding-top: 0; margin-top: 18px; } }
+@media (min-width: 880px) {
+  .ru-ipad .ca-ficha { display: grid; grid-template: auto 1fr / minmax(0, 1fr) 360px; gap: 0 28px; align-items: start; }
+  .ru-ipad .ca-arriba { grid-column: 1 / -1; }
+  .ru-ipad .ca-ficha > .ca-foto { position: sticky; top: 0; aspect-ratio: auto; height: calc(100vh - var(--ru-alto) - 96px); height: calc(100dvh - var(--ru-alto) - 96px); min-height: 380px; }
+  .ru-ipad .ca-lado { display: block; }
+  .ru-ipad .ca-tit { display: block; margin-top: 0; }
+  .ru-gusta { width: 100%; margin-top: 14px; }
+}
+
+/* Las telas que le han gustado. */
+.ru-capa { position: fixed; inset: 0; z-index: 25; background: var(--color-fondo); overflow-y: auto; overscroll-behavior: contain; padding: calc(32px + env(safe-area-inset-top, 0px)) 0 calc(48px + env(safe-area-inset-bottom, 0px)); }
+.ru-capa h2 { font-family: var(--fuente-display); font-weight: var(--peso-display); font-size: 34px; line-height: 1.12; margin: 0 0 6px; text-wrap: balance; }
+.ru-capa-cab { display: flex; flex-wrap: wrap; gap: 16px; justify-content: space-between; align-items: flex-start; margin-bottom: 24px; }
+.ru-capa-cab p { margin: 0; color: #5A564E; }
+.ru-capa .ca-boton { min-height: 44px; border-radius: var(--radio); }
+.ru-suyas { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr)); gap: 24px 20px; }
+.ru-suyas .ca-color { margin-top: 8px; }
+.ru-quitar { all: unset; box-sizing: border-box; cursor: pointer; position: absolute; right: 6px; bottom: 6px; width: 44px; height: 44px; border-radius: 50%; background: var(--color-superficie); color: var(--color-accion); display: grid; place-items: center; }
+.ru-no .ca-foto img { opacity: .45; }
+.ru-no .ru-quitar svg { fill: none; }
+.ru-tuyas:focus-visible, .ru-mini-f:focus-visible, .ru-otra:focus-visible, .ru-gusta:focus-visible, .ru-quitar:focus-visible { outline: 2px solid var(--color-principal-oscuro); outline-offset: 2px; }
+
 /* ---------- el Mac: el panel ---------- */
 .ru-en-ficha { margin: 14px 0 0; }
 body.ru-en-reunion { padding-right: min(400px, 40vw); }

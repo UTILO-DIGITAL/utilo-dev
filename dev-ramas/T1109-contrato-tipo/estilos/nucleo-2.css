@@ -755,6 +755,34 @@ body.u:has(#li-deshacer:not([hidden])) #n-aviso { transform: translate(-50%, cal
   .u .u-velo.n-conf-velo { align-items: flex-end; }
   .u .u-ventana.n-confirmar { min-height: 0; border-radius: var(--radio-caja, var(--radio)) var(--radio-caja, var(--radio)) 0 0; padding-bottom: env(safe-area-inset-bottom, 0px); }
 }
+
+/* T1154 · Las acciones de una tarjeta, en una fila de botones iguales: icono y palabra, con fondo; nunca texto suelto (Javi). */
+.u .u-accs { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: var(--e2); }
+.u .u-acc { display: grid; justify-items: center; align-content: center; gap: 2px; min-height: 56px; padding: 6px 2px; border: 0; border-radius: var(--radio);
+  background: color-mix(in srgb, var(--color-principal-oscuro) 11%, var(--color-superficie)); color: var(--color-principal-oscuro); font: 700 var(--letra) / 1.2 var(--fuente-texto); text-align: center; text-decoration: none; cursor: pointer; }
+@media (hover: hover) { .u .u-acc:hover { background: color-mix(in srgb, var(--color-principal-oscuro) 20%, var(--color-superficie)); } }
+.u .u-acc:disabled { opacity: .55; cursor: default; }
+.u .u-acc svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.u .u-acc.u-acc-fila { flex: none; min-height: 44px; padding: 0 var(--e3); }
+
+/* T1154 · Elegir un día (UN.elegirDia): atajos, el mes a la vista y un solo botón, que dice el día. */
+.u .n-con-dia .n-botones [data-n-conf-no] { display: none; }
+.u .n-con-dia .n-botones .u-btn { flex: 1; }
+.u .n-con-dia .n-botones { position: sticky; bottom: 0; z-index: 1; padding: var(--e2) 0; background: var(--color-superficie); } /* a la vista también en un mes de seis semanas */
+.u .n-dia-atajos { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--e2); }
+.u .n-dia-atajos button { min-height: 52px; padding: var(--e1); border: 1.5px solid var(--color-borde-campo); border-radius: var(--radio); background: var(--color-superficie); color: var(--color-texto); font: 700 var(--letra) / 1.2 var(--fuente-texto); cursor: pointer; }
+.u .n-dia-atajos small { display: block; font-size: var(--letra); font-weight: 400; color: var(--color-suave); }
+.u .n-dia-atajos [aria-pressed=true] { border-color: var(--color-principal-oscuro); box-shadow: inset 0 0 0 1px var(--color-principal-oscuro); background: color-mix(in srgb, var(--color-principal-oscuro) 11%, var(--color-superficie)); }
+.u .n-dia-mes { display: flex; align-items: center; justify-content: space-between; margin-top: var(--e2); }
+.u .n-dia-mes button { display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: var(--radio); background: none; color: var(--color-principal-oscuro); cursor: pointer; }
+.u .n-dia-mes svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.u .n-dia-mes button:disabled { opacity: .3; cursor: default; }
+.u .n-dia-cal { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); text-align: center; }
+.u .n-dia-cal span { padding: var(--e1) 0; font-size: var(--letra-p); color: var(--color-suave); }
+.u .n-dia-cal button { height: 44px; padding: 0; border: 0; border-radius: var(--radio); background: none; color: var(--color-texto); font: 600 var(--letra-m) / 1 var(--fuente-texto); font-variant-numeric: tabular-nums; cursor: pointer; }
+@media (hover: hover) { .u .n-dia-cal button:hover:not(:disabled):not([aria-pressed=true]) { background: var(--color-bloque); } }
+.u .n-dia-cal button:disabled { color: var(--color-suave); opacity: .55; font-weight: 400; cursor: default; }
+.u .n-dia-cal button[aria-pressed=true] { background: var(--color-principal-oscuro); color: var(--color-superficie); }
 .u .u-btn-peligro { background: var(--color-error); color: var(--sobre-estado); border-color: var(--color-error); font-weight: 600; }
 @media (hover: hover) { .u .u-btn-peligro:hover:not(:disabled) { border-color: var(--color-error); filter: brightness(.95); } }
 .u .u-aviso { border-radius: var(--radio); font-weight: 500; font-size: var(--letra); }
@@ -1736,9 +1764,8 @@ body.u-con-barra .u-cab h1 { color: var(--color-texto); }
   body.u-nuevo.u-mini #n-sec [data-barra-mas]:not([hidden]) { width: 50px; height: 50px; right: calc(50% - (var(--ancho-mini) + 58px) / 2); }
 }
 
-/* T1103 · «Mañana» en una tarea por revisar (Utilo): un botón de texto, el mismo que pulsa el gesto. */
-body.u-nuevo .pm-manana, body.u-nuevo .tb-manana { min-height: 44px; padding: 0; border: 0; background: none; color: var(--color-enlace, var(--color-accion)); font: 600 var(--letra) / 1.2 var(--fuente-texto); cursor: pointer; }
-body.u-nuevo .tb-manana { flex: none; padding: 0 0 0 var(--e3); }
+/* T1103 · «Mañana» en una fila de Tareas. */
+body.u-nuevo .card .tb-manana { margin-left: var(--e3); align-self: center; }
 
 /* T1103 · Deslizar una fila: ella se aparta y asoma lo que va a pasar; al llegar, la tira se llena de color. */
 @media (max-width: 699px) {
