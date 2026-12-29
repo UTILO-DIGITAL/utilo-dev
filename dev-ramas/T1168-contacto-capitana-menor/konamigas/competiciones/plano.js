@@ -128,7 +128,7 @@
       partes.bo.setAttribute('transform', 'translate(0 ' + (-1.5 * k - bote).toFixed(1) + ') scale(' + esc1.toFixed(3) + ') rotate(' + ((d / (1.55 * k)) * 57.3).toFixed(0) + ')');
       partes.luz.style.opacity = l; partes.pi.classList.toggle('enc', l > 0.4);
       partes.haz.forEach(function (x) { x.style.opacity = l; });
-      partes.fo.forEach(function (x) { x.style.fill = l > 0.2 ? '#FFFFFF' : ''; });
+      partes.fo.forEach(function (x) { x.classList.toggle('luce', l > 0.2); });
     }
     function quieta() { return !!(raiz.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches); }
     function otra() {

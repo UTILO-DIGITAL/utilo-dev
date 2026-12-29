@@ -3966,10 +3966,10 @@
    "tarea": "T1168",
    "titulo": "La capitana menor, en el grupo de capitanas solo con el permiso de su tutor",
    "pr": 843,
-   "commit": "c98c4be5",
-   "ultimo": "T1168: SC-02 espera a que se guarde el cambio antes de acabar",
+   "commit": "44e774db",
+   "ultimo": "T1168: Bea, con su propio enlace en DEV",
    "quien": "Javi Canela",
-   "fecha": "2026-12-29T19:51:42.675Z",
+   "fecha": "2026-12-29T22:07:13.282Z",
    "toca": [
     "konamigas"
    ],
