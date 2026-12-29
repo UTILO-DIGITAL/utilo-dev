@@ -8966,9 +8966,9 @@
    ]
   },
   "utilo": {
-   "rama": "T1143-economia-utilo",
-   "commit": "2d924629",
-   "fecha": "2026-12-28T18:52:59.219Z",
+   "rama": "T1154-posponer-fecha",
+   "commit": "922aebfc",
+   "fecha": "2026-12-29T10:18:16.383Z",
    "migraciones": [
     "20261105150000_latido.sql",
     "20261105170000_acceso.sql",
@@ -9046,7 +9046,8 @@
     "20261227220000_uso_konamigas.sql",
     "20261228174645_economia_tablas.sql",
     "20261228174646_economia.sql",
-    "20261228174647_economia_datos.sql"
+    "20261228174647_economia_datos.sql",
+    "20261229100000_posponer.sql"
    ]
   },
   "telas": {
