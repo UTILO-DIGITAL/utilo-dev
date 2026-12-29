@@ -4636,10 +4636,10 @@
    "tarea": "T1109",
    "titulo": "Las copias de Telas, en el Drive de Marta, y la plantilla de contrato v2",
    "pr": 817,
-   "commit": "332ae4aa",
-   "ultimo": "T1109: TE-04 no falla si la página se repinta mientras baja al botón (el mismo arreglo que T1140)",
+   "commit": "eddff3d7",
+   "ultimo": "T1109: Al día con main (T1150, T1156)",
    "quien": "Javi Canela",
-   "fecha": "2026-12-29T00:47:40.916Z",
+   "fecha": "2026-12-29T09:13:44.546Z",
    "toca": [
     "telas"
    ],

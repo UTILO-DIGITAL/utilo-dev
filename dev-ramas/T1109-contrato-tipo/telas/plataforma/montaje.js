@@ -1864,7 +1864,7 @@ window.NUCLEO_MONTAJE = {
       "api": [
        "telas_recomendar"
       ],
-      "version": "2d49b56b28"
+      "version": "c9c2924c1f"
      },
      {
       "titulo": "Tus equivalentes",

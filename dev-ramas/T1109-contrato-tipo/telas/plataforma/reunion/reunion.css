@@ -76,7 +76,7 @@ body.ru-en-reunion .ca-ficha { right: min(400px, 40vw); }
 .ru-botones { display: flex; gap: 8px; justify-content: flex-end; align-items: center; margin-top: 20px; flex-wrap: wrap; }
 .ru-hueco { flex: 1; }
 .ru-resumen { white-space: pre-wrap; font: inherit; font-size: 14px; background: var(--color-bloque); border-radius: var(--radio); padding: 12px 14px; margin: 14px 0 0; }
-.ru-aviso-mac { position: fixed; z-index: 40; left: 50%; bottom: 24px; transform: translateX(-50%); background: var(--color-texto); color: var(--color-fondo); border-radius: var(--radio); padding: 10px 16px; font-size: 14px; }
+.ru-aviso-mac { position: fixed; z-index: 40; left: 50%; bottom: 24px; transform: translateX(-50%); width: max-content; max-width: min(640px, calc(100vw - 32px)); background: var(--color-texto); color: var(--color-fondo); border-radius: var(--radio); padding: 10px 16px; font-size: 14px; }
 
 /* En una pantalla estrecha, el panel va debajo del catálogo. */
 @media (max-width: 900px) {
