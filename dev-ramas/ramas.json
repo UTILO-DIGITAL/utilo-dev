@@ -6890,9 +6890,9 @@
    ]
   },
   "utilo": {
-   "rama": "main y las ramas abiertas",
-   "commit": "504c6715",
-   "fecha": "2026-12-29T11:40:25.968Z",
+   "rama": "T1160-bajar-solo-lo-que-cambia",
+   "commit": "b5e82d78",
+   "fecha": "2026-12-29T12:38:22.150Z",
    "migraciones": [
     "20261105150000_latido.sql",
     "20261105170000_acceso.sql",
@@ -6971,7 +6971,9 @@
     "20261228174645_economia_tablas.sql",
     "20261228174646_economia.sql",
     "20261228174647_economia_datos.sql",
-    "20261229100000_posponer.sql"
+    "20261229100000_posponer.sql",
+    "20261229140000_al_dia.sql",
+    "20261229140100_al_dia_utilo.sql"
    ]
   },
   "telas": {
