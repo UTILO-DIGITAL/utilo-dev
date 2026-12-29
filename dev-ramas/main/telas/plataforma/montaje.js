@@ -5454,6 +5454,7 @@ window.NUCLEO_MONTAJE = {
     "reunion_empezar",
     "reunion_ver",
     "reunion_ensenar",
+    "reunion_repasar",
     "reunion_acabar",
     "reunion_apuntar",
     "reunion_guardar",
@@ -6270,6 +6271,12 @@ window.NUCLEO_MONTAJE = {
    "clave": "sb_publishable_J4f3mRq_JWYif1GitUVs2A_61LZ0Fcx",
    "nombre": "telas-dev"
   }
+ },
+ "avisos": {
+  "prod": "BHSi5ye_T1L_5LjKE3s70H-sqxFHWSc7NdKEHDCvmO2sfXinOdu4mBdjpFu0BgUNoRHQisjg-R14mwlJXkW0F1o",
+  "dev": "BLX7RIDMikZm3mRLhzj1qLnMWm1pWDAI1HGJiZpKEK572PVQKSg5GlsqBpR3BV_7xLdCqgv4rmeQJd-V06So3DY",
+  "local": "BLV81C-d11zovA0OF0Lw8_1n9sJ02rUvdXG0nJ0TLsbQTX5BR0GjDidCABVPCX5Wh5hOi2IhJmtgYZ5y8P8nQIA",
+  "elegir": true
  },
  "uso": {
   "app": "telas",

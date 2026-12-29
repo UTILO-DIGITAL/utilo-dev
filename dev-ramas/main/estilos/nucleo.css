@@ -206,6 +206,23 @@ body.u { margin: 0; background: var(--color-fondo); color: var(--color-texto);
 .u .n-avisos-lista { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--e2); }
 .u .n-avisos-lista li { display: flex; flex-direction: column; min-width: 0; }
 .u .n-avisos-lista li > span:first-child { font-weight: 700; overflow-wrap: anywhere; }
+/* T1153 · Elegir los avisos: un interruptor por aviso y, encendido, lo suyo debajo. */
+.u .n-av-elige { margin: var(--e4) 0; padding: 0; border: 0; }
+.u .n-av-elige p { margin: 0; }
+.u .n-av-elige > .u-btn { align-self: flex-start; min-height: 44px; }
+.u .n-av-lista { max-width: 640px; border: 1px solid var(--color-linea); border-radius: 12px; background: var(--color-superficie); padding: 0 var(--e4); }
+.u .n-av-lista > div + div { border-top: 1px solid var(--color-linea); }
+.u .n-av-fila { display: flex; align-items: center; gap: var(--e4); width: 100%; min-height: 60px; padding: var(--e2) 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.u .n-av-fila > span:first-child { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.u .n-av-fila strong { font-weight: 600; }
+.u .n-av-elige .n-av-fila .u-nota { margin: 0; }
+.u .n-av-int { flex: none; width: 51px; height: 31px; padding: 2px; border-radius: 16px; background: color-mix(in srgb, var(--color-suave) 62%, var(--color-superficie)); transition: background .15s; }
+.u .n-av-int::before { content: ''; display: block; width: 27px; height: 27px; border-radius: 50%; background: var(--color-sobre-accion); transition: transform .15s; }
+.u .n-av-fila[aria-checked=true] .n-av-int { background: var(--color-accion); }
+.u .n-av-fila[aria-checked=true] .n-av-int::before { transform: translateX(20px); }
+.u .n-av-op { display: flex; align-items: center; justify-content: space-between; gap: var(--e3); min-height: 44px; padding: 0 0 var(--e2) var(--e4); }
+.u .n-av-op select { width: auto; min-height: 44px; }
+@media (prefers-reduced-motion: reduce) { .u .n-av-int, .u .n-av-int::before { transition: none; } }
 
 /* ---------- Barra de secciones: abajo en el móvil, menú a la izquierda en el ordenador (T0225) ----------
  * T0224: los botones quedan por encima de la zona segura (barra de inicio y esquinas del iPhone); el fondo de la barra

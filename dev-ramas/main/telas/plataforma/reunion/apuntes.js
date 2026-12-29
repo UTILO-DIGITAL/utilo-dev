@@ -4,6 +4,7 @@
  * Aquí, las cuentas y lo que se pinta (sin tocar la página ni la base); quién lo maneja es el panel (reunion-marta.js). Un
  * apunte: { tela, gusta, metros, color, muestra, nota }, como lo da y lo guarda la base (20261226133000_reunion_apuntes.sql).
  * «info(id)» → { id, nombre (su diseño y su color, T1150), color, foto (la miniatura) } de una tela del catálogo. Se prueba en node (probar-reunion.js).
+ * T1151 · «info» trae también «marco»: si el cliente la ha marcado en el iPad. Es suyo, no un apunte: va con su corazón y aparte.
  * El iPad del cliente no carga este archivo ni recibe ningún apunte.
  */
 (function () {
@@ -75,7 +76,10 @@
     return (interes || []).filter(function (x) { return x.segundos >= RATO && !ap.some(function (a) { return a.tela === x.tela; }); }).slice(0, 5);
   }
 
-  /** Lo que queda escrito en el historial de la marca. r: lo que da resumir() (lo que filtró y buscó). */
+  /** T1151 · Las que ha marcado el cliente y Marta no ha apuntado, la última primero. */
+  function sinPasar(marcadas, ap) { return (marcadas || []).filter(function (m) { return !ap.some(function (a) { return a.tela === m.tela; }); }).reverse(); }
+
+  /** Lo que queda escrito en el historial de la marca. r: lo que da resumir() (lo que marcó, filtró y buscó). */
   function textoHistorial(ap, r, nota, nombre) {
     var una = function (a) {
       return nombre(a.tela) + ' (' + [a.tela, decirMetros(a.metros), a.color ? 'la quiere en ' + a.color : '', a.muestra ? 'quiere muestra' : '', a.nota].filter(Boolean).join(', ') + ')';
@@ -83,12 +87,27 @@
     var si = gustan(ap), no = noVan(ap);
     var busco = ((r && r.filtros) || []).map(function (f) { return f.texto; }).concat(((r && r.busquedas) || []).map(function (b) { return '«' + b.texto + '»'; }));
     return [si.length ? 'Le gustan: ' + si.map(una).join('; ') + '.' : '', no.length ? 'No le van: ' + no.map(una).join('; ') + '.' : '',
+      r && r.marcadas && r.marcadas.length ? 'Marcó en el iPad: ' + r.marcadas.map(function (m) { return nombre(m.tela) + ' (' + m.tela + ')'; }).join('; ') + '.' : '',
       busco.length ? 'Buscó: ' + busco.join(', ') + '.' : '', String(nota || '').trim()].filter(Boolean).join('\n');
   }
 
   /* ---------- lo que se pinta ---------- */
 
   function img(t, clase) { return '<span class="ap-foto' + (clase ? ' ' + clase : '') + '">' + (t.foto ? '<img src="' + texto(t.foto) + '" alt="" referrerpolicy="no-referrer">' : '') + '</span>'; }
+
+  /** T1151 · Lo que ha hecho el cliente en su iPad, con su corazón: nunca se confunde con lo que apunta Marta. */
+  function corazon() { return (typeof window !== 'undefined' && window.CATALOGO && window.CATALOGO.corazon) || ''; }
+  function marca(frase) { return '<span class="ap-del">' + corazon() + texto(frase) + '</span>'; }
+  var LA_MARCO = 'La marcó en el iPad';
+  /** «Ha marcado en el iPad»: las que faltan por apuntar. nueva(m): si la acaba de marcar. */
+  function marcadas(ms, ap, info, nueva) {
+    var sin = sinPasar(ms, ap);
+    return '<h3 class="ap-h">' + corazon() + 'Ha marcado en el iPad' + (sin.length ? ' (' + sin.length + ')' : '') + '</h3>' + (sin.length ? sin.map(function (m) {
+      var t = info(m.tela);
+      return '<div class="ap-r' + (nueva(m) ? ' ap-nueva' : '') + '">' + img(t) + '<div><b>' + texto(t.nombre) + '</b></div>' +
+        '<button class="ap-b" type="button" data-gusta="' + texto(m.tela) + '" aria-label="Apuntar ' + texto(t.nombre) + '">Apuntar</button></div>';
+    }).join('') : '<p class="ca-nota">' + (!ms.length ? 'Cuando el cliente toque «Me gusta», la tela saldrá aquí.' : ms.length === 1 ? 'La que ha marcado ya está apuntada.' : 'Las ' + ms.length + ' que ha marcado ya están apuntadas.') + '</p>');
+  }
 
   /** «Le gusta» y «No le va» de una tela. */
   function botones(id, a) {
@@ -99,7 +118,7 @@
   /** El apunte abierto: metros, otro color, muestra y nota. hermanas: las otras telas de su diseño. */
   function editor(a, info, hermanas) {
     var t = info(a.tela), otros = a.metros && METROS.indexOf(a.metros) < 0 ? decirMetros(a.metros).replace(' m', '') : '';
-    return '<div class="ap-ed"><div class="ap-lin">' + img(t) + '<div><b>' + texto(t.nombre) + '</b><span class="ap-n">Le gusta</span></div><button class="ap-b ap-te" type="button" data-ap-listo>Listo</button></div>' +
+    return '<div class="ap-ed"><div class="ap-lin">' + img(t) + '<div><b>' + texto(t.nombre) + '</b><span class="ap-n">Le gusta</span>' + (t.marco ? marca(LA_MARCO) : '') + '</div><button class="ap-b ap-te" type="button" data-ap-listo>Listo</button></div>' +
       '<p class="ap-q">Metros</p><div class="ap-chips">' + METROS.map(function (m) { return '<button class="ap-b" type="button" data-metros="' + m + '" aria-pressed="' + (a.metros === m) + '">' + m + '</button>'; }).join('') +
       '<input id="ap-otros" inputmode="decimal" autocomplete="off" placeholder="Otros" aria-label="Otros metros" value="' + texto(otros) + '"></div>' +
       '<p class="ap-q">La quiere en otro color</p><div class="ap-chips">' + hermanas.map(function (h) {
@@ -116,29 +135,29 @@
     return ap.map(function (a) {
       if (a.tela === abierto && a.gusta) return editor(a, info, hermanas(a.tela));
       var t = info(a.tela);
-      return '<button class="ap-fila" type="button" data-ap-abrir="' + texto(a.tela) + '">' + img(t) + '<span><b>' + texto(t.nombre) + '</b><span class="ap-n">' + texto(linea(a)) + '</span></span><span class="ap-n">Cambiar</span></button>';
+      return '<button class="ap-fila" type="button" data-ap-abrir="' + texto(a.tela) + '">' + img(t) + '<span><b>' + texto(t.nombre) + '</b><span class="ap-n">' + texto(linea(a)) + '</span>' + (t.marco ? marca(LA_MARCO) : '') + '</span><span class="ap-n">Cambiar</span></button>';
     }).join('');
   }
 
   /**
    * El repaso al acabar. o: { ap, info, interes, duracion (de un rato), marca, pedirMarca, marcaEscrita, cuando, nota, tareas,
-   * fuera: { id de la tarea: true }, perder (segundo toque de «Acabar sin guardar»), tarde (se repasa después) }.
+   * marcadas (las del iPad, T1151), enIpad (el cliente las está viendo), fuera: { id de la tarea: true }, perder (segundo toque de «Acabar sin guardar»), tarde (se repasa después) }.
    */
   function repaso(o) {
     var fila = function (a) {
       var t = o.info(a.tela), d = [a.color ? 'La quiere en ' + a.color : '', a.nota].filter(Boolean).join('. ') || a.tela;
-      return '<div class="ap-r">' + img(t) + '<div><b>' + texto(t.nombre) + '</b><span class="ap-n">' + texto(d) + '</span></div><div class="ap-d">' +
+      return '<div class="ap-r">' + img(t) + '<div><b>' + texto(t.nombre) + '</b><span class="ap-n">' + texto(d) + '</span>' + (t.marco ? marca(LA_MARCO) : '') + '</div><div class="ap-d">' +
         (a.gusta ? '<b class="ap-me">' + (decirMetros(a.metros) || 'Sin metros') + '</b>' + (a.muestra ? '<span class="ap-n">Quiere muestra</span>' : '') : '') + '</div></div>';
     };
-    var si = gustan(o.ap), no = noVan(o.ap), vistas = sinApuntar(o.ap, o.interes);
-    return '<h2 id="ru-modal-titulo">Reunión' + (o.marca ? ' con ' + texto(o.marca) : '') + '</h2><p class="ca-nota">' + texto(o.cuando) + '. Repásalo antes de guardar.</p>' +
+    var si = gustan(o.ap), no = noVan(o.ap), suyas = sinPasar(o.marcadas, o.ap);
+    var vistas = sinApuntar(o.ap, (o.interes || []).filter(function (x) { return !suyas.some(function (m) { return m.tela === x.tela; }); }));
+    var falta = function (id, dato) { var t = o.info(id); return '<div class="ap-r">' + img(t) + '<div><b>' + texto(t.nombre) + '</b>' + (dato ? '<span class="ap-n">' + texto(dato) + '</span>' : '') + '</div><button class="ap-b" type="button" data-gusta="' + texto(id) + '">Le gusta</button></div>'; };
+    return '<h2 id="ru-modal-titulo">Reunión' + (o.marca ? ' con ' + texto(o.marca) : '') + '</h2><p class="ca-nota">' + texto(o.cuando) + '. Repásalo antes de guardar.' + (o.enIpad && (o.marcadas || []).length ? ' El cliente ve en el iPad las que ha marcado.' : '') + '</p>' +
       (o.pedirMarca ? '<label class="ru-campo"><span>¿Con qué marca era?</span><input id="ap-marca" list="ap-marcas" autocomplete="off" placeholder="Escribe para buscar" value="' + texto(o.marcaEscrita) + '"><datalist id="ap-marcas"></datalist></label>' : '') +
       '<h3>Le gusta</h3>' + (si.length ? si.map(fila).join('') : '<p class="ca-nota">Nada apuntado.</p>') +
+      (suyas.length ? '<h3 class="ap-h">' + corazon() + (suyas.length === 1 ? 'La marcó en el iPad y no está apuntada' : 'Las marcó en el iPad y no están apuntadas') + '</h3>' + suyas.map(function (m) { return falta(m.tela, ''); }).join('') : '') +
       (no.length ? '<h3>No le va</h3>' + no.map(fila).join('') : '') +
-      (vistas.length ? '<h3>La miró un rato y no está apuntada</h3>' + vistas.map(function (x) {
-        var t = o.info(x.tela);
-        return '<div class="ap-r">' + img(t) + '<div><b>' + texto(t.nombre) + '</b><span class="ap-n">' + texto(o.duracion(x.segundos)) + '</span></div><button class="ap-b" type="button" data-gusta="' + texto(x.tela) + '">Le gusta</button></div>';
-      }).join('') : '') +
+      (vistas.length ? '<h3>La miró un rato y no está apuntada</h3>' + vistas.map(function (x) { return falta(x.tela, o.duracion(x.segundos)); }).join('') : '') +
       '<h3><label for="ap-nota-reunion">Nota de la reunión</label></h3><textarea id="ap-nota-reunion" maxlength="4000">' + texto(o.nota) + '</textarea>' +
       (o.tareas.length ? '<h3>Tareas para Hoy</h3>' + o.tareas.map(function (t) {
         return '<label class="ap-ch"><input type="checkbox" data-tarea="' + texto(t.id) + '"' + (o.fuera[t.id] ? '' : ' checked') + '><span>' + texto(t.frase) + '</span></label>';
@@ -150,7 +169,7 @@
       '<button class="ap-b" type="button" data-cancelar>' + (o.tarde ? 'Más tarde' : 'Seguir en la reunión') + '</button><button class="ap-b ap-pr" type="button" data-guardar>' + (o.tarde ? 'Guardar' : 'Guardar y acabar') + '</button></div>';
   }
 
-  var A = { METROS: METROS, leerMetros: leerMetros, decirMetros: decirMetros, linea: linea, corta: corta, deTarjeta: deTarjeta, juntar: juntar, tareas: tareas, sinApuntar: sinApuntar,
+  var A = { METROS: METROS, leerMetros: leerMetros, decirMetros: decirMetros, linea: linea, corta: corta, deTarjeta: deTarjeta, juntar: juntar, tareas: tareas, sinApuntar: sinApuntar, sinPasar: sinPasar, marca: marca, marcadas: marcadas,
     textoHistorial: textoHistorial, gustan: gustan, noVan: noVan, img: img, botones: botones, lista: lista, repaso: repaso };
   if (typeof window !== 'undefined') window.APUNTES = A;
   if (typeof module !== 'undefined') module.exports = A;

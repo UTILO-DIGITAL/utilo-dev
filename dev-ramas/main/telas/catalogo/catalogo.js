@@ -28,6 +28,11 @@
  * - T0789 · El título es el nombre del diseño; sin él, su color (un código no le dice nada a una marca). Una block print sin
  *   composición propia se estampa sobre la tela que elija la marca: su ficha dice entre qué anchos y pesos va y, debajo, «Sobre
  *   qué tela se estampa», con cada tela base (Ajustes › «Telas base del block print»), su ancho, su peso y para qué aguanta.
+ * - T1151 · Filtros por técnica, color y dibujo (T0799), en una línea: cada uno abre su lista, con cuántos diseños hay en cada
+ *   opción según lo demás que esté puesto (a 0, apagada), y se juntan. Al filtrar por color, el diseño sale en el color que lo
+ *   tiene de principal. El buscador entiende la familia («azul» encuentra «tinta») y el dibujo. Sin colores ni dibujos en los
+ *   datos (la app del Excel), solo la técnica. En el iPad la ficha va a toda la pantalla (reunion.css), y CATALOGO.sello pone el
+ *   corazón de «Me gusta» en las fotos.
  * Las funciones de cálculo (filtrar, agrupar, grupos, basesDe, filasFicha, enAmbientes) se exportan para las pruebas en node (probar-catalogo.js).
  */
 (function () {
@@ -57,25 +62,34 @@
   var enIngles = {};
   function llano(s) { return ' ' + sinAcentos(s).replace(/gray/g, 'grey').replace(/[^a-z0-9]+/g, ' ').trim(); }
   function buscable(t) {
-    var clave = [t.id, t.color, t.nombre, t.tecnica, t.composicion, t.uso].join('|');
-    return enIngles[clave] || (enIngles[clave] = llano([t.id, I.color(t.color), t.nombre, I.tecnica(t.tecnica), I.composicion(t.composicion), I.cosas(t.uso)].join(' ')));
+    var clave = [t.id, t.color, t.nombre, t.tecnica, t.composicion, t.uso, t.dibujo].concat(t.familias || []).join('|');
+    return enIngles[clave] || (enIngles[clave] = llano([t.id, I.color(t.color), t.nombre, I.tecnica(t.tecnica), I.composicion(t.composicion), I.cosas(t.uso), nombreDibujo(t.dibujo)]
+      .concat((t.familias || []).map(nombreColor)).join(' ')));
   }
+  /** T1151 · Una familia de color o un dibujo, en el idioma puesto. Los de Marta se pueden cambiar en Ajustes: uno nuevo, con el vocabulario. */
+  function nombreColor(n) { return I.TEXTOS.hasOwnProperty(n) ? t_(n) : I.color(n); }
+  function nombreDibujo(n) { return I.TEXTOS.hasOwnProperty(n) ? t_(n) : I.cosas(n || ''); }
 
   /** Las telas de esa técnica («Todas»: todas) que tienen lo buscado en su color, código, nombre del diseño, técnica, composición o uso:
    *  todas sus palabras, en cualquier orden (T1129). En inglés, por el principio de cada palabra («red» no es «embroidered»); si no hay
-   *  ninguna, como en castellano. */
-  function filtrar(telas, tecnica, buscado) {
+   *  ninguna, como en castellano. T1151 · «mas»: { color: una familia, dibujo }, vacíos si no se filtra por ellos; también se
+   *  busca en la familia y el dibujo. */
+  function filtrar(telas, tecnica, buscado, mas) {
+    var m = mas || {};
+    telas = (telas || []).filter(function (t) {
+      return (!tecnica || tecnica === 'Todas' || t.tecnica === tecnica) && (!m.color || (t.familias || []).indexOf(m.color) >= 0) && (!m.dibujo || t.dibujo === m.dibujo);
+    });
     var q = sinAcentos(String(buscado || '').trim());
     if (q && I.actual() === 'en') {
-      var qe = llano(q).split(' ').filter(Boolean), en = (telas || []).filter(function (t) {
-        return (!tecnica || tecnica === 'Todas' || t.tecnica === tecnica) && qe.length && qe.every(function (p) { return buscable(t).indexOf(' ' + p) >= 0; });
+      var qe = llano(q).split(' ').filter(Boolean), en = telas.filter(function (t) {
+        return qe.length && qe.every(function (p) { return buscable(t).indexOf(' ' + p) >= 0; });
       });
       if (en.length) return en;
     }
     var ps = q.split(/[\s,;]+(?!\d)|\s+/).filter(Boolean);
-    return (telas || []).filter(function (t) {
-      if (tecnica && tecnica !== 'Todas' && t.tecnica !== tecnica) return false;
-      var x = q ? sinAcentos([t.id, t.color, t.nombre, t.tecnica, t.composicion, t.uso].join(' ')) : '';
+    if (!ps.length) return telas;
+    return telas.filter(function (t) {
+      var x = sinAcentos([t.id, t.color, t.nombre, t.tecnica, t.composicion, t.uso, t.dibujo].concat(t.familias || []).join(' '));
       return ps.every(function (p) { return x.indexOf(p) >= 0; });
     });
   }
@@ -87,8 +101,9 @@
     return colores.filter(function (t) { return t.portada && t.foto; })[0] || colores.filter(function (t) { return t.foto; })[0] || colores[0];
   }
   /** T0788 · Una tarjeta por diseño de las telas que se ven: [{ tela: la que se enseña, colores: cuántos tiene, otro: si no
-   *  es su portada }]. Si la portada no está entre las vistas (se busca otro color), el primero con foto de las que están. */
-  function agrupar(telas, vistas) {
+   *  es su portada }]. Si la portada no está entre las vistas (se busca otro color), el primero con foto de las que están. T1151 · «familia»: el color por el que se filtra; sale el
+   *  que lo tiene de principal, antes que uno que solo lo lleva de segundo. */
+  function agrupar(telas, vistas, familia) {
     var por = {}, orden = [];
     (vistas || []).forEach(function (t) {
       var k = t.diseno ? 'd:' + t.diseno : 't:' + t.id;
@@ -96,8 +111,11 @@
       por[k].push(t);
     });
     return orden.map(function (k) {
-      var todos = coloresDe(telas, por[k][0]), c = cara(todos), esta = por[k].indexOf(c) >= 0;
-      return { tela: esta ? c : cara(por[k]), colores: todos.length, otro: !esta };
+      var todos = coloresDe(telas, por[k][0]), c = cara(todos);
+      var de = familia ? por[k].filter(function (t) { return (t.familias || [])[0] === familia; }) : [];
+      if (!de.length) de = por[k];
+      var esta = de.indexOf(c) >= 0;
+      return { tela: esta ? c : cara(de), colores: todos.length, otro: !esta };
     });
   }
   /** El título de una tela: el nombre de su diseño (T0788); sin él, su color (T0789) y, si tampoco tiene, su código. */
@@ -223,8 +241,10 @@
 
   var C = window.KANBAN || {};
   var $ = function (id) { return document.getElementById(id); };
-  var datos = null, tecnica = 'Todas', buscado = '', abierta = '', abiertaVia = '';
+  var datos = null, filtros = sinFiltros(), menu = '', buscado = '', abierta = '', abiertaVia = '';
   var oyentes = [], extra = null; // T0793
+  var sello = null; // T1151: (id de la tela) → cómo se dice que está marcada, o ''
+  function sinFiltros() { return { tecnica: 'Todas', color: '', dibujo: '' }; }
   var quitarPaso = null; // T1129: con la ficha abierta, atrás la cierra y no se va del catálogo
   function avisar(ev, x) { oyentes.forEach(function (f) { try { f(ev, x); } catch (e) { if (window.console) console.error(e); } }); }
   var UG = window.UG || {};
@@ -236,10 +256,44 @@
   }
 
   function nombreTecnica(n) { return n === 'Todas' || n === 'Otras' ? t_(n) : I.tecnica(n); }
+  /** Las telas que se ven con esos filtros y lo buscado. */
+  function vistasCon(f) { return filtrar(datos.telas, f.tecnica, buscado, f); }
+  /** T1151 · Los filtros: [clave, nombre, lo que quita el filtro, opciones, cómo se dice cada una]. Los que no tienen opciones, fuera. */
+  function losFiltros() {
+    return [
+      ['tecnica', t_('Técnica'), t_('Todas'), datos.tecnicas, nombreTecnica],
+      ['color', t_('Color'), t_('Todos'), datos.colores.map(function (c) { return c.nombre; }), nombreColor],
+      ['dibujo', t_('Dibujo'), t_('Todos'), datos.dibujos, nombreDibujo]
+    ].filter(function (f) { return f[3].length; });
+  }
+  function nada(k) { return k === 'tecnica' ? 'Todas' : ''; }
+  function punto(k, n) {
+    var c = k === 'color' && datos.colores.filter(function (x) { return x.nombre === n; })[0];
+    return c && /^#[0-9a-f]{3,8}$/i.test(c.hex || '') ? '<span class="ca-punto" style="background:' + c.hex + '"></span>' : '';
+  }
   function pintarFiltros() {
-    $('ca-filtros').innerHTML = ['Todas'].concat(datos.tecnicas).map(function (n) {
-      return '<button class="ca-filtro" type="button" data-t="' + texto(n) + '" aria-pressed="' + (n === tecnica) + '">' + texto(nombreTecnica(n)) + '</button>';
-    }).join('');
+    var caja = $('ca-filtros'), foco = caja.contains(document.activeElement) ? document.activeElement.getAttribute('data-k') : '';
+    caja.innerHTML = losFiltros().map(function (f) {
+      var k = f[0], puesto = filtros[k] !== nada(k), abierto = menu === k;
+      return '<span class="ca-fil" role="group" aria-label="' + texto(f[1]) + '"><button class="ca-filtro" type="button" data-k="' + k + '" data-menu="' + k + '" aria-expanded="' + abierto + '" aria-pressed="' + puesto + '">' +
+        punto(k, filtros[k]) + texto(puesto ? f[4](filtros[k]) : f[1]) + '</button>' + (!abierto ? '' : '<div class="ca-menu' + (f[3].length > 8 ? ' ca-dos' : '') + '">' +
+        [nada(k)].concat(f[3]).map(function (o) {
+          var con = Object.assign({}, filtros); con[k] = o;
+          var n = agrupar(datos.telas, vistasCon(con)).length, esta = filtros[k] === o;
+          return '<button class="ca-op" type="button" data-k="' + texto(k + ':' + o) + '" data-de="' + k + '" data-op="' + texto(o) + '" aria-pressed="' + esta + '"' + (n || esta || o === nada(k) ? '' : ' disabled') + '>' +
+            punto(k, o) + '<span>' + texto(o === nada(k) ? f[2] : f[4](o)) + '</span><span class="ca-num">' + n + '</span></button>';
+        }).join('') + '</div>') + '</span>';
+    }).join('') + (hayFiltros() ? '<button class="ca-limpia" type="button" data-k="limpia" data-limpia>' + texto(t_('Quitar filtros')) + '</button>' : '');
+    var b = foco && [].filter.call(caja.querySelectorAll('[data-k]'), function (x) { return x.getAttribute('data-k') === foco; })[0];
+    if (b) b.focus({ preventScroll: true });
+  }
+  function hayFiltros() { return filtros.tecnica !== 'Todas' || !!filtros.color || !!filtros.dibujo; }
+  function cerrarMenu() { if (menu) { menu = ''; pintarFiltros(); } }
+  /** Pone un filtro y lo cuenta a la reunión: la técnica, por su nombre; los demás, «color:Azul» («color:» al quitarlo). */
+  function filtrarPor(k, v) {
+    if (filtros[k] === v) return;
+    filtros[k] = v;
+    avisar('filtro', k === 'tecnica' ? v : k + ':' + v);
   }
 
   function nColores(n) { return n === 1 ? t_('1 color') : t_('{n} colores', { n: n }); }
@@ -258,17 +312,32 @@
   function pintar() {
     var p = $('ca-principal');
     if (!datos.telas.length) { p.innerHTML = '<p class="ca-nota">' + texto(t_('Todavía no hay telas en el catálogo.')) + '</p>'; return; }
-    var vistas = filtrar(datos.telas, tecnica, buscado);
+    var vistas = vistasCon(filtros);
     if (!vistas.length) {
-      p.innerHTML = '<p class="ca-nota">' + texto(buscado.trim() ? t_('Ninguna tela con «{q}». Prueba con otra palabra o elige «Todas».', { q: buscado.trim() }) : t_('Ninguna tela de {tecnica}.', { tecnica: nombreTecnica(tecnica) })) + '</p>';
+      p.innerHTML = '<p class="ca-nota">' + texto(hayFiltros() ? t_('Ninguna tela con todo eso a la vez.') : t_('Ninguna tela con «{q}». Prueba con otra palabra.', { q: buscado.trim() })) + '</p>';
       return;
     }
-    var gs = grupos(datos.tecnicas, vistas).map(function (g) { return { tecnica: g.tecnica, disenos: agrupar(datos.telas, g.telas) }; });
+    var gs = grupos(datos.tecnicas, vistas).map(function (g) { return { tecnica: g.tecnica, disenos: agrupar(datos.telas, g.telas, filtros.color) }; });
     var n = gs.reduce(function (s, g) { return s + g.disenos.length; }, 0);
-    p.innerHTML = '<p class="ca-nota">' + (n === 1 ? t_('1 diseño') : t_('{n} diseños', { n: n })) + '</p>' +
+    p.innerHTML = '<p class="ca-nota">' + (n === 1 ? t_('1 diseño') : t_('{n} diseños', { n: n })) + '</p><div class="ca-grupos">' +
       gs.map(function (g) {
-        return '<section class="ca-grupo"><h2>' + texto(nombreTecnica(g.tecnica)) + '</h2><div class="ca-rejilla">' + g.disenos.map(tarjeta).join('') + '</div></section>';
-      }).join('');
+        return '<section class="ca-grupo" data-n="' + g.disenos.length + '"><h2>' + texto(nombreTecnica(g.tecnica)) + '</h2><div class="ca-rejilla">' + g.disenos.map(tarjeta).join('') + '</div></section>';
+      }).join('') + '</div>';
+    sellos();
+  }
+
+  var CORAZON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.3 4.6 13a4.7 4.7 0 0 1 6.6-6.7l.8.8.8-.8A4.7 4.7 0 0 1 19.4 13z"/></svg>';
+  /** T1151 · El corazón en las fotos de lo marcado (en la tarjeta, si lo está alguno de sus colores), sin repintar nada más. */
+  function sellos(donde) {
+    if (!sello || !datos) return;
+    [].forEach.call(document.querySelectorAll(typeof donde === 'string' ? donde : '#ca-principal .ca-tarjeta, #ca-ficha .ca-muestra'), function (b) {
+      var id = b.getAttribute('data-id'), t = datos.telas.filter(function (x) { return x.id === id; })[0], hay = b.querySelector('.ca-sello');
+      var dice = !t ? '' : b.classList.contains('ca-muestra') ? sello(id) : coloresDe(datos.telas, t).map(function (x) { return sello(x.id); }).filter(Boolean)[0];
+      if (hay && !dice) hay.remove();
+      if (dice && !hay) b.querySelector('.ca-foto, .ca-m-foto').insertAdjacentHTML('beforeend', '<span class="ca-sello">' + CORAZON + '</span>');
+      if (!b.hasAttribute('data-dice')) b.setAttribute('data-dice', b.getAttribute('aria-label') || b.textContent);
+      if (dice || b.classList.contains('ca-tarjeta')) b.setAttribute('aria-label', b.getAttribute('data-dice') + (dice ? ', ' + dice : '')); else b.removeAttribute('aria-label');
+    });
   }
 
   /** Abre la ficha de una tela. «via»: '' (desde la rejilla), 'color' (desde otro color de la ficha) o 'marta' (la enseña
@@ -282,16 +351,17 @@
     avisar('abre', { id: id, via: via || '', desde: via === 'color' ? desde : '' });
     var hermanas = coloresDe(datos.telas, t), tit = titulo(t), col = I.color(t.color);
     var f = $('ca-ficha');
-    f.innerHTML = '<div class="ca-arriba"><span class="ca-tecnica">' + texto(I.tecnica(t.tecnica)) + '</span><button class="ca-boton" type="button" data-cerrar>' + texto(t_('Cerrar')) + '</button></div>' +
+    f.innerHTML = '<div class="ca-arriba"><span class="ca-tecnica">' + texto(I.tecnica(t.tecnica)) + '</span><button class="ca-boton" type="button" data-cerrar>' + texto(C.reunion ? t_('Volver al catálogo') : t_('Cerrar')) + '</button></div>' +
       '<div class="ca-foto">' + foto(t, I.color(t.color)) + '</div>' +
-      '<h3 id="ca-ficha-titulo">' + texto(tit) + '</h3>' + (col && col !== tit ? '<p class="ca-del-color">' + texto(col) + '</p>' : '') + '<div class="ca-codigo">' + texto(t.id) + '</div>' +
-      (extra ? extra(t, via || '') || '' : '') +
+      '<div class="ca-lado"><div class="ca-tit"><div><h3 id="ca-ficha-titulo">' + texto(tit) + '</h3>' + (col && col !== tit ? '<p class="ca-del-color">' + texto(col) + '</p>' : '') + '<div class="ca-codigo">' + texto(t.id) + '</div></div>' +
+      (extra ? extra(t, via || '') || '' : '') + '</div><div class="ca-a">' +
       (hermanas.length > 1 ? '<div class="ca-colores"><p>' + texto(nColores(hermanas.length)) + '</p><div class="ca-muestras">' + hermanas.map(function (h) {
         return '<button class="ca-muestra" type="button" data-id="' + texto(h.id) + '" aria-current="' + (h.id === t.id) + '"><span class="ca-m-foto">' +
           (h.foto ? '<img src="' + texto(mini(h.foto)) + '" alt="" referrerpolicy="no-referrer">' : texto(t_('Sin foto'))) + '</span><span>' + texto(I.color(h.color) || h.id) + '</span></button>';
       }).join('') + '</div></div>' : '') + bloqueAmbientes(t) +
-      '<dl class="ca-tecnico">' + filasFicha(t, datos.bases).map(function (x) { return '<dt>' + texto(x[0]) + '</dt><dd>' + texto(x[1]) + '</dd>'; }).join('') + '</dl>' + bloqueBases(t);
-    f.hidden = false; $('ca-velo').hidden = false;
+      '</div><div><dl class="ca-tecnico">' + filasFicha(t, datos.bases).map(function (x) { return '<dt>' + texto(x[0]) + '</dt><dd>' + texto(x[1]) + '</dd>'; }).join('') + '</dl>' + bloqueBases(t) + '</div></div>';
+    f.hidden = false; $('ca-velo').hidden = false; f.scrollTop = 0;
+    sellos('#ca-ficha .ca-muestra');
     if (!quitarPaso && window.TELAS_ATRAS) quitarPaso = window.TELAS_ATRAS.poner(cerrar);
     f.querySelector('[data-cerrar]').focus();
     pintarMiniaturas(t);
@@ -351,16 +421,24 @@
   }
   /** T0793 · Pinta un catálogo que llega de otro sitio (el iPad de la reunión). */
   function poner(r) {
-    datos = { tecnicas: (r && r.tecnicas) || [], telas: (r && r.telas) || [], bases: (r && r.bases) || null };
+    datos = { tecnicas: (r && r.tecnicas) || [], telas: (r && r.telas) || [], bases: (r && r.bases) || null,
+      colores: (r && r.colores) || [], dibujos: (r && r.dibujos) || [] };
     $('ca-barra').hidden = !datos.telas.length;
     pintarFiltros(); pintar();
   }
 
   /** T1129 · Como recién abierto: sin búsqueda ni filtro y desde arriba (en el iPad, entre una reunión y otra). No se cuenta. */
   function limpiar() {
-    tecnica = 'Todas'; buscado = ''; $('ca-buscar').value = '';
+    filtros = sinFiltros(); menu = ''; buscado = ''; $('ca-buscar').value = '';
     if (datos) { pintarFiltros(); pintar(); }
     window.scrollTo(0, 0);
+  }
+
+  /** T1151 · Vuelve a buscar algo ya buscado (en el iPad, de «Lo último»), en todo el catálogo. */
+  function buscar(q) {
+    ['tecnica', 'color', 'dibujo'].forEach(function (k) { filtrarPor(k, nada(k)); });
+    menu = ''; buscado = q; $('ca-buscar').value = q;
+    pintarFiltros(); pintar(); avisar('busca', q);
   }
 
   function entrar(error) {
@@ -395,10 +473,16 @@
   }
 
   $('ca-filtros').addEventListener('click', function (e) {
-    var b = e.target.closest('.ca-filtro'); if (!b) return;
-    tecnica = b.getAttribute('data-t'); pintarFiltros(); pintar(); avisar('filtro', tecnica);
+    var b = e.target.closest('button'); if (!b) return;
+    if (b.hasAttribute('data-menu')) { menu = menu === b.getAttribute('data-menu') ? '' : b.getAttribute('data-menu'); return pintarFiltros(); }
+    var antes = menu;
+    if (b.hasAttribute('data-limpia')) { ['tecnica', 'color', 'dibujo'].forEach(function (k) { filtrarPor(k, nada(k)); }); antes = losFiltros()[0][0]; }
+    else filtrarPor(b.getAttribute('data-de'), b.getAttribute('data-op'));
+    menu = ''; pintarFiltros(); pintar();
+    var f = $('ca-filtros').querySelector('[data-menu="' + antes + '"]'); if (f) f.focus({ preventScroll: true });
   });
-  $('ca-buscar').addEventListener('input', function (e) { buscado = e.target.value; pintar(); avisar('busca', buscado); });
+  document.addEventListener('click', function (e) { if (menu && !(e.composedPath ? e.composedPath() : []).some(function (x) { return x.id === 'ca-filtros'; })) cerrarMenu(); });
+  $('ca-buscar').addEventListener('input', function (e) { buscado = e.target.value; menu = ''; pintarFiltros(); pintar(); avisar('busca', buscado); });
   $('ca-principal').addEventListener('click', function (e) { var b = e.target.closest('.ca-tarjeta'); if (b) abrir(b.getAttribute('data-id')); });
   $('ca-ficha').addEventListener('click', function (e) {
     if (e.target.closest('[data-cerrar]')) return cerrar();
@@ -415,7 +499,10 @@
     if (img.closest('.ca-muestra')) { img.outerHTML = texto(t_('Sin foto')); return; }
     img.outerHTML = '<span class="ca-sin">' + texto(t_('Sin foto')) + '</span>';
   }, true);
-  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !$('ca-ficha').hidden) cerrar(); });
+  document.addEventListener('keydown', function (e) { 
+    if (e.key !== 'Escape') return;
+    if (menu) { var k = menu; cerrarMenu(); $('ca-filtros').querySelector('[data-menu="' + k + '"]').focus(); } else if (!$('ca-ficha').hidden) cerrar();
+  });
 
   // T0793 · Para la reunión: el iPad (reunion.js) y el panel de Marta (reunion-marta.js).
   window.CATALOGO = {
@@ -427,8 +514,13 @@
     datos: function () { return datos; },
     oir: function (f) { oyentes.push(f); },
     extraFicha: function (f) { extra = f; },
+    buscar: buscar,
+    /** T1151 · f(id de una tela): cómo se dice que está marcada («Me gusta») o ''. sellos() los pone al día. */
+    sello: function (f) { sello = f; sellos(); },
+    sellos: sellos,
+    corazon: CORAZON,
     /** Vuelve a pintar la ficha abierta (cambia lo de extraFicha, p. ej. al empezar o acabar la reunión). */
-    repintarFicha: function () { if (abierta && !$('ca-ficha').hidden) { var a = abierta; abierta = ''; abrirSinAviso(a, abiertaVia); } }
+    repintarFicha: function () { if (abierta && !$('ca-ficha').hidden) { var a = abierta, y = $('ca-ficha').scrollTop; abierta = ''; abrirSinAviso(a, abiertaVia); $('ca-ficha').scrollTop = y; } }
   };
   function abrirSinAviso(id, via) { var o = oyentes; oyentes = []; abrir(id, via); oyentes = o; }
   // T0801 · Al cambiar de idioma, lo que ya está pintado (sin contárselo a la reunión: no es mirar otra tela).

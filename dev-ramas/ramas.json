@@ -4,10 +4,10 @@
    "tarea": "",
    "titulo": "Lo fusionado (aún no publicado)",
    "pr": null,
-   "commit": "922aebfc",
-   "ultimo": "Merge pull request #814 from UTILO-DIGITAL/T1140-animar-instalaciones",
+   "commit": "9de12ccc",
+   "ultimo": "Merge pull request #822 from UTILO-DIGITAL/T1159-extracto-rapido",
    "quien": "",
-   "fecha": "2026-12-29T09:44:23.335Z",
+   "fecha": "2026-12-29T10:45:22.036Z",
    "toca": [],
    "comun": false,
    "paginas": [
@@ -547,7 +547,8 @@
      "20261228120100_unir_fichas.sql",
      "20261228150000_supercopa.sql",
      "20261228191501_partidos_sin_equipos.sql",
-     "20261228191502_rentabilidad_temporadas.sql"
+     "20261228191502_rentabilidad_temporadas.sql",
+     "20261229100000_extracto_rapido.sql"
     ],
     "telas": [
      "20261105150000_latido.sql",
@@ -606,7 +607,9 @@
      "20261227001702_oferta_a_pedido_reglas.sql",
      "20261227220001_decimales_dinero.sql",
      "20261227220002_factura_sin_fecha_futura.sql",
-     "20261227230000_borrar_con.sql"
+     "20261227230000_borrar_con.sql",
+     "20261229100000_me_gusta_ipad.sql",
+     "20261229110000_avisos.sql"
     ],
     "utilo": [
      "20261105150000_latido.sql",

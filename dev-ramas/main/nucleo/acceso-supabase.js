@@ -228,6 +228,9 @@
 
   // La clave pública VAPID de este entorno (montaje.avisos, de config.json · supabase.avisos). Sin ella, sin avisos.
   var VAPID = (M.avisos || {})[ENTORNO] || '';
+  // T1153 · Cada persona elige sus avisos (config.json · supabase.avisos.elegir): la base guarda también la zona del móvil.
+  var ELIGE = !!(M.avisos || {}).elegir;
+  function zona() { try { return Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (e) { return ''; } }
   var SW = 'sw.js'; // en la carpeta de la página: solo así atiende la plataforma (su «scope»)
 
   function deB64url(t) {
@@ -261,7 +264,9 @@
   }
   function guardarSus(sus) {
     var j = sus.toJSON(), k = j.keys || {};
-    return capa().rpc('avisos_guardar', { endpoint: j.endpoint, p256dh: k.p256dh, auth: k.auth, dispositivo: dispositivo() }).then(function () { return sus; });
+    var a = { endpoint: j.endpoint, p256dh: k.p256dh, auth: k.auth, dispositivo: dispositivo() };
+    if (ELIGE) a.zona = zona();
+    return capa().rpc('avisos_guardar', a).then(function () { return sus; });
   }
   /** ¿Es de esta clave? Una suscripción hecha con otra clave (otro entorno, claves nuevas) no recibe nada: se rehace. */
   function deEstaClave(sus) {
@@ -285,7 +290,7 @@
     activar: function () {
       if (!soportado()) return Promise.reject(new Error('Este navegador no puede recibir avisos.'));
       return Promise.resolve(Notification.requestPermission()).then(function (p) {
-        if (p !== 'granted') throw new Error(p === 'denied' ? 'Has dicho que no a los avisos: se cambia en los ajustes del móvil (Notificaciones › Utilo).' : 'Sin permiso no llegan los avisos.');
+        if (p !== 'granted') throw new Error(p === 'denied' ? 'Has dicho que no a los avisos: se cambia en los ajustes del móvil (Notificaciones › ' + ((window.KANBAN || {}).nombreApp || 'Utilo') + ').' : 'Sin permiso no llegan los avisos.');
         return registro();
       }).then(function (reg) {
         return reg.pushManager.getSubscription().then(function (s) {
@@ -314,7 +319,10 @@
       return capa().rpc('avisar', { titulo: 'Aviso de prueba', texto: 'Toca para abrir la plataforma.', origen: 'Prueba' }, true);
     },
     /** Mis dispositivos y mis últimos avisos (mis_avisos de la base). */
-    mios: function () { return capa().rpc('mis_avisos', {}); }
+    mios: function () { return capa().rpc('mis_avisos', {}); },
+    /** T1153 · ¿Elige cada persona los suyos? Y cambiar lo elegido: { tareas: false, hora: '8:30'… } → lo elegido. */
+    elige: ELIGE,
+    elegir: function (cambios) { return capa().rpc('avisos_elegir', { cambios: cambios }); }
   };
 
   /**

@@ -46,6 +46,13 @@ body.ru-en-reunion .ca-velo { right: min(400px, 40vw); }
 .ap-r { display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 9px 0; border-top: 1px solid #E3E1DA; }
 .ap-r b { display: block; font-weight: 500; overflow-wrap: anywhere; }
 .ap-d { text-align: right; }
+/* T1151 · Lo que ha marcado el cliente en su iPad */
+.ap-del { display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 500; color: var(--color-accion); margin-top: 2px; }
+#ap-botones > .ap-del { font-size: 14px; margin-top: 10px; }
+.ap-del svg, .ap-h svg { width: 17px; height: 17px; fill: currentColor; flex: none; }
+.ap-h { display: flex; align-items: center; gap: 6px; }
+.ap-h svg { color: var(--color-accion); }
+.ap-nueva { background: color-mix(in srgb, var(--color-destacado) 38%, transparent); }
 .ap-d .ap-me { font-weight: 600; font-variant-numeric: tabular-nums; }
 .ap-repaso textarea { display: block; font: inherit; font-size: 16px; width: 100%; min-height: 76px; border: 1px solid #D5D2C8; border-radius: var(--radio); padding: 10px; background: var(--color-superficie); color: var(--color-texto); resize: vertical; }
 .ap-ch { display: flex; gap: 10px; align-items: flex-start; padding: 9px 0; min-height: 44px; cursor: pointer; }

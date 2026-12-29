@@ -5,11 +5,13 @@
  *   acabado o se ha olvidado el código, «Ver el catálogo» lo enseña hasta 7 días después (lo que dura una feria).
  * - Lo que mira el cliente que no ha llegado a la base, cada cosa con la llave de su reunión, su hora y una referencia para que
  *   repetir el envío no lo cuente dos veces.
+ * - T1151 · Lo suyo: las telas que ha marcado («Me gusta») y lo último que ha abierto y buscado, con la llave de su reunión, para
+ *   que siga ahí al recargar. Se borra al acabar.
  * Es lo mismo que ve cualquier marca (catalogo.datos()): nada de precios, proveedores ni notas. Ninguna sesión de nadie.
  */
 (function () {
   'use strict';
-  var REUNION = 'telas_ipad_reunion', COLA = 'telas_ipad_cola', DIAS = 7, HORAS = 12, MAXIMO = 3000;
+  var REUNION = 'telas_ipad_reunion', COLA = 'telas_ipad_cola', SUYO = 'telas_ipad_suyo', DIAS = 7, HORAS = 12, MAXIMO = 3000;
   function leer(k) { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } }
   function poner(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
   var mem = null; // la cola también en memoria: un navegador que no guarda la sigue mandando
@@ -18,11 +20,18 @@
   var S = {
     /** Al unirse. */
     unida: function (codigo, r) { poner(REUNION, { codigo: codigo, llave: r.llave, visto: Number(r.ensenaN) || 0, en: Date.now(), acabada: false, catalogo: r.catalogo }); },
-    acabada: function (llave) { var g = leer(REUNION); if (g && g.llave === llave && !g.acabada) { g.acabada = true; poner(REUNION, g); } },
+    acabada: function (llave) { S.olvidar(); var g = leer(REUNION); if (g && g.llave === llave && !g.acabada) { g.acabada = true; poner(REUNION, g); } },
     /** La reunión de ese código, si se puede seguir sin preguntarle a la base; si no, null. */
     seguir: function (codigo) { var g = leer(REUNION); return g && g.catalogo && !g.acabada && g.codigo === codigo && Date.now() - g.en < HORAS * 3600 * 1000 ? g : null; },
     /** El catálogo guardado, si aún vale para enseñarlo sin código; si no, null. */
     catalogo: function () { var g = leer(REUNION); return g && g.catalogo && Date.now() - g.en < DIAS * 24 * 3600 * 1000 ? g.catalogo : null; },
+    /** Lo suyo en esta reunión: { gusta: { tela: cuándo }, vistas: [tela], busquedas: [texto] }; vacío si es de otra. */
+    suyo: function (llave) {
+      var g = leer(SUYO) || {}, v = g.llave === llave ? g : {};
+      return { gusta: v.gusta || {}, vistas: v.vistas || [], busquedas: v.busquedas || [] };
+    },
+    guardarSuyo: function (llave, x) { poner(SUYO, { llave: llave, gusta: x.gusta, vistas: x.vistas, busquedas: x.busquedas }); },
+    olvidar: function () { try { localStorage.removeItem(SUYO); } catch (e) {} },
     apuntar: function (llave, ev) {
       mem = cola().concat([Object.assign({}, ev, { llave: llave, en: Date.now(), ref: Date.now().toString(36) + Math.random().toString(36).slice(2, 10) })]).slice(-MAXIMO);
       poner(COLA, mem);

@@ -1,9 +1,9 @@
 /*
- * Avisos al móvil de la plataforma de Utilo · T0432 · el service worker (Web Push)
+ * Avisos al móvil de una plataforma (Utilo, y Telas desde T1153) · T0432 · el service worker (Web Push)
  *
  * Lo registra nucleo/acceso-supabase.js (UG.avisos.activar) al dar permiso en el Perfil, con el Supabase de esta página y
  * su icono en la dirección (sw.js?sb=<url>&k=<clave publishable>&i=<icono>). Va en la carpeta de la plataforma porque solo
- * atiende lo que hay debajo de donde está (su «scope»); la de DEV (dev/plataforma/sw.js) es una copia igual, y
+ * atiende lo que hay debajo de donde está (su «scope»); la de DEV y las de Telas son copias iguales, y
  * probar-avisos.js comprueba que no se separan. No guarda nada ni toca las peticiones de la página: solo avisos.
  * - push: enseña el aviso (en iOS, un aviso que llega sin enseñarse acaba quitando el permiso) y apunta en la base que ha
  *   llegado (aviso_recibido, sin sesión: el id del envío no se adivina). Así se ve el retraso sin apuntarlo a mano.
@@ -41,7 +41,7 @@ self.addEventListener('push', function (e) {
   var d = {};
   try { d = e.data ? e.data.json() : {}; } catch (x) { d = { titulo: e.data ? e.data.text() : '' }; }
   e.waitUntil(Promise.all([
-    self.registration.showNotification(d.titulo || 'Utilo', {
+    self.registration.showNotification(d.titulo || 'Aviso', {
       body: d.texto || '', icon: ICONO || undefined,
       tag: d.id || undefined, data: { id: d.id || '', url: destino(d.url) }
     }),
