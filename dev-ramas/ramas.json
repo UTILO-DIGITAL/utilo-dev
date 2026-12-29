@@ -6231,7 +6231,7 @@
   "utilo": {
    "rama": "T1162-github-al-momento",
    "commit": "c7e46889",
-   "fecha": "2026-12-29T14:24:01.406Z",
+   "fecha": "2026-12-29T14:37:55.297Z",
    "migraciones": [
     "20261105150000_latido.sql",
     "20261105170000_acceso.sql",
