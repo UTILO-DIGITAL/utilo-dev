@@ -267,19 +267,36 @@
     var resto = Object.keys(debe).reduce(function (t, k) { return t + debe[k].importe; }, 0);
     return { partes: partes, sobra: Math.round(queda * 100) / 100, queda: Math.round(resto * 100) / 100 };
   }
-  /** La cuenta en la que entra un cobro si no se elige: en efectivo, la caja de Konamigas (la que no es de nadie); si no, el banco. */
-  function cuentaDe(forma, cuentas) {
+  /**
+   * T1172 · El banco que se usa: el que más sale en los últimos ULTIMOS_COBROS cobros que entraron en un banco (a igualdad, el del
+   * más reciente). Sin cobros, el primero que se dio de alta, como en la base. cobros: filas de COBROS_LISTA, de cualquier temporada.
+   */
+  var ULTIMOS_COBROS = 10;
+  function bancoHabitual(cuentas, cobros) {
+    var bancos = (cuentas || []).filter(function (c) { return c.TIPO === 'Banco'; }).sort(function (a, b) { return a.ID < b.ID ? -1 : a.ID > b.ID ? 1 : 0; });
+    var veces = {}, mejor = bancos[0];
+    (cobros || []).filter(function (c) { return c.TIPO === 'Cobro' && !c.ANULADO && bancos.some(function (b) { return b.ID === c.ID_CUENTA; }); })
+      .sort(function (a, b) { return String(a.FECHA) < String(b.FECHA) ? 1 : String(a.FECHA) > String(b.FECHA) ? -1 : 0; }).slice(0, ULTIMOS_COBROS)
+      .forEach(function (c, i) { var v = veces[c.ID_CUENTA] = veces[c.ID_CUENTA] || { n: 0, orden: i }; v.n++; });
+    bancos.forEach(function (b) {
+      var v = veces[b.ID], m = veces[mejor.ID];
+      if (v && (!m || v.n > m.n || (v.n === m.n && v.orden < m.orden))) mejor = b;
+    });
+    return mejor;
+  }
+  /** La cuenta en la que entra un cobro si no se elige: en efectivo, la caja de Konamigas (la que no es de nadie); si no, el banco que se usa. */
+  function cuentaDe(forma, cuentas, cobros) {
     var l = cuentas || [];
-    var caja = l.filter(function (c) { return c.TIPO === 'Caja' && !c.ID_STAFF; })[0], banco = l.filter(function (c) { return c.TIPO === 'Banco'; })[0];
+    var caja = l.filter(function (c) { return c.TIPO === 'Caja' && !c.ID_STAFF; })[0], banco = bancoHabitual(l, cobros);
     return ((forma === 'Efectivo' ? caja : banco) || banco || caja || l[0] || {}).ID || '';
   }
   var PARTE_TXT = { 'Señal': 'Señal', 'Inscripción': 'Inscripción', 'Redondeo': 'Inscripción', 'Camisetas': 'Camisetas', 'Redondeo camisetas': 'Camisetas', 'De más': 'De más', 'Devolución': 'Devolución' };
-  /** Un cobro en palabras: { titulo: «Señal y inscripción», detalle: «100 € el 26/01, Bizum al Banco principal» }. */
+  /** Un cobro en palabras: { titulo: «Señal e inscripción», detalle: «100 € el 26/01, Bizum al Banco principal» }. */
   function cobroTxt(c) {
     var ps = c.PARTES || [];
     if (typeof ps === 'string') { try { ps = JSON.parse(ps); } catch (e) { ps = []; } }
     var nombres = []; ps.forEach(function (x) { var n = PARTE_TXT[x.parte] || x.parte; if (nombres.indexOf(n) < 0) nombres.push(n); });
-    var titulo = c.TIPO === 'Devolución' ? 'Devolución' : nombres.length ? nombres.map(function (n, i) { return i ? n.toLowerCase() : n; }).join(nombres.length > 2 ? ', ' : ' y ').replace(/, ([^,]*)$/, ' y $1') : 'Cobro';
+    var titulo = c.TIPO === 'Devolución' ? 'Devolución' : nombres.length ? nombres.map(function (n, i) { return i ? n.toLowerCase() : n; }).join(', ').replace(/, ([^,]*)$/, function (x, n) { return (/^h?i/i.test(n) ? ' e ' : ' y ') + n; }) : 'Cobro';
     if (c.PARA === 'Señal' && nombres.length === 1 && nombres[0] === 'De más') titulo = 'Señal (repetida)';
     var facturas = ps.map(function (x) { return x.factura; }).filter(Boolean).filter(function (f, i, a) { return a.indexOf(f) === i; });
     return { titulo: titulo, detalle: euros(Math.abs(num(c.IMPORTE))) + ' el ' + fecha(c.FECHA, true) + ', ' + (c.FORMA ? (c.FORMA === 'Bizum' ? c.FORMA : c.FORMA.toLowerCase()) + ' a ' : 'de ') + (c.CUENTA || 'la cuenta') +
@@ -2002,7 +2019,7 @@
           formulario('Apuntar cobro', '', campo('Equipo', sel('f-eq', eqs.map(function (e) { return [e.ID, e.NOMBRE + (e.LIGA ? ', ' + e.LIGA : '')]; }), ie || '', 'Elige el equipo')) +
             campo('Importe', inp('f-imp', propuesto(ie), 'number', ' step="0.01" min="0.01" inputmode="decimal"'), 'Lo que ha pagado, con IVA.') +
             '<div class="u-campo"><span class="u-etiqueta">Cómo</span>' + radios('f-forma', FORMAS.map(function (f) { return [f, f]; }), 'Bizum').replace('eq5-radios', 'eq5-radios eq5-seg') + '</div>' +
-            campo('A qué cuenta', sel('f-cuenta', cuentas.map(function (c) { return [c.ID, c.NOMBRE]; }), cuentaDe('Bizum', cuentas)), 'Si lo cobró un gestor, su caja: sale en su Hoy hasta que lo pasa al banco.') +
+            campo('A qué cuenta', sel('f-cuenta', cuentas.map(function (c) { return [c.ID, c.NOMBRE]; }), cuentaDe('Bizum', cuentas, filas('COBROS_LISTA'))), 'Si lo cobró un gestor, su caja: sale en su Hoy hasta que lo pasa al banco.') +
             '<div class="u-campo"><span class="u-etiqueta">Qué cubre</span><div id="eq-cubre" class="eq5-cubre"></div>' +
               '<details class="eq5-det"><summary>Se reparte solo, de lo más antiguo a lo más nuevo. Cambiarlo</summary>' + radios('f-para', PARAS, 'Lo que toque') + '</details></div>' +
             '<div class="aj5-dos">' + campo('Fecha', inp('f-fecha', h, 'date', ' max="' + h + '"')) + campo('Notas', inp('f-notas', '', 'text', ' maxlength="140" autocomplete="off"')) + '</div>',
@@ -2030,7 +2047,7 @@
               vent.oninput = function (ev) { if (ev.target.id === 'f-imp') ver(); };
               vent.onchange = function (ev) {
                 if (ev.target.id === 'f-eq') { var i = vent.querySelector('#f-imp'); i.value = propuesto(ev.target.value); }
-                if (ev.target.name === 'f-forma' && !tocada) vent.querySelector('#f-cuenta').value = cuentaDe(ev.target.value, cuentas);
+                if (ev.target.name === 'f-forma' && !tocada) vent.querySelector('#f-cuenta').value = cuentaDe(ev.target.value, cuentas, filas('COBROS_LISTA'));
                 if (ev.target.id === 'f-cuenta') tocada = true;
                 ver();
               };
@@ -2047,7 +2064,7 @@
           formulario('Apuntar cobro de ' + d.cual, n + ' debe ' + euros(total) + ' de esa temporada.',
             campo('Importe', inp('f-imp', total, 'number', ' step="0.01" min="0.01" max="' + total + '" inputmode="decimal"'), 'Lo que ha pagado, con IVA.') +
             '<div class="u-campo"><span class="u-etiqueta">Cómo</span>' + radios('f-forma', FORMAS.map(function (f) { return [f, f]; }), 'Bizum').replace('eq5-radios', 'eq5-radios eq5-seg') + '</div>' +
-            campo('A qué cuenta', sel('f-cuenta', cuentas.map(function (c) { return [c.ID, c.NOMBRE]; }), cuentaDe('Bizum', cuentas))) +
+            campo('A qué cuenta', sel('f-cuenta', cuentas.map(function (c) { return [c.ID, c.NOMBRE]; }), cuentaDe('Bizum', cuentas, filas('COBROS_LISTA')))) +
             '<div class="u-campo"><span class="u-etiqueta">Qué cubre</span><div id="eq-cubre" class="eq5-cubre"></div></div>' +
             '<div class="aj5-dos">' + campo('Fecha', inp('f-fecha', h, 'date', ' max="' + h + '"')) + campo('Notas', inp('f-notas', '', 'text', ' maxlength="140" autocomplete="off"')) + '</div>' +
             '<p class="aj5-nota">En Economía cuenta para ' + texto(d.cual) + ', no para este año.</p>',
@@ -2071,7 +2088,7 @@
               ver();
               vent.oninput = function (ev) { if (ev.target.id === 'f-imp') ver(); };
               vent.onchange = function (ev) {
-                if (ev.target.name === 'f-forma' && !tocada) vent.querySelector('#f-cuenta').value = cuentaDe(ev.target.value, cuentas);
+                if (ev.target.name === 'f-forma' && !tocada) vent.querySelector('#f-cuenta').value = cuentaDe(ev.target.value, cuentas, filas('COBROS_LISTA'));
                 if (ev.target.id === 'f-cuenta') tocada = true;
               };
             });
@@ -2089,7 +2106,7 @@
         var cuentas = cuentasCobro();
         formulario('Devolver a ' + e.NOMBRE, devuelveCon(e).trim(),
           campo('Importe', inp('f-imp', num(e.POR_DEVOLVER), 'number', ' step="0.01" min="0.01" inputmode="decimal"'), 'Hay ' + euros(e.POR_DEVOLVER) + ' por devolver.') +
-          '<div class="aj5-dos">' + campo('De qué cuenta', sel('f-cuenta', cuentas.map(function (c) { return [c.ID, c.NOMBRE]; }), cuentaDe('Bizum', cuentas))) + campo('Fecha', inp('f-fecha', hoy(), 'date', ' max="' + hoy() + '"')) + '</div>' +
+          '<div class="aj5-dos">' + campo('De qué cuenta', sel('f-cuenta', cuentas.map(function (c) { return [c.ID, c.NOMBRE]; }), cuentaDe('Bizum', cuentas, filas('COBROS_LISTA')))) + campo('Fecha', inp('f-fecha', hoy(), 'date', ' max="' + hoy() + '"')) + '</div>' +
           campo('Por qué', inp('f-motivo', e.SENAL_BAJA === 'Devolver' ? 'Se dio de baja antes de empezar' : 'Pagó de más', 'text', ' maxlength="140" autocomplete="off"')), 'Apuntar la devolución', function () {
             var imp = num(val('f-imp'));
             if (!(imp > 0)) throw new Error('Di cuánto se devuelve.');

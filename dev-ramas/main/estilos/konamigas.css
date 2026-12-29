@@ -745,6 +745,7 @@ body.u-con-barra .rp-toast { bottom: calc(var(--alto-barra, 64px) + var(--e2) + 
 .u .lg-capitanas { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--color-linea); }
 .u .lg-capitanas li { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: var(--e1) var(--e3); padding: var(--e3) 0; border-bottom: 1px solid var(--color-linea); }
 .u .lg-capitanas .u-check { min-height: 44px; }
+.u .lg-arb small { display: block; font-size: var(--letra); color: var(--color-suave); }
 .u .lg-msg { grid-column: 1 / -1; margin: 0; padding: var(--e2) var(--e3); border-radius: var(--radio); background: var(--color-superficie);
   border: 1px solid var(--color-linea); font-size: var(--letra); line-height: 1.5; white-space: pre-line; }
 .u .lg-msg b { color: var(--color-principal-oscuro); }
@@ -2646,10 +2647,9 @@ body.va-mirando .sx:not(.va-sx) { display: none; }
 .u .ma-botones { margin-top: var(--e3); }
 .u .ma-botones svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; }
 .u .ma-eq + .ma-eq { margin-top: var(--e5, 40px); }
-.u .ma-lista.ma-pers > li:not(:has(.ma-f)) { grid-template-columns: 36px minmax(0, 1fr) auto; min-height: 44px; padding-top: 8px; padding-bottom: 8px; }
+.u .ma-lista.ma-pers > li:not(:has(.ma-f)) { grid-template-columns: 36px minmax(0, 1fr); min-height: 44px; padding-top: 8px; padding-bottom: 8px; }
 .u .ma-n { font: 800 var(--letra-m)/1 var(--fuente-titulos); text-align: center; color: var(--color-suave); font-variant-numeric: tabular-nums; }
-.u .ma-ok { font-size: var(--letra-p); font-weight: 600; color: var(--estado-co); }
-.u .ma-falta { font-size: var(--letra-p); font-weight: 600; color: var(--estado-pr); }
+.u .ma-f-q small.ma-falta { font-weight: 600; color: var(--estado-pr); } /* T1171: debajo del nombre, lo que le falta */
 .u .ma-cifras { display: grid; grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); gap: var(--e2); }
 .u .ma-cifras > div { background: var(--color-principal); color: var(--color-sobre-principal); border-radius: var(--radio-caja); padding: 12px; }
 .u .ma-cifras b { display: block; font: 800 var(--tam-display)/1 var(--fuente-titulos); color: var(--color-destacado); font-variant-numeric: tabular-nums; }

@@ -487,6 +487,25 @@
     return l.join('\n');
   }
 
+  /**
+   * T1172 · El WhatsApp para un árbitro al cambiar quién pita un partido. a: { nombre, entra (le toca; si no, deja de pitarlo),
+   * titulo, cual («jornada 14», «Semifinal de Oro»), dia (aaaa-mm-dd), hora, campo }.
+   */
+  function textoArbitro(a) {
+    var donde = [a.dia ? fechaLarga(a.dia) : '', a.hora ? 'a las ' + a.hora : '', a.campo ? 'en ' + a.campo : ''].filter(String).join(', ');
+    return ['Hola' + (a.nombre ? ' ' + a.nombre : '') + ', te escribo de Konamigas.', '', a.entra ? 'Te toca pitar un partido:' : 'Ya no te toca pitar este partido:',
+      '*' + a.titulo + '*' + (a.cual ? ' (' + a.cual + ')' : '')].concat(donde ? [donde] : [], ['', a.entra ? '¿Te va bien? ¡Gracias!' : '¡Gracias!']).join('\n');
+  }
+  /**
+   * T1172 · A quién avisar tras guardar un partido: [{ id, entra }], primero quien entra. Nadie si el árbitro no cambia, si el
+   * partido no está por jugar o ya ha pasado; quien guarda (yo) no se avisa a sí misma. antes y ahora: los ID_ARBITRO.
+   */
+  function arbitrosAvisar(antes, ahora, p, yo, dia) {
+    antes = String(antes || ''); ahora = String(ahora || '');
+    if (antes === ahora || p.ESTADO !== 'Programado' || !p.FECHA || String(p.FECHA) < dia) return [];
+    return [{ id: ahora, entra: true }, { id: antes, entra: false }].filter(function (x) { return x.id && x.id !== String(yo || ''); });
+  }
+
   /* ---------- T0423 · LA HOJA DE FILTROS: igual en tablero.js y entregas.js (probar-plataforma.js comprueba que no se separan) ----------
    * Cada filtro es un grupo de botones. Los de «varias» (iniciativa, entrega, persona…) dejan elegir más de uno: «Todas» quita
    * lo elegido. Un grupo con más de HOJA_MAX opciones enseña las primeras (y las elegidas), «Ver las otras N» y un buscador; las
@@ -802,7 +821,7 @@
     temporadaActual: temporadaActual, ligasDe: ligasDe, conMarcador: conMarcador, resultadoDe: resultadoDe, incompleto: incompleto, jornadas: jornadas,
     diasDeJuego: diasDeJuego, resumenDia: resumenDia, diaInicial: diaInicial, lunesDe: lunesDe, cuentaPartidos: cuentaPartidos, sinActa: sinActa, vaLiga: vaLiga, nombreEnDia: nombreEnDia, descansan: descansan, conPublicas: conPublicas, ligaMia: ligaMia, equiposDe: equiposDe, golesEquipo: golesEquipo,
     queEs: queEs, faseDe: faseDe, ganaLado: ganaLado, bloquesFase: bloquesFase, bloquesPuestos: bloquesPuestos, quedaLiga: quedaLiga, crucesBloque: crucesBloque, huecoFase: huecoFase, sancionesDe: sancionesDe, dineroSancion: dineroSancion, multaDe: multaDe, staffDe: staffDe, coloresDe: coloresDe, jugadorasDe: jugadorasDe,
-    plantilla: plantilla, ligasArbitro: ligasArbitro, esSoloArbitro: esSoloArbitro, clasificacion: clasificacion, resumenGoles: resumenGoles, goleadoras: goleadoras, golesJugadora: golesJugadora, textoAviso: textoAviso,
+    plantilla: plantilla, ligasArbitro: ligasArbitro, esSoloArbitro: esSoloArbitro, clasificacion: clasificacion, resumenGoles: resumenGoles, goleadoras: goleadoras, golesJugadora: golesJugadora, textoAviso: textoAviso, textoArbitro: textoArbitro, arbitrosAvisar: arbitrosAvisar,
     grupoHoja: grupoHoja, lista: lista, elegirEn: elegirEn, conBandera: conBandera, TABLAS: TABLAS, CAMBIA: CAMBIA };
   if (typeof window === 'undefined' || !window.UN) { if (typeof module !== 'undefined') module.exports = CALC; return; }
 
@@ -2543,11 +2562,48 @@
             }
             var pantalla = {};
             Object.keys(c).forEach(function (k) { if (k !== 'causa') pantalla[k.toUpperCase()] = c[k]; });
+            var queda = Object.assign({}, p, pantalla), quienes = gestiona ? arbitrosAvisar(p.ID_ARBITRO, c.id_arbitro, queda, staff.yo, hoy()) : [];
             cerrar(true);
-            guardar('ligas_partido', { partido: p.ID, cambios: c }, { tabla: 'PARTIDOS', id: p.ID, cambios: pantalla }).then(function (r) {
+            var guardando = guardar('ligas_partido', { partido: p.ID, cambios: c }, { tabla: 'PARTIDOS', id: p.ID, cambios: pantalla });
+            if (quienes.length) { avisarArbitros(queda, quienes, guardando); return; }
+            guardando.then(function (r) {
               if (ctx.abierta()) ctx.aviso(r && r.sanciones && c.estado === 'Anulado' ? 'Partido guardado: apuntada su sanción.' : 'Partido guardado.');
             }, nada);
           };
+        });
+      }
+
+      /**
+       * T1172 · Al cambiar el árbitro de un partido: el mensaje escrito para quien entra y para quien deja de pitarlo, con su
+       * WhatsApp (o para copiarlo, sin teléfono en su ficha). Lo manda la persona; «Ahora no» solo cierra. No queda apuntado.
+       */
+      function avisarArbitros(p, quienes, guardando) {
+        var l = quienes.map(function (x) {
+          var s = M.ix.staff[x.id] || {}, m = textoArbitro({ nombre: persona(x.id), entra: x.entra, titulo: titulo(p), cual: faseDe(p) || (num(p.JORNADA) ? 'jornada ' + p.JORNADA : ''),
+            dia: p.FECHA, hora: p.HORA, campo: p.ID_CAMPO ? campoLargo(p.ID_CAMPO) : '' });
+          return { nombre: persona(x.id), entra: x.entra, m: m, enlace: wa(s.TELEFONO, m) };
+        });
+        ventana('<h2 id="lg-vt">' + texto('Avisa a ' + l.map(function (x) { return x.nombre; }).join(' y a ')) + '</h2><p class="lg-avisar-ya" role="status" id="lg-guardado"><b>Guardando el partido…</b></p>' +
+          '<ul class="lg-capitanas" id="lg-arbs">' + l.map(function (x, i) {
+            var cl = 'u-btn' + (i ? '' : ' u-btn-accion');
+            return '<li><span class="lg-arb"><b>' + texto(x.nombre) + '</b><small>' + (x.entra ? 'Le toca pitar' : 'Ya no lo pita') + (x.enlace ? '' : '. Sin teléfono en su ficha') + '</small></span>' +
+              (x.enlace ? '<a class="' + cl + '" href="' + texto(x.enlace) + '" target="_blank" rel="noopener" data-arb="' + i + '">WhatsApp</a>' : '<button type="button" class="' + cl + '" data-arb="' + i + '">Copiar</button>') +
+              '<p class="lg-msg">' + texto(x.m).replace(/\*([^*\n]+)\*/g, '<b>$1</b>') + '</p></li>';
+          }).join('') + '</ul>' + botones('<button type="button" class="u-btn" data-cerrar>Ahora no</button>'), function () {
+          var g = vent.querySelector('#lg-guardado'), lista = vent.querySelector('#lg-arbs'), cierra = vent.querySelector('[data-cerrar]');
+          vent.onclick = function (e) {
+            var b = e.target.closest('[data-arb]'); if (!b) return;
+            var x = l[+b.getAttribute('data-arb')], hecho = function () { cierra.textContent = 'Cerrar'; };
+            if (x.enlace) { hecho(); return; }
+            (navigator.clipboard ? navigator.clipboard.writeText(x.m) : Promise.reject()).then(function () { b.textContent = 'Copiado'; hecho(); }, function () { ctx.aviso('No se ha podido copiar: selecciónalo a mano'); });
+          };
+          guardando.then(function () { if (g.isConnected) g.querySelector('b').textContent = 'Partido guardado'; else if (ctx.abierta()) ctx.aviso('Partido guardado.'); }, function (e) {
+            if (!g.isConnected) return;
+            g.className = 'lg-avisar-ya lg-avisar-mal';
+            vent.querySelector('h2').textContent = 'No se ha guardado el partido';
+            g.innerHTML = '<b>Sigue como estaba: no avises a nadie.</b><span>' + texto(limpio(e)) + '</span>';
+            lista.remove(); cierra.textContent = 'Cerrar';
+          });
         });
       }
 
