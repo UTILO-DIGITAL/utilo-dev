@@ -48,6 +48,10 @@
   var VERSION = (function () { var s = typeof document !== 'undefined' && document.currentScript && document.currentScript.src; var m = s && /[?&]v=([^&]+)/.exec(s); return m ? m[1] : '1'; })();
   var ICO_VOLVER = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>';
   var ICO_FILTROS = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4"/></svg>';
+  // T1154 · Posponer: mañana, otro día y traerla ya (los dos primeros, como en Para mí).
+  var ICO_MANANA = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h13M12 6l6 6-6 6M21 5v14"/></svg>';
+  var ICO_CAL = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>';
+  var ICO_TRAER = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H7M12 6l-6 6 6 6M3 5v14"/></svg>';
   var ICO_CERRAR = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
   /** T0319 · Una tarea autónoma, en la tarjeta: un robot junto al ID, sin texto (decidido por Javi: etiquetas, las justas). */
   var ICO_AUTO = '<svg class="tb-auto" viewBox="0 0 24 24" role="img" aria-label="Autónoma"><title>La puede hacer el agente autónomo</title>' +
@@ -119,13 +123,14 @@
     { id: 'espera', titulo: 'Te esperan a ti', a: [], que: 'Preguntas, maquetas y revisiones que esperan algo tuyo.' },
     { id: 'hechas', titulo: 'Hechas', a: ['Aprobada', 'Entregada'], que: 'Por publicar y ya publicadas.' }
   ];
+  /** T1154 · Los estados en que una tarea espera a alguien, que son los que se posponen. */
+  var ESPERA = ['Necesita tu respuesta', 'Para revisar', 'Maqueta para ver'];
   /** En qué grupo va una tarea para quien mira (yo, su id; hoy, aaaa-mm-dd). «Te esperan a ti» es lo mismo que Para mí: sus
    *  preguntas, maquetas y revisiones (sin las dejadas para más tarde), sus Aplazadas que ya tocan y sus cambios pedidos. */
   function grupoDe(t, yo, hoy) {
     var e = t.ESTADO, mia = !!yo && t.EN_MANOS_TIPO === 'persona' && t.EN_MANOS_DE === yo, d;
     if (e === 'Aprobada' || CERRADOS.indexOf(e) >= 0) return 'hechas';
-    if (e === 'Necesita tu respuesta' || e === 'Maqueta para ver') return mia ? 'espera' : 'curso';
-    if (e === 'Para revisar') { d = String(t.REVISAR_LUEGO || '').slice(0, 10); return mia && !(d && d > hoy) ? 'espera' : 'curso'; }
+    if (ESPERA.indexOf(e) >= 0) { d = String(t.REVISAR_LUEGO || '').slice(0, 10); return mia && !(d && d > hoy) ? 'espera' : 'curso'; }
     if (e === 'En curso' || e === 'Bloqueada') return 'curso';
     if (e === 'Aplazada') { d = String(t.REVISAR_EL || '').slice(0, 10); return yo && (t.PIDE || t.ASIGNADO) === yo && d && d <= hoy ? 'espera' : 'hacer'; }
     return e === 'En cola' && yo && t.ASIGNADO === yo && t.CAMBIOS_PEDIDOS ? 'espera' : 'hacer';
@@ -297,15 +302,13 @@
     if (!m) return '';
     return (largo ? DIAS_LARGOS : DIAS_CORTOS)[new Date(+m[1], +m[2] - 1, +m[3]).getDay()] + ' ' + m[3] + '/' + m[2];
   }
-  /** T0933 · Revisar más tarde: si una Para revisar espera a un día que aún no ha llegado (no cuenta para los topes). */
-  function esLuego(t) { return t.ESTADO === 'Para revisar' && dias(t.REVISAR_LUEGO) > 0; }
-  /** T0933 · Los atajos del día: mañana, el lunes que viene y dentro de una semana (sin repetir), y otro día. */
+  /** T0933, T1154 · Posponer: si lo que espera a alguien (ESPERA) se ha dejado para un día que aún no ha llegado. */
+  function esLuego(t) { return ESPERA.indexOf(t.ESTADO) >= 0 && dias(t.REVISAR_LUEGO) > 0; }
+  /** T0933, T1154 · Los atajos del día, como en Para mí (parami.js, atajosDia): mañana, el lunes que viene y en una semana. */
   function atajosLuego() {
-    var hoy = new Date(), dl = (8 - hoy.getDay()) % 7 || 7;   // días hasta el lunes que viene
-    if (dl === 1) dl = 8;                                   // si mañana es lunes, el de la semana que viene
-    var xs = [{ txt: 'Mañana', el: enDias(1) }, { txt: 'El lunes que viene', el: enDias(dl) }];
-    if (dl !== 7) xs.push({ txt: 'En una semana', el: enDias(7) });
-    return xs;
+    var dl = (8 - new Date().getDay()) % 7 || 7;   // días hasta el lunes que viene
+    if (dl === 1) dl = 8;                          // si mañana es lunes, el de la semana que viene
+    return [{ txt: 'Mañana', el: enDias(1) }, { txt: 'El lunes', el: enDias(dl) }, dl === 7 ? { txt: 'En 2 semanas', el: enDias(14) } : { txt: 'En una semana', el: enDias(7) }];
   }
   /** T0924 · Los atajos de aplazar a otra fecha: en una semana, en un mes y en tres meses (el mismo día; si no lo tiene, el último). */
   function atajosAplazar() {
@@ -891,7 +894,7 @@
           : NUEVO ? '' : '<div class="x">Se vuelve a mirar el ' + fechaEs(t.REVISAR_EL) + '</div>');
         // T0933: Revisar más tarde: cuándo vuelve, o que vuelve hoy.
         if (esLuego(t)) x.push('<div class="x">Vuelve el ' + texto(diaSemana(t.REVISAR_LUEGO)) + '</div>');
-        else if (t.ESTADO === 'Para revisar' && dias(t.REVISAR_LUEGO) === 0) x.push('<div class="x tb-vuelve">Vuelve hoy</div>');
+        else if (ESPERA.indexOf(t.ESTADO) >= 0 && dias(t.REVISAR_LUEGO) === 0) x.push('<div class="x tb-vuelve">Vuelve hoy</div>');
         // T0449: con cambios pedidos que nadie ha cogido todavía.
         if (t.CAMBIOS_PEDIDOS && (t.ESTADO === 'En cola' || t.ESTADO === 'Esperando')) x.push('<div class="x tb-cambios">Cambios pedidos</div>');
         // T1086: la fecha es el dato de la derecha («19 dic», vencida); en rojo, solo lo atrasado.
@@ -909,7 +912,7 @@
           '<a class="card-link" href="?s=' + texto(ctx.id.toLowerCase()) + '&amp;t=' + encodeURIComponent(id) + '" data-abrir="' + texto(id) + '">' +
           UN.fila({ imagen: '<span class="tb-aro">' + (cerrada ? UN.icono(t.ESTADO === 'Descartada' ? 'x' : 'ok') : '') + '</span>', nombre: texto(t.TITULO), linea: linea, mas: x.join(''),
             dato: fecha ? texto(fechaFila(fecha)) : '', bajo: cerrada ? 'Cerrada' : d < 0 ? 'Vencida' : d === 0 ? 'Vence hoy' : 'Vence', tono: !cerrada && d < 0 ? 'tarde' : '' }) + '</a>' + mover +
-          (man ? '<button type="button" class="tb-manana" data-desliza-boton data-manana="' + texto(t.ID) + '"' + (MANANA[t.ID] ? ' disabled' : '') + ' aria-label="Dejar ' + texto(t.ID) + ' para mañana">Mañana</button>' : '') + '</div>';
+          (man ? '<button type="button" class="u-acc u-acc-fila tb-manana" data-desliza-boton data-manana="' + texto(t.ID) + '"' + (MANANA[t.ID] ? ' disabled' : '') + ' aria-label="Dejar ' + texto(t.ID) + ' para mañana">Mañana</button>' : '') + '</div>';
       }
       function pintarTablero() {
         var todas = tareas();
@@ -1638,36 +1641,23 @@
         return '<div class="bloque fcl fap' + (a.paso === 'no' ? ' fcl-off' : '') + '">' + h + '</div>';
       }
       /**
-       * T0933 · Revisar más tarde: quien la revisa (o lleva la iniciativa, como Pedir cambios) la deja para un día con
-       * revisar_luego() de la base. Sigue en Para revisar, sin ronda ni En curso, y hasta ese día no cuenta para los topes
-       * (Para mí, el agente). Abierto: el día con atajos y un porqué opcional; mientras espera, cuándo vuelve, «Revisarla ya»
-       * y «Cambiar el día».
+       * T0933, T1154 · Posponer: quien la espera (la revisa o, en una pregunta o una maqueta, la pidió) o lleva la iniciativa la deja
+       * para un día con revisar_luego() de la base. Sigue en su estado, sin ronda, y hasta ese día no sale en Te espera. «Mañana» y
+       * «Otro día», la misma hoja que en Para mí; mientras espera, cuándo vuelve, «Traerla ya» y «Cambiar el día».
        */
-      var luego = {};   // por tarea: { abierto, el, otro, por, enviando }
-      function puedeLuego(t) { return t.ESTADO === 'Para revisar' && puedePedirCambios(t); }
+      var luego = {};   // por tarea: true mientras se guarda
+      function puedeLuego(t) {
+        return ESPERA.indexOf(t.ESTADO) >= 0 && !SOLO_LEE && !t._nueva && !t._pendiente &&
+          (ctx.admin || (ctx.personaId && (t.ESTADO === 'Para revisar' ? t.REVISA : t.PIDE) === ctx.personaId) || /^responsable/.test(ctx.perfil || ''));
+      }
       function htmlLuego(t) {
-        var id = String(t.ID), l = luego[id] || {}, puede = puedeLuego(t), manana = enDias(1);
-        var bot = function (txt, attr, c) { return '<button type="button" class="u-btn ' + (c || '') + '" ' + attr + (l.enviando ? ' disabled' : '') + '>' + texto(txt) + '</button>'; };
-        if (esLuego(t) && !l.abierto) {
+        var no = luego[t.ID] ? ' disabled' : '', bot = function (attr, ico, txt) { return '<button type="button" class="u-acc" ' + attr + no + '>' + ico + txt + '</button>'; };
+        if (esLuego(t)) {
           return '<div class="bloque fluego fluego-espera"><p class="fluego-cuando"><b>Vuelve el ' + texto(diaSemana(t.REVISAR_LUEGO, true)) + '</b></p>' +
-            '<p class="u-nota">' + (t.REVISAR_LUEGO_POR ? texto(t.REVISAR_LUEGO_POR) + '. ' : '') + 'Sigue en Para revisar, pero hasta ese día no cuenta para lo que tienes por revisar.</p>' +
-            (puede ? '<div class="fcl-b">' + bot(l.enviando ? 'Guardando…' : 'Revisarla ya', 'data-luego-ya') + bot('Cambiar el día', 'data-luego-abrir') + '</div>' : '') + '</div>';
+            '<p class="u-nota">' + (t.REVISAR_LUEGO_POR ? '«' + texto(t.REVISAR_LUEGO_POR) + '». ' : '') + 'Hasta ese día no sale en Te espera.</p>' +
+            (puedeLuego(t) ? '<div class="u-accs">' + bot('data-luego-ya', ICO_TRAER, 'Traerla ya') + bot('data-luego-otro', ICO_CAL, 'Cambiar el día') + '</div>' : '') + '</div>';
         }
-        if (!puede) return '';
-        if (!l.abierto) return '<div class="bloque fluego fluego-cerrado"><div class="fcl-b">' + bot('Revisar más tarde', 'data-luego-abrir', 'u-btn-texto') + '</div></div>';
-        var el = l.el || '';
-        var chips = atajosLuego().map(function (a) {
-          return '<button type="button" class="fluego-dia" data-luego-dia="' + a.el + '" aria-pressed="' + (!l.otro && l.el === a.el ? 'true' : 'false') + '">' + texto(a.txt) + '<small>' + texto(diaSemana(a.el)) + '</small></button>';
-        }).join('') + '<button type="button" class="fluego-dia" data-luego-otro aria-pressed="' + (l.otro ? 'true' : 'false') + '">Otro día<small>calendario</small></button>';
-        return '<div class="bloque fluego fluego-abierto"><h3>Revisar más tarde</h3>' +
-          '<p class="u-nota">Sigue en Para revisar, pero no cuenta para lo que tienes por revisar hasta ese día. No es una ronda: no pide cambios.</p>' +
-          '<p class="lab" id="tb-luego-l">¿Cuándo la miras?</p><div class="fluego-dias" role="group" aria-labelledby="tb-luego-l">' + chips + '</div>' +
-          (l.otro ? '<label class="lab" for="tb-luego-fecha">El día</label><input type="date" id="tb-luego-fecha" min="' + manana + '" value="' + texto(el) + '">' +
-            '<p class="u-nota">A partir de mañana.</p>' : '') +
-          '<label class="lab" for="tb-luego-por">Por qué (opcional)</label><input type="text" id="tb-luego-por" maxlength="200" value="' + texto(l.por || '') + '">' +
-          '<p class="u-nota">Va a la bitácora y sale el día que vuelve.</p>' +
-          '<div class="fcl-b">' + bot(l.enviando ? 'Guardando…' : el ? 'Dejarla para el ' + diaSemana(el) : 'Elige el día', 'data-luego-si' + (el ? '' : ' disabled')) +
-            bot('Cancelar', 'data-luego-no', 'u-btn-texto') + '</div></div>';
+        return puedeLuego(t) ? '<div class="bloque fluego"><h3>Posponerla</h3><div class="u-accs">' + bot('data-luego-manana', ICO_MANANA, 'Mañana') + bot('data-luego-otro', ICO_CAL, 'Otro día') + '</div></div>' : '';
       }
       /** T1103 · «Mañana» desde la fila, con «Deshacer», que la devuelve ya. Si falla, la fila sigue y se dice. */
       var MANANA = {};
@@ -1684,17 +1674,23 @@
           });
         }, function (e) { delete MANANA[id]; if (ctx.abierta()) { ctx.aviso('No se ha dejado para mañana: ' + sinPrefijo(e)); pintarTablero(); } });
       }
-      function dejarLuego(id, el) {
-        var l = luego[id] = Object.assign(luego[id] || {}, { enviando: true });
+      /** Lo guarda y pone la ficha al día. Si falla, el error sigue hacia quien la llama. */
+      function dejarLuego(id, el, por) {
+        luego[id] = true;
+        var fin = function () { delete luego[id]; if (ctx.abierta() && abiertaId === id && !ocupado()) pintarFicha(); };
+        return ctx.llamar('revisar_luego', [{ tarea: id, el: el || null, por: por || null }]).then(function () { return alDia(id); }).then(fin, function (e) { fin(); throw e; });
+      }
+      function dejarYa(id, el, dicho) {
+        dejarLuego(id, el).then(function () { if (ctx.abierta()) ctx.aviso(dicho); }, function (e) { if (ctx.abierta()) ctx.aviso('No se ha guardado: ' + sinPrefijo(e)); });
         pintarFicha();
-        return ctx.llamar('revisar_luego', [{ tarea: id, el: el || null, por: el ? (String(l.por || '').trim() || null) : null }]).then(function () {
-          delete luego[id];
-          if (ctx.abierta()) ctx.aviso(el ? id + ', para el ' + diaSemana(el) + '. Hasta ese día no cuenta para lo que tienes por revisar.' : id + ' vuelve a contar desde hoy.');
-          return alDia(id);
-        }, function (e) {
-          l.enviando = false;
-          if (ctx.abierta()) ctx.aviso('No se ha guardado: ' + sinPrefijo(e));
-        }).then(function () { if (ctx.abierta() && abiertaId === id && !ocupado()) pintarFicha(); });
+      }
+      function otroDia(id) {
+        var t = tarea(id), ya = t && esLuego(t);
+        if (!t || luego[id]) return;
+        UN.elegirDia({ texto: id + ' ' + t.TITULO, el: ya ? t.REVISAR_LUEGO : '', nota: { etiqueta: 'Nota para ese día (opcional)', valor: ya ? t.REVISAR_LUEGO_POR : '' },
+          atajos: atajosLuego(),
+          hacer: function (el, nota) { return dejarLuego(id, el, nota).then(null, function (e) { throw new Error('No se ha guardado: ' + sinPrefijo(e)); }); },
+          hecho: function (v, el) { if (ctx.abierta()) ctx.aviso(id + ', para el ' + diaSemana(el, true) + '.'); } });
       }
 
       /**
@@ -1943,14 +1939,10 @@
         if (e.target.closest('[data-aprobar]')) { pedirAprobar(abiertaId, true); return; }
         if (e.target.closest('[data-aprobar-si]')) { pedirAprobar(abiertaId, false); return; }
         if (e.target.closest('[data-aprobar-no]')) { delete aprob[abiertaId]; pintarFicha(); return; }
-        // T0933 · Revisar más tarde.
-        if (e.target.closest('[data-luego-abrir]')) { var t0 = tarea(abiertaId) || {}; var ya0 = esLuego(t0); luego[abiertaId] = { abierto: true, el: ya0 ? String(t0.REVISAR_LUEGO).slice(0, 10) : '', por: ya0 ? t0.REVISAR_LUEGO_POR || '' : '' }; pintarFicha(); return; }
-        if (e.target.closest('[data-luego-no]')) { delete luego[abiertaId]; pintarFicha(); return; }
-        var ld = e.target.closest('[data-luego-dia]');
-        if (ld) { Object.assign(luego[abiertaId] = luego[abiertaId] || { abierto: true }, { el: ld.getAttribute('data-luego-dia'), otro: false }); pintarFicha(); return; }
-        if (e.target.closest('[data-luego-otro]')) { Object.assign(luego[abiertaId] = luego[abiertaId] || { abierto: true }, { otro: true, el: '' }); pintarFicha(); var lf = caja.querySelector('#tb-luego-fecha'); if (lf) lf.focus(); return; }
-        if (e.target.closest('[data-luego-si]')) { var ls = luego[abiertaId] || {}; if (ls.el && ls.el > hoyISO()) dejarLuego(abiertaId, ls.el); else ctx.aviso('Elige un día a partir de mañana.'); return; }
-        if (e.target.closest('[data-luego-ya]')) { dejarLuego(abiertaId, null); return; }
+        // T1154 · Posponerla.
+        if (e.target.closest('[data-luego-otro]')) { otroDia(abiertaId); return; }
+        if (e.target.closest('[data-luego-manana]')) { dejarYa(abiertaId, enDias(1), abiertaId + ', para mañana.'); return; }
+        if (e.target.closest('[data-luego-ya]')) { dejarYa(abiertaId, null, abiertaId + ' vuelve a esperarte.'); return; }
         // T0924 · Una Aplazada: a la cola, otra fecha o descartarla.
         if (e.target.closest('[data-apl-cola]')) { mover(abiertaId, 'En cola'); return; }
         if (e.target.closest('[data-apl-desc]')) { mover(abiertaId, 'Descartada'); return; }
@@ -1970,19 +1962,11 @@
       fv.addEventListener('input', function (e) {
         if (e.target.id === 'tb-resp' && abiertaId) respuestas[abiertaId] = e.target.value;
         if (e.target.id === 'tb-cambios' && abiertaId) cambiosTxt[abiertaId] = e.target.value;
-        if (e.target.id === 'tb-luego-por' && abiertaId && luego[abiertaId]) luego[abiertaId].por = e.target.value;   // T0933
         if (e.target.id === 'tb-apl-por' && abiertaId && apl[abiertaId]) apl[abiertaId].por = e.target.value;   // T0924
       });
       fv.addEventListener('change', function (e) {
         if (e.target.id === 'kb-f-est') { mover(abiertaId, e.target.value); return; }
-        // T0933 · El día de «Otro día»: el botón dice el día elegido (desde mañana).
-        if (e.target.id === 'tb-luego-fecha' && abiertaId && luego[abiertaId]) {
-          var v = e.target.value;
-          luego[abiertaId].el = v && v > hoyISO() ? v : '';
-          if (v && v <= hoyISO()) ctx.aviso('El día es a partir de mañana.');
-          pintarFicha(); return;
-        }
-        if (e.target.id === 'tb-apl-fecha' && abiertaId && apl[abiertaId]) {   // T0924, como el de Revisar más tarde
+        if (e.target.id === 'tb-apl-fecha' && abiertaId && apl[abiertaId]) {   // T0924
           var va = e.target.value;
           apl[abiertaId].el = va && va > hoyISO() ? va : '';
           if (va && va <= hoyISO()) ctx.aviso('El día es a partir de mañana.');
@@ -2174,7 +2158,7 @@
           '<div class="fmeta">' + tags.join('') + '</div>' + estado +
           publicar + (motivo.length ? '<div class="bloque">' + motivo.join('') + '</div>' : '') + revision + htmlGithub(t) +
           (puedeAprobar(t) || aprob[id] ? htmlAprobar(t) : '') +
-          (t.ESTADO === 'Para revisar' ? htmlLuego(t) : '') +
+          (ESPERA.indexOf(t.ESTADO) >= 0 ? htmlLuego(t) : '') +
           (t.ESTADO === 'Aplazada' ? htmlAplazada(t) : '') +
           (puedeClaude(t) ? htmlClaude(t) : '') +
           '<div class="datos"><div class="fila"><b>Fechas</b><div class="ffechas">' + fs.join('') + '</div></div></div>' +

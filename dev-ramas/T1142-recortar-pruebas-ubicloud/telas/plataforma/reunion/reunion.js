@@ -16,6 +16,10 @@
  *   se guardan en castellano y se escriben en el idioma puesto; a Marta le llega todo en castellano.
  * - T1129 · Al acabar una reunión, el catálogo queda como recién abierto: sin la búsqueda, el filtro ni el idioma del cliente
  *   que se va. Al recargar a mitad de una, el idioma elegido sigue.
+ * - T1151 · «Me gusta», en la ficha y por color: se cuenta (gusta, nogusta) y Marta lo ve; no apunta nada por ella. Arriba, «Te
+ *   gustan N» abre las que ha marcado, y ahí las puede quitar; encima de las telas, «Lo último»: 5 telas y 3 búsquedas. Nunca
+ *   cuánto rato ni cuántas veces. Cuando Marta toca «Acabar» (repaso) salen solas las marcadas, y al guardarla se quedan hasta
+ *   que se toca «Cerrar» o pasan 10 minutos. Sin ninguna marcada, se despide como siempre. Todo se borra al acabar.
  * - El código se guarda en esta pestaña (sessionStorage): al recargar, vuelve a entrar sin escribirlo.
  */
 (function () {
@@ -24,13 +28,15 @@
   var M = window.NUCLEO_MONTAJE || {};
   var ENTORNO = C.supabaseLocal ? 'local' : /\/dev-ramas?\//.test(location.pathname) ? 'dev' : 'prod';
   var SB = C.supabaseLocal || (M.supabase || {})[ENTORNO] || {};
-  var CAT = window.CATALOGO;
+  var CAT = window.CATALOGO, K = window.TELAS_CATALOGO;
   var I = window.TELAS_IDIOMA, t = I.t; // T0801
   var $ = function (id) { return document.getElementById(id); };
   var GUARDA = 'telas_reunion_codigo';
 
   var S = window.TELAS_IPAD_SIN_RED, SR = window.TELAS_SIN_RED; // T0802
   var codigo = '', llave = '', visto = 0, invitado = false, tInvitado = null, tocado = 0, mandando = false, abiertaEn = 0, mirando = '', tBusca = null, tEstado = null;
+  // T1151: lo suyo (S.suyo); la capa con las marcadas: '' | 'lista' | 'repaso' (la ha sacado Marta) | 'fin' (la reunión ha acabado).
+  var suyo = S.suyo(''), capa = '', quitadas = {}, repasando = false, tFin = null, quitarPaso = null, FIN = 10 * 60000;
 
   function deRed(m) { var e = new Error(m); e.red = true; return e; }
   /** Llama a la base; si no contesta en 10 s, como sin conexión. */
@@ -63,15 +69,16 @@
   /** Un aviso bajo el código: en rojo si es un error; en gris («neutro») si no lo es (la reunión ha acabado). */
   function error(m, neutro) { var e = $('ru-error'); error.dicho = m || ''; e.textContent = I.error(m || ''); e.hidden = !m; e.classList.toggle('ru-neutro', !!neutro); }
   function pedirCodigo(m, neutro) {
-    var habia = llave || invitado;
+    var habia = llave || invitado || capa === 'fin';
     if (llave) S.acabada(llave);
+    clearInterval(tFin); suyo = S.suyo(''); repasando = false; cerrarCapa();
     llave = ''; codigo = ''; invitado = false;
     try { sessionStorage.removeItem(GUARDA); } catch (e) {}
     clearInterval(tEstado); clearInterval(tInvitado); clearTimeout(tBusca);
     if (CAT) { CAT.cerrar(); CAT.limpiar(); }
     if (habia) I.deEntrada();
     $('ca-principal').hidden = true; $('ca-barra').hidden = true; $('ru-con').hidden = true;
-    $('ru-codigo').hidden = false;
+    $('ru-codigo').hidden = false; pintarSuyo();
     pintarCajas(); error(m || '', neutro); ofrecer(navigator.onLine === false);
   }
   /** T0802 · «Ver el catálogo»: solo sin conexión y si el iPad tiene uno guardado de hace poco. */
@@ -90,11 +97,11 @@
   }
   function dentro(catalogo) {
     $('ru-codigo').hidden = true; $('ca-principal').hidden = false; $('ru-con').hidden = false;
-    CAT.poner(catalogo || {});
+    CAT.poner(catalogo || {}); pintarSuyo();
   }
   /** Con la reunión, recién unida o seguida de lo guardado. */
   function entrar(r) {
-    llave = r.llave; visto = Number(r.visto) || 0;
+    llave = r.llave; visto = Number(r.visto) || 0; suyo = S.suyo(llave);
     dentro(r.catalogo);
     clearInterval(tEstado); tEstado = setInterval(estado, 2000);
   }
@@ -111,7 +118,7 @@
       $('ru-teclado').classList.remove('ru-espera');
       if (!r || r.error || !r.llave) {
         // T1129: la de antes acabó con el iPad cerrado: quien llega ahora es otro.
-        if (c === guardado) { guardado = ''; try { sessionStorage.removeItem(GUARDA); } catch (e) {} I.deEntrada(); }
+        if (c === guardado) { guardado = ''; try { sessionStorage.removeItem(GUARDA); } catch (e) {} S.olvidar(); I.deEntrada(); }
         codigo = ''; pintarCajas(); error((r && r.error) || 'Ese código no vale.'); return;
       }
       try { sessionStorage.setItem(GUARDA, c); } catch (e) {}
@@ -135,30 +142,134 @@
     llamar('reunion_contar', { la_llave: tanda.llave, los_eventos: tanda.eventos }).then(function (r) {
       mandando = false;
       S.mandada(tanda);
-      if (r && r.activa === false && tanda.llave === llave) pedirCodigo('La reunión ha acabado. Gracias por venir.', true);
+      if (r && r.activa === false && tanda.llave === llave) acabar();
     }, function (e) { mandando = false; if (!e.red) S.mandada(tanda); }); // sin conexión, se queda en la cola; si la base no lo quiere, fuera
   }
   function estado() {
     if (!llave) return;
     llamar('reunion_estado', { la_llave: llave }).then(function (r) {
       if (!r) return;
-      if (r.activa === false) return pedirCodigo('La reunión ha acabado. Gracias por venir.', true);
-      if (Number(r.ensenaN) > visto && r.ensena) { visto = Number(r.ensenaN); CAT.abrir(r.ensena, 'marta'); }
+      if (r.activa === false) return acabar();
+      if (!!r.repaso !== repasando) {
+        repasando = !!r.repaso;
+        if (repasando && marcadas().length) abrirCapa('repaso'); else if (!repasando && capa === 'repaso') cerrarCapa();
+      }
+      if (Number(r.ensenaN) > visto && r.ensena) { visto = Number(r.ensenaN); cerrarCapa(); CAT.abrir(r.ensena, 'marta'); }
     }, function () {});
   }
 
+  /* ---------- T1151 · lo suyo: «Me gusta», lo último y el resumen ---------- */
+
+  function tela(id) { return ((CAT.datos() || {}).telas || []).filter(function (x) { return x.id === id; })[0]; }
+  function texto(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  /** Las que ha marcado, por orden (las que ya no están en el catálogo, fuera). */
+  function marcadas(de) { var g = de || suyo.gusta; return Object.keys(g).filter(tela).sort(function (a, b) { return g[a] - g[b]; }); }
+  /** Lo nuevo, delante y sin repetir. */
+  function delante(l, x, n) { return [x].concat(l.filter(function (y) { return y !== x; })).slice(0, n); }
+  function guardarSuyo() { if (llave) S.guardarSuyo(llave, suyo); pintarSuyo(); }
+  function img(x) { return x.foto ? '<img src="' + texto(K.mini(x.foto)) + '" alt="" referrerpolicy="no-referrer">' : '<span class="ca-sin">' + texto(t('Sin foto')) + '</span>'; }
+  /** El título de una tela y, si es el de su diseño, su color. */
+  function nombre(x) { var a = K.titulo(x), b = I.color(x.color); return b && b !== a ? a + ', ' + b : a; }
+
+  function marcar(id) {
+    if (!llave) return;
+    if (suyo.gusta[id]) { if (capa) quitadas[id] = suyo.gusta[id]; delete suyo.gusta[id]; apuntar({ tipo: 'nogusta', tela: id }); }
+    else { suyo.gusta[id] = quitadas[id] || Date.now(); delete quitadas[id]; apuntar({ tipo: 'gusta', tela: id }); }
+    guardarSuyo(); CAT.sellos();
+    var b = $('ca-ficha').querySelector('[data-gusta="' + id + '"]'); if (b) b.setAttribute('aria-pressed', String(!!suyo.gusta[id]));
+  }
+  /** «Te gustan N», arriba, y «Lo último», encima de las telas. */
+  function pintarSuyo() {
+    var b = $('ru-tuyas'), u = $('ru-ultimo'), n = llave ? marcadas().length : 0;
+    b.hidden = !llave;
+    b.innerHTML = CAT.corazon + '<span>' + texto(t('Te gustan')) + '</span>' + (n ? '<b>' + n + '</b>' : '');
+    b.classList.toggle('ru-alguna', n > 0);
+    b.setAttribute('aria-label', t('Te gustan') + (n ? ' (' + n + ')' : ''));
+    var vs = llave ? suyo.vistas.filter(tela).slice(0, 5) : [], qs = llave ? suyo.busquedas : [];
+    u.hidden = !(vs.length + qs.length);
+    u.innerHTML = '<span>' + texto(t('Lo último')) + '</span>' + vs.map(function (id) {
+      return '<button class="ru-mini-f" type="button" data-ver="' + texto(id) + '" aria-label="' + texto(nombre(tela(id))) + '"><span>' + img(tela(id)) + '</span></button>';
+    }).join('') + (vs.length && qs.length ? '<i></i>' : '') + qs.map(function (q) {
+      return '<button class="ru-otra" type="button" data-q="' + texto(q) + '" aria-label="' + texto(t('Buscar {q}', { q: q })) + '">' + texto(q) + '</button>';
+    }).join('');
+  }
+
+  function abrirCapa(como) {
+    if (como !== 'fin') CAT.cerrar();
+    if (!capa) { quitadas = {}; if (como !== 'fin') apuntar({ tipo: 'filtro', texto: 'suyas:1' }); }
+    capa = como; pintarCapa();
+    $('ru-capa').scrollTop = 0;
+    $('ru-capa').querySelector('[data-fuera]').focus({ preventScroll: true });
+    if (!quitarPaso && como !== 'fin' && window.TELAS_ATRAS) quitarPaso = window.TELAS_ATRAS.poner(cerrarCapa);
+  }
+  function cerrarCapa() {
+    if (capa && capa !== 'fin') apuntar({ tipo: 'filtro', texto: 'suyas:' });
+    capa = ''; quitadas = {}; $('ru-capa').hidden = true; $('ru-capa').innerHTML = '';
+    if (quitarPaso) { quitarPaso(); quitarPaso = null; }
+  }
+  /** Solo lo que ha marcado el cliente. Mientras dura la reunión las puede quitar (y volver a marcar la que acaba de quitar). */
+  function pintarCapa() {
+    if (!capa) return;
+    var c = $('ru-capa'), fin = capa === 'fin', ids = marcadas(Object.assign({}, fin ? {} : quitadas, suyo.gusta)), foco = c.contains(document.activeElement) && document.activeElement.getAttribute('data-gusta');
+    c.innerHTML = '<div class="ca-env"><div class="ru-capa-cab"><div><h2 id="ru-capa-titulo">' + texto(ids.length ? t('Las telas que te han gustado') : t('Todavía no has marcado ninguna')) + '</h2><p>' +
+      texto(ids.length ? t('Marta te preparará una propuesta con ellas.') : t('Abre una tela y toca «Me gusta»: la tendrás aquí.')) + '</p></div>' +
+      '<button class="ca-boton" type="button" data-fuera>' + texto(fin ? t('Cerrar') : t('Volver al catálogo')) + '</button></div><ul class="ru-suyas">' + ids.map(function (id) {
+        var x = tela(id), si = !!suyo.gusta[id], a = K.titulo(x), b = I.color(x.color);
+        return '<li' + (si ? '' : ' class="ru-no"') + '><div class="ca-foto">' + img(x).replace(K.mini(x.foto), x.foto) + (fin ? '' : '<button class="ru-quitar" type="button" data-gusta="' + texto(id) + '" aria-label="' +
+          texto(si ? t('Quitar {nombre}', { nombre: nombre(x) }) : t('Volver a marcar {nombre}', { nombre: nombre(x) })) + '">' + CAT.corazon + '</button>') + '</div>' +
+          '<p class="ca-color">' + texto(a) + '</p>' + (b && b !== a ? '<p class="ca-datos">' + texto(b) + '</p>' : '') + '<p class="ca-datos ca-codigo">' + texto(id) + '</p></li>';
+      }).join('') + '</ul></div>';
+    c.hidden = false;
+    var f = foco && c.querySelector('[data-gusta="' + foco + '"]'); if (f) f.focus({ preventScroll: true });
+  }
+  /** Marta ha acabado la reunión: con alguna marcada, se quedan en pantalla; si no, a pedir el código. */
+  function acabar() {
+    if (!llave) return;
+    var m = 'La reunión ha acabado. Gracias por venir.';
+    if (!marcadas().length) return pedirCodigo(m, true);
+    CAT.cerrar(); clearTimeout(tBusca); clearInterval(tEstado);
+    // La página ya no guarda nada suyo: si se recarga ahora, empieza de limpio.
+    S.acabada(llave); llave = ''; codigo = '';
+    try { sessionStorage.removeItem(GUARDA); sessionStorage.removeItem('telas_idioma'); } catch (e) {}
+    if (quitarPaso) { quitarPaso(); quitarPaso = null; }
+    abrirCapa('fin');
+    var hasta = Date.now() + FIN;
+    clearInterval(tFin); tFin = setInterval(function () { if (Date.now() >= hasta) pedirCodigo(m, true); }, 5000); // con la hora, por si el iPad se ha dormido
+  }
+
   if (!CAT) return;
-  CAT.extraFicha(function (tela, via) { return via === 'marta' ? '<p class="ru-ensena">' + t('Te la enseña Marta') + '</p>' : ''; });
+  CAT.extraFicha(function (x, via) {
+    return (llave ? '<button class="ru-gusta" type="button" data-gusta="' + texto(x.id) + '" aria-pressed="' + !!suyo.gusta[x.id] + '">' + CAT.corazon + texto(t('Me gusta')) + '</button>' : '') +
+      (via === 'marta' ? '<div class="ru-la-ensena"><p class="ru-ensena">' + t('Te la enseña Marta') + '</p></div>' : '');
+  });
+  CAT.sello(function (id) { return suyo.gusta[id] ? t('Me gusta') : ''; });
+  I.oir(function () { pintarSuyo(); pintarCapa(); });
+  $('ca-ficha').addEventListener('click', function (e) { var b = e.target.closest('[data-gusta]'); if (b) marcar(b.getAttribute('data-gusta')); });
+  $('ru-capa').addEventListener('click', function (e) {
+    var b = e.target.closest('button'); if (!b) return;
+    if (b.hasAttribute('data-gusta')) { marcar(b.getAttribute('data-gusta')); return pintarCapa(); }
+    if (capa === 'fin') pedirCodigo('La reunión ha acabado. Gracias por venir.', true); else { cerrarCapa(); $('ru-tuyas').focus(); }
+  });
+  $('ru-tuyas').addEventListener('click', function () { abrirCapa('lista'); });
+  $('ru-ultimo').addEventListener('click', function (e) {
+    var b = e.target.closest('button'); if (!b) return;
+    if (b.hasAttribute('data-ver')) CAT.abrir(b.getAttribute('data-ver')); else CAT.buscar(b.getAttribute('data-q'));
+  });
   I.oir(function () { $('ru-error').textContent = I.error(error.dicho || ''); });
   CAT.oir(function (ev, x) {
     if (ev === 'filtro') apuntar({ tipo: 'filtro', texto: x });
     else if (ev === 'busca') {
       clearTimeout(tBusca);
       var q = String(x || '').trim();
-      tBusca = setTimeout(function () { if (q.length >= 3 || !q) apuntar({ tipo: 'busca', texto: q }); }, 900);
+      tBusca = setTimeout(function () {
+        if (q.length < 3 && q) return;
+        apuntar({ tipo: 'busca', texto: q });
+        if (q && llave) { suyo.busquedas = delante(suyo.busquedas, q.toLowerCase().slice(0, 40), 3); guardarSuyo(); }
+      }, 900);
     } else if (ev === 'abre') {
       if (x.id !== mirando || x.via !== 'marta') abiertaEn = Date.now(); // T1129: si Marta enseña la que ya tiene abierta, el rato sigue
       mirando = x.id;
+      if (llave) { suyo.vistas = delante(suyo.vistas, x.id, 12); guardarSuyo(); }
       apuntar({ tipo: 'abre', tela: x.id, texto: x.via === 'color' ? 'color:' + x.desde : x.via });
     } else if (ev === 'cierra') {
       apuntar({ tipo: 'cierra', tela: x.id, segundos: abiertaEn ? Math.round((Date.now() - abiertaEn) / 1000) : 0 });
@@ -179,6 +290,7 @@
     if (b.hasAttribute('data-borrar')) borrar(); else teclear(b.getAttribute('data-n'));
   });
   document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape' && capa && capa !== 'fin') return cerrarCapa();
     if ($('ru-codigo').hidden) return;
     if (/^[0-9]$/.test(e.key)) teclear(e.key); else if (e.key === 'Backspace') borrar();
   });

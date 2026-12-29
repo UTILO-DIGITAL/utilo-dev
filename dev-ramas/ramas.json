@@ -4641,10 +4641,10 @@
    "tarea": "T1142",
    "titulo": "«Pruebas» gasta menos y no falla por la hora ni por otras ramas",
    "pr": 827,
-   "commit": "41590011",
-   "ultimo": "T1142: La hora de la bitácora se compara con el reloj de verdad",
+   "commit": "b61c288e",
+   "ultimo": "T1142: Al día con main (T1158)",
    "quien": "Javi Canela",
-   "fecha": "2026-12-29T10:20:07.168Z",
+   "fecha": "2026-12-29T10:58:45.492Z",
    "toca": [
     "konamigas",
     "telas",
@@ -5188,7 +5188,8 @@
      "20261228120100_unir_fichas.sql",
      "20261228150000_supercopa.sql",
      "20261228191501_partidos_sin_equipos.sql",
-     "20261228191502_rentabilidad_temporadas.sql"
+     "20261228191502_rentabilidad_temporadas.sql",
+     "20261229100000_extracto_rapido.sql"
     ],
     "telas": [
      "20261105150000_latido.sql",
@@ -5247,7 +5248,9 @@
      "20261227001702_oferta_a_pedido_reglas.sql",
      "20261227220001_decimales_dinero.sql",
      "20261227220002_factura_sin_fecha_futura.sql",
-     "20261227230000_borrar_con.sql"
+     "20261227230000_borrar_con.sql",
+     "20261229100000_me_gusta_ipad.sql",
+     "20261229110000_avisos.sql"
     ],
     "utilo": [
      "20261105150000_latido.sql",
@@ -5326,7 +5329,8 @@
      "20261227220000_uso_konamigas.sql",
      "20261228174645_economia_tablas.sql",
      "20261228174646_economia.sql",
-     "20261228174647_economia_datos.sql"
+     "20261228174647_economia_datos.sql",
+     "20261229100000_posponer.sql"
     ]
    },
    "rama": "T1142-recortar-pruebas-ubicloud"

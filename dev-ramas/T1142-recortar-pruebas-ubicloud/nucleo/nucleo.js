@@ -745,6 +745,8 @@
     icono: icono,
     /** T1009 · La ventana para confirmar lo que no tiene vuelta atrás (ver confirmar, abajo): UN.confirmar({ titulo, texto, accion, hacer, hecho }). */
     confirmar: function (o) { return confirmar(o); },
+    /** T1154 · La hoja para elegir un día, con atajos, calendario y una nota (ver elegirDia, abajo). */
+    elegirDia: function (o) { return elegirDia(o); },
     /** T1006 · Un fallo dicho para quien usa la app (ver fallo, arriba): lo técnico no se enseña, se dice qué hacer. */
     fallo: function (e) { return fallo(e, aQuienAvisar()); },
     /** T1130 · El texto de un error, en claro y sin su prefijo, para pintarlo en la página (el aviso de abajo ya lo hace solo). */
@@ -1258,8 +1260,9 @@
       if (!volviendo && !puestas) return; // es de otro: la ficha o la sección
       e.stopImmediatePropagation();
       if (volviendo) { volviendo = false; cuadrar(); return; }
+      var sinPaso = capas.length > puestas; // T1109: lo último se acaba de abrir y aún no ha puesto su paso: atrás es solo suyo
       puestas = Math.min(puestas - 1, Number(e.state && e.state.encima) || 0);
-      capas.slice(puestas).reverse().forEach(function (c) { c.cerrar(); });
+      capas.slice(sinPaso ? -1 : puestas).reverse().forEach(function (c) { c.cerrar(); });
       luego();
     }, true);
     window.TELAS_ATRAS = { poner: function (cerrar) {
@@ -1334,6 +1337,60 @@
     // El foco, en «Cancelar»: lo seguro, y en el móvil no abre el teclado de un campo.
     form.querySelector('.n-botones [data-n-conf-no]').focus();
     return cerrar;
+  }
+
+  /**
+   * T1154 · Elegir un día: la ventana de confirmar con unos atajos, el mes a la vista y, si se quiere, una nota. Un día se elige
+   * tocándolo y el botón lo dice («Dejar para el lunes 4 de enero»); hasta mañana no se puede. Las fechas, 'aaaa-mm-dd'.
+   * o: { titulo, texto, atajos: [{ txt, el }], el (el que ya tenía), nota: { etiqueta, valor } (opcional), accion ('Dejar para el'),
+   *      hacer(el, nota) → valor o promesa, hecho(valor, el) }.
+   */
+  var MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+  var SEMANA = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
+  function elegirDia(o) {
+    var iso = function (d) { return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); };
+    var de = function (s) { var m = /^(\d{4})-(\d\d)-(\d\d)/.exec(s); return new Date(+m[1], +m[2] - 1, +m[3], 12); };
+    var largo = function (s) { var d = de(s); return SEMANA[d.getDay()] + ' ' + d.getDate() + ' de ' + MESES[d.getMonth()]; };
+    var ahora = new Date(), hoy = iso(ahora), el = o.el && String(o.el).slice(0, 10) > hoy ? String(o.el).slice(0, 10) : '';
+    var mes = de(el || iso(new Date(ahora.getFullYear(), ahora.getMonth(), ahora.getDate() + 1, 12)));
+    mes = new Date(mes.getFullYear(), mes.getMonth(), 1, 12);
+    var flecha = function (p) { return '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="' + p + '"/></svg>'; };
+    function html() {
+      var y = mes.getFullYear(), m = mes.getMonth(), n = new Date(y, m + 1, 0).getDate(), h = '';
+      for (var v = (mes.getDay() + 6) % 7; v > 0; v--) h += '<i></i>';
+      for (var i = 1; i <= n; i++) {
+        var s = iso(new Date(y, m, i, 12));
+        h += '<button type="button" data-dia="' + s + '" aria-label="' + largo(s) + '" aria-pressed="' + (s === el) + '"' + (s <= hoy ? ' disabled' : '') + '>' + i + '</button>';
+      }
+      return '<div class="n-dia-atajos">' + (o.atajos || []).map(function (a) {
+        var d = de(a.el);
+        return '<button type="button" data-dia="' + texto(a.el) + '" aria-pressed="' + (a.el === el) + '">' + texto(a.txt) + '<small>' + SEMANA[d.getDay()].slice(0, 2) + ' ' + d.getDate() + '</small></button>';
+      }).join('') + '</div><div class="n-dia-mes"><button type="button" data-mes="-1" aria-label="Mes anterior"' + (iso(mes) <= hoy ? ' disabled' : '') + '>' + flecha('M15 6l-6 6 6 6') + '</button>' +
+        '<b aria-live="polite">' + MESES[m] + ' de ' + y + '</b><button type="button" data-mes="1" aria-label="Mes siguiente">' + flecha('M9 6l6 6-6 6') + '</button></div>' +
+        '<div class="n-dia-cal">' + 'lu,ma,mi,ju,vi,sá,do'.split(',').map(function (x) { return '<span aria-hidden="true">' + x + '</span>'; }).join('') + h + '</div>';
+    }
+    return confirmar({
+      titulo: o.titulo || '¿Para qué día?', texto: o.texto, accion: 'Elige el día',
+      cuerpo: '<div class="n-dia"></div>' + (o.nota ? '<div class="u-campo"><label class="u-etiqueta" for="n-dia-nota">' + texto(o.nota.etiqueta) + '</label>' +
+        '<input id="n-dia-nota" type="text" maxlength="200" autocomplete="off" value="' + texto(o.nota.valor || '') + '"></div>' : ''),
+      alAbrir: function (form) {
+        var caja = form.querySelector('.n-dia'), si = form.querySelector('[type=submit]');
+        form.parentNode.classList.add('n-con-dia'); form.parentNode.setAttribute('role', 'dialog');
+        si.classList.remove('u-btn-peligro'); si.classList.add('u-btn-accion');
+        var pinta = function () { caja.innerHTML = html(); si.disabled = !el; si.textContent = el ? (o.accion || 'Dejar para el') + ' ' + largo(el) : 'Elige el día'; };
+        caja.addEventListener('click', function (e) {
+          var b = e.target.closest('button'); if (!b) return;
+          var dia = b.getAttribute('data-dia'), m = b.getAttribute('data-mes');
+          if (dia) { el = dia; mes = de(dia); mes = new Date(mes.getFullYear(), mes.getMonth(), 1, 12); } else mes = new Date(mes.getFullYear(), mes.getMonth() + Number(m), 1, 12);
+          pinta();
+          var f = caja.querySelector((b.closest('.n-dia-atajos') ? '.n-dia-atajos ' : '') + (dia ? '[data-dia="' + dia + '"]' : '[data-mes="' + m + '"]:not([disabled])')) || caja.querySelector('[data-mes="1"]');
+          if (f) f.focus({ preventScroll: true });
+        });
+        pinta();
+      },
+      hacer: function (form) { var n = form.querySelector('#n-dia-nota'); if (!el) throw new Error('Elige el día.'); return o.hacer(el, n ? n.value.trim() : ''); },
+      hecho: function (v) { if (o.hecho) o.hecho(v, el); }
+    });
   }
 
   /** Al entrar: si hay novedades sin ver, la ventana se abre sola (una vez; viendo como otra persona, no). */
@@ -1779,6 +1836,9 @@
       }).join('') + '</ul></section>';
   }
 
+  /** T1153 · ¿Elige aquí cada persona sus avisos (Telas)? */
+  function eligeAvisos() { return !!(window.UG.avisos && window.UG.avisos.elige && !cred.como); }
+
   /** Perfil del marco, mientras el cliente no tenga la sección PERFIL: quién eres, tu perfil, las de dentro de Perfil y cerrar sesión. */
   function htmlPerfil() {
     var ves = menu().filter(function (s) { return s.id !== 'PERFIL'; }).map(function (s) { return s.titulo; }).join(', ');
@@ -1786,6 +1846,7 @@
     var dentro = todas().filter(function (s) { return s.enPerfil && !s.perfil; });
     return '<div class="u-perfil"><div class="u-perfil-quien"><strong>' + texto(cred.persona) + '</strong>' +
       '<span>' + texto(cred.admin ? (cred.perfil ? cred.perfil + ' · administras el negocio' : 'Administras el negocio') : cred.perfil) + '</span></div>' +
+      (eligeAvisos() ? '<div class="n-avisos n-av-elige" id="n-avisos"></div>' : '') + // T1153: bajo el nombre, a la vista
       (todas().some(function (s) { return s.perfil; }) ? '<div class="n-perfil-secc" id="n-perfil-secc"></div>' : '') + // T0823
       '<dl><dt>Cuenta</dt><dd>' + texto(cred.correo || '').replace('@', '<wbr>@') + '</dd>' +
       '<dt>Secciones</dt><dd>' + texto(ves || 'Ninguna') + '</dd>' +
@@ -1796,7 +1857,7 @@
         '<p class="u-nota">' + (conCodigo() ? 'Al cerrar la sesión tendrás que volver a entrar con un código a tu correo.' :
           'Al cerrar la sesión tendrás que volver a entrar con tu cuenta de Google.') + '</p>') +
       (window.UG.correos && !cred.como ? '<div class="n-correos" id="n-correos"></div>' : '') +
-      (window.UG.avisos && !cred.como ? '<div class="n-avisos" id="n-avisos"></div>' : '') +
+      (window.UG.avisos && !cred.como && !eligeAvisos() ? '<div class="n-avisos" id="n-avisos"></div>' : '') +
       (dentro.length ? '<div class="n-botones">' + dentro.map(function (s) {
         return '<a class="u-btn" href="?s=' + encodeURIComponent(s.id.toLowerCase()) + '" data-sx="' + texto(s.id) + '">' + texto(s.titulo) + '</a>';
       }).join('') + '</div>' : '') + htmlPersonalizar() + '</div>' + htmlAspecto() + htmlVersion(); // T0740: Aspecto
@@ -1917,6 +1978,7 @@
   function avisosPerfil() {
     var caja = $('n-avisos'), A = window.UG.avisos;
     if (!caja || !A) return;
+    if (A.elige) { avisosElegir(caja, A); return; }
     var aviso2 = '', ocupado = false;
     function limpio(x) { return String((x && x.message) || x).replace(/^\w+:\s*/, ''); }
     function cuando(iso) {
@@ -1995,6 +2057,90 @@
       });
     }
     caja.innerHTML = '<h3>Avisos al móvil</h3><p class="u-nota">Cargando…</p>';
+    cargar();
+  }
+
+  /* T1153 · Los avisos que se pueden elegir (la base dice cuáles puede cada persona: mis_avisos · puede) y lo de dentro de cada uno. */
+  var AVISOS_ELEGIR = [
+    ['tareas', 'Tareas de hoy', 'Por la mañana, si hay', [
+      ['hora', 'Hora', ['7:00', '7:30', '8:00', '8:30', '9:00', '9:30', '10:00'].map(function (h) { return [h, h]; })],
+      ['laborables', 'Días', [[false, 'Todos'], [true, 'De lunes a viernes']]]]],
+    ['interesa', '«Me interesa» nuevo', 'Al momento', [['noche', 'De noche', [[true, 'Suena igual'], [false, 'Espera a la mañana']]]]],
+    ['otra', 'Tarea de otra persona', 'Cuando te apuntan una', []],
+    ['feria', 'Feria por decidir', '45 días antes, si no has dicho si vas', []],
+    ['factura', 'Factura sin cobrar', 'A los 30 días', []]
+  ];
+
+  /**
+   * T1153 · «Avisos» en el Perfil cuando cada persona elige los suyos (maqueta con el visto bueno de Javi, 29/12/2026): activarlos
+   * en este dispositivo y, activados, un interruptor por aviso. Lo elegido es de la persona; recibirlos, de cada dispositivo. Un
+   * cambio se guarda al tocarlo; si falla, vuelve a como estaba y lo dice.
+   */
+  function avisosElegir(caja, A) {
+    var app = (window.KANBAN || {}).nombreApp || 'la app', est = null, mios = null, aviso2 = '', bien = false, ocupado = false, turno = 0;
+    var aqui = /iPhone/.test(navigator.userAgent) ? 'este iPhone' : 'este dispositivo';
+    function limpio(x) { return String((x && x.message) || x).replace(/^\w+:\s*/, ''); }
+    function fila(a, e) {
+      var on = !!e[a[0]];
+      return '<button type="button" class="n-av-fila" role="switch" aria-checked="' + on + '" data-n-av="' + a[0] + '"><span><strong>' + a[1] + '</strong><span class="u-nota">' + a[2] + '</span></span><span class="n-av-int" aria-hidden="true"></span></button>' +
+        (on ? a[3].map(function (o) {
+          var ops = o[2].some(function (x) { return x[0] === e[o[0]]; }) ? o[2] : o[2].concat([[e[o[0]], String(e[o[0]])]]);
+          return '<label class="n-av-op"><span>' + o[1] + '</span><select data-n-av-op="' + o[0] + '">' + ops.map(function (x) {
+            return '<option value="' + texto(String(x[0])) + '"' + (x[0] === e[o[0]] ? ' selected' : '') + '>' + texto(x[1]) + '</option>';
+          }).join('') + '</select></label>';
+        }).join('') : '');
+    }
+    function pintar() {
+      if (!document.body.contains(caja)) return;
+      var h = '<h3>Avisos en ' + aqui + '</h3>', e = mios && mios.elegido;
+      if (!est.soportado) {
+        h += est.ios && !est.instalada ? '<p>Para recibir avisos, pon ' + texto(app) + ' en la pantalla de inicio:</p><p>En Safari, toca <strong>Compartir</strong> y <strong>Añadir a pantalla de inicio</strong>. Después ábrela desde allí y vuelve a Perfil.</p>'
+          : '<p class="u-nota">Este navegador no puede recibir avisos.</p>';
+      } else if (est.permiso === 'denied') {
+        h += '<p>Has dicho que no a los avisos en ' + aqui + '. Se cambia en sus ajustes: Notificaciones › ' + texto(app) + '.</p>';
+      } else if (!est.activo) {
+        h += '<p>' + (e && mios.puede.indexOf('interesa') >= 0 ? 'Las tareas de hoy, cada «Me interesa» nuevo y lo que tú elijas.' : 'Las tareas de hoy y lo que tú elijas.') + '</p>' +
+          '<button type="button" class="u-btn u-btn-accion" data-n-avisos="activar">Activar los avisos</button>';
+      } else if (e) {
+        var mis = AVISOS_ELEGIR.filter(function (a) { return mios.puede.indexOf(a[0]) >= 0; });
+        h += '<div class="n-av-lista">' + mis.map(function (a) { return '<div>' + fila(a, e) + '</div>'; }).join('') + '</div>' +
+          (mis.some(function (a) { return e[a[0]]; }) ? '<button type="button" class="u-btn" data-n-avisos="prueba">Mandarme uno de prueba</button>' : '<p class="u-nota">No te llegará ningún aviso.</p>');
+      }
+      caja.innerHTML = h + '<p class="' + (bien ? 'u-nota' : 'kz-aviso') + '" role="status">' + texto(aviso2) + '</p>';
+    }
+    /** Repinta y deja el foco donde estaba. */
+    function repintar(sel) { pintar(); var x = sel && caja.querySelector(sel); if (x) x.focus({ preventScroll: true }); }
+    function cambiar(k, v, sel) {
+      var antes = mios.elegido, c = {}, mio = ++turno;
+      c[k] = v; aviso2 = ''; bien = false;
+      mios.elegido = Object.assign({}, antes, c);
+      repintar(sel);
+      A.elegir(c).then(function (r) { if (mio === turno && r) mios.elegido = r; }, function (x) {
+        var vuelve = {}; vuelve[k] = antes[k];
+        mios.elegido = Object.assign({}, mios.elegido, vuelve); aviso2 = 'No se ha guardado: ' + limpio(x); repintar(sel);
+      });
+    }
+    function cargar() {
+      return A.estado().then(function (x) {
+        est = x;
+        return A.mios().then(function (m) { mios = m; }, function (e) { mios = null; aviso2 = aviso2 || limpio(e); });
+      }).then(pintar);
+    }
+    caja.onclick = function (ev) {
+      var b = ev.target.closest('button'), k = b && b.getAttribute('data-n-av'), que = b && b.getAttribute('data-n-avisos');
+      if (k) { cambiar(k, !mios.elegido[k], '[data-n-av="' + k + '"]'); return; }
+      if (!que || ocupado) return;
+      ocupado = true; b.disabled = true; aviso2 = ''; bien = false;
+      (que === 'activar' ? A.activar() : A.prueba().then(function (r) {
+        bien = !!(r && r.enviados);
+        aviso2 = !r || !r.dispositivos ? 'No hay ningún dispositivo que reciba avisos.' : r.enviados ? 'Mandado: tiene que llegarte en unos segundos.' : 'No ha salido: ' + ((r.errores || [])[0] || {}).detalle;
+      })).then(null, function (x) { aviso2 = limpio(x); }).then(function () { ocupado = false; return cargar(); });
+    };
+    caja.onchange = function (ev) {
+      var s = ev.target, k = s.getAttribute('data-n-av-op');
+      if (k) cambiar(k, k === 'hora' ? s.value : s.value === 'true', '[data-n-av-op="' + k + '"]');
+    };
+    caja.innerHTML = '<h3>Avisos en ' + aqui + '</h3><p class="u-nota">Cargando…</p>';
     cargar();
   }
 
