@@ -8357,9 +8357,9 @@
    ]
   },
   "telas": {
-   "rama": "T1153-avisos-iphone",
+   "rama": "T1151-me-gusta-ipad",
    "commit": "922aebfc",
-   "fecha": "2026-12-29T10:08:56.443Z",
+   "fecha": "2026-12-29T10:10:56.527Z",
    "migraciones": [
     "20261105150000_latido.sql",
     "20261105170000_acceso.sql",
@@ -8418,6 +8418,7 @@
     "20261227220001_decimales_dinero.sql",
     "20261227220002_factura_sin_fecha_futura.sql",
     "20261227230000_borrar_con.sql",
+    "20261229100000_me_gusta_ipad.sql",
     "20261229110000_avisos.sql"
    ]
   }
