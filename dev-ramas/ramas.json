@@ -4680,9 +4680,9 @@
  },
  "bases": {
   "konamigas": {
-   "rama": "T1168-contacto-capitana-menor",
+   "rama": "T1185-hoy-equipos-margen",
    "commit": "d6dc78fb",
-   "fecha": "2026-12-29T21:49:00.981Z",
+   "fecha": "2026-12-29T23:17:50.066Z",
    "migraciones": [
     "20261105150000_latido.sql",
     "20261105170000_acceso.sql",
@@ -4857,7 +4857,8 @@
     "20261229190000_ligas_rapido.sql",
     "20261229200000_nombre_en_la_web.sql",
     "20261229213000_permiso_grupo_capitanas.sql",
-    "20261229213100_capitana_menor_grupo.sql"
+    "20261229213100_capitana_menor_grupo.sql",
+    "20261229234500_hoy_equipos_margen.sql"
    ]
   },
   "utilo": {
