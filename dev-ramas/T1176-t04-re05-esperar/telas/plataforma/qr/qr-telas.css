@@ -1,0 +1,79 @@
+/*
+ * Los QR del catálogo impreso · T0807 · la pantalla (operativa, con los colores y las letras de ../../marca.css) y las hojas de
+ * etiquetas, que van en negro sobre blanco y en milímetros para que salgan a su tamaño al imprimir.
+ */
+* { box-sizing: border-box; min-width: 0; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--color-fondo); color: var(--color-texto); font: 16px/1.5 var(--fuente-texto); --gris: #5A564E; --raya: #E3E1DA;
+  padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px); }
+[hidden] { display: none !important; }
+button, input, select { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 2px solid var(--color-principal-oscuro); outline-offset: 2px; }
+
+.qi { max-width: 1100px; margin: 0 auto; padding: 20px 24px 0; }
+.qi-volver { font-size: 14px; color: var(--color-enlace); text-decoration: none; display: inline-block; padding: 8px 0; border: 0; background: none; }
+.qi h1 { font: var(--peso-display) var(--tam-display)/1.1 var(--fuente-display); margin: 2px 0 4px; }
+.qi-nota { margin: 0; font-size: 14px; color: var(--gris); max-width: 70ch; }
+.qi-error { color: #8A2A1E; margin: 24px 0 8px; }
+.qi-filtros { display: flex; flex-wrap: wrap; gap: 8px; margin: 16px 0; }
+.qi-filtros select, .qi-filtros input { min-height: 40px; border: 1px solid var(--raya); border-radius: var(--radio); background: var(--color-superficie); padding: 0 10px; }
+.qi-filtros input { flex: 1 1 200px; }
+
+.qi-lista { background: var(--color-superficie); border: 1px solid var(--raya); border-radius: 8px; overflow: hidden; }
+.qi-fila { display: grid; grid-template-columns: 22px 44px minmax(0, 1fr) 130px 130px; gap: 14px; align-items: center; padding: 7px 14px; border-top: 1px solid var(--color-bloque); font-size: 14px; cursor: pointer; }
+.qi-fila:first-child { border-top: 0; }
+.qi-todas { background: var(--color-bloque); font-weight: 500; }
+.qi-todas span { grid-column: 2 / -1; }
+.qi-fila input { width: 18px; height: 18px; margin: 0; accent-color: var(--color-accion); }
+.qi-foto { width: 44px; height: 44px; object-fit: cover; border-radius: var(--radio-peq); display: block; background: var(--color-bloque); }
+.qi-fila b { display: block; font-weight: 600; overflow-wrap: anywhere; }
+.qi-fila small { font-size: 14px; color: var(--gris); }
+.qi-fila .qi-falta { color: #805600; }
+.qi-vacio { padding: 24px 14px; margin: 0; font-size: 14px; color: var(--gris); }
+
+/* Lo marcado y los botones, siempre a la vista: con 300 telas quedarían muy abajo. */
+.qi-pie { position: sticky; bottom: 0; background: var(--color-fondo); display: flex; flex-wrap: wrap; gap: 12px; align-items: center; padding: 14px 0 18px; }
+.qi-cuantas { margin-right: auto; flex: 1 1 220px; }
+.qi-cuantas b { display: block; }
+.qi-cuantas span { font-size: 14px; color: var(--gris); }
+.qi-btn { min-height: 44px; border-radius: var(--radio); border: 1px solid var(--color-principal-oscuro); background: none; color: var(--color-principal-oscuro); padding: 0 18px; font-weight: 500; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; }
+.qi-btn.qi-accion { background: var(--color-accion); border-color: var(--color-accion); color: var(--color-sobre-accion); }
+.qi-btn:disabled { opacity: .5; cursor: default; }
+
+/* La hoja, antes de imprimir */
+.qi-mandos { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 16px 0; }
+.qi-mandos button { min-height: 44px; padding: 0 14px; border: 1px solid var(--raya); border-radius: var(--radio); background: var(--color-superficie); }
+.qi-mandos button[aria-pressed=true] { border-color: var(--color-principal-oscuro); background: var(--color-principal-oscuro); color: #fff; }
+.qi-mandos .qi-accion { margin-left: auto; background: var(--color-accion); border-color: var(--color-accion); color: var(--color-sobre-accion); }
+.qi-hojas { background: #E4E2DA; padding: 24px 16px; overflow-x: auto; display: grid; gap: 24px; }
+.qi-hoja { width: 210mm; height: 297mm; padding: 10mm; margin: 0 auto; background: #fff; color: #000; display: grid; align-content: start; justify-content: start; grid-template-columns: repeat(auto-fill, var(--ancho)); }
+.qi-et { width: var(--ancho); height: var(--alto); border: .2mm dashed #BDBAB0; padding: 2mm; text-align: center; overflow: hidden; font: 8pt/1.2 var(--fuente-texto); }
+.qi-et svg { width: var(--qr); height: var(--qr); display: block; margin: 0 auto .5mm; }
+.qi-et b { font: 500 12pt/1.1 var(--fuente-marca); display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.qi-et span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 1; overflow: hidden; }
+.qi-et .qi-dos { -webkit-line-clamp: 2; }
+
+@media (max-width: 640px) {
+  .qi { padding: 12px 16px 0; }
+  .qi-filtros select { flex: 1 1 140px; }
+  .qi-filtros select, .qi-filtros input { font-size: 16px; min-height: 44px; }
+  .qi-filtros input { flex-basis: 100%; }
+  .qi-lista { border-radius: 12px; }
+  .qi-fila { grid-template-columns: 22px 44px minmax(0, 1fr) auto; gap: 12px; padding: 10px 12px; }
+  .qi-fila .qi-tecnica { display: none; }
+  .qi-cuantas { flex: 1 0 100%; }
+  .qi-pie .qi-btn { flex: 1; padding: 0 8px; }
+  .qi-mandos > span { flex: 1 0 100%; }
+}
+
+/* Al papel, solo las hojas. El margen lo pone la página: donde el navegador no lo respete, caben igual. */
+@page { size: A4; margin: 10mm; }
+@media print {
+  body { background: #fff; padding: 0; }
+  body > :not(.qi-hojas) { display: none !important; } /* también el cartel de Local o DEV, que taparía un QR */
+  .qi-hojas { display: block; padding: 0; background: none; overflow: visible; }
+  .qi-hoja { width: 190mm; height: auto; padding: 0; margin: 0; break-after: page; }
+  .qi-hoja:last-child { break-after: auto; }
+  .qi-et { break-inside: avoid; }
+}
