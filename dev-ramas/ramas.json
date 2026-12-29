@@ -6310,9 +6310,9 @@
    ]
   },
   "telas": {
-   "rama": "T1160-bajar-solo-lo-que-cambia",
-   "commit": "126328b5",
-   "fecha": "2026-12-29T13:10:27.152Z",
+   "rama": "T1164-seguridad-telas",
+   "commit": "c7e46889",
+   "fecha": "2026-12-29T14:12:00.075Z",
    "migraciones": [
     "20261105150000_latido.sql",
     "20261105170000_acceso.sql",
@@ -6374,7 +6374,8 @@
     "20261229100000_me_gusta_ipad.sql",
     "20261229110000_avisos.sql",
     "20261229140000_al_dia.sql",
-    "20261229140100_al_dia_telas.sql"
+    "20261229140100_al_dia_telas.sql",
+    "20261229160000_seguridad.sql"
    ]
   }
  },
