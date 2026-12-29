@@ -7407,10 +7407,10 @@
    "tarea": "T1151",
    "titulo": "Dejar que el cliente marque «Me gusta» en el iPad",
    "pr": 825,
-   "commit": "abec8af6",
-   "ultimo": "Merge remote-tracking branch 'origin/main' into T1151-me-gusta-ipad",
+   "commit": "6728c987",
+   "ultimo": "T1151: Las fotos del catálogo, igual de anchas también en una técnica con una sola tela",
    "quien": "Javi Canela",
-   "fecha": "2026-12-29T10:08:52.602Z",
+   "fecha": "2026-12-29T10:20:07.853Z",
    "toca": [
     "telas"
    ],
