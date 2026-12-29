@@ -4650,10 +4650,10 @@
    "tarea": "T1162",
    "titulo": "Mostrar al momento cómo va GitHub",
    "pr": 831,
-   "commit": "f68e2c91",
-   "ultimo": "Merge remote-tracking branch 'origin/main' into T1162-github-al-momento",
+   "commit": "9a3b7dd0",
+   "ultimo": "T1162: ejemplos que también salen en DEV",
    "quien": "Javi Canela",
-   "fecha": "2026-12-29T14:23:07.374Z",
+   "fecha": "2026-12-29T14:36:57.628Z",
    "toca": [
     "utilo"
    ],
