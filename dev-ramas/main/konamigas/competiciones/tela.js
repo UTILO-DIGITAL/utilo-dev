@@ -8,6 +8,7 @@
  *
  *   KN_TELA.camiseta({ hex, tinta, dorsal, corte })   el SVG, como texto. dorsal: undefined, por delante; si no, por detrás ('' sin
  *                                                     número). corte: 'media' (hasta el pecho) o 'entera'.
+ *   KN_TELA.mini({ hex, tinta })                      la de una lista de partidos: pequeña, lisa y con la K (T1179).
  *   KN_TELA.color(hex)                                el color de un equipo en una lista: una barrita, sin camiseta.
  *   KN_TELA.pintar(ctx, o, x, y, ancho)               lo mismo en un canvas, para las historias (T1138); con o.apagada, sin apenas color.
  *                                                     Devuelve lo que ocupa de alto. Antes, KN_TELA.lista() (las dos telas, cargadas).
@@ -51,6 +52,13 @@
     return h + '<image href="' + AQUI + 'tela-' + (e ? 'e' : 'f') + '.webp' + V + '" width="560" height="560"/></svg>';
   }
 
+  /** La de una lista: lisa y con la K, que a ese tamaño la tela no se ve. */
+  function mini(o) {
+    K.piezas();
+    var hex = K.color(o.hex);
+    return '<svg class="mini' + (hex ? '' : ' mini-sin') + '" viewBox="0 30 560 502" aria-hidden="true"><path d="' + CUERPO + '" fill="' + (hex || SIN) + '"/>' + (hex ? '<use href="#kc-K" fill="' + K.tinta(hex, o.tinta) + '" transform="translate(212 170) scale(.18)"/>' : '') + '</svg>';
+  }
+
   /* ---------- en un canvas ---------- */
 
   var telas = {}, pide = null;
@@ -89,5 +97,5 @@
   }
   function color(hex) { return '<i class="co' + (K.color(hex) ? '' : ' co-sin') + '"' + (K.color(hex) ? ' style="background:' + K.color(hex) + '"' : '') + '></i>'; }
 
-  raiz.KN_TELA = { camiseta: camiseta, color: color, pintar: pintar, lista: lista, logoK: logoK };
+  raiz.KN_TELA = { camiseta: camiseta, mini: mini, color: color, pintar: pintar, lista: lista, logoK: logoK };
 })(window);

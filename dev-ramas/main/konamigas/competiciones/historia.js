@@ -64,8 +64,9 @@
   function dondeEs(M, p) {
     var c = M.campo(p), i = M.instalacion(p) || {}, H = M.L.his;
     if (!c && !i.nombre) return null;
-    // «Fuente» es «Campo Fuente»; «Campo 2» o «Pista 1», tal cual.
-    return { campo: !c ? i.nombre : /^(campo?|pista|pitch|camp)\b/i.test(c) ? c : M.di(H.campo, { X: c }), lineas: [c ? i.nombre : '', i.direccion].filter(Boolean) };
+    // Primero el sitio; la pista, debajo y como un dato más (T1179). «Fuente» es «Campo Fuente»; «Campo 2» o «Pista 1», tal cual.
+    var cual = !c || /^(campo?|pista|pitch|camp)\b/i.test(c) ? c : M.di(H.campo, { X: c });
+    return { sitio: i.nombre || cual, lineas: [i.nombre ? cual : '', i.direccion].filter(Boolean) };
   }
   function quien(M, ij) { var j = M.jugadora(ij); return { n: M.nombreJugadora(ij) || (j && j.DORSAL ? M.di(M.L.dorsal, { N: j.DORSAL }) : M.L.his.jugadora), dorsal: j && j.DORSAL || '' }; }
 
@@ -200,12 +201,12 @@
     if (h.hora) pon(h.hora, DE, y, 5.4, { al: 'right' });
     pon(h.cuando, IZ, y, 5.4, { max: h.hora ? 74 : ANCHO });
     if (!h.donde) return;
-    var n = h.donde.lineas.length, alto = 13.2 + n * 5, col = gris ? '#2F313B' : AZ;
+    var n = h.donde.lineas.length, alto = 13.2 + n * 5, col = gris ? '#E3E4EA' : SUAVE;
     if (!n) alto = 14;
     y += 8.5;
-    caja(IZ, y, ANCHO, alto, gris ? BLANCO : LIMA);
-    trazo(SITIO, IZ + 4, y + (alto - 11.25) / 2, 9 / 24, col);
-    pon(h.donde.campo, IZ + 17, y + 3, 7.4, { peso: 800, fam: TIT, color: col, max: 72 });
+    caja(IZ, y, ANCHO, alto, gris ? '#5B5E6B' : '#1E1E78');
+    trazo(SITIO, IZ + 4, y + (alto - 11.25) / 2, 9 / 24, BLANCO);
+    pon(h.donde.sitio, IZ + 17, y + 3.6, 5.8, { peso: 700, fam: TIT, color: BLANCO, max: 72 });
     h.donde.lineas.forEach(function (l, i) { pon(l, IZ + 17, y + 11.8 + i * 5, 3.9, { peso: 500, color: col, max: 72 }); });
   }
   /** Tu camiseta grande delante y la del rival detrás, con los nombres debajo (acaban en la línea y + 63). */

@@ -3,6 +3,9 @@
  * Azul de marca, el logotipo, el menú con lo que se ve en lima y el idioma. Hasta 760 px, el menú va en una barra abajo, siempre a
  * mano, y la página deja su sitio (--kn-abajo). Solo var(--…) de marca.css. Se carga después de marca.css.
  */
+/* La franja de la isla del iPhone coge el color de html y body: el de la marca, no blanco. El fondo de la página va encima (T1179). */
+html:has(> body > .kn-cab) { background: var(--color-principal); }
+body:has(> .kn-cab):not(.kn-web) { min-height: 100dvh; background: linear-gradient(var(--color-fondo), var(--color-fondo)) var(--color-principal); }
 .kn-cab { display: flex; align-items: center; gap: 8px; background: var(--color-principal); color: var(--color-sobre-principal); font: 400 16px/1.3 var(--fuente-texto);
   padding: max(10px, env(safe-area-inset-top)) max(16px, calc((100% - 1048px) / 2)) 10px; }
 .kn-logo { display: flex; align-items: center; min-height: 44px; margin-right: auto; }

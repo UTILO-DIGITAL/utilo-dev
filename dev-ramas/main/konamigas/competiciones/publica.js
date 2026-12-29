@@ -36,6 +36,15 @@
   /* ---------- piezas ---------- */
 
   function color(id) { return TELA.color(M.hex(id)); }
+  function mini(id) { return TELA.mini({ hex: M.hex(id), tinta: M.tinta(id) }); }
+  var ICO = { atras: '<path d="M15 5l-7 7 7 7"/>', sig: '<path d="M9 5l7 7-7 7"/>', comp: '<path d="M12 15V3M8 7l4-4 4 4M5 12v8h14v-8"/>', cal: '<path d="M4 6h16v14H4zM4 10h16M8 3v4M16 3v4"/>', x: '<path d="M6 6l12 12M18 6L6 18"/>',
+    ir: '<path d="M12 21s7-6 7-11a7 7 0 0 0-14 0c0 5 7 11 7 11z"/><circle cx="12" cy="10" r="2.5"/>' };
+  function ico(n, c) { return '<svg class="ic' + (c ? ' ' + c : '') + '" viewBox="0 0 24 24" aria-hidden="true">' + ICO[n] + '</svg>'; }
+  /** Un nombre que se abre: la flecha va pegada a la última palabra, para que no se quede sola en otra línea. */
+  function conFlecha(id) {
+    var de = M.deQuien(id), t = M.nombre(id).split(' '), u = t.pop();
+    return (t.length ? esc(t.join(' ')) + ' ' : '') + '<span class="ult">' + esc(u) + ico('sig', 'p') + '</span>' + (de ? '<small>' + esc(de) + '</small>' : '');
+  }
   function camiseta(id, dorsal, corte) { return TELA.camiseta({ hex: M.hex(id), tinta: M.tinta(id), dorsal: dorsal, corte: corte }); }
   /** El nombre y, de una selección de la Kopa, su equipo debajo. */
   function nombre(id, extra) { var de = M.deQuien(id); return esc(M.nombre(id)) + (de ? '<small>' + esc(de) + '</small>' : '') + (extra || ''); }
@@ -50,7 +59,7 @@
   /** Un lado de un partido en una lista: el equipo o, si aún no se sabe, de dónde sale y quién iría hoy. */
   function lado(p, l, pierde) {
     var x = M.lado(p, l), n = x.id ? M.puesto(x.id) : 0;
-    return '<span class="eq' + (pierde ? ' pierde' : '') + (x.id ? '' : ' hueco') + '">' + (x.id ? color(x.id) + '<span>' + nombre(x.id, n && !M.deQuien(x.id) ? '<small>' + M.ord(n) + '</small>' : '') + '</span>'
+    return '<span class="eq' + (pierde ? ' pierde' : '') + (x.id ? '' : ' hueco') + '">' + (x.id ? mini(x.id) + '<span>' + nombre(x.id, n && !M.deQuien(x.id) ? '<small>' + M.ord(n) + '</small>' : '') + '</span>'
       : '<span>' + esc(x.txt) + (x.hoy ? '<small>' + esc(di(L.hoySeria, { X: M.nombre(x.hoy) })) + '</small>' : '') + '</span>') + '</span>';
   }
   /** Un partido: toda la línea lo abre. nota: lo que hay que decir debajo (su ronda, que se recupera…). */
@@ -63,16 +72,25 @@
   /** Un partido en el calendario de un equipo: el día, el rival y la hora o el resultado. */
   function fila(p, id) {
     var x = M.resultado(p, id), c = M.estado(p), otro = String(p.ID_INSCRIPCION_LOCAL) === String(id) ? 'v' : 'l', o = M.lado(p, otro), av = p.ID_PARTIDO_ORIGEN ? '' : M.aviso(p);
-    return '<a class="cal" href="#partido-' + esc(p.ID) + '"><span class="cu">' + esc(M.corto(p.FECHA)) + '</span><span class="eq">' + (o.id ? color(o.id) + '<span>' + nombre(o.id) + '</span>' : '<span>' + esc(o.txt) + '</span>') + '</span>' +
+    return '<a class="cal" href="#partido-' + esc(p.ID) + '"><span class="cu">' + esc(M.corto(p.FECHA)) + '</span><span class="eq">' + (o.id ? mini(o.id) + '<span>' + nombre(o.id) + '</span>' : '<span>' + esc(o.txt) + '</span>') + '</span>' +
       '<span class="qu"><b>' + (x.hay ? x.a + ' - ' + x.b : esc(c.grande)) + '</b><small>' + esc(x.hay ? L[DICHO[x.r]] : c.chico) + '</small></span>' + (av ? '<small class="av">' + esc(av) + '</small>' : '') + '</a>';
   }
   /** Los dos equipos con su camiseta. */
   function versus(p, enlazado) {
     var c = M.estado(p), n = function (l) {
       var x = M.lado(p, l), t = x.id ? nombre(x.id) : esc(x.txt) + (x.hoy ? '<small>' + esc(di(L.hoySeria, { X: M.nombre(x.hoy) })) + '</small>' : '');
-      return enlazado && x.id ? '<a class="nom" href="#equipo-' + esc(x.id) + '">' + t + '</a>' : '<b class="nom">' + t + '</b>';
+      return enlazado && x.id ? '<a class="nom" href="#equipo-' + esc(x.id) + '">' + conFlecha(x.id) + '</a>' : '<b class="nom">' + t + '</b>';
     }, cam = function (l) { var x = M.lado(p, l); return '<div class="cm">' + (x.id ? camiseta(x.id) : TELA.camiseta({})) + '</div>'; };
     return '<div class="vs">' + cam('l') + '<div class="hora">' + esc(c.grande) + '<small>' + esc(c.chico) + '</small></div>' + cam('v') + '</div><div class="noms">' + n('l') + '<i></i>' + n('v') + '</div>';
+  }
+  /** Los dos equipos en la ficha: al bajar se encogen con el dedo y se quedan arriba, cada uno sobre su columna (encoge). */
+  function duelo(p) {
+    var c = M.estado(p), n = function (l) {
+      var x = M.lado(p, l), cam = x.id ? camiseta(x.id) : TELA.camiseta({});
+      return x.id ? '<a class="due" href="#equipo-' + esc(x.id) + '">' + cam + '<b>' + conFlecha(x.id) + '</b></a>'
+        : '<div class="due">' + cam + '<b>' + esc(x.txt) + (x.hoy ? '<small>' + esc(di(L.hoySeria, { X: M.nombre(x.hoy) })) + '</small>' : '') + '</b></div>';
+    };
+    return '<div class="duelo oscuro"><div class="col">' + n('l') + '<div class="cuan"><b>' + esc(c.grande) + '</b><span>' + esc(c.chico) + '</span></div>' + n('v') + '</div></div>';
   }
   function tuProximo(p) {
     return '<section class="portada oscuro proximo"><h1>' + esc(L.tuProximo) + '</h1><p class="cuando">' + esc(M.largo(p.FECHA)) + '</p>' + versus(p, true) +
@@ -383,50 +401,120 @@
     };
     return panel(L.quienMarco, '<div class="marcan">' + col(A, p.ID_INSCRIPCION_LOCAL) + col(B, p.ID_INSCRIPCION_VISITANTE) + '</div>');
   }
-  // El plano del colegio (T1140): { id (del partido), suya (su pista), ve (la que enseña), e (el dibujo) }. Se mueve una vez por partido.
-  var PLN = null, visto = '';
+  /* ---------- las hojas de un partido: la pista y compartir (T1179) ---------- */
+
+  // El plano del colegio (T1140), en su hoja: { suya (la pista del partido), e (el dibujo) }.
+  var PLN = null, HOJA = null, atras = false; // atras: la hoja se abrió desde la ficha, así que cerrarla es volver atrás
   function nomPista(x) { return di(L.plano.pista, { P: x }); }
-  function dePista(x) { var l = L.plano; return l.colegio + '. ' + l[window.KN_PLANO.PISTAS[window.KN_PLANO.CUAL[x]].s] + '.'; }
-  function planoDe(p) {
-    var x = window.KN_PLANO ? M.pista(p) : '';
-    if (!x) return '';
-    return '<section class="donde oscuro" id="pista" data-plano="' + esc(p.ID) + '"><div class="dtx"><div aria-live="polite"><h2 class="t3">' + esc(nomPista(x)) + '</h2><p>' + esc(dePista(x)) + '</p></div><button type="button" class="lnk" data-otra>' + esc(L.plano.otra) + '</button></div>' +
-      '<div class="plano"></div><a class="osm" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">' + esc(L.plano.de) + '</a></section>';
+  /** Las cuatro pistas en pequeño, con la suya encendida. */
+  function mapita(suya) {
+    var P = window.KN_PLANO, a = 35 * Math.PI / 180;
+    var g = Object.keys(P.CUAL).map(function (n) { return [n, P.PISTAS[P.CUAL[n]].p.map(function (q) { return [q[0] * Math.cos(a) + q[1] * Math.sin(a), (q[0] * Math.sin(a) - q[1] * Math.cos(a)) * 0.8]; })]; });
+    var xs = [], ys = [];
+    g.forEach(function (x) { x[1].forEach(function (q) { xs.push(q[0]); ys.push(q[1]); }); });
+    var x0 = Math.min.apply(null, xs) - 3, y0 = Math.min.apply(null, ys) - 3;
+    return '<svg class="mapita" viewBox="' + [x0, y0, Math.max.apply(null, xs) + 3 - x0, Math.max.apply(null, ys) + 3 - y0].map(function (n) { return n.toFixed(1); }).join(' ') + '" aria-hidden="true">' +
+      g.map(function (x) { return '<polygon' + (x[0] === suya ? ' class="si"' : '') + ' points="' + x[1].map(function (q) { return q[0].toFixed(1) + ',' + q[1].toFixed(1); }).join(' ') + '"/>'; }).join('') + '</svg>';
+  }
+  function hojaPista(p) {
+    var x = window.KN_PLANO ? M.pista(p) : '', i = M.instalacion(p);
+    return x && [nomPista(x), '<p class="dp">' + esc(L.plano.colegio) + '</p><div class="plano"></div><button type="button" class="btn" data-otra hidden>' + esc(di(L.plano.volver, { P: x })) + '</button>' +
+      (i && i.mapa ? '<a class="btn" href="' + esc(i.mapa) + '" target="_blank" rel="noopener">' + ico('ir') + esc(L.comoLlegar) + '</a>' : '') + '<p class="dp suelos">' + esc(L.plano.suelos) + '</p><a class="osm" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">' + esc(L.plano.de) + '</a>'];
   }
   /** Enseña una pista: la suya o, para situarse, la que se toque; el botón devuelve a la suya. */
   function verPista(x) {
-    var s = $('.donde');
-    PLN.ve = x;
-    s.querySelector('h2').textContent = nomPista(x);
-    s.querySelector('p').textContent = dePista(x);
-    s.querySelector('[data-otra]').textContent = x === PLN.suya ? L.plano.otra : di(L.plano.volver, { P: PLN.suya });
+    HOJA.querySelector('h2').textContent = nomPista(x);
+    HOJA.querySelector('[data-otra]').hidden = x === PLN.suya;
+    PLN.e.pon(x);
   }
-  /** Tras pintar la ficha: el dibujo. Si solo han llegado datos, sigue en la pista que se miraba y sin volver a moverse. */
-  function ponPlano(antes) {
-    var s = $('.donde'), id = s && s.getAttribute('data-plano');
-    if (!s) return;
-    var suya = M.pista(M.partido(id)), ve = antes && antes.id === id && antes.suya === suya ? antes.ve : suya;
-    PLN = { id: id, suya: suya, ve: ve };
-    PLN.e = window.KN_PLANO.crear(s.querySelector('.plano'), { pista: ve, textos: L.plano, nombre: nomPista, vista: visto === id, alTocar: function (x) { verPista(x); PLN.e.pon(x); } });
-    if (ve !== suya) verPista(ve);
+  function direccion(p) { return location.href.split('#')[0].split('?')[0] + '#partido-' + p.ID; }
+  function suyo(p) { return [p.ID_INSCRIPCION_LOCAL, p.ID_INSCRIPCION_VISITANTE].filter(esMio)[0] || ''; }
+  /** Compartir: por WhatsApp, que es como se lo pasan, la imagen para historias y el enlace. */
+  function hojaCompartir(p) {
+    var c = M.estado(p), t = M.nombreLado(p, 'l') + ' - ' + M.nombreLado(p, 'v') + '\n' + M.largo(p.FECHA) + (/\d/.test(c.grande) ? ', ' + c.grande : '') + (c.chico ? ', ' + c.chico : '') + '\n' + direccion(p), y = suyo(p), hay = HS.crear(M, 'partido', { id: p.ID, eq: y });
+    return [L.compartirPartido, (hay ? '<div class="his-img" aria-busy="true"><span class="esq" role="status" aria-label="' + esc(L.his.haciendo) + '"></span></div>' : '') +
+      '<a class="btn ac" href="https://wa.me/?text=' + esc(encodeURIComponent(t)) + '" target="_blank" rel="noopener">' + esc(L.porWhatsApp) + '</a><div class="par2">' +
+      (hay ? '<a class="btn" href="' + esc(aHistoria('partido', p.ID, y)) + '">' + esc(L.enHistorias) + '</a>' : '') + '<button type="button" class="btn" data-copia="' + esc(p.ID) + '">' + esc(L.his.enlace) + '</button></div><p class="aviso" role="status"></p>'];
   }
-  function quitaPlano() { var x = PLN; if (x) { if (x.e.visto()) visto = x.id; x.e.quita(); } PLN = null; return x; }
+  function abreHoja(x) {
+    quitaHoja();
+    var p = M.partido(x.id), h = p && $('.duelo') && (x.hoja === 'pista' ? hojaPista(p) : hojaCompartir(p));
+    if (!h) return;
+    HOJA = document.createElement('dialog');
+    HOJA.className = 'hoja ' + x.hoja;
+    HOJA.setAttribute('aria-labelledby', 'hoja-t');
+    HOJA.innerHTML = '<div class="hd"><h2 class="t3" id="hoja-t" tabindex="-1" autofocus aria-live="polite">' + esc(h[0]) + '</h2><button type="button" class="cie" data-cierra aria-label="' + esc(L.cerrar) + '">' + ico('x') + '</button></div>' + h[1];
+    m.appendChild(HOJA);
+    HOJA.addEventListener('cancel', function (ev) { ev.preventDefault(); cierraHoja(); });
+    HOJA.addEventListener('close', function (ev) { if (ev.target === HOJA) cierraHoja(); }); // si la cierra el navegador
+    HOJA.addEventListener('click', function (ev) { if (ev.target === HOJA) cierraHoja(); }); // fuera de la hoja
+    HOJA.showModal();
+    if (x.hoja === 'compartir') return haz({ que: 'partido', id: x.id, eq: suyo(p) });
+    var suya = M.pista(p);
+    PLN = { suya: suya };
+    PLN.e = window.KN_PLANO.crear(HOJA.querySelector('.plano'), { pista: suya, textos: L.plano, nombre: nomPista, alTocar: verPista });
+  }
+  function quitaHoja() {
+    if (PLN) PLN.e.quita();
+    PLN = null;
+    var h = HOJA;
+    HOJA = null;
+    if (h) { h.close(); h.remove(); }
+  }
+  function cierraHoja() {
+    if (atras) { atras = false; history.back(); return; }
+    history.replaceState(null, '', '#partido-' + vista().id);
+    quitaHoja();
+  }
+
+  /** La cabecera de la ficha se recoge a la vez que se baja. Su borde de abajo sube justo con la página: no hay salto. */
+  function encoge() {
+    var d = $('.duelo');
+    if (!d) return;
+    var franja = document.querySelector('.pub-dev'), arriba = franja ? franja.offsetHeight : 0;
+    if (arriba !== encoge.a) { encoge.a = arriba; document.documentElement.style.setProperty('--franja', arriba + 'px'); }
+    var tope = parseFloat(getComputedStyle(d).top) || 0, cams = d.querySelectorAll('.cam'), noms = d.querySelectorAll('.due > b'), h = d.querySelector('.cuan b'), pi = d.querySelector('.cuan span');
+    var H = d.offsetHeight, A = cams[0].parentNode.clientWidth * 316 / 560 + 2, E = A > 100 ? 0.27 : 0.36, N = 0.88;
+    var fin = A * E + 5 + Math.max(noms[0].offsetHeight, noms[1].offsetHeight) * N + 8, t = Math.max(0, Math.min(1, (tope - d.previousElementSibling.getBoundingClientRect().bottom) / (H - fin)));
+    var de = function (a, b) { return a + (b - a) * t; }, k = h.offsetHeight;
+    d.style.clipPath = t ? 'inset(0 0 ' + (H - fin) * t + 'px 0)' : '';
+    [0, 1].forEach(function (i) {
+      cams[i].style.transform = 'scale(' + de(1, E) + ')';
+      noms[i].style.transform = 'translateY(' + de(0, A * E + 5 - A - 10) + 'px) scale(' + de(1, N) + ')';
+    });
+    h.style.transform = 'translateY(' + de(0, (fin - 8) / 2 - k * 0.31 - (h.offsetTop - noms[0].parentNode.offsetTop)) + 'px) scale(' + de(1, 0.62) + ')';
+    pi.style.opacity = Math.max(0, 1 - t * 2.2);
+    // «Compartir», arriba, según se esconde el botón rosa.
+    var b = $('.heroe .btn').getBoundingClientRect(), v = Math.max(0, Math.min(1, (tope + fin - b.top) / b.height)), c = $('.volver .cmp');
+    c.style.opacity = v; c.style.visibility = v ? 'visible' : 'hidden';
+  }
+  /** Las otras veces que se han visto, con palabras: quién ganó y cuándo. */
+  function antesDe(p, x) {
+    var g = M.gana(x).lado, a = D.num(x.GOLES_LOCAL), b = D.num(x.GOLES_VISITANTE), pe = M.penaltis(x), id = g === 'v' ? x.ID_INSCRIPCION_VISITANTE : x.ID_INSCRIPCION_LOCAL;
+    var f = M.largo(x.FECHA) + (x.FECHA.slice(0, 4) !== String(p.FECHA).slice(0, 4) ? ' ' + x.FECHA.slice(0, 4) : '');
+    return '<a class="fic" href="#partido-' + esc(x.ID) + '"><span class="cua sin">' + (g ? mini(id) : mini(x.ID_INSCRIPCION_LOCAL) + mini(x.ID_INSCRIPCION_VISITANTE)) + '</span><span>' +
+      esc(g ? di(L.gano, { X: M.nombre(id), M: g === 'v' ? b + '\u00a0-\u00a0' + a : a + '\u00a0-\u00a0' + b }) : di(L.empataron, { M: a + '\u00a0-\u00a0' + b })) + '<small>' + esc(f + (pe ? '. ' + pe : '')) + '</small></span>' + ico('sig', 'p') + '</a>';
+  }
   V.partido = function (id) {
     var p = M.partido(id), l = p && M.liga(p.ID_LIGA);
     if (!p || !l || (!p.ID_INSCRIPCION_LOCAL && !p.ID_INSCRIPCION_VISITANTE && !p.FASE)) return noEsta();
     var fut = M.porJugar(p), a = p.ID_INSCRIPCION_LOCAL, b = p.ID_INSCRIPCION_VISITANTE, i = M.instalacion(p), av = M.aviso(p), A = a && M.fila(a), B = b && M.fila(b), h, jor = M.jornada(p);
-    var donde = [fut || p.ESTADO === 'Libre' ? '' : M.campo(p), i && i.nombre].filter(Boolean).join(', ');
-    h = pestanas('') + '<div class="w"><section class="portada oscuro proximo"><h1>' + esc(M.largo(p.FECHA)) + '</h1><p class="cuando">' + esc(l.nombre + (jor ? ', ' + jor.charAt(0).toLowerCase() + jor.slice(1) : '') + '.' + (donde ? ' ' + donde + '.' : '')) + '</p>' + versus(p, true) + (av ? '<p class="nota">' + esc(av) + '</p>' : '') +
-      '<div class="fila c">' + (fut && p.HORA ? '<button type="button" class="btn ac" data-ics-p="' + esc(p.ID) + '">' + esc(L.aCalendario) + '</button>' : '') + (i && i.mapa && fut ? '<a class="lnk" href="' + esc(i.mapa) + '" target="_blank" rel="noopener">' + esc(L.comoLlegar) + '</a>' : '') + '<button type="button" class="lnk" data-comparte="' + esc(p.ID) + '">' + esc(L.compartir) + '</button>' + enlaceHis(p) + '</div><p class="aviso" role="status"></p></section>' + planoDe(p) + quienMarco(p);
+    var pista = fut && window.KN_PLANO ? M.pista(p) : '', lugar = i && i.nombre || '', fila1 = pista ? '<a class="fic" href="#partido-' + esc(p.ID) + '-pista"><span class="cua">' + mapita(pista) + '</span><span>' + esc(L.pistaYLlegar) : fut && i && i.mapa ? '<a class="fic" href="' + esc(i.mapa) + '" target="_blank" rel="noopener"><span class="cua">' + ico('ir') + '</span><span>' + esc(L.comoLlegar) : '';
+    var donde = [fut || p.ESTADO === 'Libre' ? '' : M.campo(p), fila1 ? '' : lugar].filter(Boolean).join(', ');
+    var filas = (fila1 ? fila1 + '<small>' + esc(lugar) + '</small></span>' + ico('sig', 'p') + '</a>' : '') + (fut && p.HORA ? '<button type="button" class="fic" data-ics-p="' + esc(p.ID) + '"><span class="cua">' + ico('cal') + '</span><span>' + esc(L.aCalendario) + '</span>' + ico('sig', 'p') + '</button>' : '');
+    h = '<div class="volver oscuro"><div class="col"><a href="#partidos">' + ico('atras') + esc(L.partidos) + '</a><a class="cmp" href="#partido-' + esc(p.ID) + '-compartir">' + esc(L.compartir) + ico('comp') + '</a></div></div>' +
+      '<section class="heroe sube oscuro"><h1>' + esc(M.largo(p.FECHA)) + '</h1><p>' + esc(l.nombre + (jor ? ', ' + jor.charAt(0).toLowerCase() + jor.slice(1) : '') + (donde ? '. ' + donde : '')) + '</p></section>' + duelo(p) +
+      '<section class="heroe baja oscuro"><div class="col">' + (av ? '<p class="nota">' + esc(av) + '</p>' : '') + '<a class="btn ac" href="#partido-' + esc(p.ID) + '-compartir">' + ico('comp') + esc(L.compartirPartido) + '</a></div></section>' +
+      '<div class="w ficha">' + (filas ? '<section class="panel filas">' + filas + '</section>' : '') + quienMarco(p);
     if (A && B && !l.copa && (A.pj || B.pj)) {
       var F = function (t, x, y) { return '<tr><td>' + x + '</td><th scope="row">' + esc(t) + '</th><td>' + y + '</td></tr>'; }, pos = function (e) { var n = M.puesto(e.id); return n ? M.ord(n) : '–'; };
-      h += panel(fut ? L.comoLlegan : L.comoVan, '<table class="cara"><thead><tr><th scope="col">' + esc(M.nombre(a)) + '</th><th></th><th scope="col">' + esc(M.nombre(b)) + '</th></tr></thead><tbody>' + F(L.puesto, pos(A), pos(B)) + F(L.pts, A.pts, B.pts) + F(L.aFavor, A.gf, B.gf) + F(L.enContra, A.gc, B.gc) +
-        (fut ? F(L.ultimos, racha(A.racha, 1) || '–', racha(B.racha, 1) || '–') : '') + '</tbody></table>' + (fut ? '<p class="ej">' + esc(L.leyendaL) + '</p>' : ''));
+      h += panel(fut ? L.comoLlegan : L.comoVan, '<table class="cara"><caption class="oculto">' + esc(di(L.columnas, { A: M.nombre(a), B: M.nombre(b) })) + '</caption><tbody>' + F(L.puesto, pos(A), pos(B)) + F(L.pts, A.pts, B.pts) + F(L.golesFav, A.gf, B.gf) + F(L.encajados, A.gc, B.gc) +
+        (fut ? F(L.ultimosC, racha(A.racha, 1) || '–', racha(B.racha, 1) || '–') : '') + '</tbody></table>');
     }
     var ca = a && M.club(a), cb = b && M.club(b), otros = !ca || !cb ? [] : M.partidos.filter(function (x) { return x !== p && x.ID !== p.ID && M.conMarcador(x) && M.liga(x.ID_LIGA) && String(x.FECHA) <= M.hoy && [[ca, cb], [cb, ca]].some(function (y) { return M.club(x.ID_INSCRIPCION_LOCAL) === y[0] && M.club(x.ID_INSCRIPCION_VISITANTE) === y[1]; }); })
       .sort(function (x, y) { return x.FECHA < y.FECHA ? 1 : -1; });
     var dia = M.partidosLigas([l]).filter(function (x) { return x.ID !== p.ID && x.FECHA === p.FECHA; });
-    return h + (otros.length ? panel(L.enfrentados, '<div class="pars">' + otros.slice(0, 5).map(function (x) { return '<h3 class="fe">' + esc(M.largo(x.FECHA) + ' ' + x.FECHA.slice(0, 4)) + '</h3>' + partido(x); }).join('') + '</div>') : '') +
+    return h + (otros.length ? '<section class="panel filas"><div class="tit"><h2>' + esc(L.enfrentados) + '</h2></div>' + otros.slice(0, 5).map(function (x) { return antesDe(p, x); }).join('') + '</section>' : '') +
       (dia.length ? panel(L.mismoDia, pars(dia.map(function (x) { return partido(x, ronda(x)); })), l.nombre) : '') + '</div>';
   };
   function noEsta() { return pestanas('') + '<div class="w"><section class="panel"><h1 class="t3">' + esc(L.noExiste) + '</h1><p>' + esc(L.noExisteTxt) + '</p><a class="btn sep" href="#partidos">' + esc(L.irPartidos) + '</a></section></div>'; }
@@ -439,11 +527,6 @@
   function miTemporada() { try { return JSON.parse(sessionStorage.getItem('kn_mi_temporada') || 'null'); } catch (e) { return null; } }
   function historia(x) { return HS.crear(M, x.que, { id: x.id, eq: x.eq, mia: x.que === 'temporada' ? miTemporada() : null }); }
   function aHistoria(que, id, eq) { return '#historia-' + [que, id, eq].filter(Boolean).join('-'); }
-  /** El enlace a la historia de un partido, si ya hay algo que contar; con tu equipo, si juega. */
-  function enlaceHis(p) {
-    var y = [p.ID_INSCRIPCION_LOCAL, p.ID_INSCRIPCION_VISITANTE].filter(esMio)[0] || '';
-    return HS.crear(M, 'partido', { id: p.ID, eq: y }) ? '<a class="btn" href="' + esc(aHistoria('partido', p.ID, y)) + '">' + esc(L.his.compartir) + '</a>' : '';
-  }
   /** Lo que se puede compartir de un equipo: [[qué, su dirección]], sin lo que aún no tiene datos. */
   function hayDe(eq) { return ['clasificacion', 'goleadoras', 'evolucion'].filter(function (q) { return HS.crear(M, q, { eq: eq }); }).map(function (q) { return [q, aHistoria(q, eq)]; }); }
   function enlaceEq(eq, que, c) {
@@ -471,8 +554,9 @@
       if (!i || t !== turno) return;
       i.removeAttribute('aria-busy');
       i.innerHTML = '<img src="' + H.url + '" width="1080" height="1920" alt="' + esc(di(L.his.imagen, { X: [h.titulo, h.sub].filter(Boolean).join('. ') })) + '">';
-      $('[data-his-baja]').disabled = false;
+      if (!$('[data-his-baja]')) return; // en la hoja de compartir solo se enseña
       var puede = false; try { puede = !!navigator.canShare && navigator.canShare({ files: [H.archivo] }); } catch (e) { /* no sabe */ }
+      $('[data-his-baja]').disabled = false;
       $('[data-his-comparte]').hidden = !puede;
       $('[data-his-baja]').classList.toggle('ac', !puede);
     };
@@ -552,8 +636,8 @@
   function vista() {
     var h = decodeURIComponent(location.hash.slice(1)), x = /^(equipo|partido)-([\w-]+)$/.exec(h), j = /^jugadora-(\w+)-(\w+)$/.exec(h);
     var s = /^historia-(partido|clasificacion|goleadoras|evolucion|temporada)(?:-(\w+))?(?:-(\w+))?$/.exec(h);
-    var pi = /^partido-(\w+)-pista$/.exec(h);
-    if (pi) return { v: 'partido', id: pi[1], pista: true };
+    var pi = /^partido-(\w+)-(pista|compartir)$/.exec(h);
+    if (pi) return { v: 'partido', id: pi[1], hoja: pi[2] };
     if (s) return s[1] === 'partido' ? { v: 'historia', que: s[1], id: s[2], eq: s[3] || '' } : { v: 'historia', que: s[1], eq: s[2] || '' };
     if (j) return { v: 'equipo', id: j[1], ij: j[2] };
     if (x) return { v: x[1], id: x[2] };
@@ -577,21 +661,22 @@
   var alturas = {}, pulsado = false, antes = null;
   /** igual: se queda donde está (un filtro, un botón, un dato que llega); si no, es otra pantalla y empieza arriba. */
   function pinta(igual) {
-    var x = vista(), y = window.scrollY, f = igual && firma(document.activeElement), kk = igual && R ? R.js[R.k] : null, pl = quitaPlano();
+    var x = vista(), y = window.scrollY, f = igual && firma(document.activeElement), kk = igual && R ? R.js[R.k] : null;
+    quitaHoja();
     R = null;
     m.innerHTML = V[x.v](x.id, kk ? kk.ID : x.ij, x);
     m.removeAttribute('aria-busy');
     if (x.v === 'equipo' && M.equipo(x.id)) leerEquipo(x.id);
     if (x.v === 'historia') haz(x);
     if (R) cuelga(R.ini);
-    ponPlano(igual && pl);
     var t = $('.dias'), a = t && (t.querySelector('[aria-pressed=true]') || t.querySelector('button:not(.ju)'));
     if (a) t.scrollLeft = a.offsetLeft - (window.innerWidth > 760 ? 230 : 0);
     titulo(x); pie();
     if (f) { var el = null; try { el = m.querySelector(f); } catch (e) { /* sin foco */ } if (el) el.focus({ preventScroll: true }); }
     if (igual) window.scrollTo(0, y);
     else if (x.ij && R) $('#plantilla').scrollIntoView();
-    else if (x.pista && PLN) $('#pista').scrollIntoView({ block: 'center' });
+    encoge();
+    if (x.hoja) abreHoja(x);
   }
   /** Han llegado datos: se vuelve a pintar sin mover nada; si se está escribiendo en el buscador, al acabar. */
   var pend = null, dedo = 0; // dedo: hasta cuándo se espera a que acabe un toque (T1140)
@@ -601,6 +686,7 @@
       var q = document.getElementById('q');
       modelo();
       if (q && (q.value || document.activeElement === q)) { if (q.value) sugerir(); pend = setTimeout(alDia, 4000); return; }
+      if (HOJA) { pend = setTimeout(alDia, 1500); return; } // con una hoja abierta, al cerrarla
       // Con el dedo en un enlace no se pinta: el enlace se cambiaría por otro y el toque se perdería.
       if (Date.now() < dedo) { pend = setTimeout(alDia, 60); return; }
       if (arrastra || /^SELECT$/.test((document.activeElement || {}).tagName || '')) { pend = setTimeout(alDia, 1500); return; }
@@ -627,10 +713,9 @@
     if (!a || !b.closest('.portada')) { a = b.nextElementSibling; if (!a || !a.classList.contains('aviso')) { a = document.createElement('p'); a.className = 'aviso'; a.setAttribute('role', 'status'); b.after(a); } }
     a.textContent = t;
   }
-  function compartir(b, p) {
-    var url = location.href.split('#')[0].split('?')[0] + '#partido-' + p.ID, t = M.nombreLado(p, 'l') + ' - ' + M.nombreLado(p, 'v') + ', ' + M.largo(p.FECHA);
-    if (navigator.share) { navigator.share({ title: t, text: t, url: url }).catch(function () { /* lo ha cerrado */ }); return; }
-    (navigator.clipboard ? navigator.clipboard.writeText(url) : Promise.reject()).then(function () { decir(b, L.copiado); }, function () { decir(b, L.noCopiado); });
+  function copiar(b, p) {
+    var dice = function (t) { b.closest('dialog').querySelector('.aviso').textContent = t; };
+    (navigator.clipboard ? navigator.clipboard.writeText(direccion(p)) : Promise.reject()).then(function () { dice(L.copiado); }, function () { dice(L.noCopiado); });
   }
 
   /* ---------- lo que se toca ---------- */
@@ -647,7 +732,8 @@
       if (h('his-comparte') || h('his-baja') || h('his-enlace')) return comparteHis(b, vista());
       if (h('kopa')) S.kopa = g('kopa');
       else if (h('k')) return cuelga(+g('k'));
-      else if (h('otra')) { if (PLN.ve === PLN.suya) return PLN.e.otra(); verPista(PLN.suya); return PLN.e.pon(PLN.suya); }
+      else if (h('otra')) return verPista(PLN.suya);
+      else if (h('cierra')) return cierraHoja();
       else if (h('mueve')) return cuelga(R.k + +g('mueve'));
       else if (h('quita')) { S.eq = ''; S.l = ''; }
       else if (h('limpia')) { limpiar(); S.temp = ''; S.ab = false; modelo(); }
@@ -662,7 +748,7 @@
       else if (h('d')) { S.d = g('d'); S.pas = false; }
       else if (h('ics')) { bajar(M.partidosDe(g('ics')).filter(M.porJugar), M.nombre(g('ics'))); return decir(b, L.bajado); }
       else if (h('ics-p')) { var p = M.partido(g('ics-p')); bajar([p], M.nombreLado(p, 'l') + ' ' + M.nombreLado(p, 'v')); return decir(b, L.bajado); }
-      else if (h('comparte')) return compartir(b, M.partido(g('comparte')));
+      else if (h('copia')) return copiar(b, M.partido(g('copia')));
       else return;
       pinta(true);
     });
@@ -706,13 +792,22 @@
       setTimeout(function () { window.removeEventListener('click', para, true); }, 0);
     });
     document.addEventListener('pointercancel', function () { arrastra = null; });
-    window.addEventListener('resize', function () { if (R) cuelga(R.k); });
+    window.addEventListener('resize', function () { if (R) cuelga(R.k); encoge(); });
+    window.addEventListener('scroll', encoge, { passive: true });
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(encoge); // con su letra, los nombres miden otra cosa
     // Otra pantalla: arriba del todo; con «atrás», donde se estaba.
-    window.addEventListener('hashchange', function () {
-      var nueva = pulsado, x = vista();
+    window.addEventListener('hashchange', function (ev) {
+      var nueva = pulsado, x = vista(), era = String(ev.oldURL || '').split('#')[1] || '';
       pulsado = false;
+      // La misma ficha: solo se abre o se cierra su hoja, sin mover lo de debajo.
+      if (x.v === 'partido' && $('.duelo') && (era === 'partido-' + x.id || era.indexOf('partido-' + x.id + '-') === 0)) {
+        atras = !!x.hoja && era === 'partido-' + x.id;
+        if (x.hoja) abreHoja(x); else quitaHoja();
+        return;
+      }
+      atras = false;
       pinta();
-      if (!(x.ij && R) && !(x.pista && PLN && nueva)) window.scrollTo(0, nueva ? 0 : alturas[location.hash] || 0);
+      if (!(x.ij && R)) window.scrollTo(0, nueva ? 0 : alturas[location.hash] || 0);
     });
   }
 
