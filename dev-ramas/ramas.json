@@ -6229,9 +6229,9 @@
    ]
   },
   "utilo": {
-   "rama": "T1160-bajar-solo-lo-que-cambia",
-   "commit": "b5e82d78",
-   "fecha": "2026-12-29T12:38:22.150Z",
+   "rama": "T1162-github-al-momento",
+   "commit": "c7e46889",
+   "fecha": "2026-12-29T14:24:01.406Z",
    "migraciones": [
     "20261105150000_latido.sql",
     "20261105170000_acceso.sql",
@@ -6312,7 +6312,9 @@
     "20261228174647_economia_datos.sql",
     "20261229100000_posponer.sql",
     "20261229140000_al_dia.sql",
-    "20261229140100_al_dia_utilo.sql"
+    "20261229140100_al_dia_utilo.sql",
+    "20261229150000_github_al_momento.sql",
+    "20261229153000_github_sin_enlace.sql"
    ]
   },
   "telas": {
