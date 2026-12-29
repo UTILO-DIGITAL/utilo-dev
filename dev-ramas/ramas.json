@@ -4681,8 +4681,8 @@
  "bases": {
   "konamigas": {
    "rama": "T1168-contacto-capitana-menor",
-   "commit": "7d49b5e3",
-   "fecha": "2026-12-29T19:14:23.378Z",
+   "commit": "d6dc78fb",
+   "fecha": "2026-12-29T21:44:04.073Z",
    "migraciones": [
     "20261105150000_latido.sql",
     "20261105170000_acceso.sql",
