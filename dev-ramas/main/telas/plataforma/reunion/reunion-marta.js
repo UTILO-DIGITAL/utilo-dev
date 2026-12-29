@@ -91,7 +91,18 @@
       x.marta ? 'se la enseñaste' : ''].filter(Boolean).join(' · ');
   }
 
-  /** Lo que ha hecho, en frases (lo último primero): [{ hora, frase }]. «nombre(id)» da el color de la tela. */
+  /**
+   * T1150 · Cómo se dice una tela en la reunión: el nombre de su diseño y su color («Margarita, blanco y gris sobre natural»).
+   * Sin nombre de diseño, su color; sin color, su código.
+   */
+  function decirTela(t) {
+    var n = t.diseno && t.nombre, c = t.color || '';
+    if (!n) return c || t.id;
+    if (!c || c.toLowerCase() === n.toLowerCase()) return n;
+    return n + ', ' + (/^.[A-ZÁÉÍÓÚÑ]/.test(c) ? c : c.charAt(0).toLowerCase() + c.slice(1)); // «RAL 7016» se queda como está
+  }
+
+  /** Lo que ha hecho, en frases (lo último primero): [{ hora, frase }]. «nombre(id)» da el diseño y el color de la tela. */
   function hecho(eventos, nombre) {
     return (eventos || []).map(function (e) {
       var n = e.tela ? '«' + nombre(e.tela) + '»' : '', via = String(e.texto || '');
@@ -116,7 +127,7 @@
     return l.join('\n');
   }
 
-  var R = { resumir: resumir, motivo: motivo, duracion: duracion, hecho: hecho, textoResumen: textoResumen };
+  var R = { resumir: resumir, motivo: motivo, duracion: duracion, hecho: hecho, decirTela: decirTela, textoResumen: textoResumen };
   if (typeof window === 'undefined' || typeof document === 'undefined') { if (typeof module !== 'undefined') module.exports = R; return; }
 
   /* ======================= la página (Mac de Marta) ======================= */
@@ -135,12 +146,12 @@
   var repaso = null, tarde = false, pulsando = false, puesto = {};
 
   function llamar(fn, args) { return UG.seccion(C.api, { fn: fn, args: [args || {}] }, CLAVE); }
-  function nombre(id) {
-    var d = CAT.datos(), t = d && d.telas.filter(function (x) { return x.id === id; })[0];
-    return t ? (t.color || t.id) : id;
-  }
+  /** El diseño y el color (T1150); si ya no está en el catálogo, su código. */
+  function nombre(id) { var t = tela(id); return t ? decirTela(t) : id; }
+  /** Solo el color, donde el diseño ya se ve: su tarjeta del catálogo y las muestras de «La quiere en otro color». */
+  function color(id) { var t = tela(id); return (t && t.color) || id; }
   function tela(id) { var d = CAT.datos(); return (d && d.telas.filter(function (x) { return x.id === id; })[0]) || null; }
-  function info(id) { var t = tela(id); return { id: id, color: nombre(id), foto: t && t.foto ? mini(t.foto) : '' }; }
+  function info(id) { var t = tela(id); return { id: id, nombre: nombre(id), color: color(id), foto: t && t.foto ? mini(t.foto) : '' }; }
   /** La miniatura de una foto del almacén (la de catalogo.js). */
   function mini(u) { return /\/storage\/v1\/object\/public\//.test(u) ? u.replace(/-g\.(\w+)$/, '-m.$1') : u; }
   function hermanas(id) {
@@ -338,7 +349,7 @@
     [].forEach.call(document.querySelectorAll('.ca-tarjeta'), function (b) {
       var id = b.getAttribute('data-id'), d = (CAT.datos() || {}).telas || [], suya = d.filter(function (x) { return x.id === id; })[0] || {};
       var suyos = sala && !tarde ? ap.filter(function (a) { return a.tela === id || (suya.diseno && d.some(function (x) { return x.id === a.tela && x.diseno === suya.diseno; })); }) : [];
-      var t = AP.deTarjeta(suyos, id, nombre);
+      var t = AP.deTarjeta(suyos, id, color);
       if ((b.getAttribute('data-apunte') || '') === t) return;
       var base = b.getAttribute('data-nombre') || b.getAttribute('aria-label') || '';
       b.setAttribute('data-nombre', base); b.setAttribute('aria-label', base + (t ? '. ' + t : ''));
@@ -367,10 +378,10 @@
     var suyas = RE.deMarca(recomendar), si = AP.gustan(ap), no = AP.noVan(ap), firma = JSON.stringify(ap.map(function (a) { return [a.tela, a.gusta, a.color]; }));
     if (!si.length) return '';
     if (firma !== gustos) { gustos = firma; hoja = 0; } // con otro apunte, otra vez desde las primeras
-    var l = RE.elegir({ telas: recomendar.telas.filter(function (t) { return tela(t.id); }), gustan: ids(si), noVan: ids(no).concat(suyas.noVan),
+    var l = RE.elegir({ nombre: nombre, telas: recomendar.telas.filter(function (t) { return tela(t.id); }), gustan: ids(si), noVan: ids(no).concat(suyas.noVan),
       pide: si.map(function (a) { return a.color; }).filter(Boolean),
       fuera: suyas.fuera.concat(ids(res.interes), res.ahora.tela || [], sala.ensena || []) });
-    return RE.pintar({ titulo: '¿Qué tal estas?', lista: l, hoja: hoja, boton: sala.unido && !SR.sinRed() ? { texto: 'Enseñar', atributo: 'data-ensenar' } : { texto: 'Ver', atributo: 'data-abrir' } });
+    return RE.pintar({ titulo: '¿Qué tal estas?', lista: l, hoja: hoja, nombre: nombre, boton: sala.unido && !SR.sinRed() ? { texto: 'Enseñar', atributo: 'data-ensenar' } : { texto: 'Ver', atributo: 'data-abrir' } });
   }
 
   /** Pone un trozo del panel solo si cambia: así no se pierde un toque, el foco ni lo que se está escribiendo. */

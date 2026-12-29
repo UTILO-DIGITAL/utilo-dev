@@ -3,7 +3,7 @@
  *
  * Aquí, las cuentas y lo que se pinta (sin tocar la página ni la base); quién lo maneja es el panel (reunion-marta.js). Un
  * apunte: { tela, gusta, metros, color, muestra, nota }, como lo da y lo guarda la base (20261226133000_reunion_apuntes.sql).
- * «info(id)» → { id, color, foto (la miniatura), diseno } de una tela del catálogo. Se prueba en node (probar-reunion.js).
+ * «info(id)» → { id, nombre (su diseño y su color, T1150), color, foto (la miniatura) } de una tela del catálogo. Se prueba en node (probar-reunion.js).
  * El iPad del cliente no carga este archivo ni recibe ningún apunte.
  */
 (function () {
@@ -36,11 +36,12 @@
   /** Lo que sale en su tarjeta del catálogo de Marta. */
   function corta(a) { return a.gusta ? ['Le gusta', decirMetros(a.metros)].filter(Boolean).join(', ') : 'No le va'; }
 
-  /** T0788 · Lo de una tarjeta, que es un diseño con todos sus colores: con uno apuntado, cuál es si no es el de la foto. */
-  function deTarjeta(ap, cara, nombre) {
+  /** T0788 · Lo de una tarjeta, que es un diseño con todos sus colores: con uno apuntado, cuál es si no es el de la foto («color(id)»: el
+   *  diseño ya es el título de la tarjeta). */
+  function deTarjeta(ap, cara, color) {
     var si = gustan(ap), l = si.length ? si : ap;
     if (l.length > 1) return (si.length ? 'Le gusta en ' : 'No le va en ') + l.length + ' colores';
-    return l.length ? (l[0].tela === cara ? '' : nombre(l[0].tela) + ': ') + corta(l[0]) : '';
+    return l.length ? (l[0].tela === cara ? '' : color(l[0].tela) + ': ') + corta(l[0]) : '';
   }
 
   function gustan(ap) { return ap.filter(function (a) { return a.gusta; }); }
@@ -98,7 +99,7 @@
   /** El apunte abierto: metros, otro color, muestra y nota. hermanas: las otras telas de su diseño. */
   function editor(a, info, hermanas) {
     var t = info(a.tela), otros = a.metros && METROS.indexOf(a.metros) < 0 ? decirMetros(a.metros).replace(' m', '') : '';
-    return '<div class="ap-ed"><div class="ap-lin">' + img(t) + '<div><b>' + texto(t.color) + '</b><span class="ap-n">Le gusta</span></div><button class="ap-b ap-te" type="button" data-ap-listo>Listo</button></div>' +
+    return '<div class="ap-ed"><div class="ap-lin">' + img(t) + '<div><b>' + texto(t.nombre) + '</b><span class="ap-n">Le gusta</span></div><button class="ap-b ap-te" type="button" data-ap-listo>Listo</button></div>' +
       '<p class="ap-q">Metros</p><div class="ap-chips">' + METROS.map(function (m) { return '<button class="ap-b" type="button" data-metros="' + m + '" aria-pressed="' + (a.metros === m) + '">' + m + '</button>'; }).join('') +
       '<input id="ap-otros" inputmode="decimal" autocomplete="off" placeholder="Otros" aria-label="Otros metros" value="' + texto(otros) + '"></div>' +
       '<p class="ap-q">La quiere en otro color</p><div class="ap-chips">' + hermanas.map(function (h) {
@@ -115,7 +116,7 @@
     return ap.map(function (a) {
       if (a.tela === abierto && a.gusta) return editor(a, info, hermanas(a.tela));
       var t = info(a.tela);
-      return '<button class="ap-fila" type="button" data-ap-abrir="' + texto(a.tela) + '">' + img(t) + '<span><b>' + texto(t.color) + '</b><span class="ap-n">' + texto(linea(a)) + '</span></span><span class="ap-n">Cambiar</span></button>';
+      return '<button class="ap-fila" type="button" data-ap-abrir="' + texto(a.tela) + '">' + img(t) + '<span><b>' + texto(t.nombre) + '</b><span class="ap-n">' + texto(linea(a)) + '</span></span><span class="ap-n">Cambiar</span></button>';
     }).join('');
   }
 
@@ -126,7 +127,7 @@
   function repaso(o) {
     var fila = function (a) {
       var t = o.info(a.tela), d = [a.color ? 'La quiere en ' + a.color : '', a.nota].filter(Boolean).join('. ') || a.tela;
-      return '<div class="ap-r">' + img(t) + '<div><b>' + texto(t.color) + '</b><span class="ap-n">' + texto(d) + '</span></div><div class="ap-d">' +
+      return '<div class="ap-r">' + img(t) + '<div><b>' + texto(t.nombre) + '</b><span class="ap-n">' + texto(d) + '</span></div><div class="ap-d">' +
         (a.gusta ? '<b class="ap-me">' + (decirMetros(a.metros) || 'Sin metros') + '</b>' + (a.muestra ? '<span class="ap-n">Quiere muestra</span>' : '') : '') + '</div></div>';
     };
     var si = gustan(o.ap), no = noVan(o.ap), vistas = sinApuntar(o.ap, o.interes);
@@ -136,7 +137,7 @@
       (no.length ? '<h3>No le va</h3>' + no.map(fila).join('') : '') +
       (vistas.length ? '<h3>La miró un rato y no está apuntada</h3>' + vistas.map(function (x) {
         var t = o.info(x.tela);
-        return '<div class="ap-r">' + img(t) + '<div><b>' + texto(t.color) + '</b><span class="ap-n">' + texto(o.duracion(x.segundos)) + '</span></div><button class="ap-b" type="button" data-gusta="' + texto(x.tela) + '">Le gusta</button></div>';
+        return '<div class="ap-r">' + img(t) + '<div><b>' + texto(t.nombre) + '</b><span class="ap-n">' + texto(o.duracion(x.segundos)) + '</span></div><button class="ap-b" type="button" data-gusta="' + texto(x.tela) + '">Le gusta</button></div>';
       }).join('') : '') +
       '<h3><label for="ap-nota-reunion">Nota de la reunión</label></h3><textarea id="ap-nota-reunion" maxlength="4000">' + texto(o.nota) + '</textarea>' +
       (o.tareas.length ? '<h3>Tareas para Hoy</h3>' + o.tareas.map(function (t) {

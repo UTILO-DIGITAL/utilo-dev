@@ -55,7 +55,8 @@
   }
 
   /**
-   * o: { telas (las de telas_recomendar), gustan: [id], noVan: [id], pide: [colores escritos], fuera: [id] (vistas, apuntadas) }
+   * o: { telas (las de telas_recomendar), gustan: [id], noVan: [id], pide: [colores escritos], fuera: [id] (vistas, apuntadas),
+   *   nombre(id) (cómo se dice una tela, T1150; sin él, su color) }
    * → [{ tela, puntos, porque }], de más a menos.
    */
   function elegir(o) {
@@ -64,6 +65,7 @@
     function las(ids) { return (ids || []).map(function (id) { return por[id]; }).filter(Boolean); }
     var si = las(o.gustan), no = las(o.noVan), pide = {};
     if (!si.length) return [];
+    function decirla(t) { return o.nombre ? o.nombre(t.id) : t.color || t.id; }
     (o.pide || []).forEach(function (c) { familiasDe(c, familias).forEach(function (f) { if (!pide[f]) pide[f] = c; }); });
     [].concat(o.gustan || [], o.noVan || [], o.fuera || []).forEach(function (id) { fuera[id] = true; });
     return telas.map(function (t, i) {
@@ -79,8 +81,8 @@
       if (puntos < 2) return null;
       var porque = diseno ? 'El mismo diseño, en ' + (t.familia ? decir(t.familia, pedido ? pide[t.familia] : t.color) : 'otro color')
         : dibujo && c ? t.dibujo + ' y ' + c + ', lo que le gusta'
-        : dibujo ? t.dibujo + ', como «' + (dibujo.color || dibujo.id) + '»'
-        : pedido ? 'En ' + c + ', el color que pide' : 'En ' + c + ', como «' + (color.color || color.id) + '»';
+        : dibujo ? t.dibujo + ', como «' + decirla(dibujo) + '»'
+        : pedido ? 'En ' + c + ', el color que pide' : 'En ' + c + ', como «' + decirla(color) + '»';
       return { tela: t, puntos: puntos, porque: porque, i: i };
     }).filter(Boolean).sort(function (a, b) { return b.puntos - a.puntos || a.i - b.i; }).filter(function (x) {
       var k = x.tela.diseno || x.tela.id;
@@ -104,12 +106,12 @@
   /** La miniatura de una foto del almacén. */
   function mini(u) { return /\/storage\/v1\/object\/public\//.test(u) ? u.replace(/-g\.(\w+)$/, '-m.$1') : u; }
 
-  /** El bloque: título, «Ver otras» y las tres, con su botón. o: { titulo, lista, hoja, boton: { texto, atributo } } */
+  /** El bloque: título, «Ver otras» y las tres, con su botón. o: { titulo, lista, hoja, boton: { texto, atributo }, nombre(id) (como en elegir) } */
   function pintar(o) {
     var p = pagina(o.lista, o.hoja || 0);
     return '<div class="re-cab"><h3>' + esc(o.titulo) + '</h3>' + (p.hayMas ? '<button type="button" class="re-b re-te" data-re-otras>Ver otras</button>' : '') + '</div>' +
       (p.tres.length ? '<div class="re-l">' + p.tres.map(function (x) {
-        var t = x.tela, n = t.color || t.id;
+        var t = x.tela, n = o.nombre ? o.nombre(t.id) : t.color || t.id;
         return '<div class="re-f"><span class="re-foto"><img src="' + esc(mini(t.foto)) + '" alt="" referrerpolicy="no-referrer" loading="lazy"></span><div><b>' + esc(n) + '</b><span class="re-n">' + esc(x.porque) + '</span></div>' +
           (o.boton ? '<button type="button" class="re-b" ' + o.boton.atributo + '="' + esc(t.id) + '" aria-label="' + esc(o.boton.texto + ' ' + n) + '">' + esc(o.boton.texto) + '</button>' : '') + '</div>';
       }).join('') + '</div>' : '<p class="re-n">No quedan otras que se parezcan a lo que le gusta.</p>');
