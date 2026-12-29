@@ -2953,7 +2953,7 @@
       });
       // En directo: un partido, un gol o una sanción que cambia en otro sitio (el acta que cierra el árbitro…).
       var directo = null, tDirecto = null;
-      if (ctx.enDirecto) directo = ctx.enDirecto(['partidos', 'goles', 'sanciones'], function () {
+      if (ctx.enDirecto && !ctx.enDirectoTodo) directo = ctx.enDirecto(['partidos', 'goles', 'sanciones'], function () {
         if (tDirecto) return;
         tDirecto = setTimeout(function () { tDirecto = null; if (ctx.abierta()) T.refrescar(['PARTIDOS', 'GOLES', 'SANCIONES', 'CLASIFICACION', 'GOLEADORAS', 'LIGAS_RESUMEN'].concat(DETALLE).concat(conPremios ? ['PREMIOS_DETALLE'] : []), true).catch(nada); }, 800);
       });

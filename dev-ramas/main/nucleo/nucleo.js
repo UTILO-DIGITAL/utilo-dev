@@ -1108,12 +1108,17 @@
    * las tablas de ahora (si cambia, lo que llegue ya no es suyo), poner/quitar (setTimeout/clearTimeout), ms (60), pausa (400) }.
    * T1160 · El primer aviso se lee casi en el acto (ms, para juntar los de un mismo cambio); los que llegan mientras se lee, en
    * otra lectura al acabar, con una pausa entre las dos para que una ráfaga no cargue la base.
+   * T1163 · Las filas que han cambiado salen en el acto; las vistas que hay que leer enteras (una clasificación), detrás, como
+   * mucho una vez cada «calma» (10 s: una jornada con sus goles son cientos de cambios) y nunca con la pestaña escondida (al
+   * volver, tablas.js lo pone al día).
    * → { cerrar } o null (sin tablas o sin Realtime).
    */
   function escucharTodo(o) {
     var mapa = o.mapa || {}, bases = Object.keys(mapa);
     if (!bases.length || typeof o.enDirecto !== 'function') return null;
     var t = o.copia(), pend = {}, espera = 0, cerrada = false, ms = o.ms || 60, pausa = o.pausa || 400, leyendo = false;
+    var enteras = {}, esperaE = 0, ultimaE = 0, calma = o.calma || 10000, ahora = o.ahora || Date.now;
+    var escondida = o.escondida || function () { return typeof document !== 'undefined' && document.visibilityState === 'hidden'; };
     var poner = o.poner || setTimeout, quitar = o.quitar || clearTimeout;
     function leer() {
       espera = 0;
@@ -1124,7 +1129,21 @@
       if (!ns.length) return;
       leyendo = true;
       var fin = function () { leyendo = false; if (!cerrada && Object.keys(pend).length && !espera) espera = poner(leer, pausa); };
-      t.refrescar(ns, true).then(fin, fin);
+      t.refrescarFilas(ns).then(function (faltan) {
+        (faltan || []).forEach(function (n) { enteras[n] = 1; });
+        if (!cerrada && !esperaE && Object.keys(enteras).length) esperaE = poner(leerEnteras, Math.max(0, ultimaE + calma - ahora()));
+        fin();
+      }, fin);
+    }
+    function leerEnteras() {
+      esperaE = 0;
+      if (cerrada || o.copia() !== t) return;
+      if (t.pendientes()) { esperaE = poner(leerEnteras, ms); return; }
+      var ns = Object.keys(enteras).filter(function (n) { return t.tiene(n); });
+      enteras = {};
+      if (!ns.length || escondida()) return;
+      ultimaE = ahora();
+      t.leerEnteras(ns).then(null, function () {});
     }
     function apuntar(b) { [].concat(mapa[b]).forEach(function (n) { pend[n] = 1; }); }
     var d = o.enDirecto(bases, function (b) {
@@ -1135,7 +1154,7 @@
       if (!espera && !leyendo) espera = poner(leer, ms);
     });
     if (!d) return null;
-    return { cerrar: function () { cerrada = true; if (espera) quitar(espera); espera = 0; try { d.cerrar(); } catch (e) {} } };
+    return { cerrar: function () { cerrada = true; if (espera) quitar(espera); if (esperaE) quitar(esperaE); espera = esperaE = 0; try { d.cerrar(); } catch (e) {} } };
   }
 
   /* ---------- T0283 · versión y novedades ---------- */

@@ -337,10 +337,11 @@
       });
       var pide = { desde: desde, fresco: !!fresco, partes: pm }, pedida = ++turno;
       if (nombres.some(function (n) { return conMarca(desde[n]); })) pide.tengo = function (n) { return mem[n] ? Object.keys(mem[n].ids).filter(function (id) { return !mem[n].ids[id]._nueva; }) : []; };
-      if (op && op.prisa) pide.prisa = op.prisa;
+      ['prisa', 'aparte', 'enteras'].forEach(function (k) { if (op && op[k]) pide[k] = op[k]; }); // T1163: aparte y enteras
       return llamar('tablasLeer', [nombres, pide], op && op.sinConectar ? { sinConectar: true } : null).then(function (r) {
         var cambiadas = [];
         if (cerrada) return cambiadas;  // T0275: llega tarde, para una copia que ya no se usa
+        if (op && op.faltan && r.faltan) r.faltan.forEach(function (n) { if (op.faltan.indexOf(n) < 0) op.faltan.push(n); }); // T1163
         nombres.forEach(function (n) {
           var t = (r.tablas || {})[n];
           if (t && guardaLocal()) bdGuardar(clave + n + '#g', Date.now()); // T0229: el motor la ha confirmado
@@ -428,6 +429,10 @@
       },
       /** Vuelve a pedir al motor (p. ej. con el botón ↻). fresco: además, que lo lea del Excel. T0256: de una tabla con partes, cada parte. */
       refrescar: function (nombres, fresco) { return refrescarTodo([].concat(nombres), fresco); },
+      /** T1163 · En directo: pone ya las filas que han cambiado y da los nombres de las que hay que leer enteras, sin leerlas
+       *  (se piden con leerEnteras). El motor no lo distingue: las lee todas y no falta ninguna. */
+      refrescarFilas: function (nombres) { var op = { aparte: true, faltan: [] }; return refrescarTodo([].concat(nombres), true, op).then(function () { return op.faltan; }); },
+      leerEnteras: function (nombres) { return refrescarTodo([].concat(nombres), true, { enteras: true }); },
       /** T0256 · ¿Tiene ya la copia esa tabla, o esa parte ({ clave })? Para pintar al momento sin esperar. */
       tiene: function (n, p) { return tiene(n, p); },
       /**
@@ -638,7 +643,11 @@
         var m = mem[n], ks = Object.keys(m.partes || {});
         return m.entera !== false ? conMarca(m.v) : ks.length > 0 && ks.every(function (k) { return conMarca(m.partes[k].v); });
       });
-      if (con && !(typeof navigator !== 'undefined' && navigator.onLine === false)) porDetras(refrescarTodo(ns, false, { prisa: PRISA })).catch(masTarde);
+      if (con && !(typeof navigator !== 'undefined' && navigator.onLine === false)) {
+        // T1163: lo que haya que leer entero, en cuanto llega lo demás (la red ya contesta).
+        var op = { prisa: PRISA, faltan: [] };
+        porDetras(refrescarTodo(ns, false, op).then(function () { if (op.faltan.length && !cerrada) porDetras(refrescarTodo(op.faltan, false, { enteras: true })).catch(function () {}); })).catch(masTarde);
+      }
       else masTarde();
     }
     function masTarde() {

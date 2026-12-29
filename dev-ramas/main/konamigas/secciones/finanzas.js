@@ -1981,7 +1981,7 @@
         if (e.target.hasAttribute('data-poner-cat')) { S.cats = S.cats || {}; S.cats[e.target.getAttribute('data-poner-cat')] = e.target.value; }
       });
 
-      var directo = ctx.enDirecto ? ctx.enDirecto(['movimientos', 'facturas'], function () { T.refrescar(CUENTAS, true).then(function () { if (!velo.classList.contains('abierto')) pintar(); }, nada); }) : null;
+      var directo = ctx.enDirecto && !ctx.enDirectoTodo ? ctx.enDirecto(['movimientos', 'facturas'], function () { T.refrescar(CUENTAS, true).then(function () { if (!velo.classList.contains('abierto')) pintar(); }, nada); }) : null;
       ctx.alCambiar(function (t) { if ((TABLAS.indexOf(t) >= 0 || t === 'MOVIMIENTOS' || t === 'STAFF_GANADO') && !velo.classList.contains('abierto')) pintar(); });
       T.leer(TABLAS).then(function () { preparar(); return leerMovimientos(); }).then(pintar, function (e) { cuerpo.innerHTML = vacio('No se han podido traer las cuentas', limpio(e)); });
       alCerrar = function () { if (directo) directo.cerrar(); };

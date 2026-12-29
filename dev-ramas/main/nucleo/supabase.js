@@ -408,11 +408,13 @@
      * T1160 · De esas tablas, lo que ha cambiado desde lo que tiene la web: { TABLA: lo que contesta tablasLeer }. Las que no
      * salen hay que leerlas enteras.
      */
+    function diaDe(ms) { return aPared(new Date(ms).toISOString(), zona).slice(0, 10); }
     function soloCambios(nombres, desde, partes, op) {
-      var out = {}, marca = '', pide = {}, ahora = Date.now();
+      var out = {}, marca = '', pide = {}, ahora = Date.now(), hoy = diaDe(ahora);
       var ns = nombres.filter(function (n) {
         var x = deVersion(desde[n]), p = partes[n];
-        if (!x.marca || x.cols !== deCols(TS[n]) || ahora - x.entera > DIA || x.entera > ahora || (p && !(p.col && TS[n].pos[p.col]))) return false;
+        // T1163 · Una vista puede calcular con la fecha (qué se puede hacer hoy con un partido): el primer uso de cada día, entera.
+        if (!x.marca || x.cols !== deCols(TS[n]) || ahora - x.entera > DIA || x.entera > ahora || (TS[n].soloLeer && diaDe(x.entera) !== hoy) || (p && !(p.col && TS[n].pos[p.col]))) return false;
         marca = menor(marca, x.marca);
         pide[TS[n].db] = { clave: TS[n].pos[TS[n].clave].db, columnas: TS[n].columnas.map(function (c) { return c.db; }) };
         return true;
@@ -447,14 +449,17 @@
       op = op || {};
       nombres = [].concat(nombres).map(String);
       var desde = op.desde || {}, partes = op.partes || {}, out = {};
-      var aqui = nombres.filter(es), fuera = nombres.filter(function (n) { return !es(n); });
+      var faltan = null, aqui = nombres.filter(es), fuera = nombres.filter(function (n) { return !es(n); });
       // T1160 · Con prisa (al volver a la app), solo lo que se sabe pedir por cambios y con la sesión sin renovar: nada que se
       // pueda quedar colgado con la red dormida (T0987). Si no se puede, falla y tablas.js lo pide como siempre un poco después.
       if (op.prisa && (fuera.length || sinCambios || (o.lista && !o.lista()))) return Promise.reject(new Error(PRISA));
-      var ps = !aqui.length ? [] : [soloCambios(aqui, desde, partes, op).then(function (hechas) {
+      var ps = !aqui.length ? [] : [(op.enteras ? Promise.resolve({}) : soloCambios(aqui, desde, partes, op)).then(function (hechas) {
         var enteras = aqui.filter(function (n) { if (hechas[n]) out[n] = hechas[n]; return !hechas[n]; });
         if (!enteras.length) return null;
-        if (op.prisa) throw new Error(PRISA);
+        // T1163 · Con prisa o «aparte» (en directo), las que hay que leer enteras no frenan a las demás: se dice cuáles faltan y
+        // quien llama las pide después, con «enteras» (sin volver a preguntar qué ha cambiado).
+        if (op.prisa && enteras.length === aqui.length) throw new Error(PRISA);
+        if (op.prisa || op.aparte) { faltan = enteras; return null; }
         // La marca, de antes de leer: lo que cambie mientras se lee sale la próxima vez. Vale cualquiera de antes.
         return (ultimaMarca ? Promise.resolve() : cambiosDesde('', {})).then(function () {
           var marca = ultimaMarca, cuando = Date.now();
@@ -479,7 +484,7 @@
           }));
         }
       }
-      return Promise.all(ps).then(function () { return { tablas: out }; });
+      return Promise.all(ps).then(function () { return faltan ? { tablas: out, faltan: faltan } : { tablas: out }; });
     }
 
     function tablasFila(n, id) { return filaDe(tabla(n), String(id)); }

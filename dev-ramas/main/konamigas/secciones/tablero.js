@@ -835,7 +835,7 @@
         cuerpo.innerHTML = '<p class="u-error">No se han podido leer las tareas.</p><p class="u-nota">' + texto(limpio(e)) + ' Vuelve a abrir la sección para probar otra vez.</p>';
       });
       var directo = null, tDirecto = null;
-      if (ctx.enDirecto) directo = ctx.enDirecto(['tareas_equipo', 'dependencias_tareas', 'historial_tareas'], function () {
+      if (ctx.enDirecto && !ctx.enDirectoTodo) directo = ctx.enDirecto(['tareas_equipo', 'dependencias_tareas', 'historial_tareas'], function () {
         if (tDirecto) return;
         tDirecto = setTimeout(function () { tDirecto = null; if (ctx.abierta()) T.refrescar(['TAREAS_EQUIPO', 'TAREAS_ESPERAS', 'HISTORIAL_TAREAS'], true).catch(nada); }, 800);
       });
