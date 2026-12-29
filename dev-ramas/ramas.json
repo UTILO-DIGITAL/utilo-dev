@@ -3961,10 +3961,10 @@
    "tarea": "T1167",
    "titulo": "Las fotos originales de Telas, con el nombre del proveedor, ya no se abren sin entrar",
    "pr": 836,
-   "commit": "c548a737",
-   "ultimo": "Merge remote-tracking branch 'origin/main' into T1167-fotos-originales-privadas",
+   "commit": "63f41a96",
+   "ultimo": "T1167: «Ver el recorte» dice qué originales sigue dando la red",
    "quien": "Javi Canela",
-   "fecha": "2026-12-29T16:19:33.899Z",
+   "fecha": "2026-12-29T16:24:15.437Z",
    "toca": [
     "telas"
    ],
