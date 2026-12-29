@@ -5379,10 +5379,10 @@
    "tarea": "T1170",
    "titulo": "Corregir los descansos que ven las jugadoras",
    "pr": 838,
-   "commit": "7f7843bc",
-   "ultimo": "T1170: Casos de prueba, «Competición» en el iPhone y lo que ve cada una",
+   "commit": "f05b2971",
+   "ultimo": "T1170: VQ-09 espera a que se pidan los partidos antes de salir",
    "quien": "Javi Canela",
-   "fecha": "2026-12-29T16:34:22.460Z",
+   "fecha": "2026-12-29T16:55:07.175Z",
    "toca": [
     "konamigas"
    ],
