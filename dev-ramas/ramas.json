@@ -5328,9 +5328,9 @@
  },
  "bases": {
   "konamigas": {
-   "rama": "main y las ramas abiertas",
-   "commit": "504c6715",
-   "fecha": "2026-12-29T11:42:52.180Z",
+   "rama": "T1160-bajar-solo-lo-que-cambia",
+   "commit": "126328b5",
+   "fecha": "2026-12-29T13:12:28.380Z",
    "migraciones": [
     "20261105150000_latido.sql",
     "20261105170000_acceso.sql",
@@ -5498,7 +5498,8 @@
     "20261228150000_supercopa.sql",
     "20261228191501_partidos_sin_equipos.sql",
     "20261228191502_rentabilidad_temporadas.sql",
-    "20261229100000_extracto_rapido.sql"
+    "20261229100000_extracto_rapido.sql",
+    "20261229140000_al_dia.sql"
    ]
   },
   "utilo": {
