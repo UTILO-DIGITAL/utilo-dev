@@ -55,7 +55,7 @@ h3 { font-size: var(--letra-m); margin: 0 0 4px; }
 .ins-ya a { font-weight: 700; }
 /* Detalle de la competición elegida y las ya inscritas del equipo */
 .ins-detalle { margin: 12px 0 0; background: var(--color-tarjeta); border-radius: var(--radio); padding: 4px 16px; font-size: var(--letra-m); }
-.ins-detalle > div { display: grid; grid-template-columns: 90px minmax(0, 1fr); gap: 12px; padding: 10px 0; border-top: 1px solid var(--color-tarjeta-cab); }
+.ins-detalle > div { display: grid; grid-template-columns: 116px minmax(0, 1fr); gap: 12px; padding: 10px 0; border-top: 1px solid var(--color-tarjeta-cab); }
 .ins-detalle > div:first-child { border-top: 0; }
 .ins-detalle dt { font-weight: 700; }
 .ins-detalle dd { margin: 0; }

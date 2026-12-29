@@ -99,11 +99,11 @@
       return e.estado !== 'Baja' && !(d.partidos || []).some(function (p) { return p.equipo === e.id; });
     });
   }
-  /** Sus números de esta temporada: goles, partidos de su equipo y puestos. */
+  /** Sus números de esta temporada: goles, partidos de su equipo y puestos (T1170: de un equipo que aún no ha jugado, no: es un sorteo). */
   function numeros(d) {
     var t = (d.temporadas || []).filter(function (x) { return d.temporada && x.id === d.temporada.id; })[0] || { goles: 0, partidos: 0 };
     return { goles: t.goles || 0, partidos: t.partidos || 0, partidos_equipo: t.partidos_equipo == null ? null : t.partidos_equipo,
-      puestos: (d.equipos || []).filter(function (e) { return e.puesto; }).map(function (e) { return { equipo: e.nombre, puesto: e.puesto, liga: e.liga_nombre }; }) };
+      puestos: (d.equipos || []).filter(function (e) { return e.puesto && ((e.pts || 0) > 0 || (d.partidos || []).some(function (p) { return p.equipo === e.id && p.estado === 'Jugado'; })); }).map(function (e) { return { equipo: e.nombre, puesto: e.puesto, liga: e.liga_nombre }; }) };
   }
 
   /* ---------- «¿Vas?» (T0955) ---------- */
@@ -209,7 +209,7 @@
       '<span class="ma-prox-cuando">' + texto(cuando(p.fecha, d.hoy)) + '</span>' +
       '<span class="ma-prox-hora">' + texto(p.hora || '--:--') + '</span>' +
       '<span class="ma-prox-vs">contra ' + texto(p.rival_nombre) + '</span>' +
-      (cv.puesto ? '<span class="ma-prox-l">' + texto(puesto(cv.puesto) + ' de ' + (p.liga || 'la liga')) + '</span>' : '') +
+      (cv.puesto && cv.pj !== 0 ? '<span class="ma-prox-l">' + texto(puesto(cv.puesto) + ' de ' + (p.liga || 'la liga')) + '</span>' : '') +
       '<span class="ma-prox-l">' + texto([p.campo, p.instalacion_nombre || p.instalacion].filter(Boolean).join(', ')) + '</span>' +
       ((d.equipos || []).length > 1 ? '<span class="ma-prox-eq">' + texto(p.equipo_nombre) + '</span>' : '') + '</button>' +
       htmlVas(p, false) + (c ? '<p class="ma-cuantas">' + texto(c) + '</p>' : '') + '</div>';
@@ -275,7 +275,7 @@
     filas.push(['La última vez', u ? texto(frase(u.mios, u.suyos)) + '<small>' + texto(larga(u.fecha)) + '</small>' : 'Primer partido contra ellas']);
     var racha = String(cv.racha || '').split('').filter(Boolean);
     return '<section class="ma-rival"><h3 class="ma-grupo">El rival</h3><div class="ma-caja">' +
-      '<div class="ma-rival-cab"><b>' + texto(p.rival_nombre) + '</b>' + (cv.puesto ? '<span>' + texto(puesto(cv.puesto) + ' de ' + (p.liga || 'la liga') + ', ' + plural(cv.pts || 0, 'punto', 'puntos')) + '</span>' : '<span>Aún sin partidos en ' + texto(p.liga || 'esta liga') + '</span>') + '</div>' +
+      '<div class="ma-rival-cab"><b>' + texto(p.rival_nombre) + '</b>' + (cv.puesto && cv.pj !== 0 ? '<span>' + texto(puesto(cv.puesto) + ' de ' + (p.liga || 'la liga') + ', ' + plural(cv.pts || 0, 'punto', 'puntos')) + '</span>' : '<span>Aún sin partidos en ' + texto(p.liga || 'esta liga') + '</span>') + '</div>' +
       (racha.length ? '<div class="ma-racha"><span>Últimos</span>' + racha.map(function (r) {
         return '<i class="ma-r-' + r + '" title="' + ({ G: 'Ganado', E: 'Empate', P: 'Perdido' }[r]) + '">' + r + '</i>';
       }).join('') + '</div>' : '') +

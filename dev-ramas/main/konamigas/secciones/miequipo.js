@@ -46,6 +46,10 @@
       (cap ? (falta ? '<span class="ma-falta">Falta</span>' : '<span class="ma-ok">Inscrita</span>') : '<span></span>') + '</li>';
   }
 
+  /** T1170 · ¿Ha jugado ya algún partido? Sin ninguno, el puesto es un sorteo («1.ª, 0 puntos») y no se dice. */
+  function haJugado(e, d) {
+    return (e.pts || 0) > 0 || ((d && d.partidos) || []).some(function (p) { return p.equipo === e.id && p.estado === 'Jugado'; });
+  }
   function htmlEquipo(e, d) {
     // T0959: d.viendo, lo mira un socio («Ver su área»): en tercera persona y sin botones para copiar.
     var cap = !!e.soy_capitana, pl = e.plantilla || [], ella = !!(d && d.viendo);
@@ -58,9 +62,10 @@
       datos.push(['Capitana', texto(e.capitana.nombre) + (e.capitana.telefono ? '<small>' + (wa ? '<a href="' + texto(wa) + '" target="_blank" rel="noopener">' + texto(telefono(e.capitana.telefono)) + ' (WhatsApp)</a>' : texto(e.capitana.telefono)) + '</small>' : '')]);
     }
     if (e.dorsal) datos.push([ella ? 'Su dorsal' : 'Tu dorsal', texto(e.dorsal)]);
-    if (e.puesto) datos.push(['Va', texto(e.puesto + '.ª, ' + plural(e.pts || 0, 'punto', 'puntos'))]);
+    var jugado = haJugado(e, d);
+    if (e.puesto) datos.push(['Va', jugado ? texto(e.puesto + '.ª, ' + plural(e.pts || 0, 'punto', 'puntos')) : 'Todavía no ha jugado']);
     if (datos.length) h += '<div class="ma-caja"><dl class="ma-dl">' + datos.map(function (x) { return '<div><dt>' + x[0] + '</dt><dd>' + x[1] + '</dd></div>'; }).join('') + '</dl></div>';
-    if (e.puesto && !ella && MA()) h += '<div class="n-botones ma-botones"><a class="u-btn" href="' + texto(MA().historia('clasificacion-' + e.id)) + '">Compartir en historias</a></div>'; // T1138
+    if (e.puesto && jugado && !ella && MA()) h += '<div class="n-botones ma-botones"><a class="u-btn" href="' + texto(MA().historia('clasificacion-' + e.id)) + '">Compartir en historias</a></div>'; // T1138
     if (cap && d && MA()) h += MA().htmlRecordar(e, d);
     if (cap) {
       var faltan = pl.filter(function (x) { return x.falta; }), bien = pl.filter(function (x) { return !x.falta; });

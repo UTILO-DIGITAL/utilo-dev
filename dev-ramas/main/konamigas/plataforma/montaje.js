@@ -68,7 +68,7 @@ window.NUCLEO_MONTAJE = {
    "titulo": "Partidos",
    "icono": "<rect x=\"3.5\" y=\"5\" width=\"17\" height=\"15.5\" rx=\"2\"/><path d=\"M3.5 9.5h17M8 3v4M16 3v4\"/><circle cx=\"12\" cy=\"15\" r=\"2.6\"/>",
    "web": "konamigas/secciones/miarea.js",
-   "version": "0267bb8f7f",
+   "version": "d7aa67c6c0",
    "perfiles": [
     "capitana",
     "jugadora"
@@ -87,7 +87,7 @@ window.NUCLEO_MONTAJE = {
    "titulo": "Equipo",
    "icono": "<circle cx=\"9\" cy=\"9\" r=\"3\"/><circle cx=\"16.5\" cy=\"10\" r=\"2.5\"/><path d=\"M3.5 19c.8-3 3-4.5 5.5-4.5s4.7 1.5 5.5 4.5M14.5 15c2.6-.4 4.8.9 5.6 3.5\"/>",
    "web": "konamigas/secciones/miequipo.js",
-   "version": "39ede7eedc",
+   "version": "a27f018428",
    "perfiles": [
     "capitana",
     "jugadora"
@@ -241,7 +241,7 @@ window.NUCLEO_MONTAJE = {
    "titulo": "Ligas",
    "icono": "<path d=\"M8 4h8v5a4 4 0 0 1-8 0z\"/><path d=\"M8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4\"/><path d=\"M12 13v4M9 20h6\"/>",
    "web": "konamigas/secciones/competicion.js",
-   "version": "fb965e9de0",
+   "version": "1702f6412a",
    "perfiles": "todos",
    "config": {},
    "api": [
@@ -640,6 +640,8 @@ window.NUCLEO_MONTAJE = {
    "LIGAS_RESUMEN",
    "GOLEADORAS",
    "EQUIPOS_DETALLE",
+   "PARTIDOS_PUBLICOS",
+   "GOLES_PUBLICOS",
    "PERSONAS_AJUSTES",
    "ECONOMIA_EQUIPOS",
    "ECONOMIA_AVANCE",
@@ -683,6 +685,8 @@ window.NUCLEO_MONTAJE = {
    "GOLEADORAS",
    "LIGAS_GESTIONADAS",
    "EQUIPOS_DETALLE",
+   "PARTIDOS_PUBLICOS",
+   "GOLES_PUBLICOS",
    "PERSONAS_AJUSTES",
    "ECONOMIA_AVANCE",
    "ECONOMIA_COMPETICIONES",
@@ -744,6 +748,8 @@ window.NUCLEO_MONTAJE = {
    "PARTIDOS_DETALLE",
    "JORNADAS",
    "EQUIPOS_DETALLE",
+   "PARTIDOS_PUBLICOS",
+   "GOLES_PUBLICOS",
    "PERSONAS_AJUSTES",
    "ECONOMIA_AVANCE",
    "ECONOMIA_COMPETICIONES",
@@ -764,6 +770,7 @@ window.NUCLEO_MONTAJE = {
   "goles": [
    "GOLES",
    "GOLEADORAS",
+   "GOLES_PUBLICOS",
    "PREMIOS_DETALLE"
   ],
   "sanciones": [
@@ -4989,6 +4996,172 @@ window.NUCLEO_MONTAJE = {
      {
       "nombre": "CARTA_USADA_FECHA",
       "tipo": "fecha"
+     }
+    ],
+    "restricciones": {}
+   },
+   "PARTIDOS_PUBLICOS": {
+    "db": "partidos_publicos",
+    "clave": "ID",
+    "de": "PARTIDOS",
+    "soloLeer": true,
+    "columnas": [
+     {
+      "nombre": "ID",
+      "tipo": "id",
+      "obligatoria": true
+     },
+     {
+      "nombre": "ID_LIGA",
+      "tipo": "ref",
+      "obligatoria": true,
+      "ref": "LIGAS"
+     },
+     {
+      "nombre": "JORNADA",
+      "tipo": "numero",
+      "obligatoria": true
+     },
+     {
+      "nombre": "FECHA",
+      "tipo": "fecha",
+      "obligatoria": true
+     },
+     {
+      "nombre": "HORA",
+      "tipo": "hora",
+      "obligatoria": true
+     },
+     {
+      "nombre": "ID_CAMPO",
+      "tipo": "ref",
+      "obligatoria": true,
+      "ref": "CAMPOS"
+     },
+     {
+      "nombre": "ID_INSCRIPCION_LOCAL",
+      "tipo": "ref",
+      "ref": "INSCRIPCIONES_EQUIPOS"
+     },
+     {
+      "nombre": "ID_INSCRIPCION_VISITANTE",
+      "tipo": "ref",
+      "ref": "INSCRIPCIONES_EQUIPOS"
+     },
+     {
+      "nombre": "GOLES_LOCAL",
+      "tipo": "numero"
+     },
+     {
+      "nombre": "GOLES_VISITANTE",
+      "tipo": "numero"
+     },
+     {
+      "nombre": "ESTADO",
+      "tipo": "lista",
+      "obligatoria": true,
+      "valores": [
+       "Programado",
+       "Jugado",
+       "Aplazado",
+       "Suspendido",
+       "Anulado",
+       "Libre"
+      ]
+     },
+     {
+      "nombre": "ANULADO_POR",
+      "tipo": "ref",
+      "ref": "INSCRIPCIONES_EQUIPOS"
+     },
+     {
+      "nombre": "ID_PARTIDO_ORIGEN",
+      "tipo": "ref",
+      "ref": "PARTIDOS"
+     },
+     {
+      "nombre": "APLAZADO_POR",
+      "tipo": "ref",
+      "ref": "INSCRIPCIONES_EQUIPOS"
+     },
+     {
+      "nombre": "FASE",
+      "tipo": "texto"
+     },
+     {
+      "nombre": "RONDA",
+      "tipo": "lista",
+      "valores": [
+       "Dieciseisavos",
+       "Octavos",
+       "Cuartos",
+       "Semifinal",
+       "Final",
+       "Tercer puesto"
+      ]
+     },
+     {
+      "nombre": "PUESTO_LOCAL",
+      "tipo": "numero"
+     },
+     {
+      "nombre": "PUESTO_VISITANTE",
+      "tipo": "numero"
+     },
+     {
+      "nombre": "PENALTIS_LOCAL",
+      "tipo": "numero"
+     },
+     {
+      "nombre": "PENALTIS_VISITANTE",
+      "tipo": "numero"
+     },
+     {
+      "nombre": "CRUCE",
+      "tipo": "texto"
+     },
+     {
+      "nombre": "ORIGEN_LOCAL",
+      "tipo": "texto"
+     },
+     {
+      "nombre": "ORIGEN_VISITANTE",
+      "tipo": "texto"
+     }
+    ],
+    "restricciones": {}
+   },
+   "GOLES_PUBLICOS": {
+    "db": "goles_publicos",
+    "clave": "ID",
+    "de": "GOLES",
+    "soloLeer": true,
+    "columnas": [
+     {
+      "nombre": "ID",
+      "tipo": "id",
+      "obligatoria": true
+     },
+     {
+      "nombre": "ID_PARTIDO",
+      "tipo": "ref",
+      "obligatoria": true,
+      "ref": "PARTIDOS"
+     },
+     {
+      "nombre": "ID_INSCRIPCION_EQUIPO",
+      "tipo": "ref",
+      "obligatoria": true,
+      "ref": "INSCRIPCIONES_EQUIPOS"
+     },
+     {
+      "nombre": "ID_INSCRIPCION_JUGADORA",
+      "tipo": "ref",
+      "ref": "INSCRIPCIONES_JUGADORAS"
+     },
+     {
+      "nombre": "NOTAS",
+      "tipo": "texto"
      }
     ],
     "restricciones": {}
