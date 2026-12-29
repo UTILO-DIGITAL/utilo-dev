@@ -1,0 +1,40 @@
+/*
+ * web/konamigas/cabecera.css · T1137 · La cabecera común de las webs de Konamigas (la pinta cabecera.js)
+ * Azul de marca, el logotipo, el menú con lo que se ve en lima y el idioma. Hasta 760 px, el menú va en una barra abajo, siempre a
+ * mano, y la página deja su sitio (--kn-abajo). Solo var(--…) de marca.css. Se carga después de marca.css.
+ */
+.kn-cab { display: flex; align-items: center; gap: 8px; background: var(--color-principal); color: var(--color-sobre-principal); font: 400 16px/1.3 var(--fuente-texto);
+  padding: max(10px, env(safe-area-inset-top)) max(16px, calc((100% - 1048px) / 2)) 10px; }
+.kn-logo { display: flex; align-items: center; min-height: 44px; margin-right: auto; }
+.kn-logo img { display: block; width: auto; height: 22px; aspect-ratio: 1940 / 225; }
+.kn-nav { display: flex; gap: 2px; }
+.kn-cab .kn-nav a { display: flex; align-items: center; min-height: 44px; padding: 4px 12px; border-bottom: 3px solid transparent; color: var(--color-sobre-menu); text-decoration: none; }
+.kn-cab .kn-nav a:hover { color: var(--color-sobre-principal); }
+.kn-cab .kn-nav a[aria-current=page] { color: var(--color-sobre-principal); border-color: var(--color-destacado); font-weight: 600; }
+.kn-nav svg { display: none; width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.kn-idi { display: flex; gap: 2px; margin-left: 10px; padding: 3px; border-radius: var(--radio); background: var(--color-menu-elegido); }
+.kn-cab .kn-idi button { min-width: 40px; min-height: 38px; padding: 4px 8px; border: 0; border-radius: 4px; background: none; color: inherit; font: 400 14px/1 var(--fuente-texto); cursor: pointer; }
+.kn-cab .kn-idi button[aria-pressed=true] { background: var(--color-destacado); color: var(--color-principal); font-weight: 600; }
+.kn-cab :focus-visible { outline: 3px solid var(--color-destacado); outline-offset: 2px; }
+
+/* La entrada de Mi portal (nucleo.js la centra en toda la altura): lo que queda bajo la cabecera */
+.kn-cab ~ .kz { min-height: calc(100dvh - 64px - var(--kn-abajo, 0px)); }
+
+@media (max-width: 760px) {
+  :root { --kn-abajo: calc(62px + env(safe-area-inset-bottom)); }
+  body:has(> .kn-cab) { padding-bottom: var(--kn-abajo); }
+  .kn-cab { padding-block: max(3px, env(safe-area-inset-top)) 3px; font-size: 12px; }
+  .kn-logo img { height: 18px; }
+  .kn-nav { position: fixed; left: 0; right: 0; bottom: 0; z-index: 90; gap: 0; padding: 0 8px env(safe-area-inset-bottom); background: var(--color-principal); box-shadow: 0 -4px 16px rgba(2, 2, 82, .18); }
+  .kn-cab .kn-nav a { flex: 1 1 0; flex-direction: column; justify-content: center; gap: 2px; min-height: 58px; padding: 5px 2px 7px; border-bottom: 0; border-top: 3px solid transparent; font-size: 12px; text-align: center; }
+  .kn-nav svg { display: block; }
+  .kn-idi { margin-left: 0; }
+  .kn-cab .kn-idi:not(.ab) { background: none; }
+  .kn-cab .kn-idi:not(.ab) button[aria-pressed=false] { display: none; }
+  .kn-cab .kn-idi:not(.ab) button[aria-pressed=true] { min-width: 58px; background: var(--color-menu-elegido); color: var(--color-sobre-principal); }
+  .kn-cab .kn-idi:not(.ab) button[aria-pressed=true]::after { content: ""; display: inline-block; width: 6px; height: 6px; margin: 0 1px 3px 7px; border: solid; border-width: 0 2px 2px 0; transform: rotate(45deg); }
+  /* En la inscripción, mientras se rellena, abajo va su barra (lo que falta y «Enviar»): una sola cosa */
+  body:has(.ins-barra:not([hidden])) .kn-nav { display: none; }
+  /* En la app «Utilo DEV», su barra va debajo (en producción no hay marco) */
+  html.dev-app .kn-nav { bottom: var(--dev-abajo, 0); }
+}
