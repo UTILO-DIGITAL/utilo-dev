@@ -5367,9 +5367,9 @@
  },
  "bases": {
   "konamigas": {
-   "rama": "T1160-bajar-solo-lo-que-cambia",
-   "commit": "126328b5",
-   "fecha": "2026-12-29T13:12:28.380Z",
+   "rama": "T1163-al-dia-konamigas",
+   "commit": "77283471",
+   "fecha": "2026-12-29T15:23:42.816Z",
    "migraciones": [
     "20261105150000_latido.sql",
     "20261105170000_acceso.sql",
@@ -5538,7 +5538,9 @@
     "20261228191501_partidos_sin_equipos.sql",
     "20261228191502_rentabilidad_temporadas.sql",
     "20261229100000_extracto_rapido.sql",
-    "20261229140000_al_dia.sql"
+    "20261229140000_al_dia.sql",
+    "20261229170000_al_dia_persona.sql",
+    "20261229170100_al_dia_konamigas.sql"
    ]
   },
   "utilo": {
