@@ -441,6 +441,16 @@ body.ver-entregas .filtros, body.ver-entregas #tablero, body.ver-entregas .bj { 
 .u .pm-enl a { display: inline-flex; align-items: center; gap: var(--e1); min-height: 32px; color: var(--color-accion-letra, var(--color-accion)); }
 .u .pm-enl svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2; }
 .u .pm-enl .pm-fuerte { font-weight: 700; }
+/* T1154 · La fila de botones de una tarjeta y «Más tarde»: lo pospuesto, plegado, con el día en que vuelve. */
+.u .pm-c > .u-accs { padding: var(--e1) var(--e4) var(--e2); }
+.u .tb-luego-h > .u-icono { margin-left: auto; transition: transform .15s; }
+.u .tb-luego-h[aria-expanded=true] > .u-icono { transform: rotate(180deg); }
+@media (prefers-reduced-motion: reduce) { .u .tb-luego-h > .u-icono { transition: none; } }
+.u .pm-tarde-l { list-style: none; margin: 0; padding: 0; }
+.u .pm-tarde-l li { display: flex; align-items: center; justify-content: space-between; gap: var(--e3); padding: var(--e2) 0; border-top: 1px solid var(--color-linea); }
+.u .pm-tarde-l a { flex: 1; min-width: 0; color: var(--color-texto); text-decoration: none; overflow-wrap: anywhere; }
+.u .pm-tarde-l b, .u .pm-tarde-l span { display: block; }
+.u .pm-tarde-l span { font-size: var(--letra); color: var(--color-suave); }
 .u .pm-dec textarea { resize: none; max-height: 160px; font-size: var(--letra-m); }
 .u .pm-dec .u-btn { flex: none; min-height: 44px; white-space: nowrap; }
 .u .pm-dec .u-btn.pm-lleno { background: transparent; color: var(--color-accion-letra, var(--color-accion)); border-color: var(--color-accion); }

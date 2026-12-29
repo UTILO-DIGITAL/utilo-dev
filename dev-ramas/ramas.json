@@ -4,10 +4,10 @@
    "tarea": "",
    "titulo": "Lo fusionado (aún no publicado)",
    "pr": null,
-   "commit": "9de12ccc",
-   "ultimo": "Merge pull request #822 from UTILO-DIGITAL/T1159-extracto-rapido",
+   "commit": "72815f96",
+   "ultimo": "Merge pull request #823 from UTILO-DIGITAL/T1158-guardar-reunion-primer-toque",
    "quien": "",
-   "fecha": "2026-12-29T10:45:22.036Z",
+   "fecha": "2026-12-29T10:49:40.816Z",
    "toca": [],
    "comun": false,
    "paginas": [
@@ -688,7 +688,8 @@
      "20261227220000_uso_konamigas.sql",
      "20261228174645_economia_tablas.sql",
      "20261228174646_economia.sql",
-     "20261228174647_economia_datos.sql"
+     "20261228174647_economia_datos.sql",
+     "20261229100000_posponer.sql"
     ]
    },
    "rama": "main"

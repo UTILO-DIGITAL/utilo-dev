@@ -274,8 +274,9 @@
       if (!volviendo && !puestas) return; // es de otro: la ficha o la sección
       e.stopImmediatePropagation();
       if (volviendo) { volviendo = false; cuadrar(); return; }
+      var sinPaso = capas.length > puestas; // T1109: lo último se acaba de abrir y aún no ha puesto su paso: atrás es solo suyo
       puestas = Math.min(puestas - 1, Number(e.state && e.state.encima) || 0);
-      capas.slice(puestas).reverse().forEach(function (c) { c.cerrar(); });
+      capas.slice(sinPaso ? -1 : puestas).reverse().forEach(function (c) { c.cerrar(); });
       luego();
     }
     return { poner: function (cerrar) {

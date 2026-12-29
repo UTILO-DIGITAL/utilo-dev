@@ -489,6 +489,20 @@
       cuando: new Date(sala.empezada).toLocaleDateString('es-ES') + ', ' + duracion((fin() - Date.parse(sala.empezada)) / 1000), nota: repaso.nota, tareas: repaso.tareas, fuera: repaso.fuera, perder: repaso.perder, tarde: tarde, sinRed: SR.sinRed() });
     if (!sala.idMarca) listaMarcas('ap-marcas');
   }
+  /**
+   * T1158 · Elegida la marca, las tareas ya la dicen: cambia solo su texto. Rehacer la caja quitaba el botón (o el campo) que se
+   * estaba tocando y el toque se perdía. Mientras se pulsa, espera: si una tarea ocupa otra línea, el botón se mueve.
+   */
+  function decirMarca() {
+    var m = repaso && sala && !sala.idMarca && marcaDe(repaso.marca);
+    if (!m || pulsando) return;
+    repaso.tareas = AP.tareas(ap, m.nombre, nombre);
+    [].forEach.call($('ru-caja').querySelectorAll('[data-tarea]'), function (i) {
+      var t = repaso.tareas.filter(function (x) { return x.id === i.getAttribute('data-tarea'); })[0];
+      if (t) i.nextElementSibling.textContent = t.frase;
+    });
+    if ($('ap-error')) $('ap-error').hidden = true;
+  }
   /** T1129 · Lo escrito en el repaso, por reunión, en este navegador hasta que se guarda: ni ir a crear la marca ni recargar lo pierden. */
   function notas() { try { return JSON.parse(localStorage.getItem(NOTAS) || '{}') || {}; } catch (e) { return {}; } }
   function guardarNotas(quitar) {
@@ -642,10 +656,10 @@
     ['ru-marcas', 'ap-marcas'].forEach(function (id) { if ($(id)) listaMarcas(id); });
   });
   // Al elegir la marca, las tareas ya la dicen.
-  document.addEventListener('change', function (e) { if (e.target.id === 'ap-marca' && repaso && marcaDe(repaso.marca)) pintarRepaso(); });
+  document.addEventListener('change', function (e) { if (e.target.id === 'ap-marca') setTimeout(decirMarca); }); // T1158: después del clic (en el iPhone, «change» llega entre medias)
   // Mientras se pulsa no se repinta: un botón cambiado a medias pierde el toque.
-  document.addEventListener('pointerdown', function (e) { if (e.target.closest('.ru-panel')) pulsando = true; });
-  ['pointerup', 'pointercancel'].forEach(function (x) { document.addEventListener(x, function () { pulsando = false; }); }); // antes que el clic: lo que hace el botón se ve al momento
+  document.addEventListener('pointerdown', function (e) { if (e.target.closest('.ru-panel, .ru-caja')) pulsando = true; });
+  ['pointerup', 'pointercancel'].forEach(function (x) { document.addEventListener(x, function () { pulsando = false; if ($('ap-marca')) setTimeout(decirMarca); }); }); // antes que el clic: lo que hace el botón se ve al momento
 
   // T0802 · Al irse o volver la conexión.
   SR.oir(function () {

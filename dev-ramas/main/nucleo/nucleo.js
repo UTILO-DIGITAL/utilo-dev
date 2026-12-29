@@ -745,6 +745,8 @@
     icono: icono,
     /** T1009 · La ventana para confirmar lo que no tiene vuelta atrás (ver confirmar, abajo): UN.confirmar({ titulo, texto, accion, hacer, hecho }). */
     confirmar: function (o) { return confirmar(o); },
+    /** T1154 · La hoja para elegir un día, con atajos, calendario y una nota (ver elegirDia, abajo). */
+    elegirDia: function (o) { return elegirDia(o); },
     /** T1006 · Un fallo dicho para quien usa la app (ver fallo, arriba): lo técnico no se enseña, se dice qué hacer. */
     fallo: function (e) { return fallo(e, aQuienAvisar()); },
     /** T1130 · El texto de un error, en claro y sin su prefijo, para pintarlo en la página (el aviso de abajo ya lo hace solo). */
@@ -1258,8 +1260,9 @@
       if (!volviendo && !puestas) return; // es de otro: la ficha o la sección
       e.stopImmediatePropagation();
       if (volviendo) { volviendo = false; cuadrar(); return; }
+      var sinPaso = capas.length > puestas; // T1109: lo último se acaba de abrir y aún no ha puesto su paso: atrás es solo suyo
       puestas = Math.min(puestas - 1, Number(e.state && e.state.encima) || 0);
-      capas.slice(puestas).reverse().forEach(function (c) { c.cerrar(); });
+      capas.slice(sinPaso ? -1 : puestas).reverse().forEach(function (c) { c.cerrar(); });
       luego();
     }, true);
     window.TELAS_ATRAS = { poner: function (cerrar) {
@@ -1334,6 +1337,60 @@
     // El foco, en «Cancelar»: lo seguro, y en el móvil no abre el teclado de un campo.
     form.querySelector('.n-botones [data-n-conf-no]').focus();
     return cerrar;
+  }
+
+  /**
+   * T1154 · Elegir un día: la ventana de confirmar con unos atajos, el mes a la vista y, si se quiere, una nota. Un día se elige
+   * tocándolo y el botón lo dice («Dejar para el lunes 4 de enero»); hasta mañana no se puede. Las fechas, 'aaaa-mm-dd'.
+   * o: { titulo, texto, atajos: [{ txt, el }], el (el que ya tenía), nota: { etiqueta, valor } (opcional), accion ('Dejar para el'),
+   *      hacer(el, nota) → valor o promesa, hecho(valor, el) }.
+   */
+  var MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+  var SEMANA = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
+  function elegirDia(o) {
+    var iso = function (d) { return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); };
+    var de = function (s) { var m = /^(\d{4})-(\d\d)-(\d\d)/.exec(s); return new Date(+m[1], +m[2] - 1, +m[3], 12); };
+    var largo = function (s) { var d = de(s); return SEMANA[d.getDay()] + ' ' + d.getDate() + ' de ' + MESES[d.getMonth()]; };
+    var ahora = new Date(), hoy = iso(ahora), el = o.el && String(o.el).slice(0, 10) > hoy ? String(o.el).slice(0, 10) : '';
+    var mes = de(el || iso(new Date(ahora.getFullYear(), ahora.getMonth(), ahora.getDate() + 1, 12)));
+    mes = new Date(mes.getFullYear(), mes.getMonth(), 1, 12);
+    var flecha = function (p) { return '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="' + p + '"/></svg>'; };
+    function html() {
+      var y = mes.getFullYear(), m = mes.getMonth(), n = new Date(y, m + 1, 0).getDate(), h = '';
+      for (var v = (mes.getDay() + 6) % 7; v > 0; v--) h += '<i></i>';
+      for (var i = 1; i <= n; i++) {
+        var s = iso(new Date(y, m, i, 12));
+        h += '<button type="button" data-dia="' + s + '" aria-label="' + largo(s) + '" aria-pressed="' + (s === el) + '"' + (s <= hoy ? ' disabled' : '') + '>' + i + '</button>';
+      }
+      return '<div class="n-dia-atajos">' + (o.atajos || []).map(function (a) {
+        var d = de(a.el);
+        return '<button type="button" data-dia="' + texto(a.el) + '" aria-pressed="' + (a.el === el) + '">' + texto(a.txt) + '<small>' + SEMANA[d.getDay()].slice(0, 2) + ' ' + d.getDate() + '</small></button>';
+      }).join('') + '</div><div class="n-dia-mes"><button type="button" data-mes="-1" aria-label="Mes anterior"' + (iso(mes) <= hoy ? ' disabled' : '') + '>' + flecha('M15 6l-6 6 6 6') + '</button>' +
+        '<b aria-live="polite">' + MESES[m] + ' de ' + y + '</b><button type="button" data-mes="1" aria-label="Mes siguiente">' + flecha('M9 6l6 6-6 6') + '</button></div>' +
+        '<div class="n-dia-cal">' + 'lu,ma,mi,ju,vi,sá,do'.split(',').map(function (x) { return '<span aria-hidden="true">' + x + '</span>'; }).join('') + h + '</div>';
+    }
+    return confirmar({
+      titulo: o.titulo || '¿Para qué día?', texto: o.texto, accion: 'Elige el día',
+      cuerpo: '<div class="n-dia"></div>' + (o.nota ? '<div class="u-campo"><label class="u-etiqueta" for="n-dia-nota">' + texto(o.nota.etiqueta) + '</label>' +
+        '<input id="n-dia-nota" type="text" maxlength="200" autocomplete="off" value="' + texto(o.nota.valor || '') + '"></div>' : ''),
+      alAbrir: function (form) {
+        var caja = form.querySelector('.n-dia'), si = form.querySelector('[type=submit]');
+        form.parentNode.classList.add('n-con-dia'); form.parentNode.setAttribute('role', 'dialog');
+        si.classList.remove('u-btn-peligro'); si.classList.add('u-btn-accion');
+        var pinta = function () { caja.innerHTML = html(); si.disabled = !el; si.textContent = el ? (o.accion || 'Dejar para el') + ' ' + largo(el) : 'Elige el día'; };
+        caja.addEventListener('click', function (e) {
+          var b = e.target.closest('button'); if (!b) return;
+          var dia = b.getAttribute('data-dia'), m = b.getAttribute('data-mes');
+          if (dia) { el = dia; mes = de(dia); mes = new Date(mes.getFullYear(), mes.getMonth(), 1, 12); } else mes = new Date(mes.getFullYear(), mes.getMonth() + Number(m), 1, 12);
+          pinta();
+          var f = caja.querySelector((b.closest('.n-dia-atajos') ? '.n-dia-atajos ' : '') + (dia ? '[data-dia="' + dia + '"]' : '[data-mes="' + m + '"]:not([disabled])')) || caja.querySelector('[data-mes="1"]');
+          if (f) f.focus({ preventScroll: true });
+        });
+        pinta();
+      },
+      hacer: function (form) { var n = form.querySelector('#n-dia-nota'); if (!el) throw new Error('Elige el día.'); return o.hacer(el, n ? n.value.trim() : ''); },
+      hecho: function (v) { if (o.hecho) o.hecho(v, el); }
+    });
   }
 
   /** Al entrar: si hay novedades sin ver, la ventana se abre sola (una vez; viendo como otra persona, no). */
