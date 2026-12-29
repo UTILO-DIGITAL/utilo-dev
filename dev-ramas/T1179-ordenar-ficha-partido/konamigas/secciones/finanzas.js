@@ -78,6 +78,8 @@
     var n = diasEntre(desde, h || hoy());
     return n == null ? '' : n <= 0 ? 'hoy' : n === 1 ? 'ayer' : n <= 60 ? 'hace ' + n + ' días' : 'el ' + fecha(desde);
   }
+  /** «1 partido», «6 partidos» (T1172). */
+  function partidos(n) { n = num(n) || 0; return n + (n === 1 ? ' partido' : ' partidos'); }
   /** «del 10/05» este año; «del 10/05/2025», otro. */
   function delDia(d, h) { return String(d || '').slice(0, 4) === String(h || hoy()).slice(0, 4) ? fecha(d, true) : fecha(d); }
   /** Lo que dice el papel (con IVA) → sin IVA, y al revés. */
@@ -1033,9 +1035,10 @@
         var g = cajas(M.saldos);
         var lista = function (filas, vacioHtml) {
           return tabla([{ t: 'Quién tiene el dinero' }, { t: 'Tiene', r: 1 }], [{ titulo: '', filas: filas }], function (s) {
-            var fuera = s.ID_STAFF && !si(s.STAFF_ACTIVO), con = num(s.SALDO) > 0 && s.ID_STAFF && s.DESDE, largo = con && (fuera || diasEntre(s.DESDE, hoy()) >= PIDE_DIAS);
+            var fuera = s.ID_STAFF && !si(s.STAFF_ACTIVO), con = num(s.SALDO) > 0 && s.ID_STAFF && s.DESDE, largo = con && diasEntre(s.DESDE, hoy()) >= PIDE_DIAS;
             return '<tr tabindex="0" data-sel="' + texto(s.ID) + '"' + (S.sel === s.ID ? ' aria-current="true"' : '') + '><td><b>' + texto(s.ID_STAFF ? s.APODO || s.NOMBRE : s.NOMBRE) + '</b><small>' +
-              texto(fuera ? 'Ya no está en el staff' : s.ID_STAFF ? 'Caja del staff' : s.TIPO) + (con ? ', <span' + (largo ? ' class="ec5-falta"' : '') + '>desde ' + texto(hace(s.DESDE)) + '</span>' : '') + '</small></td><td class="num">' + euros(s.SALDO) + '</td></tr>';
+              (fuera ? 'Ya no está en el staff' + (s.STAFF_BAJA ? ' <span' + (con ? ' class="ec5-falta"' : '') + '>desde el ' + fecha(s.STAFF_BAJA) + '</span>' : '') // T1172: el día de su baja; el de su dinero, en su ficha
+                : texto(s.ID_STAFF ? 'Caja del staff' : s.TIPO) + (con ? ', <span' + (largo ? ' class="ec5-falta"' : '') + '>desde ' + texto(hace(s.DESDE)) + '</span>' : '')) + '</small></td><td class="num">' + euros(s.SALDO) + '</td></tr>';
           }, vacioHtml || '');
         };
         var plegado = function (filas, t, sub) {
@@ -1096,10 +1099,10 @@
             (falta < 0 ? fila('<b>Pagado de más</b>', '<b class="ec5-mas">' + euros(-falta) + '</b>') : fila('<b>Se le debe</b>', '<b>' + euros(falta) + '</b>')));
         };
         return '<div class="aj5-fcab"><div><span class="aj5-cod">Staff</span><h2>' + texto(x.APODO) + '</h2>' + (num(x.DEBE) > 0 ? '<span class="aj5-suave">Se le deben <b>' + euros(x.DEBE) + '</b></span>' : '') + (num(x.DE_MAS) > 0 ? '<span class="aj5-suave">Pagado de más: <b>' + euros(x.DE_MAS) + '</b></span>' : '') + '</div></div>' +
-          (num(x.ARBITRADOS) || num(x.GANADO_ARBITRAJE) || num(x.PAGADO_ARBITRAJE) || num(x.ANTES_ARBITRAJE) ? bloque('Arbitraje de ' + num(x.ARBITRADOS) + ' partidos', num(x.GANADO_ARBITRAJE), num(x.PAGADO_ARBITRAJE), num(x.ANTES_ARBITRAJE) || 0,
+          (num(x.ARBITRADOS) || num(x.GANADO_ARBITRAJE) || num(x.PAGADO_ARBITRAJE) || num(x.ANTES_ARBITRAJE) ? bloque('Arbitraje de ' + partidos(x.ARBITRADOS), num(x.GANADO_ARBITRAJE), num(x.PAGADO_ARBITRAJE), num(x.ANTES_ARBITRAJE) || 0,
             nv.map(function (n) { return fila('&nbsp;&nbsp;' + n.n + ' a ' + euros(n.precio), euros(n.total), 'ec5-suave'); }).join('')) : '') +
-          (num(x.GESTIONADOS) || num(x.GANADO_GESTION) || num(x.PAGADO_GESTION) || num(x.ANTES_GESTION) ? bloque('Gestión de ' + num(x.GESTIONADOS) + ' partidos', num(x.GANADO_GESTION), num(x.PAGADO_GESTION), num(x.ANTES_GESTION) || 0) : '') +
-          (num(x.SIN_TARIFA) ? '<div class="aj5-toca"><span><b>' + num(x.SIN_TARIFA) + ' partidos sin tarifa</b>No suman hasta que haya tarifa ese día (Ajustes › Dinero).</span></div>' : '') +
+          (num(x.GESTIONADOS) || num(x.GANADO_GESTION) || num(x.PAGADO_GESTION) || num(x.ANTES_GESTION) ? bloque('Gestión de ' + partidos(x.GESTIONADOS), num(x.GANADO_GESTION), num(x.PAGADO_GESTION), num(x.ANTES_GESTION) || 0) : '') +
+          (num(x.SIN_TARIFA) ? '<div class="aj5-toca"><span><b>' + partidos(x.SIN_TARIFA) + ' sin tarifa</b>' + (num(x.SIN_TARIFA) === 1 ? 'No suma' : 'No suman') + ' hasta que haya tarifa ese día (Ajustes › Dinero).</span></div>' : '') +
           '<div class="n-botones aj5-bots">' + (num(x.DEBE_ARBITRAJE) > 0 ? '<button type="button" class="u-btn u-btn-accion" data-pagar="Arbitraje">Pagar ' + euros(x.DEBE_ARBITRAJE) + ' de arbitraje</button>' : '') +
             (num(x.DEBE_GESTION) > 0 ? '<button type="button" class="u-btn' + (num(x.DEBE_ARBITRAJE) > 0 ? '' : ' u-btn-accion') + '" data-pagar="Gestión">Pagar ' + euros(x.DEBE_GESTION) + ' de gestión</button>' : '') +
             '<button type="button" class="u-btn u-btn-texto" data-pagar="">Otro importe…</button></div>';

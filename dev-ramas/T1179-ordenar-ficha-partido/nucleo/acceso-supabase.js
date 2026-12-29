@@ -83,7 +83,7 @@
 
   function auth(ruta, cuerpo) {
     return fetch(URL_SB + '/auth/v1/' + ruta, { method: 'POST', headers: { apikey: P.clave, 'Content-Type': 'application/json' }, body: JSON.stringify(cuerpo || {}) })
-      .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { return { ok: r.ok, j: j }; }); });
+      .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { return { ok: r.ok, estado: r.status, j: j }; }); });
   }
 
   /* ---------- PKCE ---------- */
@@ -124,7 +124,8 @@
     var s = leer();
     return !renovando && !!s && !!s.access_token && s.expires_at - 60 > ahora();
   }
-  function accesoError(m) { var e = new Error(m); e.acceso = true; return e; }
+  /** sinPapel (T1171): quien ha entrado bien pero no tiene nada que ver ({ nombre, correo }): la entrada dice a quién pedirlo. */
+  function accesoError(m, sinPapel) { var e = new Error(m); e.acceso = true; if (sinPapel) e.sinPapel = sinPapel; return e; }
 
   /**
    * Si la página vuelve de Google con ?code=…, se cambia por la sesión y se limpia la dirección. Devuelve una promesa:
@@ -157,8 +158,9 @@
 
   /**
    * Pide a Auth que envíe un código a ese correo. Se resuelve igual si el correo no tiene acceso (el hook no deja crear su
-   * usuario): así la página no dice qué correos son de alguien. Solo falla si el correo no tiene forma de correo, si se han
-   * pedido demasiados o si no hay conexión.
+   * usuario): así la página no dice qué correos son de alguien. Falla si el correo no tiene forma de correo, si se han pedido
+   * demasiados, si no hay conexión o, T1171, si el código no ha salido (el correo o Auth fallan): antes decía que sí. Ese lleva
+   * «reintentar», para que la entrada lo ofrezca.
    */
   function pedirCodigo(correo) {
     var c = bajo(correo);
@@ -167,7 +169,10 @@
       if (r.ok) return c;
       if (demasiados(r.j)) throw new Error('Has pedido muchos códigos seguidos: espera unos minutos y vuelve a pedirlo.');
       if (r.j && r.j.error_code === 'validation_failed') throw new Error('Escribe tu correo entero (nombre@dominio.com).');
-      return c; // sin acceso (el hook) u otro «no»: lo mismo que si se hubiera enviado
+      if (r.estado === 403) return c; // sin acceso (el hook): lo mismo que si se hubiera enviado
+      var x = new Error('No hemos podido enviarte el código. No es cosa tuya: vuelve a intentarlo en un momento.');
+      x.reintentar = true;
+      throw x;
     }, function () { throw new Error('No hay conexión: revisa internet y vuelve a pedir el código.'); });
   }
 
@@ -409,9 +414,9 @@
     return capa().rpc('mi_acceso', {}).then(function (yo) { return vs.then(function (v) { return [yo, v]; }); }).then(function (x) {
       var yo = x[0], ver = x[1];
       var correo = bajo((leer() || {}).correo || S.correoLocal || '');
-      if (!yo) throw accesoError('ACCESO: ' + (correo ? 'la cuenta ' + correo : 'tu cuenta') + ' no tiene acceso a ' + (M.negocio || 'esta web') + '. Pide que te lo den.');
+      if (!yo) throw accesoError('ACCESO: ' + (correo ? 'la cuenta ' + correo : 'tu cuenta') + ' no tiene acceso a ' + (M.negocio || 'esta web') + '. Pide que te lo den.', { nombre: '', correo: correo });
       var roles = yo.roles || [], orden = M.perfiles || [];
-      if (!roles.length) throw accesoError('ACCESO: ' + yo.nombre + ', todavía no tienes ningún rol en ' + (M.negocio || 'esta web') + '. Pide que te lo den.');
+      if (!roles.length) throw accesoError('ACCESO: ' + yo.nombre + ', todavía no tienes ningún rol en ' + (M.negocio || 'esta web') + '. Pide que te lo den.', { nombre: yo.nombre || '', correo: correo });
       var mios = roles.map(function (r) { return r.rol; });
       var alto = roles.slice().sort(function (a, b) { return pos(orden, a.rol) - pos(orden, b.rol); })[0];
       var admin = mios.indexOf('admin') >= 0;

@@ -3964,10 +3964,10 @@
    "tarea": "T1179",
    "titulo": "La ficha del partido, más clara en el móvil y fácil de compartir",
    "pr": 841,
-   "commit": "bf08334b",
+   "commit": "de892818",
    "ultimo": "T1179: Unir main",
    "quien": "Javi Canela",
-   "fecha": "2026-12-29T18:30:14.999Z",
+   "fecha": "2026-12-29T19:02:05.586Z",
    "toca": [
     "konamigas"
    ],
@@ -4514,7 +4514,8 @@
      "20261229140000_al_dia.sql",
      "20261229170000_al_dia_persona.sql",
      "20261229170100_al_dia_konamigas.sql",
-     "20261229190000_ligas_rapido.sql"
+     "20261229190000_ligas_rapido.sql",
+     "20261229200000_nombre_en_la_web.sql"
     ],
     "telas": [
      "20261105150000_latido.sql",

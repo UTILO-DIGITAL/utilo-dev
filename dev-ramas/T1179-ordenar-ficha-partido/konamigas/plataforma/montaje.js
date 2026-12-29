@@ -68,7 +68,7 @@ window.NUCLEO_MONTAJE = {
    "titulo": "Partidos",
    "icono": "<rect x=\"3.5\" y=\"5\" width=\"17\" height=\"15.5\" rx=\"2\"/><path d=\"M3.5 9.5h17M8 3v4M16 3v4\"/><circle cx=\"12\" cy=\"15\" r=\"2.6\"/>",
    "web": "konamigas/secciones/miarea.js",
-   "version": "d7aa67c6c0",
+   "version": "a083f713a9",
    "perfiles": [
     "capitana",
     "jugadora"
@@ -87,7 +87,7 @@ window.NUCLEO_MONTAJE = {
    "titulo": "Equipo",
    "icono": "<circle cx=\"9\" cy=\"9\" r=\"3\"/><circle cx=\"16.5\" cy=\"10\" r=\"2.5\"/><path d=\"M3.5 19c.8-3 3-4.5 5.5-4.5s4.7 1.5 5.5 4.5M14.5 15c2.6-.4 4.8.9 5.6 3.5\"/>",
    "web": "konamigas/secciones/miequipo.js",
-   "version": "a27f018428",
+   "version": "9b8d6e9f53",
    "perfiles": [
     "capitana",
     "jugadora"
@@ -104,7 +104,7 @@ window.NUCLEO_MONTAJE = {
    "titulo": "Equipos",
    "icono": "<circle cx=\"9\" cy=\"8\" r=\"3.2\"/><path d=\"M3 19.5c.6-3.3 3-5.2 6-5.2s5.4 1.9 6 5.2\"/><circle cx=\"17\" cy=\"9\" r=\"2.5\"/><path d=\"M16.5 14.3c2.4.1 4 1.7 4.5 4.6\"/>",
    "web": "konamigas/secciones/equipos.js",
-   "version": "d632edad9c",
+   "version": "a2901938bd",
    "perfiles": [
     "socio",
     "gestor"
@@ -166,7 +166,7 @@ window.NUCLEO_MONTAJE = {
    "titulo": "Economía",
    "icono": "<path d=\"M17.5 6.2A7 7 0 1 0 17.5 17.8\"/><path d=\"M4.5 10.5h9M4.5 13.5h9\"/>",
    "web": "konamigas/secciones/finanzas.js",
-   "version": "c7d52a3500",
+   "version": "11df1a5166",
    "perfiles": [
     "socio"
    ],
@@ -241,7 +241,7 @@ window.NUCLEO_MONTAJE = {
    "titulo": "Ligas",
    "icono": "<path d=\"M8 4h8v5a4 4 0 0 1-8 0z\"/><path d=\"M8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4\"/><path d=\"M12 13v4M9 20h6\"/>",
    "web": "konamigas/secciones/competicion.js",
-   "version": "1702f6412a",
+   "version": "eea89eb05a",
    "perfiles": "todos",
    "config": {},
    "api": [

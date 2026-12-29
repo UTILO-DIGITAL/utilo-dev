@@ -33,7 +33,20 @@
     'El código son las cifras que te han llegado al correo.': ['', 'El codi són les xifres que t\'han arribat al correu.', 'The code is the digits we sent to your email.'],
     'Has probado demasiadas veces: espera unos minutos y pide otro código.': ['', 'Ho has provat massa vegades: espera uns minuts i demana un altre codi.', 'Too many attempts: wait a few minutes and ask for another code.'],
     'El código no es ese o ha caducado. Revísalo o pide otro.': ['', 'El codi no és aquest o ha caducat. Revisa\'l o demana\'n un altre.', 'That code is wrong or has expired. Check it or ask for another one.'],
-    'No hay conexión: revisa internet y vuelve a probar.': ['', 'No hi ha connexió: revisa internet i torna-ho a provar.', 'No connection: check your internet and try again.']
+    'No hay conexión: revisa internet y vuelve a probar.': ['', 'No hi ha connexió: revisa internet i torna-ho a provar.', 'No connection: check your internet and try again.'],
+    // T1171 · el código que no sale y quien aún no tiene ningún papel
+    'No hemos podido enviarte el código. No es cosa tuya: vuelve a intentarlo en un momento.': ['', 'No t\'hem pogut enviar el codi. No és cosa teva: torna-ho a provar d\'aquí a un moment.', 'We couldn\'t send you the code. It\'s not you: try again in a moment.'],
+    'Volver a intentarlo': ['', 'Torna-ho a provar', 'Try again'],
+    'Si sigue sin salir, escríbenos por WhatsApp, {W}.': ['', 'Si continua sense sortir, escriu-nos per WhatsApp, {W}.', 'If it still doesn\'t work, message us on WhatsApp, {W}.'],
+    '¿No te llega? Mira en el correo no deseado. Si tampoco está, puede que ese correo no sea el que diste al apuntarte: escríbenos por WhatsApp, {W}.': ['', 'No t\'arriba? Mira al correu brossa. Si tampoc hi és, potser aquest correu no és el que vas donar en apuntar-te: escriu-nos per WhatsApp, {W}.', 'Nothing there? Check your spam folder. If it isn\'t there either, this may not be the email you signed up with: message us on WhatsApp, {W}.'],
+    'Hola, {N}. Aún no tienes nada activado en el portal.': ['', 'Hola, {N}. Encara no tens res activat al portal.', 'Hi, {N}. You don\'t have anything set up in the portal yet.'],
+    'Aún no tienes nada activado en el portal.': ['', 'Encara no tens res activat al portal.', 'You don\'t have anything set up in the portal yet.'],
+    'Escríbenos y te lo activamos. Has entrado con {C}.': ['', 'Escriu-nos i t\'ho activem. Has entrat amb {C}.', 'Message us and we\'ll set it up. You logged in with {C}.'],
+    'Escríbenos y te lo activamos.': ['', 'Escriu-nos i t\'ho activem.', 'Message us and we\'ll set it up.'],
+    'Escribir por WhatsApp': ['', 'Escriu per WhatsApp', 'Message us on WhatsApp'],
+    'Hola, soy {N}. He entrado con {C} y aún no tengo nada activado.': ['', 'Hola, soc {N}. He entrat amb {C} i encara no tinc res activat.', 'Hi, I\'m {N}. I logged in with {C} and I don\'t have anything set up yet.'],
+    'Hola. He entrado con {C} y aún no tengo nada activado.': ['', 'Hola. He entrat amb {C} i encara no tinc res activat.', 'Hi. I logged in with {C} and I don\'t have anything set up yet.'],
+    'Entrar con otro correo': ['', 'Entra amb un altre correu', 'Log in with another email']
   };
   function textos(frase, idioma) { return (T[frase] || [])[['es', 'ca', 'en'].indexOf(idioma)] || ''; }
 

@@ -311,6 +311,20 @@
 
   /* ======================= «Tú», en el Perfil ======================= */
 
+  /** T1171 · Quién ve su nombre entero: el de la web (f.publico) es el que ve quien no ha entrado. */
+  function enLaWeb(f) {
+    if (!f.publico) return f.espera_tutor ? 'Cuando ' + tu('tu', 'su') + ' tutor lo autorice.' : '';
+    return f.nombre_publico ? tu('Tu nombre entero, como elegiste al inscribirte.', 'Su nombre entero, como eligió al inscribirse.')
+      : tu('Tu equipo y Konamigas ven tu nombre entero.', 'Su equipo y Konamigas ven su nombre entero.');
+  }
+  /** T1171 · Cómo escribir a Konamigas (KANBAN.contacto, el mismo de la entrada). */
+  function htmlContacto() {
+    var c = typeof window !== 'undefined' && window.KANBAN && window.KANBAN.contacto;
+    if (!c || !c.whatsapp) return '';
+    return '<div class="n-botones ma-botones"><a class="u-btn" href="https://wa.me/' + texto(c.whatsapp) + '" target="_blank" rel="noopener">Escribir por WhatsApp</a></div>' +
+      '<p class="u-nota">' + texto(telefono('+' + c.whatsapp)) + (c.correo ? ', o <a href="mailto:' + texto(c.correo) + '">' + texto(c.correo) + '</a>' : '') + '</p>';
+  }
+
   function htmlTu(d) {
     voz(d);
     if (!d.ficha && !(d.equipos || []).length && !(d.temporadas || []).length) return '';
@@ -338,9 +352,9 @@
     var f = d.ficha;
     if (f) {
       var datos = [['Teléfono', telefono(f.telefono)], ['Correo', f.email], ['Instagram', f.instagram ? '@' + String(f.instagram).replace(/^@/, '') : ''], ['Idioma', f.idioma],
-        ['Documento', f.documento ? (f.tipo_documento || 'Documento') + ' •••••' + f.documento : ''], ['En lo público', f.publico]].filter(function (x) { return x[1]; });
-      h += '<h3 class="ma-grupo">' + tu('Tus datos', 'Sus datos') + '</h3><div class="ma-caja"><dl class="ma-dl">' + datos.map(function (x) { return '<div><dt>' + texto(x[0]) + '</dt><dd>' + texto(x[1]) + '</dd></div>'; }).join('') + '</dl></div>' +
-        '<p class="u-nota">' + tu('¿Algo está mal? Díselo a tu capitana o escribe a Konamigas: aquí no se cambia.', 'Sus datos se cambian en su ficha de Equipos.') + '</p>';
+        ['Documento', f.documento ? (f.tipo_documento || 'Documento') + ' •••••' + f.documento : ''], ['En la web', f.publico || 'Aún no ' + tu('sales', 'sale'), enLaWeb(f)]].filter(function (x) { return x[1]; });
+      h += '<h3 class="ma-grupo">' + tu('Tus datos', 'Sus datos') + '</h3><div class="ma-caja"><dl class="ma-dl">' + datos.map(function (x) { return '<div><dt>' + texto(x[0]) + '</dt><dd>' + texto(x[1]) + (x[2] ? '<small>' + texto(x[2]) + '</small>' : '') + '</dd></div>'; }).join('') + '</dl></div>' +
+        '<p class="u-nota">' + tu('¿Algo está mal? Díselo a tu capitana o escribe a Konamigas: aquí no se cambia.', 'Sus datos se cambian en su ficha de Equipos.') + '</p>' + (ELLA ? '' : htmlContacto());
     }
     return h;
   }

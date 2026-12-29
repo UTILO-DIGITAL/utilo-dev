@@ -509,6 +509,30 @@
     document.body.className = 'u'; document.body.innerHTML = '<div class="kz">' + html + '</div>';
     if (ENT && $('n-entrar')) ENT.montar();
   }
+  /**
+   * T1171 · KANBAN.contacto = { whatsapp: '34600000000', correo }: a quién escribe quien no puede entrar. Sin él, la entrada dice
+   * lo de siempre. El enlace a su WhatsApp, con el mensaje ya escrito si lo lleva.
+   */
+  function porWhatsApp(clase, dice, mensaje) {
+    var n = String(C.contacto.whatsapp);
+    return '<a' + (clase ? ' class="' + clase + '"' : '') + ' href="https://wa.me/' + texto(n) + (mensaje ? '?text=' + texto(encodeURIComponent(mensaje)) : '') + '" target="_blank" rel="noopener">' + texto(dice || telefonoClaro(n)) + '</a>';
+  }
+  function telefonoClaro(n) { return n.replace(/^34(\d{3})(\d{2})(\d{2})(\d{2})$/, '$1\u00a0$2\u00a0$3\u00a0$4'); } // sin partirse en dos líneas
+  function hayContacto() { return !!(C.contacto && C.contacto.whatsapp); }
+  /** Ha entrado, pero no tiene ningún papel (o su correo no está dado de alta): a quién pedirlo, y entrar con otro correo. */
+  function sinPapel(quien) {
+    otraVez = function () { sinPapel(quien); };
+    var nombre = String(quien.nombre || '').trim(), correo = quien.correo || '';
+    pantalla('<div class="kz-caja" id="n-entrar"><h1>' + texto(te(C.nombreApp || 'Entrar')) + '</h1>' +
+      '<p><strong>' + (nombre ? te('Hola, {N}. Aún no tienes nada activado en el portal.', { N: texto(nombre.split(' ')[0]) }) : te('Aún no tienes nada activado en el portal.')) + '</strong></p>' +
+      '<p class="kz-ayuda">' + (correo ? te('Escríbenos y te lo activamos. Has entrado con {C}.', { C: '<strong>' + texto(correo) + '</strong>' }) : te('Escríbenos y te lo activamos.')) + '</p>' +
+      porWhatsApp('u-btn u-btn-accion', te('Escribir por WhatsApp'), nombre ? te('Hola, soy {N}. He entrado con {C} y aún no tengo nada activado.', { N: nombre, C: correo }) : te('Hola. He entrado con {C} y aún no tengo nada activado.', { C: correo })) +
+      '<p class="kz-ayuda">' + texto(telefonoClaro(String(C.contacto.whatsapp))) + (C.contacto.correo ? '<br><a href="mailto:' + texto(C.contacto.correo) + '">' + texto(C.contacto.correo) + '</a>' : '') + '</p>' +
+      '<button type="button" class="u-btn" id="n-otra-cuenta">' + te('Entrar con otro correo') + '</button></div>');
+    $('n-otra-cuenta').onclick = function () { window.UG.salir(); borrar(); acceso(''); };
+  }
+  /** No ha podido entrar: con contacto y sin papel, a quién pedirlo; si no, la entrada con el motivo. */
+  function sinEntrar(e) { if (e.sinPapel && hayContacto()) sinPapel(e.sinPapel); else acceso(window.UN.enClaro(e)); }
   function cargando(msg) { pantalla('<div class="kz-caja kz-centro" role="status"><div class="u-carga"></div><p>' + texto(msg || 'Cargando…') + '</p></div>'); }
   function falloPantalla(msg) {
     // T0948: sin onclick en línea (la CSP de la página no lo deja).
@@ -574,13 +598,16 @@
           'autocapitalize="off" spellcheck="false" value="' + texto(correo) + '" required></label>' +
         '<button type="submit" class="u-btn u-btn-accion">' + te('Enviarme un código') + '</button></form>' +
         (conGoogle ? '<p class="kz-o">' + te('o') + '</p><button type="button" class="u-btn" id="n-google">' + te(ant.persona ? 'Continuar con Google' : 'Entrar con Google') + '</button>' : '') +
-        '<p class="kz-aviso" id="n-aviso-entrar" role="alert">' + texto(te(msg || '')) + '</p></div>');
+        '<p class="kz-aviso" id="n-aviso-entrar" role="alert">' + texto(te(msg || '')) + '</p>' +
+        (hayContacto() ? '<p class="kz-ayuda" id="n-si-sigue" hidden>' + te('Si sigue sin salir, escríbenos por WhatsApp, {W}.', { W: porWhatsApp() }) + '</p>' : '') + '</div>');
       var f = $('n-f-correo'), b = f.querySelector('button'), i = $('n-correo');
       f.onsubmit = function (e) {
         e.preventDefault();
         b.disabled = true; b.textContent = te('Enviando…'); $('n-aviso-entrar').textContent = '';
         window.UG.pedirCodigo(i.value).then(function (c) { correo = c; paso2(''); }, function (x) {
-          b.disabled = false; b.textContent = te('Enviarme un código'); $('n-aviso-entrar').textContent = te(x.message); i.focus();
+          b.disabled = false; b.textContent = te(x.reintentar ? 'Volver a intentarlo' : 'Enviarme un código'); $('n-aviso-entrar').textContent = te(x.message);
+          if ($('n-si-sigue')) $('n-si-sigue').hidden = !x.reintentar;
+          (x.reintentar ? b : i).focus();
         });
       };
       if (conGoogle) {
@@ -588,6 +615,7 @@
         g.onclick = function () {
           g.disabled = true; g.textContent = te('Entrando…');
           window.UG.entrar().then(function () { return entrar(); }).then(listo, function (x) {
+            if (x.sinPapel && hayContacto()) { sinPapel(x.sinPapel); return; } // T1171
             g.disabled = false; g.textContent = te(ant.persona ? 'Continuar con Google' : 'Entrar con Google');
             $('n-aviso-entrar').textContent = te(window.UN.enClaro(x));
           });
@@ -604,7 +632,8 @@
           'autocomplete="one-time-code" pattern="[0-9]*" maxlength="10" required></label>' +
         '<button type="submit" class="u-btn u-btn-accion">' + te('Entrar') + '</button></form>' +
         '<p class="kz-aviso" id="n-aviso-entrar" role="alert">' + texto(te(msg || '')) + '</p>' +
-        '<p class="kz-ayuda">' + te('¿No te llega? Mira en el correo no deseado. Si tampoco está, puede que ese correo no sea el que diste al apuntarte: pídeselo a quien te dio de alta.') + '</p>' +
+        '<p class="kz-ayuda">' + (hayContacto() ? te('¿No te llega? Mira en el correo no deseado. Si tampoco está, puede que ese correo no sea el que diste al apuntarte: escríbenos por WhatsApp, {W}.', { W: porWhatsApp() }) :
+          te('¿No te llega? Mira en el correo no deseado. Si tampoco está, puede que ese correo no sea el que diste al apuntarte: pídeselo a quien te dio de alta.')) + '</p>' +
         '<div class="kz-otros"><button type="button" class="u-btn" id="n-otro">' + te('Enviarme otro código') + '</button>' +
         '<button type="button" class="u-btn" id="n-cambiar">' + te('Usar otro correo') + '</button></div>' +
         (dev ? '<button type="button" class="u-btn" id="n-buzon">Ver el buzón de pruebas</button><div id="n-buzon-ver" class="kz-buzon" hidden></div>' : '') +
@@ -622,6 +651,7 @@
         if (e && e.preventDefault) e.preventDefault();
         b.disabled = true; b.textContent = te('Entrando…'); $('n-aviso-entrar').textContent = '';
         window.UG.entrarConCodigo(correo, i.value).then(function () { return entrar(); }).then(listo, function (x) {
+          if (x.sinPapel && hayContacto()) { sinPapel(x.sinPapel); return; } // T1171
           b.disabled = false; b.textContent = te('Entrar');
           $('n-aviso-entrar').textContent = te(window.UN.enClaro(x));
           i.select(); i.focus();
@@ -633,7 +663,7 @@
         window.UG.pedirCodigo(correo).then(function () {
           o.textContent = te('Enviado: mira tu correo'); $('n-aviso-entrar').textContent = '';
           setTimeout(function () { if ($('n-otro')) { o.disabled = false; o.textContent = te('Enviarme otro código'); } }, 30000);
-        }, function (x) { o.disabled = false; o.textContent = te('Enviarme otro código'); $('n-aviso-entrar').textContent = te(x.message); });
+        }, function (x) { o.disabled = false; o.textContent = te(x.reintentar ? 'Volver a intentarlo' : 'Enviarme otro código'); $('n-aviso-entrar').textContent = te(x.message); });
       };
       $('n-cambiar').onclick = function () { paso1(''); };
       if (dev) {
@@ -2190,7 +2220,7 @@
       if (/^COMO:/.test(e.message)) { volver(String(e.message).replace(/^COMO:\s*/, '')); return; }
       if (e.acceso) {
         var yo = antes.como ? antes.como.correo : antes.correo;
-        borrar(); borrarComo(); soltarTablas(yo, true); acceso(window.UN.enClaro(e)); return;
+        borrar(); borrarComo(); soltarTablas(yo, true); sinEntrar(e); return;
       }
       if (/^CONECTAR:/.test(e.message)) { conectarYEntrar(e); return; }
       aviso('No se ha podido comprobar tu acceso: ' + String(e.message).replace(/^\w+:\s*/, ''));
@@ -2290,7 +2320,7 @@
       var c = credDe(r);
       if (cred && copiaDe(cred) !== copiaDe(c)) soltarTablas();
       guardar(c); borrarComo(); marco(c);
-    }, function (e) { borrar(); acceso(window.UN.enClaro(e)); });
+    }, function (e) { borrar(); sinEntrar(e); });
   }
 
   function arrancar() {
