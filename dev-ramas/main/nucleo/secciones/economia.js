@@ -1726,6 +1726,15 @@
    * «facturas/emitidas/<número>.pdf» y se abre con un enlace firmado, como los tickets). */
   /** T0776 · Un texto sin «en el Excel», «del Excel» ni «en Drive» (sobre la base no hay ninguno de los dos). */
   function sinExcel(t) { return String(t == null ? '' : t).replace(/ (en el|del) Excel| en Drive/g, ''); }
+  /**
+   * T1155 · Lo que guarda un formulario abierto hace rato, sin pisar lo de otra ventana. enseñaba: lo que se veía al abrirlo;
+   * escrito: lo que hay ahora en sus campos; leida: la fila de la que salió; ahora: la fila recién leída.
+   * → { tocados: los campos que se han cambiado aquí, nuevos: los que han cambiado en la base desde que se abrió }.
+   */
+  function formularioViejo(ensenaba, escrito, leida, ahora) {
+    var t = function (o, k) { return String(!o || o[k] == null ? '' : o[k]); }, ks = Object.keys(escrito);
+    return { tocados: ks.filter(function (k) { return t(escrito, k) !== t(ensenaba, k); }), nuevos: ks.filter(function (k) { return t(ahora, k) !== t(leida, k); }) };
+  }
   function sobreSupabase() { return typeof window !== 'undefined' && !!(window.UG && window.UG.supabase); }
   var CUBO_TICKETS = 'tickets';
   /** «tickets/2026/T4/…jpg» o, T1027, «facturas/2026/T4/…_FE.12_….pdf» (T0790; antes, «tickets/2026/12/…» y «facturas/emitidas/FE.12.pdf») (un archivo del almacén) → { cubo, ruta }; un enlace de
@@ -1912,7 +1921,7 @@
     libroTrimestre: libroTrimestre, csvLibro: csvLibro, fechasFactura: fechasFactura,
     zipBytes: zipBytes, xlsxBytes: xlsxBytes, nombreEnZip: nombreEnZip, archivosTrimestre: archivosTrimestre, hojasGestoria: hojasGestoria, nombrePaquete: nombrePaquete, paqueteGestoria: paqueteGestoria,
     correoEn: correoEn, ponerCorreo: ponerCorreo, faltaTrimestre: faltaTrimestre, faltaDicho: faltaDicho, contenidoEnvio: contenidoEnvio, cambiosEnvio: cambiosEnvio, conTope: conTope, cartaEnvio: cartaEnvio, enlaceCorreo: enlaceCorreo, cuandoDicho: cuandoDicho,
-    sinExcel: sinExcel, enAlmacen: enAlmacen, nombreArchivo: nombreArchivo, rutaTicket: rutaTicket, yaExiste: yaExiste, altaEmitida: altaEmitida, puente: puente };
+    sinExcel: sinExcel, formularioViejo: formularioViejo, enAlmacen: enAlmacen, nombreArchivo: nombreArchivo, rutaTicket: rutaTicket, yaExiste: yaExiste, altaEmitida: altaEmitida, puente: puente };
   if (typeof window === 'undefined' || !window.UN) { if (typeof module !== 'undefined') module.exports = CALC; return; }
 
   /* ======================= pantalla ======================= */
@@ -3439,7 +3448,12 @@
         var uv = vent.closest('.u-ventana'); if (uv) uv.scrollTop = x.arriba;
         if (x.alVolver) x.alVolver();
       }
-      /** T0627 · Los datos de la empresa para sus facturas (la fila de EMPRESA; si no hay, se crea al guardar). T0726: alVolver, encima de una factura. */
+      /**
+       * T0627 · Los datos de la empresa para sus facturas (la fila de EMPRESA; si no hay, se crea al guardar). T0726: alVolver,
+       * encima de una factura.
+       * T1155 · Al guardar se vuelve a leer la fila y solo van los campos que se han cambiado aquí: una ventana abierta hace rato
+       * no borra lo guardado desde otra ni crea otra fila. Si hay datos más nuevos, no guarda: los enseña y lo dice.
+       */
       function formEmpresa(alVolver) {
         if (alVolver) apartar(alVolver);
         var e = empresaAhora() || {};
@@ -3457,15 +3471,40 @@
           c('Pie de la factura (opcional)', 'PIE', '<textarea id="e-PIE" rows="2">%v</textarea>', 'u-ancho') + '</div>' +
           '<p class="u-error" role="alert" hidden></p><div class="n-botones"><button type="button" class="u-btn u-btn-accion" id="e-guardar">Guardar</button><button type="button" class="u-btn" data-cerrar>' + (alVolver ? 'Volver a la factura' : 'Cancelar') + '</button></div>',
         function () {
+          var NOMBRES = { NOMBRE: 'el nombre', NIF: 'el CIF', DIRECCION: 'la dirección', EMAIL: 'el email', TELEFONO: 'el teléfono', WEB: 'la web', FORMA_PAGO: 'la forma de pago', PIE: 'el pie', IBAN: 'el IBAN' };
+          var campos = Object.keys(NOMBRES).filter(function (k) { return vent.querySelector('#e-' + k); });
+          var enPantalla = function () { var v = {}; campos.forEach(function (k) { v[k] = val('e-' + k); }); return v; };
+          var ensenaba = enPantalla(), leida = Object.assign({}, e); // copia: la fila de la capa de tablas cambia por detrás
+          /** Los datos más nuevos, a la pantalla: los campos sin tocar se ponen al día; los que se han escrito aquí se quedan. */
+          function alDia(x, ahora) {
+            var suyos = x.nuevos.filter(function (k) { return x.tocados.indexOf(k) >= 0; });
+            x.nuevos.forEach(function (k) {
+              var c = vent.querySelector('#e-' + k), mio = c.value;
+              c.value = ahora && ahora[k] != null ? String(ahora[k]) : '';
+              ensenaba[k] = val('e-' + k);
+              if (suyos.indexOf(k) >= 0) c.value = mio;
+            });
+            leida = Object.assign({}, ahora);
+            if (!x.tocados.length) limpia = escrito(); // sin nada suyo, cerrar no pregunta
+            verError(['Había datos más nuevos, guardados desde otra ventana, y ya están aquí. No se ha guardado nada todavía: revísalos y vuelve a guardar.'].concat(suyos.map(function (k) {
+              return 'Has cambiado ' + NOMBRES[k] + ' y ahora ' + (ensenaba[k] ? 'es «' + ensenaba[k] + '»' : 'está vacío') + ': si guardas, se queda lo que has escrito tú.';
+            })));
+          }
           vent.querySelector('#e-guardar').onclick = function () {
-            var nv = {};
-            ['NOMBRE', 'NIF', 'DIRECCION', 'EMAIL', 'TELEFONO', 'WEB', 'FORMA_PAGO', 'PIE'].concat(d.colsEmp.indexOf('IBAN') >= 0 ? ['IBAN'] : []).forEach(function (k) { nv[k] = val('e-' + k); });
+            var nv = enPantalla(), escrito = Object.assign({}, nv);
             nv.NIF = nv.NIF.toUpperCase().replace(/\s+/g, '');
             if (nv.EMAIL && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(nv.EMAIL)) { verError(['El email no parece bien escrito.']); return; }
             if ('IBAN' in nv) { var ib = iban(nv.IBAN); if (!ib.ok) { verError(['El IBAN no cuadra: revisa que esté entero y sin cambiar ningún número.']); return; } nv.IBAN = ib.texto; }
             // T0726: se cierra con los datos ya guardados: si vuelve a una factura, ya los tiene.
-            guardarEn(this, function () { var e0 = empresaAhora(); return e0 && e0.ID ? T.actualizar('EMPRESA', e0.ID, cambios(e0, nv)) : T.crear('EMPRESA', nv); },
-              function () { if (ctx.abierta()) ctx.aviso('Datos de tu empresa guardados en el Excel.'); });
+            guardarEn(this, function () {
+              return Promise.resolve(T.refrescar ? T.refrescar(['EMPRESA'], true) : null).then(function () {
+                var ahora = (T.filas('EMPRESA') || [])[0] || null, x = formularioViejo(ensenaba, escrito, leida, ahora);
+                if (x.nuevos.length) { if (vent.querySelector('#e-guardar')) alDia(x, ahora); throw { cancelado: true }; }
+                if (!x.tocados.length) return false;
+                var c = {}; x.tocados.forEach(function (k) { c[k] = nv[k]; });
+                return ahora ? T.actualizar('EMPRESA', ahora.ID, c) : T.crear('EMPRESA', c);
+              });
+            }, function (r) { if (ctx.abierta()) ctx.aviso(r === false ? 'No has cambiado nada: tus datos siguen como estaban.' : 'Datos de tu empresa guardados en el Excel.'); });
           };
         }, true);
       }
