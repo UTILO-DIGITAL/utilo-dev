@@ -4,10 +4,10 @@
    "tarea": "",
    "titulo": "Lo fusionado (aún no publicado)",
    "pr": null,
-   "commit": "126328b5",
-   "ultimo": "Merge pull request #829 from UTILO-DIGITAL/T1161-despertar-en-segundos",
+   "commit": "c7e46889",
+   "ultimo": "Merge pull request #830 from UTILO-DIGITAL/T1160-bajar-solo-lo-que-cambia",
    "quien": "",
-   "fecha": "2026-12-29T12:50:27.896Z",
+   "fecha": "2026-12-29T13:19:08.928Z",
    "toca": [],
    "comun": false,
    "paginas": [
@@ -548,7 +548,8 @@
      "20261228150000_supercopa.sql",
      "20261228191501_partidos_sin_equipos.sql",
      "20261228191502_rentabilidad_temporadas.sql",
-     "20261229100000_extracto_rapido.sql"
+     "20261229100000_extracto_rapido.sql",
+     "20261229140000_al_dia.sql"
     ],
     "telas": [
      "20261105150000_latido.sql",
@@ -609,7 +610,9 @@
      "20261227220002_factura_sin_fecha_futura.sql",
      "20261227230000_borrar_con.sql",
      "20261229100000_me_gusta_ipad.sql",
-     "20261229110000_avisos.sql"
+     "20261229110000_avisos.sql",
+     "20261229140000_al_dia.sql",
+     "20261229140100_al_dia_telas.sql"
     ],
     "utilo": [
      "20261105150000_latido.sql",
@@ -689,7 +692,9 @@
      "20261228174645_economia_tablas.sql",
      "20261228174646_economia.sql",
      "20261228174647_economia_datos.sql",
-     "20261229100000_posponer.sql"
+     "20261229100000_posponer.sql",
+     "20261229140000_al_dia.sql",
+     "20261229140100_al_dia_utilo.sql"
     ]
    },
    "rama": "main"

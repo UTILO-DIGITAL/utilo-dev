@@ -1072,7 +1072,8 @@
       var c = s.cifra, t = tablas(), espera = 0;
       var refs = Object.keys(c.refs || {}).map(function (k) { return c.refs[k]; }); // T0751: para saber sus nombres
       t.leer(tablasCifra(c).concat(refs)).then(function () { contarCifras(c.tabla); }, function () {});
-      if (c.directo && c.directo.length && window.UG && typeof window.UG.enDirecto === 'function') {
+      // T1160: con toda la app en directo, su tabla ya se pone al día sola (y «cambio» vuelve a contar).
+      if (!(cred && cred.directo) && c.directo && c.directo.length && window.UG && typeof window.UG.enDirecto === 'function') {
         var d = window.UG.enDirecto(c.directo, function () {
           if (espera) return;
           espera = setTimeout(function () { espera = 0; if (T === t) t.refrescar([c.tabla], true).then(function () { contarCifras(c.tabla); }, function () {}); }, 800);
@@ -1084,7 +1085,7 @@
 
   /* ---------- T0777 · toda la app en directo ----------
    * Con Supabase y «directo» en el montaje (config.json · nucleo.directo: true; montar.js pone las tablas de la base que usan
-   * sus secciones, todas en la publicación de Realtime), lo que se cambia en otro aparato sale aquí en un segundo, sin tocar
+   * sus secciones, todas en la publicación de Realtime; T1160: y las de las vistas que lo dicen en vistas.json), lo que se cambia en otro aparato sale aquí en un segundo, sin tocar
    * nada: el marco escucha esas tablas y, de las que ya tiene en la copia, vuelve a leer la que ha cambiado; tablas.js avisa
    * con «cambio» y la sección abierta se repinta, como al volver a la pestaña. Varios avisos seguidos (una factura con sus
    * líneas), una sola lectura; tras un corte de la conexión ('*'), todas. Mientras hay un cambio propio guardándose, espera:
@@ -1102,14 +1103,17 @@
   }
   /**
    * T0777 · Lo de enDirectoTodo, sin el navegador (para las pruebas). o: { mapa: { tabla de la base: TABLA },
+   * T1160: o una lista, [TABLA, VISTA…], si una vista sale de ella;
    * enDirecto(bases, f) → { cerrar } (UG.enDirecto: f(base) por cada cambio y f('*') tras un corte), copia() → la copia de
-   * las tablas de ahora (si cambia, lo que llegue ya no es suyo), poner/quitar (setTimeout/clearTimeout), ms (600) }.
+   * las tablas de ahora (si cambia, lo que llegue ya no es suyo), poner/quitar (setTimeout/clearTimeout), ms (60), pausa (400) }.
+   * T1160 · El primer aviso se lee casi en el acto (ms, para juntar los de un mismo cambio); los que llegan mientras se lee, en
+   * otra lectura al acabar, con una pausa entre las dos para que una ráfaga no cargue la base.
    * → { cerrar } o null (sin tablas o sin Realtime).
    */
   function escucharTodo(o) {
     var mapa = o.mapa || {}, bases = Object.keys(mapa);
     if (!bases.length || typeof o.enDirecto !== 'function') return null;
-    var t = o.copia(), pend = {}, espera = 0, cerrada = false, ms = o.ms || 600;
+    var t = o.copia(), pend = {}, espera = 0, cerrada = false, ms = o.ms || 60, pausa = o.pausa || 400, leyendo = false;
     var poner = o.poner || setTimeout, quitar = o.quitar || clearTimeout;
     function leer() {
       espera = 0;
@@ -1117,14 +1121,18 @@
       if (t.pendientes()) { espera = poner(leer, ms); return; }      // un cambio propio guardándose: después
       var ns = Object.keys(pend).filter(function (n) { return t.tiene(n); }); // lo que aún no se ha abierto se leerá al abrirlo
       pend = {};
-      if (ns.length) t.refrescar(ns, true).catch(function () {});
+      if (!ns.length) return;
+      leyendo = true;
+      var fin = function () { leyendo = false; if (!cerrada && Object.keys(pend).length && !espera) espera = poner(leer, pausa); };
+      t.refrescar(ns, true).then(fin, fin);
     }
+    function apuntar(b) { [].concat(mapa[b]).forEach(function (n) { pend[n] = 1; }); }
     var d = o.enDirecto(bases, function (b) {
       if (cerrada) return;
-      if (b === '*') bases.forEach(function (x) { pend[mapa[x]] = 1; });
-      else if (mapa[b]) pend[mapa[b]] = 1;
+      if (b === '*') bases.forEach(apuntar);
+      else if (mapa[b]) apuntar(b);
       else return;
-      if (!espera) espera = poner(leer, ms);
+      if (!espera && !leyendo) espera = poner(leer, ms);
     });
     if (!d) return null;
     return { cerrar: function () { cerrada = true; if (espera) quitar(espera); espera = 0; try { d.cerrar(); } catch (e) {} } };
@@ -1710,6 +1718,8 @@
       ponerTitulo: function (t) { if (actual === s.id) $('n-titulo').textContent = t; },
       abierta: function () { return actual === s.id; },
       // T0386: con Supabase, enDirecto(tablas, f): f(tabla) en cuanto cambia algo en esas tablas de la base (null si no se puede).
+      // T1160 · enDirectoTodo: el marco ya pone al día las tablas de la copia en cuanto cambian; la sección no las vuelve a leer.
+      enDirectoTodo: !!(cred && cred.directo),
       enDirecto: window.UG && typeof window.UG.enDirecto === 'function' ? function (ts, f) { return window.UG.enDirecto(ts, f); } : null,
       mirar: window.UG && typeof window.UG.mirar === 'function' ? function (persona) { return mirar(s, persona); } : null // T1125
     };

@@ -117,6 +117,13 @@
     }, function (e) { renovando = null; throw e; });
     return renovando;
   }
+  /** T1160 · ¿Se puede pedir algo ya, sin renovar antes la sesión? Al volver a la app, renovarla con la red dormida se quedaría
+   *  colgado, y con ella todo lo demás (T0987). */
+  function sesionLista() {
+    if (S.sesionLocal) return true;
+    var s = leer();
+    return !renovando && !!s && !!s.access_token && s.expires_at - 60 > ahora();
+  }
   function accesoError(m) { var e = new Error(m); e.acceso = true; return e; }
 
   /**
@@ -357,7 +364,7 @@
   });
   var sb = null;
   function capa() {
-    if (!sb) sb = window.US.crear({ url: URL_SB, clave: P.clave, token: token, esquema: M.esquema, funciones: funciones.concat(['mi_acceso', 'mi_equipo']), servidor: servidor, cubos: cubos,
+    if (!sb) sb = window.US.crear({ url: URL_SB, clave: P.clave, token: token, esquema: M.esquema, funciones: funciones.concat(['mi_acceso', 'mi_equipo']), servidor: servidor, cubos: cubos, lista: sesionLista, // T1160
       fetch: function (u, x) { return fetch(u, x); } }); // el de la página (en las pruebas, el del navegador falso)
     return sb;
   }
