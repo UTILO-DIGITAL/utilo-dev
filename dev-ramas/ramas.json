@@ -4,10 +4,10 @@
    "tarea": "",
    "titulo": "Lo fusionado (aún no publicado)",
    "pr": null,
-   "commit": "3ca1725f",
-   "ultimo": "Merge pull request #837 from UTILO-DIGITAL/T1169-ligas-rapido",
+   "commit": "e4dfe7eb",
+   "ultimo": "Merge pull request #836 from UTILO-DIGITAL/T1167-fotos-originales-privadas",
    "quien": "",
-   "fecha": "2026-12-29T17:04:34.141Z",
+   "fecha": "2026-12-29T17:12:45.652Z",
    "toca": [],
    "comun": false,
    "paginas": [
@@ -617,7 +617,8 @@
      "20261229140000_al_dia.sql",
      "20261229140100_al_dia_telas.sql",
      "20261229160000_seguridad.sql",
-     "20261229170000_al_dia_persona.sql"
+     "20261229170000_al_dia_persona.sql",
+     "20261229180000_fotos_originales.sql"
     ],
     "utilo": [
      "20261105150000_latido.sql",
