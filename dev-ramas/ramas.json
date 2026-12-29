@@ -6021,9 +6021,9 @@
  },
  "bases": {
   "konamigas": {
-   "rama": "T1053-rentabilidad-temporadas",
-   "commit": "89fad324",
-   "fecha": "2026-12-28T20:11:46.992Z",
+   "rama": "T1159-extracto-rapido",
+   "commit": "922aebfc",
+   "fecha": "2026-12-29T09:58:12.807Z",
    "migraciones": [
     "20261105150000_latido.sql",
     "20261105170000_acceso.sql",
@@ -6190,7 +6190,8 @@
     "20261228120100_unir_fichas.sql",
     "20261228150000_supercopa.sql",
     "20261228191501_partidos_sin_equipos.sql",
-    "20261228191502_rentabilidad_temporadas.sql"
+    "20261228191502_rentabilidad_temporadas.sql",
+    "20261229100000_extracto_rapido.sql"
    ]
   },
   "utilo": {
