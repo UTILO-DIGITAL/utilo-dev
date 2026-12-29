@@ -3945,10 +3945,10 @@
    "tarea": "T1109",
    "titulo": "Las copias de Telas, en el Drive de Marta, y la plantilla de contrato v2",
    "pr": 817,
-   "commit": "eddff3d7",
-   "ultimo": "T1109: Al día con main (T1150, T1156)",
+   "commit": "7a237bc4",
+   "ultimo": "T1109: Al día con main (T1140, T1155): un toque ya no se pierde si llegan datos (C-14)",
    "quien": "Javi Canela",
-   "fecha": "2026-12-29T09:13:44.546Z",
+   "fecha": "2026-12-29T09:56:28.714Z",
    "toca": [
     "telas"
    ],
@@ -4205,6 +4205,7 @@
       "web/konamigas/competiciones/datos.js",
       "web/konamigas/competiciones/historia.js",
       "web/konamigas/competiciones/montaje.js",
+      "web/konamigas/competiciones/plano.js",
       "web/konamigas/competiciones/publica.css",
       "web/konamigas/competiciones/publica.js",
       "web/konamigas/competiciones/tela.js",

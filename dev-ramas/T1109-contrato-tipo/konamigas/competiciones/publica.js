@@ -5,10 +5,10 @@
  * equipo (con su plantilla en un perchero) y la de un partido. Maqueta aprobada por Javi. La abre nucleo/publica-supabase.js
  * (KANBAN.pantalla) y las cuentas son las de la sección Ligas (def.calc), a través de datos.js; los textos, en textos.js; las
  * camisetas, en tela.js. Las historias de Instagram (T1138) las dibuja
- * historia.js. Aquí solo se pinta.
+ * historia.js, y el plano del colegio con el camino a la pista (T1140), plano.js. Aquí solo se pinta.
  *
  * Cada pantalla tiene su dirección, para compartirla y volver atrás: #partidos, #clasificacion, #goleadoras, #equipo-IE…,
- * #historia-…, #jugadora-IE…-IJ…, #partido-PAR… (y ?partido=PAR…, la de antes). El equipo que se sigue se queda en este dispositivo (kn_mio).
+ * #historia-…, #jugadora-IE…-IJ…, #partido-PAR…, #partido-PAR…-pista (la ficha, en su plano) (y ?partido=PAR…, la de antes). El equipo que se sigue se queda en este dispositivo (kn_mio).
  */
 (function () {
   'use strict';
@@ -314,7 +314,7 @@
     return pestanas('') + '<div class="w"><section class="portada oscuro"><div class="feq"><div><h1>' + esc(M.nombre(id)) + '</h1><p>' + (M.deQuien(id) ? esc(di(L.juegaDe, { X: M.deQuien(id) })) + ' ' : '') + esc(l.nombre + (l.kopa && e.ID_LIGA !== l.id ? ', ' + M.grupo(e.ID_LIGA) : '') + '.' + va + (e.ESTADO === 'Baja' ? ' ' + L.baja + '.' : '')) + '</p>' +
       (yo ? '<p class="ya">' + esc(L.esTuEquipo) + ' <button type="button" class="lnk" data-dejar>' + esc(L.quitar) + '</button></p>' : e.ESTADO === 'Baja' ? '' : '<button type="button" class="btn" data-seg="' + esc(M.club(id)) + '">' + esc(L.esMio) + '</button><small>' + esc(L.teSaldra) + '</small>') + (e.ESTADO === 'Baja' ? '' : enlaceEq(id, '', 'btn his-eq')) + '</div><div class="cm">' + camiseta(id) + '</div></div>' +
       (p ? '<div class="sig"><h2>' + esc(L.proximo) + '</h2><div><p class="gr">' + esc(M.largo(p.FECHA)) + '<br>' + esc(M.hora(p)) + '</p><p class="con">' + di(esc(L.contraX), { X: otro.id ? '<a class="nom" href="#equipo-' + esc(otro.id) + '">' + esc(M.nombre(otro.id)) + '</a>' : '<b class="nom">' + esc(otro.txt) + '</b>' }) +
-        '<small>' + esc([M.campo(p), inst && inst.nombre].filter(Boolean).join(', ')) + '</small></p><a class="btn ac" href="#partido-' + esc(p.ID) + '">' + esc(L.verPartido) + '</a></div></div>' : '') + '</section>' + suTemporada(id) +
+        '<small>' + (M.pista(p) ? '<a href="#partido-' + esc(p.ID) + '-pista">' + esc(M.campo(p)) + '</a>' + esc(', ' + inst.nombre) : esc([M.campo(p), inst && inst.nombre].filter(Boolean).join(', '))) + '</small></p><a class="btn ac" href="#partido-' + esc(p.ID) + '">' + esc(L.verPartido) + '</a></div></div>' : '') + '</section>' + suTemporada(id) +
       (yo ? '<section class="invita"><div><h2>' + esc(di(L.juegasEn, { X: M.nombre(id) })) + '</h2><p>' + esc(L.enPortal) + '</p></div><a class="btn" href="' + esc(IR.portal || '../plataforma/') + '">' + esc(L.entrarPortal) + '</a></section>' : '') +
       '<div class="dos"><div>' + (fut.length ? panel(L.calendario, pars(fut.map(function (x) { return fila(x, id); })) + '<button type="button" class="lnk" data-ics="' + esc(id) + '">' + esc(L.aMovil) + '</button>') : '') +
       (tiene ? panel(l.kopa ? M.grupo(e.ID_LIGA) : L.clasificacion, tabla(e.ID_LIGA, { cerca: id }) + '<button type="button" class="lnk" data-cl="' + esc(l.id) + '" data-kopa="grupos">' + esc(L.verEntera) + '</button>') : '') + '</div><div>' +
@@ -383,13 +383,41 @@
     };
     return panel(L.quienMarco, '<div class="marcan">' + col(A, p.ID_INSCRIPCION_LOCAL) + col(B, p.ID_INSCRIPCION_VISITANTE) + '</div>');
   }
+  // El plano del colegio (T1140): { id (del partido), suya (su pista), ve (la que enseña), e (el dibujo) }. Se mueve una vez por partido.
+  var PLN = null, visto = '';
+  function nomPista(x) { return di(L.plano.pista, { P: x }); }
+  function dePista(x) { var l = L.plano; return l.colegio + '. ' + l[window.KN_PLANO.PISTAS[window.KN_PLANO.CUAL[x]].s] + '.'; }
+  function planoDe(p) {
+    var x = window.KN_PLANO ? M.pista(p) : '';
+    if (!x) return '';
+    return '<section class="donde oscuro" id="pista" data-plano="' + esc(p.ID) + '"><div class="dtx"><div aria-live="polite"><h2 class="t3">' + esc(nomPista(x)) + '</h2><p>' + esc(dePista(x)) + '</p></div><button type="button" class="lnk" data-otra>' + esc(L.plano.otra) + '</button></div>' +
+      '<div class="plano"></div><a class="osm" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">' + esc(L.plano.de) + '</a></section>';
+  }
+  /** Enseña una pista: la suya o, para situarse, la que se toque; el botón devuelve a la suya. */
+  function verPista(x) {
+    var s = $('.donde');
+    PLN.ve = x;
+    s.querySelector('h2').textContent = nomPista(x);
+    s.querySelector('p').textContent = dePista(x);
+    s.querySelector('[data-otra]').textContent = x === PLN.suya ? L.plano.otra : di(L.plano.volver, { P: PLN.suya });
+  }
+  /** Tras pintar la ficha: el dibujo. Si solo han llegado datos, sigue en la pista que se miraba y sin volver a moverse. */
+  function ponPlano(antes) {
+    var s = $('.donde'), id = s && s.getAttribute('data-plano');
+    if (!s) return;
+    var suya = M.pista(M.partido(id)), ve = antes && antes.id === id && antes.suya === suya ? antes.ve : suya;
+    PLN = { id: id, suya: suya, ve: ve };
+    PLN.e = window.KN_PLANO.crear(s.querySelector('.plano'), { pista: ve, textos: L.plano, nombre: nomPista, vista: visto === id, alTocar: function (x) { verPista(x); PLN.e.pon(x); } });
+    if (ve !== suya) verPista(ve);
+  }
+  function quitaPlano() { var x = PLN; if (x) { if (x.e.visto()) visto = x.id; x.e.quita(); } PLN = null; return x; }
   V.partido = function (id) {
     var p = M.partido(id), l = p && M.liga(p.ID_LIGA);
     if (!p || !l || (!p.ID_INSCRIPCION_LOCAL && !p.ID_INSCRIPCION_VISITANTE && !p.FASE)) return noEsta();
     var fut = M.porJugar(p), a = p.ID_INSCRIPCION_LOCAL, b = p.ID_INSCRIPCION_VISITANTE, i = M.instalacion(p), av = M.aviso(p), A = a && M.fila(a), B = b && M.fila(b), h, jor = M.jornada(p);
     var donde = [fut || p.ESTADO === 'Libre' ? '' : M.campo(p), i && i.nombre].filter(Boolean).join(', ');
     h = pestanas('') + '<div class="w"><section class="portada oscuro proximo"><h1>' + esc(M.largo(p.FECHA)) + '</h1><p class="cuando">' + esc(l.nombre + (jor ? ', ' + jor.charAt(0).toLowerCase() + jor.slice(1) : '') + '.' + (donde ? ' ' + donde + '.' : '')) + '</p>' + versus(p, true) + (av ? '<p class="nota">' + esc(av) + '</p>' : '') +
-      '<div class="fila c">' + (fut && p.HORA ? '<button type="button" class="btn ac" data-ics-p="' + esc(p.ID) + '">' + esc(L.aCalendario) + '</button>' : '') + (i && i.mapa && fut ? '<a class="lnk" href="' + esc(i.mapa) + '" target="_blank" rel="noopener">' + esc(L.comoLlegar) + '</a>' : '') + '<button type="button" class="lnk" data-comparte="' + esc(p.ID) + '">' + esc(L.compartir) + '</button>' + enlaceHis(p) + '</div><p class="aviso" role="status"></p></section>' + quienMarco(p);
+      '<div class="fila c">' + (fut && p.HORA ? '<button type="button" class="btn ac" data-ics-p="' + esc(p.ID) + '">' + esc(L.aCalendario) + '</button>' : '') + (i && i.mapa && fut ? '<a class="lnk" href="' + esc(i.mapa) + '" target="_blank" rel="noopener">' + esc(L.comoLlegar) + '</a>' : '') + '<button type="button" class="lnk" data-comparte="' + esc(p.ID) + '">' + esc(L.compartir) + '</button>' + enlaceHis(p) + '</div><p class="aviso" role="status"></p></section>' + planoDe(p) + quienMarco(p);
     if (A && B && !l.copa && (A.pj || B.pj)) {
       var F = function (t, x, y) { return '<tr><td>' + x + '</td><th scope="row">' + esc(t) + '</th><td>' + y + '</td></tr>'; }, pos = function (e) { var n = M.puesto(e.id); return n ? M.ord(n) : '–'; };
       h += panel(fut ? L.comoLlegan : L.comoVan, '<table class="cara"><thead><tr><th scope="col">' + esc(M.nombre(a)) + '</th><th></th><th scope="col">' + esc(M.nombre(b)) + '</th></tr></thead><tbody>' + F(L.puesto, pos(A), pos(B)) + F(L.pts, A.pts, B.pts) + F(L.aFavor, A.gf, B.gf) + F(L.enContra, A.gc, B.gc) +
@@ -524,6 +552,8 @@
   function vista() {
     var h = decodeURIComponent(location.hash.slice(1)), x = /^(equipo|partido)-([\w-]+)$/.exec(h), j = /^jugadora-(\w+)-(\w+)$/.exec(h);
     var s = /^historia-(partido|clasificacion|goleadoras|evolucion|temporada)(?:-(\w+))?(?:-(\w+))?$/.exec(h);
+    var pi = /^partido-(\w+)-pista$/.exec(h);
+    if (pi) return { v: 'partido', id: pi[1], pista: true };
     if (s) return s[1] === 'partido' ? { v: 'historia', que: s[1], id: s[2], eq: s[3] || '' } : { v: 'historia', que: s[1], eq: s[2] || '' };
     if (j) return { v: 'equipo', id: j[1], ij: j[2] };
     if (x) return { v: x[1], id: x[2] };
@@ -547,28 +577,32 @@
   var alturas = {}, pulsado = false, antes = null;
   /** igual: se queda donde está (un filtro, un botón, un dato que llega); si no, es otra pantalla y empieza arriba. */
   function pinta(igual) {
-    var x = vista(), y = window.scrollY, f = igual && firma(document.activeElement), kk = igual && R ? R.js[R.k] : null;
+    var x = vista(), y = window.scrollY, f = igual && firma(document.activeElement), kk = igual && R ? R.js[R.k] : null, pl = quitaPlano();
     R = null;
     m.innerHTML = V[x.v](x.id, kk ? kk.ID : x.ij, x);
     m.removeAttribute('aria-busy');
     if (x.v === 'equipo' && M.equipo(x.id)) leerEquipo(x.id);
     if (x.v === 'historia') haz(x);
     if (R) cuelga(R.ini);
+    ponPlano(igual && pl);
     var t = $('.dias'), a = t && (t.querySelector('[aria-pressed=true]') || t.querySelector('button:not(.ju)'));
     if (a) t.scrollLeft = a.offsetLeft - (window.innerWidth > 760 ? 230 : 0);
     titulo(x); pie();
     if (f) { var el = null; try { el = m.querySelector(f); } catch (e) { /* sin foco */ } if (el) el.focus({ preventScroll: true }); }
     if (igual) window.scrollTo(0, y);
     else if (x.ij && R) $('#plantilla').scrollIntoView();
+    else if (x.pista && PLN) $('#pista').scrollIntoView({ block: 'center' });
   }
   /** Han llegado datos: se vuelve a pintar sin mover nada; si se está escribiendo en el buscador, al acabar. */
-  var pend = null;
+  var pend = null, dedo = 0; // dedo: hasta cuándo se espera a que acabe un toque (T1140)
   function alDia() {
     clearTimeout(pend);
     pend = setTimeout(function () {
       var q = document.getElementById('q');
       modelo();
       if (q && (q.value || document.activeElement === q)) { if (q.value) sugerir(); pend = setTimeout(alDia, 4000); return; }
+      // Con el dedo en un enlace no se pinta: el enlace se cambiaría por otro y el toque se perdería.
+      if (Date.now() < dedo) { pend = setTimeout(alDia, 60); return; }
       if (arrastra || /^SELECT$/.test((document.activeElement || {}).tagName || '')) { pend = setTimeout(alDia, 1500); return; }
       pinta(true);
     }, 60);
@@ -613,6 +647,7 @@
       if (h('his-comparte') || h('his-baja') || h('his-enlace')) return comparteHis(b, vista());
       if (h('kopa')) S.kopa = g('kopa');
       else if (h('k')) return cuelga(+g('k'));
+      else if (h('otra')) { if (PLN.ve === PLN.suya) return PLN.e.otra(); verPista(PLN.suya); return PLN.e.pon(PLN.suya); }
       else if (h('mueve')) return cuelga(R.k + +g('mueve'));
       else if (h('quita')) { S.eq = ''; S.l = ''; }
       else if (h('limpia')) { limpiar(); S.temp = ''; S.ab = false; modelo(); }
@@ -655,6 +690,10 @@
       }
       if (R && ev.target.closest('.rack') && /^Arrow(Left|Right)$/.test(ev.key)) { ev.preventDefault(); cuelga(R.k + (ev.key === 'ArrowLeft' ? -1 : 1)); }
     });
+    // Un toque dura hasta que llega su clic, un poco después de soltar; si no se sabe cuándo se suelta, segundo y medio.
+    document.addEventListener('pointerdown', function () { dedo = Date.now() + 1500; }, true);
+    document.addEventListener('pointerup', function () { dedo = Date.now() + 100; }, true);
+    document.addEventListener('pointercancel', function () { dedo = 0; }, true);
     // El perchero, arrastrando con el dedo o el ratón; al soltar no cuenta como un toque.
     m.addEventListener('pointerdown', function (ev) { arrastra = R && ev.target.closest('.rack') ? { x: ev.clientX, k: R.k, mov: false } : null; });
     document.addEventListener('pointermove', function (ev) { if (!arrastra || !R) return; var n = arrastra.k - Math.round((ev.clientX - arrastra.x) / 46); if (n !== R.k) { arrastra.mov = true; cuelga(n); } });
@@ -673,7 +712,7 @@
       var nueva = pulsado, x = vista();
       pulsado = false;
       pinta();
-      if (!(x.ij && R)) window.scrollTo(0, nueva ? 0 : alturas[location.hash] || 0);
+      if (!(x.ij && R) && !(x.pista && PLN && nueva)) window.scrollTo(0, nueva ? 0 : alturas[location.hash] || 0);
     });
   }
 

@@ -223,7 +223,14 @@
       return isFinite(num(p.JORNADA)) ? di(L.jornada, { N: num(p.JORNADA) }) : '';
     };
     M.campo = function (p) { var c = cam[p.ID_CAMPO]; return c ? String(c.NOMBRE || c.ABREVIACION || '') : ''; };
-    M.instalacion = function (p) { var c = cam[p.ID_CAMPO], i = c && ins[c.ID_INSTALACION]; return i ? { nombre: String(i.NOMBRE_CORTO || i.NOMBRE || ''), direccion: String(i.DIRECCION || ''), mapa: /^https:\/\//i.test(String(i.UBICACION_URL || '')) ? i.UBICACION_URL : '' } : null; };
+    /** El colegio del que hay plano (T1140): en los datos, «SCS»; aquí, por su nombre. Los ID cambian de una base a otra. */
+    function colegio(i) { return !!i && [i.NOMBRE_CORTO, i.NOMBRE].some(function (n) { return /^scs$|sagra(do cora|t cor)/.test(llano(n)); }); }
+    M.instalacion = function (p) { var c = cam[p.ID_CAMPO], i = c && ins[c.ID_INSTALACION]; return i ? { nombre: colegio(i) ? L.plano.colegio : String(i.NOMBRE_CORTO || i.NOMBRE || ''), direccion: String(i.DIRECCION || ''), mapa: /^https:\/\//i.test(String(i.UBICACION_URL || '')) ? i.UBICACION_URL : '' } : null; };
+    /** La pista del plano en la que se juega: 'Fuente', 'Bar', 'Jaula' o 'Cemento' («Jaula (FREE)» es la Jaula); '' si no hay partido por jugar o es en otro sitio. */
+    M.pista = function (p) {
+      var c = cam[p.ID_CAMPO], n = c && colegio(ins[c.ID_INSTALACION]) && M.porJugar(p) ? llano(M.campo(p)).replace(/\(.*?\)|^(campo|pista)\s/g, '').trim() : '';
+      return ['Fuente', 'Bar', 'Jaula', 'Cemento'].filter(function (x) { return x.toLowerCase() === n; })[0] || '';
+    };
     M.hora = function (p) { return String(p.HORA || '').slice(0, 5) || '--:--'; };
     M.penaltis = function (p) { return C.conMarcador(p) && isFinite(num(p.PENALTIS_LOCAL)) && isFinite(num(p.PENALTIS_VISITANTE)) ? di(L.penaltis, { A: num(p.PENALTIS_LOCAL), B: num(p.PENALTIS_VISITANTE) }) : ''; };
     /** Lo del medio de un partido: { grande (el marcador, la hora o «–»), chico }. */
