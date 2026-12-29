@@ -5338,9 +5338,9 @@
  },
  "bases": {
   "konamigas": {
-   "rama": "T1159-extracto-rapido",
-   "commit": "922aebfc",
-   "fecha": "2026-12-29T09:58:12.807Z",
+   "rama": "main y las ramas abiertas",
+   "commit": "504c6715",
+   "fecha": "2026-12-29T11:42:52.180Z",
    "migraciones": [
     "20261105150000_latido.sql",
     "20261105170000_acceso.sql",
