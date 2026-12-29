@@ -378,22 +378,51 @@
   }
 
   /**
-   * T0438 · La etiqueta de una tarjeta con lo que pide mirarse en GitHub (lo de la función del servidor acciones para esa
-   * tarea): { tono: 'mal'|'va', texto } o null. En verde no sale nada: es lo normal. Lo que falla, antes que lo que está en
-   * marcha; el agente, antes que «Pruebas».
+   * T0438, T1162 · Lo que dice una tarjeta de cómo va en GitHub, en una frase: { tono: 'mal'|'va'|'bien', texto, detalle } o null.
+   * a: lo de la función del servidor acciones para esa tarea, con lo último que ha avisado GitHub (conAviso). Lo que falla, antes
+   * que lo que está en marcha; el agente, antes que las pruebas. revisar: espera la revisión; solo entonces dice que se puede
+   * fusionar (en las demás, en verde, nada).
    */
-  function etiquetaGithub(a, ahora) {
+  function etiquetaGithub(a, ahora, revisar) {
     if (!a) return null;
-    var min = function (x) { var d = Date.parse(x && x.desde); return isNaN(d) ? '' : ' · ' + Math.max(0, Math.round((ahora - d) / 6e4)) + ' min'; };
-    var paso = function (x) { return x && x.paso ? ' · ' + String(x.paso).split(' · ').pop() : ''; };
+    var min = function (x) { var d = Date.parse(x && x.desde); return isNaN(d) ? '' : Math.max(0, Math.round((ahora - d) / 6e4)) + ' min'; };
+    var paso = function (x) { return x && x.paso ? String(x.paso).split(' · ').pop() : ''; };
     var au = a.autonomo, p = a.pruebas, pr = a.pr, dv = a.dev && a.dev.carga;
-    if (au && au.estado === 'mal') return { tono: 'mal', texto: 'Autónomo falló' + paso(au) };
-    if (p && p.estado === 'mal') return { tono: 'mal', texto: '«Pruebas» fallan' + paso(p) };
-    if (pr && pr.estado === 'abierta' && pr.conflictos) return { tono: 'mal', texto: 'Ya no se une con main' };
-    if (dv && dv.estado === 'mal') return { tono: 'mal', texto: 'La subida a DEV falló' };
-    if (au && au.estado === 'en marcha') return { tono: 'va', texto: 'Autónomo trabajando' + min(au) };
-    if (p && p.estado === 'en marcha') return { tono: 'va', texto: '«Pruebas» en marcha' + min(p) };
+    if (au && au.estado === 'mal') return { tono: 'mal', texto: 'Autónomo falló', detalle: paso(au) };
+    if (p && p.estado === 'mal') return { tono: 'mal', texto: 'Fallan las pruebas', detalle: paso(p) };
+    if (pr && pr.estado === 'abierta' && pr.conflictos) return { tono: 'mal', texto: 'Choca con main', detalle: '' };
+    if (dv && dv.estado === 'mal') return { tono: 'mal', texto: 'La subida a DEV falló', detalle: '' };
+    if (au && au.estado === 'en marcha') return { tono: 'va', texto: 'Autónomo trabajando', detalle: min(au) };
+    if (p && p.estado === 'en marcha') return { tono: 'va', texto: 'Pruebas en marcha', detalle: min(p) };
+    if (revisar && pr && pr.estado === 'abierta' && !pr.borrador && p && p.estado === 'bien') {
+      return pr.conflictos === false ? { tono: 'bien', texto: 'Se puede fusionar', detalle: '' } : { tono: 'va', texto: 'Mirando si choca con main', detalle: '' };
+    }
     return null;
+  }
+  /** T1162 · Lo de acciones (a, leído en «mirado») con lo que ha avisado GitHub (g, de github_estado): de la PR y las pruebas,
+   *  lo leído más tarde. claude: su sesión ya lo tiene. Igual que en tablero.js. */
+  function conAviso(a, mirado, g) {
+    if (!g) return a || null;
+    var nuevo = g.mirado && !(a && Date.parse(mirado) > Date.parse(g.mirado));
+    return Object.assign({}, a, nuevo ? { rama: g.rama, pr: g.pr, pruebas: g.pruebas } : {}, { claude: !!g.claude });
+  }
+  /** T1162 · ¿Una Para revisar que no se puede fusionar y que ya está arreglando su sesión? Lo que se dice de ella, o ''. Mientras,
+   *  no te espera: sale en «Lo arregla Claude» y vuelve sola. */
+  function loArregla(t, a) {
+    if (!t || t.ESTADO !== 'Para revisar' || !a || !a.claude) return '';
+    var p = a.pruebas, pr = a.pr, paso = p && p.paso ? String(p.paso).split(' · ').pop() : '';
+    if (!pr || pr.estado !== 'abierta') return '';
+    if (pr.conflictos) return 'Choca con lo último que ha entrado en main. Claude lo está uniendo.';
+    if (p && p.estado === 'mal') return 'Fallan las pruebas' + (paso ? ', en «' + paso + '»' : '') + '. Claude lo está arreglando.';
+    if (p && p.estado === 'en marcha') return 'Claude lo ha arreglado: pasando las pruebas otra vez.';
+    return '';
+  }
+  /** T1162 · Lo que dice el botón de aprobar cuando aún no se puede fusionar, o ''. */
+  function aunNo(a) {
+    var pr = a && a.pr, p = a && a.pruebas;
+    if (!pr || pr.estado !== 'abierta') return '';
+    if (pr.conflictos || (p && p.estado === 'mal')) return 'Aún no se puede fusionar';
+    return p && p.estado === 'en marcha' ? 'Esperando a las pruebas' : '';
   }
   /** T0438 · Las tarjetas por las que Para mí pregunta a GitHub: las de sesión, autónomas o con PR, en marcha o por revisar. */
   var GH_ESTADOS = ['En curso', 'Necesita tu respuesta', 'Bloqueada', 'Para revisar'];
@@ -420,7 +449,7 @@
 
   var CALC = { tandaCuenta: tandaCuenta, tandaVa: tandaVa, comercialHoy: comercialHoy, siguiente: siguiente, porque: porque, zonaComun: zonaComun, LIMITES: LIMITES,
     solicitudes: solicitudes, lanzar: lanzar, esperan: esperan, cuenta: cuenta, vuelveHoy: vuelveHoy, masTarde: masTarde, atajosDia: atajosDia, maquetas: maquetas, aplazadas: aplazadas, tocaba: tocaba, atajosAplazar: atajosAplazar, sesionDe: sesionDe, propuestaDe: propuestaDe, cambios: cambios, siguientes: siguientes, avisos: avisos, atrasadas: atrasadas, primero: primero, vencio: vencio, enCurso: enCurso, resumen: resumen, prDe: prDe, pedidoDe: pedidoDe, hace: hace, diasEntre: diasEntre, hoyIso: hoyIso,
-    incidencias: incidencias, veces: veces, enlaceDe: enlaceDe, etiquetaGithub: etiquetaGithub, conGithub: conGithub };
+    incidencias: incidencias, veces: veces, enlaceDe: enlaceDe, etiquetaGithub: etiquetaGithub, conAviso: conAviso, loArregla: loArregla, aunNo: aunNo, conGithub: conGithub };
   if (typeof window === 'undefined' || !window.UN) { if (typeof module !== 'undefined') module.exports = CALC; return; }
 
   /* ======================= pantalla ======================= */
@@ -443,6 +472,8 @@
   // T1154 · Los botones de una tarjeta: la ficha, dejarla para mañana y para otro día (ICO_CAL).
   var ICO_FICHA = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l4 4v14H6z"/><path d="M9 12h6M9 16h6"/></svg>';
   var ICO_MANANA = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h13M12 6l6 6-6 6M21 5v14"/></svg>';
+  // T1162 · Cómo va en GitHub: el dibujo cambia, no solo el color.
+  var ICO_GH = { bien: ICO_BIEN, mal: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9 9l6 6M15 9l-6 6"/></svg>', va: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>' };
   var MOTIVOS_DESCARTE = ['Ya no hace falta', 'Lo cubre otra tarea', 'El cliente no sigue'];
   var DIAS_SEM = 'dom,lun,mar,mié,jue,vie,sáb'.split(',');
   /** T1154 · «lunes 4 de enero» de aaaa-mm-dd. */
@@ -484,9 +515,13 @@
   }
 
   /** T0438 · La etiqueta de GitHub de las tarjetas (suya, para no tocar kanban.css). */
-  var CSS_GH = '.u .pm-gh{display:inline-flex;gap:5px;align-items:center;align-self:flex-start;justify-self:start;width:fit-content;max-width:100%;margin-top:6px;padding:1px 9px;border-radius:99px;' +
-    'font-size:var(--letra-p);font-weight:700;color:var(--gh-c);background:color-mix(in srgb,var(--gh-c) 12%,var(--color-superficie))}' +
-    '.u .pm-gh-mal{--gh-c:var(--estado-bl)}.u .pm-gh-va{--gh-c:var(--estado-ec)}';
+  var CSS_GH = '.u .pm-gh{display:flex;gap:var(--e2);align-items:center;margin-top:var(--e1);font-weight:700;color:var(--gh-c)}' +
+    '.u .pm-gh svg{flex:none;width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}' +
+    '.u .pm-gh small{font:400 var(--letra)/1.3 var(--fuente-texto);color:var(--color-suave)}' +
+    '.u .pm-gh-mal{--gh-c:var(--estado-bl)}.u .pm-gh-va{--gh-c:var(--estado-ec)}.u .pm-gh-bien{--gh-c:var(--color-bien)}' +
+    // T1162 · «Lo arregla Claude»: una lista, sin tarjetas; no hay nada que hacer en ella.
+    '.u .pm-arr{list-style:none;margin:0;padding:0}.u .pm-arr li{border-top:1px solid var(--color-linea)}' +
+    '.u .pm-arr a{display:block;min-height:44px;padding:var(--e2) 0;color:var(--color-texto);text-decoration:none;overflow-wrap:anywhere}.u .pm-arr b,.u .pm-arr span{display:block}.u .pm-arr span{font-size:var(--letra);color:var(--color-suave)}';
   function estilosGh() {
     if (document.getElementById('pm-gh-css')) return;
     var s = document.createElement('style');
@@ -577,9 +612,11 @@
       /** T1040 · La caja y el botón de una tarjeta: vacía, el botón aprueba (vacio); con texto, manda los cambios (lleno). */
       function decidir(t, que, ayuda, vacio, lleno) {
         var id = String(t.ID), b = borrador[id] || '', a = aprob[id] || {}, ocupado = enviando[id] || a.paso === 'mirando' || a.paso === 'aprobando';
+        var no = que === 'revisar' && !a.paso ? aunNo(GH[id]) : '';   // T1162: el botón espera; pedir cambios se puede siempre
+        if (no) vacio = no;
         return '<form class="pm-resp pm-dec" data-dec="' + que + '" data-id="' + texto(id) + '"><label class="u-oculto" for="pm-r-' + texto(id) + '">' + texto(ayuda) + '</label>' +
           '<textarea id="pm-r-' + texto(id) + '" rows="1" placeholder="' + texto(ayuda) + '"' + (ocupado ? ' disabled' : '') + '>' + texto(b) + '</textarea>' +
-          '<button class="u-btn' + (b.trim() ? ' pm-lleno' : a.paso === 'confirmar' ? ' pm-confirmar' : '') + '" type="submit" data-vacio="' + texto(vacio) + '" data-lleno="' + texto(lleno) + '"' + (ocupado ? ' disabled' : '') + '>' +
+          '<button class="u-btn' + (b.trim() ? ' pm-lleno' : a.paso === 'confirmar' ? ' pm-confirmar' : '') + '" type="submit" data-vacio="' + texto(vacio) + '" data-lleno="' + texto(lleno) + '"' + (no ? ' data-no' : '') + (ocupado || (no && !b.trim()) ? ' disabled' : '') + '>' +
           texto(enviando[id] ? 'Enviando…' : b.trim() ? lleno : vacio) + '</button></form>';
       }
       function aprobarTxt(t) {
@@ -591,25 +628,41 @@
       }
 
       /**
-       * T0438 · GitHub en las tarjetas: una etiqueta solo si algo falla o está en marcha (etiquetaGithub). Se pregunta a la
-       * función del servidor acciones por las tarjetas que se ven (conGithub; como mucho 20), al pintar si han cambiado o han
-       * pasado 5 minutos, y cada minuto mientras algo está en marcha. Si no se puede mirar, sin etiquetas: no es lo de aquí.
+       * T0438, T1162 · GitHub en las tarjetas: una frase (etiquetaGithub). GitHub avisa y la base lo apunta: github_estado() lo
+       * da al momento (en directo, gestion.github). Además se pregunta a la función del servidor acciones, por si un aviso se
+       * pierde, por las tarjetas que se ven (conGithub; como mucho 20), al pintar si han cambiado o han pasado 5 minutos, y cada
+       * minuto mientras algo está en marcha. Gana lo leído más tarde (conAviso). Si no se puede mirar, sin frase.
        */
-      var GH = {}, ghClave = '', ghCuando = 0, ghMirando = false, ghReloj = null;
+      var GH = {}, ghLeido = {}, ghMirado = '', ghAviso = {}, ghVistas = [], ghClave = '', ghCuando = 0, ghMirando = false, ghReloj = null;
       function chipGithub(t) {
-        var e = etiquetaGithub(GH[t.ID], Date.now());
-        return e ? '<span class="pm-gh pm-gh-' + e.tono + '"><span aria-hidden="true">' + window.UN.icono(e.tono === 'mal' ? 'x' : 'marcha') + '</span>' + texto(e.texto) + '</span>' : '';
+        var e = etiquetaGithub(GH[t.ID], Date.now(), t.ESTADO === 'Para revisar');
+        return e ? '<span class="pm-gh pm-gh-' + e.tono + '">' + ICO_GH[e.tono] + '<span>' + texto(e.texto) + (e.detalle ? ' <small>' + texto(e.detalle) + '</small>' : '') + '</span></span>' : '';
+      }
+      /** Junta lo leído y lo avisado; si cambia algo, se vuelve a pintar. */
+      function juntarGithub() {
+        var antes = JSON.stringify(GH), nuevo = {};
+        ghVistas.forEach(function (id) { var a = conAviso(ghLeido[id], ghMirado, ghAviso[id]); if (a) nuevo[id] = a; });
+        GH = nuevo;
+        if (JSON.stringify(GH) !== antes && ctx.abierta()) pintar();
+      }
+      /** Lo que ha avisado GitHub de las tarjetas que se ven (sin esa función, una base antigua: como antes). */
+      function avisoGithub() {
+        if (!ghVistas.length) return;
+        ctx.llamar('github_estado', [{ tareas: ghVistas }]).then(function (r) {
+          ghAviso = {};
+          (Array.isArray(r) ? r : []).forEach(function (g) { if (g && g.tarea) ghAviso[g.tarea] = g; });
+          juntarGithub();
+        }, function () {});
       }
       function mirarGithub(ids) {
         var clave = ids.join(','), enMarcha = ids.some(function (id) { var e = etiquetaGithub(GH[id], Date.now()); return e && e.tono === 'va'; });
         if (!ids.length || ghMirando || (clave === ghClave && Date.now() - ghCuando < (enMarcha ? 60000 : 300000))) return;
-        ghMirando = true; ghClave = clave; ghCuando = Date.now();
+        ghMirando = true; ghClave = clave; ghCuando = Date.now(); ghVistas = ids;
+        avisoGithub();
         ctx.llamar('acciones', [{ tareas: ids }]).then(function (r) {
-          var nuevo = {};
-          ((r && r.tareas) || []).forEach(function (a) { if (a && a.tarea) nuevo[a.tarea] = a; });
-          var antes = JSON.stringify(GH);
-          GH = nuevo;
-          if (JSON.stringify(GH) !== antes && ctx.abierta()) pintar();
+          ghLeido = {}; ghMirado = (r && r.mirado) || '';
+          ((r && r.tareas) || []).forEach(function (a) { if (a && a.tarea) ghLeido[a.tarea] = a; });
+          juntarGithub();
         }, function () { /* sin la función (una base antigua), sin llave o sin red: sin etiquetas */ }).then(function () {
           ghMirando = false;
           clearTimeout(ghReloj);
@@ -633,6 +686,9 @@
         if (!yo) { cont.innerHTML = '<p class="pm-vacio">No sabemos quién eres en la base todavía. Vuelve a entrar.</p>'; return; }
         var sols = BANDEJA ? ctx.tablas.filas(TS) : [], ss = solicitudes(sols);
         var es = esperan(fs, yo, hoy), cp = cambios(fs, yo), ap = aplazadas(fs, yo, hoy), av = avisos(fs, yo, hoy), ec = enCurso(fs, yo, hoy), r = resumen(fs, yo, hoy, sols);
+        // T1162 · Las que no se pueden fusionar y ya tiene su sesión no te esperan: van a «Lo arregla Claude» y vuelven solas.
+        var ar = es.filter(function (t) { return loArregla(t, GH[t.ID]); });
+        if (ar.length) { es = es.filter(function (t) { return ar.indexOf(t) < 0; }); r.esperan -= ar.length; r.revisiones -= ar.length; }
         var varias = fs.reduce(function (o, t) { o[t.INICIATIVA] = 1; return o; }, {});
         varias = Object.keys(varias).length > 1;
 
@@ -775,7 +831,7 @@
         // T1102 · Lo atrasado, aparte y en rojo: en Lo siguiente ya no se repite.
         var at = [], enTe = {};
         if (NUEVO) {
-          es.concat(mq, cp, masTarde(fs, yo, hoy)).forEach(function (t) { enTe[t.ID] = 1; });
+          es.concat(ar, mq, cp, masTarde(fs, yo, hoy)).forEach(function (t) { enTe[t.ID] = 1; });
           at = atrasadas(fs, yo, hoy, enTe);
           var tarde = {}; at.forEach(function (t) { tarde[t.ID] = 1; });
           var sinTarde = function (p) { return !tarde[p.t.ID]; };
@@ -821,6 +877,9 @@
               (lAplazadas.length ? '<h3 class="pm-h3 pm-apl-h">Aplazadas que vuelven <span class="pm-n">' + lAplazadas.length + '</span></h3><ul class="pm-l">' + lAplazadas.join('') + '</ul>' : '')) : '') +
             (lMaquetas.length ? bloque('pm-maquetas', 'Maquetas para ver', lMaquetas.length, '<ul class="pm-l">' + lMaquetas.join('') + '</ul>') : '') + izq;
         }
+        if (ar.length) izq += bloque('pm-arregla', 'Lo arregla Claude', 0, '<ul class="pm-arr">' + ar.map(function (t) {
+          return '<li data-tarjeta="' + texto(t.ID) + '"><a href="' + ficha(t) + '" data-sx="TABLERO"><b>' + texto(t.ID + ' ' + t.TITULO) + '</b><span>' + texto(loArregla(t, GH[t.ID])) + '</span></a></li>';
+        }).join('') + '</ul>');
         var cabSig = '<div class="pm-hueco"><b>' + texto(sg.hueco ? (sg.hueco === 1 ? 'Hueco para una más' : 'Hueco para ' + sg.hueco + ' más') : 'Sin hueco ahora') + '</b>' +
           '<span>' + texto(sg.sinHueco || ('Llevas ' + sg.marchaTxt + ', y ' + sg.porRevisar + ' por revisar' + (sg.luego ? ' (y ' + sg.luego + ' para más tarde)' : '') + '. Cómodo: hasta ' + sg.limites.marcha + ' en marcha y ' + sg.limites.revisar + ' por revisar.')) + '</span></div>';
         var cuerpoSig;
@@ -932,7 +991,8 @@
           var id = d.getAttribute('data-id'), b = d.querySelector('button'), lleno = !!e.target.value.trim();
           borrador[id] = e.target.value;
           if (lleno && aprob[id] && aprob[id].paso === 'confirmar') delete aprob[id];
-          if (b) { b.textContent = lleno ? b.getAttribute('data-lleno') : d.getAttribute('data-dec') === 'revisar' ? aprobarTxt(ctx.tablas.fila(T, id) || { ID: id }) : b.getAttribute('data-vacio');
+          if (b) { b.textContent = lleno ? b.getAttribute('data-lleno') : d.getAttribute('data-dec') === 'revisar' && !b.hasAttribute('data-no') ? aprobarTxt(ctx.tablas.fila(T, id) || { ID: id }) : b.getAttribute('data-vacio');
+            if (b.hasAttribute('data-no')) b.disabled = !lleno; // T1162
             b.classList.toggle('pm-lleno', lleno); b.classList.toggle('pm-confirmar', !lleno && !!(aprob[id] && aprob[id].paso === 'confirmar')); }
         }
         if (e.target.tagName === 'TEXTAREA' && e.target.closest('.pm-resp')) { e.target.style.height = 'auto'; e.target.style.height = e.target.scrollHeight + 'px'; }
@@ -1008,6 +1068,7 @@
         var fallo = function (pre) { return function (e) { delete aprob[id]; if (ctx.abierta()) ctx.aviso(pre + String(e.message).replace(/^\w+:\s*/, '')); }; };
         var fin = function () { delete enviando[id]; if (ctx.abierta()) pintar(); };
         if (que === 'revisar' && !txt) {
+          if (!a.paso && aunNo(GH[id])) return; // T1162: el Intro de la caja vacía, tampoco
           if (a.paso !== 'confirmar') {
             aprob[id] = { paso: 'mirando' }; pintar();
             return ctx.llamar('aprobar', [{ tarea: id, probar: true }]).then(function (r) {
@@ -1218,8 +1279,10 @@
       leerTanda();
 
       // En directo (como Tareas): si alguien cambia una tarea, sus dependencias o su bitácora, se vuelve a leer el tablero.
-      var directo = null, tDirecto = null;
-      if (ctx.enDirecto) directo = ctx.enDirecto(['tareas', 'dependencias', 'bitacora'].concat(BANDEJA ? ['solicitudes'] : [], COMERCIAL ? ['negocios'] : []), function () {
+      var directo = null, tDirecto = null, tGithub = null;
+      if (ctx.enDirecto) directo = ctx.enDirecto(['tareas', 'dependencias', 'bitacora'].concat(BANDEJA ? ['solicitudes'] : [], COMERCIAL ? ['negocios'] : [], ['gestion.github']), function (tabla) {
+        if (tabla === 'github') { clearTimeout(tGithub); tGithub = setTimeout(function () { if (ctx.abierta()) avisoGithub(); }, 300); return; } // T1162
+        if (tabla === '*') avisoGithub();
         if (tDirecto) return;
         tDirecto = setTimeout(function () { tDirecto = null; if (ctx.abierta()) ctx.tablas.refrescar(FRESCO, true).catch(function () {}); }, 800);
       });
@@ -1227,7 +1290,7 @@
         document.removeEventListener('visibilitychange', alVolver);
         if (directo) { directo.cerrar(); directo = null; }
         if (tDirecto) { clearTimeout(tDirecto); tDirecto = null; }
-        clearTimeout(tandaReloj);
+        clearTimeout(tandaReloj); clearTimeout(tGithub); clearTimeout(ghReloj);
       };
     },
     cerrar: function () { if (this._cerrar) this._cerrar(); }

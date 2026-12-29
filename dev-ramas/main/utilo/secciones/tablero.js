@@ -481,6 +481,13 @@
   function ghEnMarcha(a) {
     return !!a && [a.pruebas, a.autonomo, a.dev && a.dev.carga].some(function (x) { return x && x.estado === 'en marcha'; });
   }
+  /** T1162 · Lo de acciones (a, leído en «mirado») con lo que ha avisado GitHub (g, de github_estado): de la PR y las pruebas, lo
+   *  leído más tarde. claude: su sesión ya lo tiene. Igual que en parami.js. */
+  function conAviso(a, mirado, g) {
+    if (!g) return a || null;
+    var nuevo = g.mirado && !(a && Date.parse(mirado) > Date.parse(g.mirado));
+    return Object.assign({}, a, nuevo ? { rama: g.rama, pr: g.pr, pruebas: g.pruebas } : {}, { claude: !!g.claude });
+  }
   /**
    * Las líneas del bloque «En GitHub» de lo que da la función acciones para una tarea: [{ tono: 'bien'|'mal'|'va'|'nada',
    * titulo, detalle, enlace, url }], en este orden: el agente, «Pruebas», la PR y DEV. Vacía si no hay nada que enseñar (sin
@@ -500,19 +507,19 @@
     }
     var p = a.pruebas;
     if (p) {
-      if (p.estado === 'en marcha') L.push({ tono: 'va', titulo: '«Pruebas» en marcha', detalle: desdeGh(p.desde, ahora), enlace: ej, url: p.url });
-      else if (p.estado === 'mal') L.push({ tono: 'mal', titulo: '«Pruebas» fallan', detalle: paso(p) + haceGh(p.hasta || p.desde, ahora), enlace: ej, url: p.url });
-      else if (p.estado === 'cancelada') L.push({ tono: 'nada', titulo: '«Pruebas» se pararon', detalle: haceGh(p.hasta || p.desde, ahora) + ' · las relanza el siguiente push', enlace: ej, url: p.url });
-      else L.push({ tono: 'bien', titulo: '«Pruebas» bien', detalle: haceGh(p.hasta || p.desde, ahora), enlace: ej, url: p.url });
+      if (p.estado === 'en marcha') L.push({ tono: 'va', titulo: 'Pruebas en marcha', detalle: desdeGh(p.desde, ahora), enlace: ej, url: p.url });
+      else if (p.estado === 'mal') L.push({ tono: 'mal', titulo: 'Fallan las pruebas', detalle: paso(p) + haceGh(p.hasta || p.desde, ahora), enlace: ej, url: p.url });
+      else if (p.estado === 'cancelada') L.push({ tono: 'nada', titulo: 'Las pruebas se pararon', detalle: haceGh(p.hasta || p.desde, ahora) + ' · las relanza el siguiente push', enlace: ej, url: p.url });
+      else L.push({ tono: 'bien', titulo: 'Pruebas bien', detalle: haceGh(p.hasta || p.desde, ahora), enlace: ej, url: p.url });
     }
     var pr = a.pr;
     if (pr) {
       var n = 'PR #' + pr.numero, vp = 'Ver la PR';
       if (pr.estado === 'fusionada') L.push({ tono: 'bien', titulo: n + ' fusionada', detalle: 'Ya está en main', enlace: vp, url: pr.url });
       else if (pr.estado === 'cerrada') L.push({ tono: 'nada', titulo: n + ' cerrada sin fusionar', detalle: '', enlace: vp, url: pr.url });
-      else if (pr.conflictos) L.push({ tono: 'mal', titulo: n + ' ya no se une con main', detalle: 'Tiene conflictos: su sesión la pone al día', enlace: vp, url: pr.url });
-      else L.push({ tono: pr.borrador || pr.conflictos == null ? 'nada' : 'bien', titulo: n + (pr.borrador ? ', borrador' : ' abierta'),
-        detalle: pr.conflictos == null ? 'GitHub aún está mirando si choca con main' : 'Sin conflictos con main', enlace: vp, url: pr.url });
+      else if (pr.conflictos) L.push({ tono: 'mal', titulo: 'Choca con main', detalle: n + (a.claude ? ', lo resuelve Claude' : ', su sesión la pone al día'), enlace: vp, url: pr.url });
+      else L.push({ tono: pr.borrador || pr.conflictos == null ? 'nada' : 'bien', titulo: pr.borrador ? n + ', borrador' : pr.conflictos == null ? 'Mirando si choca con main' : 'Se une con main',
+        detalle: pr.borrador ? (pr.conflictos == null ? '' : 'Sin conflictos con main') : n + (pr.conflictos == null ? '' : ', sin conflictos'), enlace: vp, url: pr.url });
     }
     var d = a.dev;
     if (d) {
@@ -663,7 +670,7 @@
   var CALC = { GRUPOS: GRUPOS, grupoDe: grupoDe, tramoDe: tramoDe, aroDe: aroDe, quienLleva: quienLleva, nombresCortos: nombresCortos, estadoFila: estadoFila, ESTADOS: ESTADOS, PASOS: PASOS, descripcionConCriterio: descripcionConCriterio, desbloquea: desbloquea, fraseDesbloquea: fraseDesbloquea, frases: frases, numerada: numerada, partesTexto: partesTexto, htmlTexto: htmlTexto, conEnlaces: conEnlaces, sesionDe: sesionDe, motivoClaude: motivoClaude, ANTES_DE_EMPEZAR: ANTES_DE_EMPEZAR,
     enlaceDev: enlaceDev, COMPROBAR: COMPROBAR, EN_REVISION: EN_REVISION, VER_EN_DEV: VER_EN_DEV, SIN_CODIGO: SIN_CODIGO,
     porPublicar: porPublicar, gruposPorPublicar: gruposPorPublicar, enlaceBoton: enlaceBoton, botonesQuePulsar: botonesQuePulsar, sitioTexto: sitioTexto,
-    conGithub: conGithub, lineasGithub: lineasGithub, ghEnMarcha: ghEnMarcha, haceGh: haceGh, desdeGh: desdeGh };
+    conGithub: conGithub, conAviso: conAviso, lineasGithub: lineasGithub, ghEnMarcha: ghEnMarcha, haceGh: haceGh, desdeGh: desdeGh };
   // En las pruebas (node, sin navegador), solo las cuentas.
   if (typeof window === 'undefined' || !window.UN) { if (typeof module !== 'undefined') module.exports = CALC; return; }
 
@@ -1829,8 +1836,10 @@
         if (!conGithub(t) || (gh[id] && gh[id].mirando)) return;
         var g = gh[id] = Object.assign(gh[id] || {}, { mirando: true });
         if (abiertaId === id && !ocupado()) pintarFicha();
-        ctx.llamar('acciones', [{ tareas: [id] }]).then(function (r) {
-          var a = ((r && r.tareas) || []).filter(function (x) { return x.tarea === id; })[0] || null;
+        // T1162 · Y lo que ha avisado GitHub (sin esa función, una base antigua: solo lo leído).
+        var avisado = ctx.llamar('github_estado', [{ tareas: [id] }]).then(function (r) { return (Array.isArray(r) && r[0]) || null; }, function () { return null; });
+        Promise.all([ctx.llamar('acciones', [{ tareas: [id] }]), avisado]).then(function (x) {
+          var r = x[0], a = conAviso(((r && r.tareas) || []).filter(function (y) { return y.tarea === id; })[0] || null, r && r.mirado, x[1]);
           gh[id] = { a: a, mirado: Date.now(), error: a && a.error ? a.error : '' };
         }, function (e) {
           gh[id] = { a: g.a, mirado: g.mirado, error: sinPrefijo(e) };
@@ -2217,10 +2226,11 @@
         var todo = p['*'], ts = [];
         if (todo || p.tareas || p.dependencias) ts.push(T, TD);
         if (ts.length) ctx.tablas.refrescar(ts, true).catch(function () {});
+        if (abiertaId && (todo || p.github)) pedirGithub(abiertaId); // T1162
         if (abiertaId && (todo || p.bitacora || p.tareas)) bitacora(abiertaId, true).catch(function () {});
       }
       if (ctx.enDirecto) {
-        directo = ctx.enDirecto(['tareas', 'dependencias', 'bitacora'], function (tabla) {
+        directo = ctx.enDirecto(['tareas', 'dependencias', 'bitacora', 'gestion.github'], function (tabla) {
           pendiente[tabla] = 1;
           if (!tDirecto) tDirecto = setTimeout(alDirecto, 800);
         });
