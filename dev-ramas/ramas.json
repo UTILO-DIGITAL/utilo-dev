@@ -6707,10 +6707,10 @@
    "tarea": "T1156",
    "titulo": "Las pruebas ya no dejan carpetas temporales en el Mac",
    "pr": 820,
-   "commit": "cb440ace",
-   "ultimo": "T1156: Las pruebas borran sus carpetas temporales al acabar",
+   "commit": "b533a27a",
+   "ultimo": "T1156: TE-04 espera al botón repintado en vez de fallar a ratos",
    "quien": "Javi Canela",
-   "fecha": "2026-12-29T00:05:29.381Z",
+   "fecha": "2026-12-29T01:26:53.706Z",
    "toca": [],
    "comun": false,
    "paginas": [
