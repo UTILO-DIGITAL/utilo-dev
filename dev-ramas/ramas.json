@@ -4,10 +4,10 @@
    "tarea": "",
    "titulo": "Lo fusionado (aún no publicado)",
    "pr": null,
-   "commit": "2043cef3",
-   "ultimo": "Merge pull request #834 from UTILO-DIGITAL/T1163-al-dia-konamigas",
+   "commit": "3ca1725f",
+   "ultimo": "Merge pull request #837 from UTILO-DIGITAL/T1169-ligas-rapido",
    "quien": "",
-   "fecha": "2026-12-29T16:00:26.364Z",
+   "fecha": "2026-12-29T17:04:34.141Z",
    "toca": [],
    "comun": false,
    "paginas": [
@@ -551,7 +551,8 @@
      "20261229100000_extracto_rapido.sql",
      "20261229140000_al_dia.sql",
      "20261229170000_al_dia_persona.sql",
-     "20261229170100_al_dia_konamigas.sql"
+     "20261229170100_al_dia_konamigas.sql",
+     "20261229190000_ligas_rapido.sql"
     ],
     "telas": [
      "20261105150000_latido.sql",
