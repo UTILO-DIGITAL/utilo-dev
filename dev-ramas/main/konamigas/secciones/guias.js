@@ -82,8 +82,8 @@
     { id: 'capitana', titulo: 'Hablar con una capitana', roles: ['gestor'], cuando: 'Para un cambio de partido, un aplazamiento o una multa.',
       pasos: [
         { que: 'En Equipos, abre el equipo.', mas: 'Salen los de tus ligas.' },
-        { que: 'Al lado de su capitana, toca «WhatsApp».', mas: 'Se abre el chat con ella.' }
-      ], ojo: { que: 'Solo a la capitana mayor de edad o a la persona de contacto.', mas: 'Y solo para cosas de la liga. A las jugadoras no se les escribe.' },
+        { que: 'Al lado de su capitana, toca «WhatsApp».', mas: 'Se abre el chat con ella. Si es menor, la ficha dice si le escribes en el grupo de capitanas o a la persona adulta del equipo.' }
+      ], ojo: { que: 'A una capitana menor no se le escribe en privado: solo en el grupo.', mas: 'Y solo para cosas de la liga. A las jugadoras no se les escribe.' },
       ir: { s: 'equipos', texto: 'Ir a Equipos' } },
 
     { id: 'inscribir', titulo: 'Inscribir un equipo', roles: ['socio'], cuando: 'Si la capitana no lo hace desde la web.',

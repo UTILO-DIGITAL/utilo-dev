@@ -1238,7 +1238,8 @@
       }).join('') +
       // T0816 · Las opcionales nuevas de T0411: el nombre entero en lo público y no recibir novedades.
       '<div class="ins-acepta" data-campo="OPCIONALES" id="ins-opcionales"><h3>' + esc(t('jugadora.opcionales')) + ' <span class="opc">(' + esc(t('general.opcional')) + ')</span></h3>' +
-        '<label class="ins-si solo-equipo"><input type="checkbox" name="NOMBRE_PUBLICO" value="si"> <span>' + ejemploNombre(esc(legal('nombre_publico', t('jugadora.nombrePublico')))) + '</span></label>' +
+        // T1168 · Una menor sale siempre como «Ana G.»: sin la casilla (la base tampoco la guarda).
+        '<label class="ins-si solo-equipo" id="ins-nombre-publico"><input type="checkbox" name="NOMBRE_PUBLICO" value="si"> <span>' + ejemploNombre(esc(legal('nombre_publico', t('jugadora.nombrePublico')))) + '</span></label>' +
         // T0943 · A una menor no se le mandan novedades (T0411): sin la casilla, y la base la guarda como «sin novedades».
         '<label class="ins-si" id="ins-sin-novedades"><input type="checkbox" name="SIN_NOVEDADES" value="si"> <span>' + esc(legal('sin_novedades', t('jugadora.sinNovedades'))) + '</span></label></div>' +
       '<h2>' + esc(t('jugadora.ultimo')) + '</h2>' +
@@ -1405,8 +1406,8 @@
         INFO_SEGURO: !!marcadas(f, 'INFO_SEGURO').length, IDIOMA: marcadas(f, 'IDIOMA')[0] || LANG, EMAIL_2: valor(f, 'EMAIL_2'), COMO_NOS_CONOCIO: valor(f, 'COMO_NOS_CONOCIO'), TEMPORADAS: marcadas(f, 'TEMPORADAS')[0] || '', COMENTARIOS: valor(f, 'COMENTARIOS'), web: valor(f, 'web') };
       Object.keys(A).forEach(function (k) { v[k] = !!(f.elements[k] && f.elements[k].checked); });
       if (!v.SIN_EQUIPO) v.ACEPTA_DATOS = v.ACEPTA_NORMAS; // T0816: en el equipo, una sola casilla (privacidad y normas, T0411)
-      v.NOMBRE_PUBLICO = !v.SIN_EQUIPO && !!marcadas(f, 'NOMBRE_PUBLICO').length;
       var menor = esMenor(v.FECHA_NACIMIENTO);
+      v.NOMBRE_PUBLICO = !v.SIN_EQUIPO && !menor && !!marcadas(f, 'NOMBRE_PUBLICO').length; // T1168: una menor, nunca
       v.SIN_NOVEDADES = menor || !!marcadas(f, 'SIN_NOVEDADES').length; // T0943: una menor, sin novedades
       v.TUTOR_NOMBRE = menor ? valor(f, 'TUTOR_NOMBRE') : ''; v.TUTOR_DOCUMENTO = menor ? valor(f, 'TUTOR_DOCUMENTO') : ''; v.TUTOR_EMAIL = menor ? valor(f, 'TUTOR_EMAIL') : '';
       return v;
@@ -1442,7 +1443,9 @@
       var sn = document.getElementById('ins-sin-novedades');
       if (sn) sn.hidden = esMenor(v.FECHA_NACIMIENTO);
       var op = document.getElementById('ins-opcionales'); // la menor en «Busco equipo» no tiene ninguna: sin el recuadro vacío
-      if (op) op.hidden = esMenor(v.FECHA_NACIMIENTO) && !!v.SIN_EQUIPO;
+      if (op) op.hidden = esMenor(v.FECHA_NACIMIENTO); // T1168: ni con equipo, desde que el nombre público tampoco sale
+      var np = document.getElementById('ins-nombre-publico');
+      if (np) np.hidden = esMenor(v.FECHA_NACIMIENTO);
       [['nota-dorsal', pr.DORSAL], ['nota-FECHA_NACIMIENTO', pr.FECHA_NACIMIENTO], ['nota-EMAIL', pr.EMAIL], ['nota-EMAIL_2', pr.EMAIL_2], ['nota-NUM_DOCUMENTO', pr.NUM_DOCUMENTO],
         ['nota-TUTOR_NOMBRE', pr.TUTOR_NOMBRE], ['nota-TUTOR_DOCUMENTO', pr.TUTOR_DOCUMENTO], ['nota-TUTOR_EMAIL', pr.TUTOR_EMAIL]].forEach(function (x) {
         var n = document.getElementById(x[0]); if (n) { n.textContent = x[1] || ''; n.hidden = !x[1]; }
@@ -1619,6 +1622,17 @@
     llamar('inscripcionesTutor', [p.autorizar]).then(function (r) { pintarTutor2(p, r); })
       .catch(function (e) { raiz.innerHTML = '<p class="ins-error">' + esc(mensaje(e)) + '</p>'; });
   }
+  /**
+   * T1168 · Si es la capitana y es menor: si puede estar en el grupo de WhatsApp de capitanas. Para qué es, quién verá su
+   * número y qué pasa si no. Sin nada marcado de antemano (no valdría como permiso) y hay que contestar.
+   */
+  function preguntaGrupo(r, nombre) {
+    var v = { NOMBRE: nombre, CONTACTO: r.contacto ? t('tutor.grupoContacto', { NOMBRE: r.contacto }) : t('tutor.grupoAdulta') };
+    var op = function (valor, clave, otra) { return '<label class="ins-si ins-si-opc"><input type="radio" name="GRUPO" value="' + valor + '"> <span>' + esc(legal(clave, otra, v)) + '</span></label>'; };
+    return '<fieldset class="ins-acepta ins-grupo" data-campo="GRUPO"><legend>' + esc(legal('tutor_grupo', t('tutor.grupo'), v)) + '</legend><ul>' +
+      String(legal('tutor_grupo_texto', t('tutor.grupoTexto'), v)).split('\n').map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul>' +
+      op('Sí', 'tutor_grupo_si', t('tutor.grupoSi')) + op('No', 'tutor_grupo_no', t('tutor.grupoNo')) + '<p class="ins-ayuda">' + esc(t('tutor.grupoCambiar', { NOMBRE: nombre })) + '</p></fieldset>';
+  }
   function pintarTutor2(p, r) {
     var nombre = String(r.jugadora || '').split(/\s+/)[0];
     if (r.estado === 'autorizada') { hechoTutor(r, null); return; }
@@ -1632,6 +1646,7 @@
         '<label class="ins-si ins-si-opc"><input type="checkbox" name="FOTOS" value="si"> <span><span class="opc">(' + esc(t('general.opcional')) + ')</span> ' + esc(legal('tutor_fotos', t('tutor.fotos'))) + '</span></label>' +
         '<p><a href="?f=privacidad" target="_blank" rel="noopener">' + esc(t('general.privacidad')) + ' ›</a> · ' +
           '<a href="?f=proteccion" target="_blank" rel="noopener">' + esc(t('general.proteccionLeer')) + ' ›</a></p></div>' + // T0950
+      (r.capitana ? preguntaGrupo(r, nombre) : '') +
       '<div class="ins-trampa" aria-hidden="true"><label>Web <input name="web" tabindex="-1" autocomplete="off"></label></div>' +
       '<div id="ins-error"></div><button class="ins-boton" type="submit" id="ins-enviar">' + esc(t('tutor.boton', { NOMBRE: nombre })) + '</button></form>' +
       '<p class="ins-ayuda">' + esc(t('tutor.siNo', { NOMBRE: nombre })) + '</p></div>';
@@ -1639,15 +1654,19 @@
     f.addEventListener('change', function (ev) { quitarMal(ev.target); avisar(''); });
     f.addEventListener('submit', function (ev) {
       ev.preventDefault();
-      if (!f.elements.AUTORIZA.checked) return marcarMal(f, ['AUTORIZA'], t('tutor.errores.marca'), {});
+      var grupo = r.capitana ? marcadas(f, 'GRUPO')[0] || '' : '', falta = [];
+      if (!f.elements.AUTORIZA.checked) falta.push('AUTORIZA');
+      if (r.capitana && !grupo) falta.push('GRUPO');
+      if (falta.length) return marcarMal(f, falta, t(falta[0] === 'AUTORIZA' ? 'tutor.errores.marca' : 'tutor.errores.grupo'), { GRUPO: t('tutor.errores.grupo') });
       var v = { clave: p.autorizar, AUTORIZA: true, FOTOS: f.elements.FOTOS.checked, web: valor(f, 'web') };
+      if (grupo) v.GRUPO = grupo;
       enviar(f, t('general.enviando'), llamar('inscripcionesAutorizar', [v]).then(function (x) { hechoTutor(Object.assign({}, r, x), v); }));
     });
   }
   function hechoTutor(r, v) {
-    var nombre = String(r.jugadora || '').split(/\s+/)[0], fotos = v ? v.FOTOS : r.fotos;
+    var nombre = String(r.jugadora || '').split(/\s+/)[0], fotos = v ? v.FOTOS : r.fotos, grupo = v ? v.GRUPO : r.grupo;
     raiz.innerHTML = '<div class="ins-hecho"><p class="ins-gracias">' + esc(t('tutor.hecho')) + '</p><h1>' + esc(t('tutor.yaEsta', { NOMBRE: nombre, EQUIPO: r.equipo })) + '</h1>' +
-      '<p>' + (r.correo === false ? '' : esc(t('tutor.leMandamos')) + ' ') + esc(t(fotos ? 'tutor.conFotos' : 'tutor.sinFotos')) + '</p>' +
+      '<p>' + (r.correo === false ? '' : esc(t('tutor.leMandamos')) + ' ') + esc(t(fotos ? 'tutor.conFotos' : 'tutor.sinFotos')) + (grupo ? ' ' + esc(t(grupo === 'Sí' ? 'tutor.conGrupo' : 'tutor.sinGrupo')) : '') + '</p>' +
       '<p class="ins-ayuda">' + esc(t('tutor.retirar')) + '</p></div>';
     window.scrollTo(0, 0);
   }
