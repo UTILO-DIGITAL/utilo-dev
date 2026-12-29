@@ -5383,9 +5383,9 @@
  },
  "bases": {
   "konamigas": {
-   "rama": "T1169-ligas-rapido",
-   "commit": "2043cef3",
-   "fecha": "2026-12-29T16:32:54.904Z",
+   "rama": "T1171-portal-entrada-konamigas",
+   "commit": "f25ac7b5",
+   "fecha": "2026-12-29T18:17:21.265Z",
    "migraciones": [
     "20261105150000_latido.sql",
     "20261105170000_acceso.sql",
@@ -5557,7 +5557,8 @@
     "20261229140000_al_dia.sql",
     "20261229170000_al_dia_persona.sql",
     "20261229170100_al_dia_konamigas.sql",
-    "20261229190000_ligas_rapido.sql"
+    "20261229190000_ligas_rapido.sql",
+    "20261229200000_nombre_en_la_web.sql"
    ]
   },
   "utilo": {
