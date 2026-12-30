@@ -381,7 +381,10 @@ body.u { box-sizing: border-box; min-height: 100vh; min-height: 100dvh; }
 .u .pr-reu-t { display: grid; min-width: 0; }
 .u .pr-reu-t b { font-weight: 500; }
 .u .pr-reu .u-nota { margin: 0; }
-.u .pr-reu-m { font-weight: 600; }
+.u .pr-reu-m { font-weight: 600; text-align: right; }
+.u .pr-reu-m .u-nota { display: block; font-weight: 400; }
+.u .pr-reu .pr-reu-de button { display: inline; width: auto; min-height: 0; padding: 0; text-decoration: underline; } /* T1175 */
+.u .pr-reu:has(.pr-reu-de) { border-top: 0; }
 .u .pr-msj { white-space: pre-line; margin: var(--e1) 0 0; padding: var(--e3); border-radius: var(--radio); background: var(--color-bloque); color: var(--color-texto); }
 /* T0775 · La muestra de la tela al lado del precio; «Llevar a una factura», un enlace (la acción principal es copiar). */
 .u .pr-cab { display: flex; align-items: center; gap: var(--e3); }

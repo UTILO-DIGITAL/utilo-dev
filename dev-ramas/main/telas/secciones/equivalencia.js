@@ -5,10 +5,11 @@
  * de Hacer oferta (precio.js). Aquí, sin pantalla ni base, para que la usen igual:
  *   - Hacer oferta (precio.js): equivalencia().
  *   - la Comparativa de la ficha de una marca: equivalentes().
+ *   - «Precio», en el panel de la reunión (T1175; ../plataforma/reunion/precio-reunion.js): comparativa(), con lo que cuesta.
  *   - «Parecidas», en la ficha de una tela de Mis telas: parecidas().
  * La página lo carga antes que las secciones (window.EQUIVALENCIA); en node, require (herramientas/probar-equivalencia.js).
  * D: las tablas en un objeto { filas(t), fila(t, id) }. Lee TELAS, DISENOS, TECNICAS, ESTADOS_TELA, AJUSTES, COMPOSICION, FIBRAS,
- * PRODUCTOS, NECESIDADES, TIPOS_PRECIO y BASES; la que falte es como si estuviera vacía.
+ * PRODUCTOS, NECESIDADES, TIPOS_PRECIO, BASES, COMPARATIVA y COMPETIDORES; la que falte es como si estuviera vacía.
  */
 (function () {
   'use strict';
@@ -349,9 +350,61 @@
     }).filter(function (x) { return x.eq.si; }).sort(function (x, y) { return masParecida(x, y) || (x.diseno < y.diseno ? -1 : 1); }) };
   }
 
+  /* ---------- T1175 · lo que paga hoy la marca: en Hacer oferta y en el panel de la reunión ---------- */
+
+  /**
+   * T0731 (R19) · Qué es el precio de una fila de la Comparativa, como en la ficha de la marca: su objetivo, el de catálogo o
+   * lo que paga hoy (su tipo, de TIPOS_PRECIO; sin tipo o con otro, «Hoy paga»). → «Su objetivo: », «En catálogo: » o «Hoy paga ».
+   */
+  function quePrecio(tipo) {
+    var t = plano(tipo).trim();
+    return t === 'objetivo' ? 'Su objetivo: ' : t === 'catalogo' ? 'En catálogo: ' : 'Hoy paga ';
+  }
+  /**
+   * Lo que paga hoy la marca, de su Comparativa: { misma, otras, no }, cada una { id, tela, precio, ancho, de, tipo, su (su
+   * precio por tu metro), porM2 }. Por m² cuando están los dos anchos (su precio pasado a tu ancho); si falta uno, por metro.
+   * T0787: con la tela de Mis telas (t), solo las equivalentes (con su `eq`): misma, la que compara con este diseño; otras, las
+   * demás, de la más parecida (la misma técnica, el peso más cercano) a la que menos. En `no`, las que no lo son (con sus
+   * motivos) y las de catálogo, que no se comparan. Sin t (otra tela escrita a mano), todas como antes.
+   */
+  function comparativa(D, marca, diseno, anchoTela, t) {
+    var r = { misma: [], otras: [], no: [] };
+    if (!marca) return r;
+    (D.filas('COMPARATIVA') || []).filter(function (c) { return String(c.ID_MARCA) === String(marca) && !isNaN(aNum(c.PRECIO_A_BATIR)); }).forEach(function (c) {
+      var p = aNum(c.PRECIO_A_BATIR), a = aNum(c.ANCHO), porM2 = a > 0 && anchoTela > 0;
+      var x = { id: String(c.ID), tela: String(c.SU_TELA || 'Su tela'), precio: p, ancho: a, de: nombre(D, 'COMPETIDORES', c.ID_COMPETIDOR), tipo: nombre(D, 'TIPOS_PRECIO', c.ID_TIPO_PRECIO), porM2: porM2, su: r2(porM2 ? p / a * anchoTela : p) };
+      if (plano(x.tipo).trim() === 'catalogo') { x.motivos = ['Es su precio de catálogo, de venta al público: no se compara.']; r.no.push(x); return; }
+      if (t && t.diseno) {
+        x.eq = equivalencia(D, c, t);
+        // T1090: una block print, sobre la base que mejor le va a la marca: si no dice su ancho, el de esa base.
+        if (x.eq.base && !(anchoTela > 0) && a > 0 && x.eq.base.ancho > 0) { x.porM2 = true; x.su = r2(p / a * x.eq.base.ancho); x.aAncho = x.eq.base.ancho; }
+        if (!x.eq.si) { x.motivos = x.eq.motivos; r.no.push(x); return; }
+      }
+      (diseno && String(c.ID_DISENO) === String(diseno) ? r.misma : r.otras).push(x);
+    });
+    r.otras.sort(function (x, y) { return x.eq && y.eq ? (y.eq.exacta - x.eq.exacta) || (x.eq.dist - y.eq.dist) || (x.eq.confirmar.length - y.eq.confirmar.length) : 0; });
+    return r;
+  }
+
+  /**
+   * T0728 · Lo que paga hoy la marca según «Qué buscan» (NECESIDADES.PAGAN_HOY, texto libre: «17–34», «unos 20 €/m»), para
+   * cuando no hay Comparativa: { texto, min, max } (min y max, NaN si el texto no trae números) o null si no lo ha apuntado.
+   */
+  function paganHoy(D, marca) {
+    if (!marca) return null;
+    var n = (D.filas('NECESIDADES') || []).filter(function (x) { return String(x.ID_MARCA) === String(marca); })[0];
+    var txt = n ? String(n.PAGAN_HOY == null ? '' : n.PAGAN_HOY).trim() : '';
+    if (!txt) return null;
+    var ns = (txt.match(/\d+(?:[.,]\d+)?/g) || []).map(aNum).filter(function (x) { return !isNaN(x); });
+    return { texto: txt, min: ns.length ? Math.min.apply(null, ns) : NaN, max: ns.length ? Math.max.apply(null, ns) : NaN };
+  }
+  /** Diez por ciento menos de lo que paga, si cubre lo que te cuesta; si no, NaN. */
+  function ofrecer(su, coste) { var p = r2(su * 0.9); return p > coste ? p : NaN; }
+
   var Q = { aNum: aNum, euros: euros, r2: r2, cifra: cifra, plano: plano, casaCodigo: casaCodigo, nombre: nombre, ajustes: ajustes, telas: telas, fotoMini: fotoMini, costeEur: costeEur, arancelDe: arancelDe, sinEnvio: sinEnvio,
     fibraDe: fibraDe, partesDeTexto: partesDeTexto, partesDeDiseno: partesDeDiseno, claseDe: claseDe, familiaDe: familiaDe, productosDe: productosDe, exige: exige, lista: lista,
-    equivalencia: equivalencia, equivalentes: equivalentes, parecidas: parecidas, basesDe: basesDe };
+    equivalencia: equivalencia, equivalentes: equivalentes, parecidas: parecidas, basesDe: basesDe,
+    quePrecio: quePrecio, comparativa: comparativa, paganHoy: paganHoy, ofrecer: ofrecer };
   if (typeof module !== 'undefined' && module.exports) module.exports = Q;
   else window.EQUIVALENCIA = Q;
 })();
