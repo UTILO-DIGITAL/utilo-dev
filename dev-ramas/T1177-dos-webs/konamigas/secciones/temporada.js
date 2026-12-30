@@ -842,7 +842,7 @@
   function avisarLiga(M, l) {
     var eqs = M.insc.filter(function (i) { return i.ID_LIGA === l.ID && i.ESTADO !== 'Baja'; }).map(function (i) {
       var cap = M.capitanas[i.ID] || {};
-      return { ID: i.ID, nombre: i.NOMBRE_EQUIPO, avisado: si(i.AVISO_LIGA_ENVIADO), grupo: si(i.GRUPO_CREADO), capitana: cap.NOMBRE || '', tel: cap.TELEFONO || '', correo: correoOk(cap.EMAIL) };
+      return { ID: i.ID, nombre: i.NOMBRE_EQUIPO, avisado: si(i.AVISO_LIGA_ENVIADO), grupo: si(i.GRUPO_CREADO), capitana: cap.A_QUIEN || cap.NOMBRE || '', enGrupo: cap.VIA === 'Grupo', tel: cap.TELEFONO || '', correo: correoOk(cap.EMAIL) };
     }).sort(function (a, b) { return String(a.nombre).localeCompare(String(b.nombre), 'es'); });
     var av = eqs.filter(function (e) { return e.avisado; }), sinG = eqs.filter(function (e) { return !e.grupo; });
     return { equipos: eqs, avisados: av, faltan: eqs.filter(function (e) { return !e.avisado && e.correo; }), sinCorreo: eqs.filter(function (e) { return !e.avisado && !e.correo; }),
@@ -2712,7 +2712,7 @@
         }).join('') + '</tbody></table></div>';
         var l = M.ixLiga[S.liga], a = avisarLiga(M, l), wa = function (e) {
           var t = String(e.tel || '').replace(/\D/g, '');
-          return t ? '<a class="u-btn u-btn-texto" href="https://wa.me/' + texto(t) + '?text=' + encodeURIComponent(mensajeLiga(e, l, c)) + '" target="_blank" rel="noopener">' + ICO_MSJ + 'WhatsApp</a>' : '<small>Sin teléfono</small>';
+          return t ? '<a class="u-btn u-btn-texto" href="https://wa.me/' + texto(t) + '?text=' + encodeURIComponent(mensajeLiga(e, l, c)) + '" target="_blank" rel="noopener">' + ICO_MSJ + 'WhatsApp</a>' : '<small>' + (e.enGrupo ? 'Es menor: en el grupo' : 'Sin teléfono') + '</small>';
         };
         var ficha = '<aside class="aj5-ficha">' +
           '<div class="aj5-fcab"><div><h2>' + texto(l.NOMBRE) + '</h2><span class="aj5-suave">Cerrada el ' + texto(fecha(l.FECHA_CIERRE, true)) + '. Cada capitana recibe su liga, su día, cuándo se eligen los colores y su enlace.</span></div></div>' +

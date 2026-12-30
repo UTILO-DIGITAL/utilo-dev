@@ -29,6 +29,9 @@
  * T1119 · Con sinTexto (nucleo.usoSinTexto, Konamigas) un aviso o un error no lleva su texto, que puede nombrar a una jugadora
  *   («Ese teléfono ya es de…»): solo que lo hubo, en qué sección y, si se sabe, con qué función. De los errores se conserva el
  *   motivo cuando es de los fijos (sin conexión, falta una migración) y, en un fallo de la página, el mensaje sin lo entrecomillado.
+ *   T1183 · Y el código del error («Ha fallado (sin su texto), código 42501 (tablasLeer)»), que no lleva datos de nadie.
+ * T1183 · Un corte de red, una sesión caducada o un fallo de fuera de la app se apuntan igual; que avisen o no a Javi lo decide
+ *   la base (avisos.error_suelto, docs/USO.md).
  * Cada evento lleva la visita (sesion), quién (correo, persona, perfil), el aparato (movil u ordenador) y la sección en la
  * que estaba. Nada de lo que hay en las tablas: ni lo que escribe ni lo que lee.
  */
@@ -58,13 +61,40 @@
     return ancho && ancho < 700 ? 'movil' : 'ordenador';
   }
   function azar() { return Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4); }
-  /** T1119 · Por qué falló una llamada, sin nada de lo que diga la base: solo los motivos fijos que se reconocen. */
-  function motivo(m) {
-    m = limpio(m);
+  /**
+   * T1119 · Por qué falló una llamada, sin nada de lo que diga la base: solo los motivos fijos que se reconocen.
+   * T1183 · Y, si no es de esos, el código del error (el de Postgres, el de la API o el HTTP: e.supabase, supabase.js), que no
+   * lleva datos de nadie. Sin él no se sabía por qué falló: en Konamigas, 15 veces en dos días la base cortó a los 8 s.
+   */
+  function motivo(error) {
+    var m = limpio(error);
     if (/^No hay conexión|^Failed to fetch|^Load failed|^NetworkError/i.test(m)) return 'Sin conexión';
     if (/falta aplicar su migración/.test(m)) return 'Falta aplicar una migración';
     if (/sesión ha caducado/.test(m)) return 'La sesión ha caducado';
-    return 'Ha fallado (sin su texto)';
+    var c = codigo(error);
+    if (c === '57014') return 'La base ha tardado demasiado, código 57014';
+    return 'Ha fallado (sin su texto)' + (c ? ', código ' + c : '');
+  }
+  /** T1183 · El código de un error, solo si tiene forma de código: 42501, PGRST116, HTTP503 o TypeError. Si no, ''. */
+  function codigo(error) {
+    var x = (error && error.supabase) || {}, c = String(x.code || (error && error.name !== 'Error' && error.name) || '');
+    if (/^(?:[0-9A-Z]{5}|PGRST[0-9A-Z]{1,4}|[A-Z][A-Za-z]{1,24}Error)$/.test(c)) return c;
+    return x.status >= 100 && x.status <= 599 ? 'HTTP' + Math.round(x.status) : '';
+  }
+  /**
+   * T1183 · «Script error.» es todo lo que cuenta el navegador cuando falla un script de otro sitio. De dónde son los de la página
+   * (solo el dominio); sin ninguno, lo ha metido el navegador o una extensión: no es de la app.
+   */
+  function deFuera(m, doc) {
+    if (!/^Script error\.?$/i.test(limpio(m))) return '';
+    var aqui = raiz.location && raiz.location.host, hay = {};
+    var ss = (doc && doc.scripts) || [];
+    for (var i = 0; i < ss.length; i++) {
+      var d = /^https?:\/\/([^\/?#]+)/i.exec(String(ss[i].src || ''));
+      if (d && d[1] !== aqui) hay[d[1]] = 1;
+    }
+    var l = Object.keys(hay).sort();
+    return l.length ? ' (scripts de otro sitio: ' + l.join(', ') + ')' : ' (de fuera de la app: el navegador o una extensión)';
   }
   function sinCitas(m) { return limpio(m).replace(/«[^»]*»?|"[^"]*"?|“[^”]*”?/g, '…'); }
   function limpio(m) { return String((m && m.message) || m || '').replace(/^[A-Z]+:\s*/, '').replace(/\s+/g, ' ').trim().slice(0, 280); }
@@ -175,7 +205,7 @@
     function oculto() { return ocultoAntes + (salido ? ahora() - fuera : 0); }
     function falloPagina(m) {
       if (++fallosPagina > FALLOS_PAGINA) return;
-      evento('error', { que: 'Fallo de la página: ' + (o.sinTexto ? sinCitas(m) : limpio(m)) });
+      evento('error', { que: 'Fallo de la página: ' + (o.sinTexto ? sinCitas(m) : limpio(m)) + deFuera(m, o.documento || raiz.document) });
     }
     /** Deja la página o la pasa a segundo plano: lo que lleva la visita, y todo sale ya. */
     function salir() {
