@@ -593,6 +593,8 @@
             var mal = comprobar(sp, null, v);
             return mal.length ? Promise.reject(new Error(mal.join(' '))) : T.crear(t, v);
           },
+          // T1182 · Dónde se usa una fila, en palabras («3 telas (en Mis telas)»), o '' si nada la usa: para decirlo antes de preguntar.
+          enUso: function (t, id) { return usosBase(t, String(id)).then(function (r) { return r && r.length ? usosTexto(r, cfg.COSAS, nombreTabla) : ''; }); },
           // Solo en las tablas que se borran (sin ACTIVO ni ESTADO) y si nada la usa (lo mira el motor).
           quitar: function (t, id) {
             var sp = specDeTabla(t);
@@ -951,6 +953,8 @@
         if (!S.leido) cont.innerHTML = '<p class="u-error">No se han podido leer las tablas: ' + texto(e && e.message) + '</p><p class="u-nota">Comprueba la conexión y vuelve a abrir la sección.</p>';
       });
     },
+    // T1182 · Atrás dentro de Ajustes: lo que haga la acción abierta (Telas: de una lista, al principio). true si lo ha atendido.
+    atras: function (st) { return !!(abiertaDef && typeof abiertaDef.atras === 'function' && abiertaDef.atras(st)); },
     cerrar: function () {
       if (teclaEsc) { document.removeEventListener('keydown', teclaEsc); teclaEsc = null; }
       if (!abiertaAccion) return;

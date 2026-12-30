@@ -4076,10 +4076,10 @@
    "tarea": "T1178",
    "titulo": "Juntar Mi equipo con la página del equipo",
    "pr": 855,
-   "commit": "973a7802",
-   "ultimo": "Merge remote-tracking branch 'origin/main' into T1178-mi-equipo-una-pagina",
+   "commit": "f3e0800e",
+   "ultimo": "T1178: LW-11 y ME-10, con la jugadora en la página de su equipo",
    "quien": "Javi Canela",
-   "fecha": "2026-12-30T08:04:01.713Z",
+   "fecha": "2026-12-30T08:27:42.926Z",
    "toca": [
     "konamigas"
    ],
@@ -4808,7 +4808,8 @@
      "20261229170000_al_dia_persona.sql",
      "20261229180000_fotos_originales.sql",
      "20261229190000_esquema.sql",
-     "20261229191500_resumen_reunion.sql"
+     "20261229191500_resumen_reunion.sql",
+     "20261230100000_precio_reunion.sql"
     ],
     "utilo": [
      "20261105150000_latido.sql",

@@ -3381,12 +3381,13 @@ window.NUCLEO_MONTAJE = {
    "titulo": "Hacer oferta",
    "icono": "<rect x=\"5\" y=\"3\" width=\"14\" height=\"18\" rx=\"2\"/><path d=\"M8 7h8\"/><path d=\"M8 11h.01M12 11h.01M16 11h.01M8 15h.01M12 15h.01M16 15h.01M8 18h.01M12 18h4\"/>",
    "web": "telas/secciones/precio.js",
-   "version": "184022417c",
+   "version": "64e850da4d",
    "perfiles": [
     "equipo"
    ],
    "config": {
     "_hay": {
+     "telas_precios_reunion": true,
      "oferta_guardar": true,
      "oferta_quitar": true,
      "oferta_idioma": true,
@@ -3395,6 +3396,7 @@ window.NUCLEO_MONTAJE = {
     }
    },
    "api": [
+    "telas_precios_reunion",
     "oferta_guardar",
     "oferta_quitar",
     "oferta_idioma",
@@ -5507,7 +5509,7 @@ window.NUCLEO_MONTAJE = {
    "titulo": "Ajustes",
    "icono": "<path d=\"M4 7h9M17 7h3M4 17h3M11 17h9\"/><circle cx=\"15\" cy=\"7\" r=\"2\"/><circle cx=\"9\" cy=\"17\" r=\"2\"/>",
    "web": "nucleo/secciones/ajustes.js",
-   "version": "825610ef79",
+   "version": "a4cade1393",
    "perfiles": [],
    "config": {
     "BLOQUES": [
@@ -5539,7 +5541,7 @@ window.NUCLEO_MONTAJE = {
       ]
      },
      {
-      "titulo": "Gramajes",
+      "titulo": "Pesos",
       "tablas": [
        {
         "tabla": "PRODUCTOS",
@@ -5548,7 +5550,8 @@ window.NUCLEO_MONTAJE = {
         "editar": [
          "NOMBRE",
          "GSM_DESDE",
-         "GSM_HASTA"
+         "GSM_HASTA",
+         "ORDEN"
         ],
         "ver": [
          "NOMBRE",
@@ -5565,12 +5568,7 @@ window.NUCLEO_MONTAJE = {
          "GSM_HASTA": "A (g/m²)"
         },
         "orden": "ORDEN"
-       }
-      ]
-     },
-     {
-      "titulo": "Tus listas",
-      "tablas": [
+       },
        {
         "tabla": "BASES",
         "titulo": "Telas base del block print",
@@ -5580,7 +5578,8 @@ window.NUCLEO_MONTAJE = {
          "COMPOSICION",
          "ANCHO",
          "GSM_DESDE",
-         "GSM_HASTA"
+         "GSM_HASTA",
+         "ORDEN"
         ],
         "ver": [
          "NOMBRE",
@@ -5601,7 +5600,12 @@ window.NUCLEO_MONTAJE = {
          "GSM_HASTA": "Hasta (g/m²), si varía"
         },
         "orden": "ORDEN"
-       },
+       }
+      ]
+     },
+     {
+      "titulo": "De tus telas",
+      "tablas": [
        {
         "tabla": "FIBRAS",
         "titulo": "Fibras",
@@ -5674,61 +5678,15 @@ window.NUCLEO_MONTAJE = {
          "HEX": "Muestra (#RRGGBB)"
         },
         "orden": "ORDEN"
-       },
-       {
-        "tabla": "REGIONES",
-        "titulo": "Regiones",
-        "nombre": "NOMBRE",
-        "editar": [
-         "NOMBRE",
-         "ORDEN"
-        ],
-        "ver": [
-         "NOMBRE"
-        ],
-        "crear": true,
-        "baja": {
-         "borrar": true
-        },
-        "orden": "ORDEN"
-       },
-       {
-        "tabla": "TIPOS_PROVEEDOR",
-        "titulo": "Tipos de proveedor",
-        "nombre": "NOMBRE",
-        "editar": [
-         "NOMBRE",
-         "ORDEN"
-        ],
-        "ver": [
-         "NOMBRE"
-        ],
-        "crear": true,
-        "baja": {
-         "borrar": true
-        },
-        "orden": "ORDEN"
-       },
+       }
+      ]
+     },
+     {
+      "titulo": "De marcas y proveedores",
+      "tablas": [
        {
         "tabla": "TIPOS_MARCA",
         "titulo": "Tipos de marca",
-        "nombre": "NOMBRE",
-        "editar": [
-         "NOMBRE",
-         "ORDEN"
-        ],
-        "ver": [
-         "NOMBRE"
-        ],
-        "crear": true,
-        "baja": {
-         "borrar": true
-        },
-        "orden": "ORDEN"
-       },
-       {
-        "tabla": "FORMATOS",
-        "titulo": "Formatos (cómo fue una reunión)",
         "nombre": "NOMBRE",
         "editar": [
          "NOMBRE",
@@ -5761,8 +5719,64 @@ window.NUCLEO_MONTAJE = {
         "orden": "ORDEN"
        },
        {
+        "tabla": "TIPOS_PROVEEDOR",
+        "titulo": "Tipos de proveedor",
+        "nombre": "NOMBRE",
+        "editar": [
+         "NOMBRE",
+         "ORDEN"
+        ],
+        "ver": [
+         "NOMBRE"
+        ],
+        "crear": true,
+        "baja": {
+         "borrar": true
+        },
+        "orden": "ORDEN"
+       },
+       {
+        "tabla": "REGIONES",
+        "titulo": "Regiones",
+        "nombre": "NOMBRE",
+        "editar": [
+         "NOMBRE",
+         "ORDEN"
+        ],
+        "ver": [
+         "NOMBRE"
+        ],
+        "crear": true,
+        "baja": {
+         "borrar": true
+        },
+        "orden": "ORDEN"
+       }
+      ]
+     },
+     {
+      "titulo": "De tareas y reuniones",
+      "tablas": [
+       {
         "tabla": "TEMAS",
         "titulo": "Áreas",
+        "nombre": "NOMBRE",
+        "editar": [
+         "NOMBRE",
+         "ORDEN"
+        ],
+        "ver": [
+         "NOMBRE"
+        ],
+        "crear": true,
+        "baja": {
+         "borrar": true
+        },
+        "orden": "ORDEN"
+       },
+       {
+        "tabla": "FORMATOS",
+        "titulo": "Cómo fue una reunión",
         "nombre": "NOMBRE",
         "editar": [
          "NOMBRE",
@@ -5803,7 +5817,7 @@ window.NUCLEO_MONTAJE = {
       "id": "TUS_AJUSTES",
       "titulo": "Ajustes",
       "web": "telas/ajustes/inicio.js",
-      "v": "e681414981",
+      "v": "c7d8443492",
       "inicio": true
      }
     ],
@@ -6110,84 +6124,9 @@ window.NUCLEO_MONTAJE = {
        }
       ]
      },
-     "REGIONES": {
-      "clave": "ID",
-      "prefijo": "REG",
-      "nombre": "NOMBRE",
-      "unicas": [
-       [
-        "NOMBRE"
-       ]
-      ],
-      "columnas": [
-       {
-        "n": "ID",
-        "tipo": "texto",
-        "ob": true
-       },
-       {
-        "n": "NOMBRE",
-        "tipo": "texto"
-       },
-       {
-        "n": "ORDEN",
-        "tipo": "numero"
-       }
-      ]
-     },
-     "TIPOS_PROVEEDOR": {
-      "clave": "ID",
-      "prefijo": "TPR",
-      "nombre": "NOMBRE",
-      "unicas": [
-       [
-        "NOMBRE"
-       ]
-      ],
-      "columnas": [
-       {
-        "n": "ID",
-        "tipo": "texto",
-        "ob": true
-       },
-       {
-        "n": "NOMBRE",
-        "tipo": "texto"
-       },
-       {
-        "n": "ORDEN",
-        "tipo": "numero"
-       }
-      ]
-     },
      "TIPOS_MARCA": {
       "clave": "ID",
       "prefijo": "TMA",
-      "nombre": "NOMBRE",
-      "unicas": [
-       [
-        "NOMBRE"
-       ]
-      ],
-      "columnas": [
-       {
-        "n": "ID",
-        "tipo": "texto",
-        "ob": true
-       },
-       {
-        "n": "NOMBRE",
-        "tipo": "texto"
-       },
-       {
-        "n": "ORDEN",
-        "tipo": "numero"
-       }
-      ]
-     },
-     "FORMATOS": {
-      "clave": "ID",
-      "prefijo": "FOR",
       "nombre": "NOMBRE",
       "unicas": [
        [
@@ -6235,9 +6174,84 @@ window.NUCLEO_MONTAJE = {
        }
       ]
      },
+     "TIPOS_PROVEEDOR": {
+      "clave": "ID",
+      "prefijo": "TPR",
+      "nombre": "NOMBRE",
+      "unicas": [
+       [
+        "NOMBRE"
+       ]
+      ],
+      "columnas": [
+       {
+        "n": "ID",
+        "tipo": "texto",
+        "ob": true
+       },
+       {
+        "n": "NOMBRE",
+        "tipo": "texto"
+       },
+       {
+        "n": "ORDEN",
+        "tipo": "numero"
+       }
+      ]
+     },
+     "REGIONES": {
+      "clave": "ID",
+      "prefijo": "REG",
+      "nombre": "NOMBRE",
+      "unicas": [
+       [
+        "NOMBRE"
+       ]
+      ],
+      "columnas": [
+       {
+        "n": "ID",
+        "tipo": "texto",
+        "ob": true
+       },
+       {
+        "n": "NOMBRE",
+        "tipo": "texto"
+       },
+       {
+        "n": "ORDEN",
+        "tipo": "numero"
+       }
+      ]
+     },
      "TEMAS": {
       "clave": "ID",
       "prefijo": "TEM",
+      "nombre": "NOMBRE",
+      "unicas": [
+       [
+        "NOMBRE"
+       ]
+      ],
+      "columnas": [
+       {
+        "n": "ID",
+        "tipo": "texto",
+        "ob": true
+       },
+       {
+        "n": "NOMBRE",
+        "tipo": "texto"
+       },
+       {
+        "n": "ORDEN",
+        "tipo": "numero"
+       }
+      ]
+     },
+     "FORMATOS": {
+      "clave": "ID",
+      "prefijo": "FOR",
       "nombre": "NOMBRE",
       "unicas": [
        [
@@ -6290,7 +6304,8 @@ window.NUCLEO_MONTAJE = {
     "_usos": "ajustes_usos"
    },
    "api": [
-    "ajustes_usos"
+    "ajustes_usos",
+    "historial_fila"
    ]
   },
   {

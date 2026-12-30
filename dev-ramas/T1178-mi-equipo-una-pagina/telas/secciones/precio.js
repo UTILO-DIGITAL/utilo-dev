@@ -35,7 +35,8 @@
   var Q = typeof module !== 'undefined' && module.exports ? require('./equivalencia.js') : window.EQUIVALENCIA;
   var aNum = Q.aNum, euros = Q.euros, r2 = Q.r2, cifra = Q.cifra, nombre = Q.nombre, ajustes = Q.ajustes, telas = Q.telas, fotoMini = Q.fotoMini, costeEur = Q.costeEur,
     arancelDe = Q.arancelDe, sinEnvio = Q.sinEnvio, plano = Q.plano, equivalencia = Q.equivalencia, claseDe = Q.claseDe, partesDeTexto = Q.partesDeTexto,
-    familiaDe = Q.familiaDe, productosDe = Q.productosDe, exige = Q.exige, lista = Q.lista;
+    familiaDe = Q.familiaDe, productosDe = Q.productosDe, exige = Q.exige, lista = Q.lista,
+    quePrecio = Q.quePrecio, comparativa = Q.comparativa, paganHoy = Q.paganHoy, ofrecer = Q.ofrecer; // T1175: también en el panel de la reunión
 
   /** T0775 · La segunda línea de una tela en el selector: «Block print, burdeos, hojas» (técnica y color, sin «·»). */
   function detalleTela(t) {
@@ -47,40 +48,6 @@
   /** Lo que gana, en euros por metro: precio = lo que le cuesta + lo que gana (12 € + 6 € = 18 €). */
   function precioDe(coste, gana) { return r2(coste + gana); }
   function ganaDe(coste, precio) { return r2(precio - coste); }
-
-  /**
-   * T0731 (R19) · Qué es el precio de una fila de la Comparativa, como en la ficha de la marca: su objetivo, el de catálogo o
-   * lo que paga hoy (su tipo, de TIPOS_PRECIO; sin tipo o con otro, «Hoy paga»). → «Su objetivo: », «En catálogo: » o «Hoy paga ».
-   */
-  function quePrecio(tipo) {
-    var t = plano(tipo).trim();
-    return t === 'objetivo' ? 'Su objetivo: ' : t === 'catalogo' ? 'En catálogo: ' : 'Hoy paga ';
-  }
-  /**
-   * Lo que paga hoy la marca, de su Comparativa: { misma, otras, no }, cada una { id, tela, precio, ancho, de, tipo, su (su
-   * precio por tu metro), porM2 }. Por m² cuando están los dos anchos (su precio pasado a tu ancho); si falta uno, por metro.
-   * T0787: con la tela de Mis telas (t), solo las equivalentes (con su `eq`): misma, la que compara con este diseño; otras, las
-   * demás, de la más parecida (la misma técnica, el peso más cercano) a la que menos. En `no`, las que no lo son (con sus
-   * motivos) y las de catálogo, que no se comparan. Sin t (otra tela escrita a mano), todas como antes.
-   */
-  function comparativa(D, marca, diseno, anchoTela, t) {
-    var r = { misma: [], otras: [], no: [] };
-    if (!marca) return r;
-    (D.filas('COMPARATIVA') || []).filter(function (c) { return String(c.ID_MARCA) === String(marca) && !isNaN(aNum(c.PRECIO_A_BATIR)); }).forEach(function (c) {
-      var p = aNum(c.PRECIO_A_BATIR), a = aNum(c.ANCHO), porM2 = a > 0 && anchoTela > 0;
-      var x = { id: String(c.ID), tela: String(c.SU_TELA || 'Su tela'), precio: p, ancho: a, de: nombre(D, 'COMPETIDORES', c.ID_COMPETIDOR), tipo: nombre(D, 'TIPOS_PRECIO', c.ID_TIPO_PRECIO), porM2: porM2, su: r2(porM2 ? p / a * anchoTela : p) };
-      if (plano(x.tipo).trim() === 'catalogo') { x.motivos = ['Es su precio de catálogo, de venta al público: no se compara.']; r.no.push(x); return; }
-      if (t && t.diseno) {
-        x.eq = equivalencia(D, c, t);
-        // T1090: una block print, sobre la base que mejor le va a la marca: si no dice su ancho, el de esa base.
-        if (x.eq.base && !(anchoTela > 0) && a > 0 && x.eq.base.ancho > 0) { x.porM2 = true; x.su = r2(p / a * x.eq.base.ancho); x.aAncho = x.eq.base.ancho; }
-        if (!x.eq.si) { x.motivos = x.eq.motivos; r.no.push(x); return; }
-      }
-      (diseno && String(c.ID_DISENO) === String(diseno) ? r.misma : r.otras).push(x);
-    });
-    r.otras.sort(function (x, y) { return x.eq && y.eq ? (y.eq.exacta - x.eq.exacta) || (x.eq.dist - y.eq.dist) || (x.eq.confirmar.length - y.eq.confirmar.length) : 0; });
-    return r;
-  }
 
   /**
    * Todo lo que enseña la pantalla, de lo que hay escrito: s = { tela (la de la lista, con eur si es «otra»), envio
@@ -138,19 +105,30 @@
   /**
    * T0796 · Las telas que le interesan a una marca (INTERESES: lo que apuntó en la reunión o en su ficha), para empezar la
    * oferta por una: sin las descartadas (por la marca o por Marta), primero las que le gustan y las que ya tienen metros.
-   * → [{ tela (la de telas()), metros (NaN si no los dijo) }]
+   * T1175: con el precio que se le ofreció, si se lo dijo en una reunión (precios: lo de telas_precios_reunion).
+   * → [{ tela (la de telas()), metros (NaN si no los dijo), precio (sin envío; NaN si no se lo dijo) }]
    */
-  function interesan(D, marca) {
+  function interesan(D, marca, precios) {
     if (!marca) return [];
-    var ts = {};
+    var ts = {}, ps = {};
     telas(D).forEach(function (t) { ts[t.id] = t; });
+    (precios || []).forEach(function (p) { ps[p.tela] = aNum(p.precio); });
     return (D.filas('INTERESES') || []).filter(function (i) { return String(i.ID_MARCA) === String(marca) && i.ESTADO !== 'Descartada' && ts[i.ID_TELA]; }).map(function (i) {
       var m = aNum(i.METROS);
-      return { tela: ts[i.ID_TELA], metros: m > 0 ? m : NaN, gusta: i.ESTADO === 'Le gusta' };
+      return { tela: ts[i.ID_TELA], metros: m > 0 ? m : NaN, precio: ps[i.ID_TELA] > 0 ? ps[i.ID_TELA] : NaN, gusta: i.ESTADO === 'Le gusta' };
     }).sort(function (x, y) { return (y.gusta - x.gusta) || ((y.metros > 0) - (x.metros > 0)) || x.tela.id.localeCompare(y.tela.id, 'es'); });
   }
-  /** Diez por ciento menos de lo que paga, si cubre lo que te cuesta; si no, NaN. */
-  function ofrecer(su, coste) { var p = r2(su * 0.9); return p > coste ? p : NaN; }
+
+  /**
+   * T1175 · Con qué empieza la oferta a una marca con la que ya se ha hablado de precio: las telas de su última reunión que tienen precio, si
+   * después no se le ha hecho ninguna oferta. → { fecha, telas: [lo de interesan()] } o null.
+   */
+  function deReunion(D, marca, precios, os) {
+    var f = (precios || []).reduce(function (m, p) { return p.fecha > m ? p.fecha : m; }, '');
+    if (!f || (os || []).some(function (o) { return o.marca === String(marca) && o.fecha >= f; })) return null;
+    var suyas = (precios || []).filter(function (p) { return p.fecha === f; }), xs = interesan(D, marca, suyas).filter(function (i) { return i.precio > 0; });
+    return xs.length ? { fecha: f, telas: xs } : null;
+  }
 
   /**
    * T0687 · Lo que Marta pega en WhatsApp: la tela, su ancho y peso y la oferta, sin IVA. T0796: con los metros, el precio por
@@ -236,18 +214,6 @@
   /** T0728 · Si se puede copiar para WhatsApp: con un precio de verdad y el nombre de la tela (el de «Otra», escrito). */
   function copiable(t, r) { return !!t && !isNaN(r.precio) && !!String(t.nombre || '').trim(); }
 
-  /**
-   * T0728 · Lo que paga hoy la marca según «Qué buscan» (NECESIDADES.PAGAN_HOY, texto libre: «17–34», «unos 20 €/m»), para
-   * cuando no hay Comparativa: { texto, min, max } (min y max, NaN si el texto no trae números) o null si no lo ha apuntado.
-   */
-  function paganHoy(D, marca) {
-    if (!marca) return null;
-    var n = (D.filas('NECESIDADES') || []).filter(function (x) { return String(x.ID_MARCA) === String(marca); })[0];
-    var txt = n ? String(n.PAGAN_HOY == null ? '' : n.PAGAN_HOY).trim() : '';
-    if (!txt) return null;
-    var ns = (txt.match(/\d+(?:[.,]\d+)?/g) || []).map(aNum).filter(function (x) { return !isNaN(x); });
-    return { texto: txt, min: ns.length ? Math.min.apply(null, ns) : NaN, max: ns.length ? Math.max.apply(null, ns) : NaN };
-  }
   /** T0728 · Tu precio frente a lo que paga según «Qué buscan»: 'debajo', 'dentro', 'encima' o '' (sin números o sin precio). */
   function frenteA(p, precio) {
     if (!p || isNaN(p.min) || isNaN(precio)) return '';
@@ -517,7 +483,7 @@
     return p && !isNaN(p.gana) ? p : null;
   }
 
-  var CALC = { arancelDe: arancelDe, sinEnvio: sinEnvio, fotoMini: fotoMini, detalleTela: detalleTela, falta: falta, interesan: interesan, enMetros: enMetros, redondo: redondo, vendido: vendido, sueles: sueles, SUELES: SUELES, whatsapp: whatsapp, copiable: copiable, paganHoy: paganHoy, frenteA: frenteA, aNum: aNum, cifra: cifra, ajustes: ajustes, telas: telas, costeEur: costeEur, envioMetro: envioMetro,
+  var CALC = { arancelDe: arancelDe, sinEnvio: sinEnvio, fotoMini: fotoMini, detalleTela: detalleTela, falta: falta, interesan: interesan, deReunion: deReunion, enMetros: enMetros, redondo: redondo, vendido: vendido, sueles: sueles, SUELES: SUELES, whatsapp: whatsapp, copiable: copiable, paganHoy: paganHoy, frenteA: frenteA, aNum: aNum, cifra: cifra, ajustes: ajustes, telas: telas, costeEur: costeEur, envioMetro: envioMetro,
     precioDe: precioDe, ganaDe: ganaDe, comparativa: comparativa, equivalencia: equivalencia, claseDe: claseDe, partesDeTexto: partesDeTexto, familiaDe: familiaDe, productosDe: productosDe, exige: exige, quePrecio: quePrecio, calcular: calcular, ofrecer: ofrecer,
     oferta: oferta, mensaje: mensaje, paraGuardar: paraGuardar, numero: numero, ofertas: ofertas, laMisma: laMisma, conTela: conTela, buscarOfertas: buscarOfertas, pedidos: pedidos, hace: hace,
     nombreEn: nombreEn, sinCondiciones: sinCondiciones, limpias: limpias, condiciones: condiciones, condicionesDe: condicionesDe, enIngles: enIngles, pedidoDe: pedidoDe, aceptada: aceptada, nombrePedido: nombrePedido, paraPedido: paraPedido };
@@ -532,6 +498,7 @@
     abrir: function (el, ctx) {
       var T = ctx.tablas;
       var D = { filas: function (t) { return T.filas(t) || []; }, fila: function (t, id) { return id === '' || id == null ? null : T.fila(t, id); } };
+      var tablasLeidas = false; // T1175: con las guardadas ya a la vista se sabe si después de la reunión se le hizo otra oferta
       var factura = (ctx.secciones || []).some(function (x) { return x.id === 'ECONOMIA'; });
       // T0797: las ofertas con su número están en la base. En la app del Excel (retirada; queda para comparar), solo se copian.
       var GUARDA = !!(window.UG && window.UG.supabase);
@@ -544,7 +511,9 @@
       function vacia(o) { return Object.assign({ tela: '', m: '', modo: 'precio', g: '', p: '', mcoste: '', mud: 'inr', mancho: '', mnombre: '' }, o || {}); }
       function nueva(o) { return Object.assign({ marca: '', ls: [vacia()], i: 0, env: '', aparte: false, hecho: null, vista: 'nueva', q: '', ver: '', dentro: false, copiada: '',
         // T0798: con y en, null mientras no los toque (salen los de la última oferta); nens, los nombres en inglés que escribe; gen, el idioma de la guardada; pas, la que se pasa a pedido.
-        con: null, conAb: false, en: null, nens: {}, gen: null, pas: null }, o || {}); }
+        con: null, conAb: false, en: null, nens: {}, gen: null, pas: null,
+        reu: '' }, o || {}); } // T1175: reu, de qué marca ha empezado ya con lo de su reunión (o se ha descartado)
+      var preciosDe = {}; // T1175: los precios que se le dijeron a cada marca en sus reuniones; null, pidiéndolos
       // T0687: desde la ficha de una tela o de una marca llega ya puesta (?s=precio&tela=BOR-004-01 o &marca=M-002); T0797: desde una
       // oferta de la ficha, se abre esa (?s=precio&ficha=OF.6).
       var url = new URLSearchParams(location.search), abrirOf = GUARDA ? url.get('ficha') || '' : '';
@@ -675,6 +644,8 @@
         $('pr-nueva').hidden = !nu;
         if (GUARDA) $('pr-gu').hidden = nu;
         if (!nu) { pintarGuardadas(); return; }
+        pedirPrecios();
+        if (empezarDeReunion()) campos();
         var C = cuenta(), a = C.a, o = C.o, x = una(), t = C.ls[S.i].tela, r = o.lineas[S.i], varias = S.ls.length > 1;
         var escribir = x.tela === 'otra' || !!(t && t.escrito);
         $('pr-manual').hidden = !escribir;
@@ -933,15 +904,48 @@
       }
       function laQueSeMira() { return ofertas(D).filter(function (o) { return o.id === S.mirada; })[0] || null; }
 
+      /** T1175 · Lo que se le ofreció en la reunión, una vez por marca. Si no llega, la oferta se hace como siempre. */
+      function pedirPrecios() {
+        var m = S.marca;
+        if (!GUARDA || !m || m in preciosDe || !ctx.llamar) return;
+        preciosDe[m] = null;
+        ctx.llamar('telas_precios_reunion', [{ la_marca: m }]).then(function (r) { preciosDe[m] = r || []; pintar(); }, function () { preciosDe[m] = []; });
+      }
+      /** T1175 · Con la oferta aún en blanco, empieza con las telas, los metros y los precios de la reunión, y el envío aparte. true si la llena. */
+      function empezarDeReunion() {
+        var x = S.ls[0], ps = preciosDe[S.marca];
+        if (!S.marca || S.reu === S.marca || !ps || !tablasLeidas || S.ls.length > 1 || x.tela || x.m || x.p || x.g || S.env || S.vista !== 'nueva') return false;
+        var r = deReunion(D, S.marca, ps, ofertas(D));
+        S.reu = S.marca;
+        if (!r) return false;
+        S.ls = r.telas.map(function (i) { return vacia({ tela: i.tela.id, m: i.metros > 0 ? metros(i.metros) : '', p: cifra(i.precio) }); });
+        // La abierta, la primera a la que le faltan los metros; si no falta ninguno, la primera.
+        S.i = Math.max(0, S.ls.findIndex(function (y) { return !y.m; })); S.aparte = true; S.deReu = r.fecha;
+        return true;
+      }
+      /** T1175 · El envío, dentro o aparte. T0796: lo que gana no se mueve; cambia el precio por metro, el de todas las telas. */
+      function cobrarAparte(si) {
+        var ahora = cuenta().o.lineas;
+        S.ls.forEach(function (x, i) { if (!isNaN(ahora[i].gana)) { x.modo = 'gana'; x.g = cifra(ahora[i].gana); } });
+        S.aparte = si;
+        S.ls.forEach(function (x, i) { if (i !== S.i) fija(i); });
+      }
+
       /** T0796 · Al elegir la marca y sin tela puesta, las que le interesan (de la reunión o de su ficha): tocar una la pone con sus metros. */
       function pintarReunion() {
         var ya = S.ls.map(function (x) { return x.tela; });
-        var caja = $('pr-reu'), ls = una().tela ? [] : interesan(D, S.marca).filter(function (i) { return ya.indexOf(i.tela.id) < 0; }), MAX = 5;
+        var caja = $('pr-reu'), ls = una().tela ? [] : interesan(D, S.marca, preciosDe[S.marca]).filter(function (i) { return ya.indexOf(i.tela.id) < 0; }), MAX = 5;
+        // T1175: la oferta que ha empezado con lo de la reunión lo dice, y se puede empezar en blanco.
+        if (S.deReu && S.reu === S.marca && !ls.length) {
+          caja.hidden = false;
+          caja.innerHTML = '<p class="u-nota pr-reu-de">Con los metros y los precios de la reunión del ' + texto(corta(S.deReu)) + '. El envío va aparte. <button type="button" class="u-btn-texto" data-sin-reu>Empezar en blanco</button></p>';
+          return;
+        }
         caja.hidden = !ls.length;
         var fila = function (i) {
-          return '<button type="button" data-reu="' + texto(i.tela.id) + '" data-m="' + (i.metros > 0 ? i.metros : '') + '">' + (muestra(i.tela, 'pr-barra-m') || '<span class="pr-barra-m" aria-hidden="true"></span>') +
+          return '<button type="button" data-reu="' + texto(i.tela.id) + '" data-m="' + (i.metros > 0 ? i.metros : '') + '"' + (i.precio > 0 ? ' data-p="' + i.precio + '"' : '') + '>' + (muestra(i.tela, 'pr-barra-m') || '<span class="pr-barra-m" aria-hidden="true"></span>') +
             '<span class="pr-reu-t"><b>' + texto(i.tela.color || i.tela.nombre) + '</b><span class="u-nota">' + texto(i.tela.id) + '</span></span>' +
-            '<span class="u-cifra ' + (i.metros > 0 ? 'pr-reu-m' : 'u-nota') + '">' + (i.metros > 0 ? enMetros(i.metros) : 'Sin metros') + '</span></button>';
+            '<span class="u-cifra ' + (i.metros > 0 ? 'pr-reu-m' : 'u-nota') + '">' + (i.metros > 0 ? enMetros(i.metros) : 'Sin metros') + (i.precio > 0 ? '<span class="u-nota">' + eur(i.precio) + '</span>' : '') + '</span></button>';
         };
         caja.innerHTML = !ls.length ? '' : '<span class="u-etiqueta">Las telas que le interesan</span>' + ls.slice(0, MAX).map(fila).join('') +
           (ls.length > MAX ? '<details class="pr-origen"><summary>Ver ' + (ls.length - MAX) + ' más</summary>' + ls.slice(MAX).map(fila).join('') + '</details>' : '');
@@ -1209,16 +1213,15 @@
         if ((b = de('aparte'))) {
           var si = b.getAttribute('data-aparte') === 'si';
           if (si === S.aparte) return;
-          // T0796: al cambiar cómo se cobra el envío, lo que gana no se mueve: cambia el precio por metro, el de todas las telas.
-          var ahora = cuenta().o.lineas;
-          S.ls.forEach(function (x, i) { if (!isNaN(ahora[i].gana)) { x.modo = 'gana'; x.g = cifra(ahora[i].gana); } });
-          S.aparte = si;
-          S.ls.forEach(function (x, i) { if (i !== S.i) fija(i); });
+          cobrarAparte(si);
           campos(); pintar(); return;
         }
+        if (de('sin-reu')) { S = nueva({ marca: S.marca, reu: S.marca }); campos(); pintar(); foco('pr-tela'); return; }
         if ((b = de('reu'))) {
           var ms = aNum(b.getAttribute('data-m')), x = una();
           x.tela = b.getAttribute('data-reu'); x.mcoste = ''; x.m = ms > 0 ? metros(ms) : '';
+          var pr = aNum(b.getAttribute('data-p')); // T1175: el precio de la reunión va sin envío: aparte
+          if (pr > 0) { if (!S.aparte) cobrarAparte(true); x.modo = 'precio'; x.p = cifra(pr); }
           campos(); pintar();
           foco(!(ms > 0) ? 'pr-metros' : S.env ? 'pr-precio' : 'pr-etotal'); // lo siguiente que falta
         }
@@ -1229,6 +1232,7 @@
       var hay = TABLAS.every(function (t) { return (T.filas(t) || []).length || PUEDEN_FALTAR.indexOf(t) >= 0; });
       if (hay) { listas(); pintar(); } else $('pr-res').innerHTML = '<div class="kz-centro" role="status"><div class="u-carga"></div></div>';
       T.leer(TABLAS).then(function () {
+        tablasLeidas = true;
         listas(); pintar();
         // T0659: después, sin hacer esperar a la calculadora; si no se pueden leer, la calculadora sigue igual, sin propuesta.
         if (FACTURAS.length) T.leer(FACTURAS).then(function () { facturasLeidas = true; pintar(); }, function () {});

@@ -23,6 +23,10 @@
  * T0802 · Sin conexión (sin-red-marta.js guarda y sube): se puede empezar, apuntar y acabar. El panel lo dice, «Ahora mira» pasa a
  *   «Lo último que miró» y, si empezó sin conexión, el código sale al volver. «Guardar y acabar» la deja en este Mac.
  *
+ * T1175 · «Precio» (precio-reunion.js: las cuentas y lo que se pinta), en la tela que mira y en el apunte abierto: lo que cuesta, lo que paga
+ *   hoy la marca y lo que gana con el precio que ofrece, sin envío. Cerrado hasta que lo toca, una tela cada vez; se cierra solo cuando el
+ *   cliente pasa a otra tela, salvo que esté escribiendo. Los costes, solo en memoria: ni en este navegador ni en el iPad.
+ *
  * T1174 · Dentro de la app (../catalogo/en-la-app.js): con ?marca=M-001, de la ficha de esa marca, pregunta ya por la reunión con ella;
  *   al guardarla, vuelve sola a la ficha. Salir a la app no la corta: al volver se sigue con ella (la guardada en este navegador).
  *
@@ -181,7 +185,9 @@
   var AP = window.APUNTES;
   var RE = window.RECOMENDAR, recomendar = null, hoja = 0, gustos = ''; // T0800
   var SR = window.TELAS_REUNION_SIN_RED; // T0802
-  if (!CAT || !AP || !SR || !UG.supabase) return;
+  // T1175 · precio: el que está abierto ({ donde: 'mira' | 'ed', tela, escrito, coste, uni, guardando }) o null; costes: las tablas de las cuentas.
+  var PR = window.PRECIO_REUNION, precio = null, costes = null, costesEn = 0, costesPide = false;
+  if (!CAT || !AP || !SR || !PR || !UG.supabase) return;
   var CLAVE = 'nucleo_' + (C.clave || 'telas'), GUARDA = 'telas_reunion_sala', COLA = 'telas_reunion_apuntes', NOTAS = 'telas_reunion_repaso';
   var $ = function (id) { return document.getElementById(id); };
   var sala = null, res = null, directo = null, tVer = null, tReloj = null, pidiendo = false;
@@ -313,7 +319,7 @@
   }
   function cerrarSala() {
     var s = sala;
-    sala = null; res = null; ensenaSuyas = false; ap = []; abierto = ''; repaso = null; tarde = false; puesto = {};
+    sala = null; res = null; ensenaSuyas = false; ap = []; abierto = ''; precio = null; repaso = null; tarde = false; puesto = {};
     if (Object.keys(cola).length && SR.esNueva(s.id)) alaCola(s, null); // empezó sin conexión y ha caducado sin subir
     SR.olvidar(s.id); cola = {};
     clearTimeout(tSubir); $('ru-panel').innerHTML = '';
@@ -340,7 +346,7 @@
   /* ---------- T0795 · apuntar ---------- */
 
   function empezarApuntes(s) {
-    sala = recibir(s); abierto = ''; repaso = null; corte = false; puesto = {};
+    sala = recibir(s); abierto = ''; precio = null; repaso = null; corte = false; puesto = {}; pedirCostes();
     var g = null; try { g = JSON.parse(localStorage.getItem(COLA) || 'null'); } catch (e) {}
     if (g && g.sala !== s.id && g.cola) SR.luego({ id: g.sala, empezada: s.empezada, apuntes: valores(g.cola) }); // de otra reunión: que suban
     cola = g && g.sala === s.id && g.cola ? g.cola : {};
@@ -359,8 +365,9 @@
   function apuntar(id, cambios, escribiendo) {
     if (!sala) return;
     var a = apunte(id), x = {};
-    ['tela', 'gusta', 'metros', 'color', 'muestra', 'nota'].forEach(function (k) { x[k] = cambios && k in cambios ? cambios[k] : a ? a[k] : { tela: id, gusta: true, metros: null, color: '', muestra: false, nota: '' }[k]; });
-    if (!x.gusta) { x.metros = null; x.color = ''; x.muestra = false; }
+    ['tela', 'gusta', 'metros', 'precio', 'color', 'muestra', 'nota'].forEach(function (k) { x[k] = cambios && k in cambios ? cambios[k] : a ? a[k] : { tela: id, gusta: true, metros: null, precio: null, color: '', muestra: false, nota: '' }[k]; });
+    x.precio = x.precio || null; // uno de antes de T1175 no lo trae
+    if (!x.gusta) { x.metros = null; x.precio = null; x.color = ''; x.muestra = false; }
     if (!cambios) x.quitado = true;
     x.en = horaApunte();
     cola[id] = x; revision++;
@@ -403,16 +410,17 @@
   function noLeVa(id) {
     apuntar(id, { tela: id, gusta: false });
     if (abierto === id) abierto = '';
+    if (precio && precio.tela === id) precio.escrito = null;
     pintar(); CAT.repintarFicha(); aviso('Apuntado: «' + nombre(id) + '» no le va.');
   }
   function enRepaso() { return !!repaso && !$('ru-modal').hidden && !!$('ap-nota-reunion'); }
   /** T1152 · Lo que se está cambiando, donde esté: el repaso o el panel. */
   function repintar() { if (enRepaso()) pintarRepaso(); else pintar(); }
   function aLaVista() { var e = $(enRepaso() ? 'ru-caja' : 'ru-panel').querySelector('.ap-ed'); if (e) e.scrollIntoView({ block: 'nearest' }); }
-  /** «En otro color» que está en el catálogo: el apunte pasa a esa tela, con sus metros. */
+  /** «En otro color» que está en el catálogo: el apunte pasa a esa tela, con sus metros y su precio. */
   function otroColor(id) {
     var a = apunte(abierto), antes = abierto; if (!a) return;
-    apuntar(id, { tela: id, gusta: true, metros: a.metros, color: '', muestra: a.muestra, nota: a.nota });
+    apuntar(id, { tela: id, gusta: true, metros: a.metros, precio: a.precio, color: '', muestra: a.muestra, nota: a.nota });
     apuntar(antes, null);
     abierto = id;
     repintar(); CAT.repintarFicha(); aviso('Apuntada «' + nombre(id) + '» en lugar de «' + nombre(antes) + '».');
@@ -457,13 +465,76 @@
     return RE.pintar({ titulo: '¿Qué tal estas?', lista: l, hoja: hoja, nombre: nombre, boton: sala.unido && !SR.sinRed() ? { texto: 'Proponer', atributo: 'data-ensenar' } : { texto: 'Ver', atributo: 'data-abrir' } });
   }
 
+  /* ---------- T1175 · el precio ---------- */
+
+  var DE_PRECIO = ['data-pr-abrir', 'data-pr-cerrar', 'data-pr-uni', 'data-pr-diez', 'data-pr-coste']; // sus botones, para no perder el foco al repintar
+  /** Lo que cuesta cada tela y lo que paga cada marca. Si no llega, el precio se puede poner igual. */
+  function pedirCostes() {
+    if (costesPide) return;
+    costesPide = true;
+    UG.seccion(C.api, { fn: 'tablasLeer', args: [PR.TABLAS, { enteras: true }] }, CLAVE).then(function (r) { costes = PR.datos(r.tablas); costesEn = Date.now(); costesPide = false; if (precio) repintar(); },
+      function () { costesPide = false; if (precio) repintar(); });
+  }
+  function laMarca() { return sala.idMarca || (repaso && (marcaDe(repaso.marca) || {}).id) || ''; }
+  function escribePrecio() { var f = document.activeElement; return !!f && (f.id === 'prr-precio' || f.id === 'prr-coste'); }
+  function cuentaPrecio() { return costes ? PR.cuenta(costes, laMarca(), precio.tela) : null; }
+  function bloquePrecio(titulo) {
+    return PR.bloque({ id: precio.tela, titulo: titulo, c: cuentaPrecio(), estado: costes ? '' : costesPide ? 'cargando' : 'sin', marca: laMarca(), a: apunte(precio.tela) || {}, escrito: precio.escrito, coste: precio.coste, uni: precio.uni,
+      guardando: precio.guardando, metros: AP.decirMetros });
+  }
+  /** El de «Ahora mira» (id: la tela que mira, o ''). Si pasa a otra, se cierra; si Marta está escribiendo, sigue con el nombre de la suya. */
+  function precioMira(id) {
+    var suyo = precio && precio.donde === 'mira';
+    if (suyo && id && id !== precio.tela && !escribePrecio()) { precio = null; suyo = false; }
+    return suyo ? bloquePrecio(id === precio.tela ? '' : nombre(precio.tela)) : id ? PR.boton('mira', id) : '';
+  }
+  /** El del apunte abierto, en el panel o en el repaso. */
+  function precioEd(id) { return precio && precio.donde === 'ed' && precio.tela === id ? bloquePrecio('') : PR.boton('ed', id); }
+  /** Al cerrar el apunte (o abrir otro), su precio también se cierra. */
+  function soloAbierto() { if (precio && precio.donde === 'ed' && precio.tela !== abierto) precio = null; }
+  function abrirPrecio(donde, id) {
+    precio = { donde: donde, tela: id, escrito: null, coste: '', uni: '₹', guardando: false };
+    if (!costes || Date.now() - costesEn > 120000) pedirCostes(); // puede haber cambiado algo en Mis telas desde que empezó
+    repintar(); enfocar('[data-pr-cerrar]');
+  }
+  function cerrarPrecio() { var p = precio; precio = null; repintar(); if (p) enfocar('[data-pr-abrir="' + p.donde + '"]'); }
+  function enfocar(sel) { var b = $(enRepaso() ? 'ru-caja' : 'ru-panel').querySelector(sel); if (b) b.focus({ preventScroll: true }); }
+  /** Poner un precio apunta la tela: «Le gusta». Vacío o mal escrito, sin precio. */
+  function ponerPrecio(n, escribiendo) {
+    var a = apunte(precio.tela);
+    if (n) apuntar(precio.tela, { tela: precio.tela, gusta: true, precio: n }, escribiendo); else if (a && a.precio) apuntar(precio.tela, { precio: null }, escribiendo);
+  }
+  /** Lo escrito a mano no está en lo último que se pintó: el trozo se vuelve a pintar aunque salga igual que antes de escribir. */
+  function escrito(i) { var t = i.closest('#ru-panel > div'); if (t) delete puesto[t.id]; }
+  /** Lo que gana, al momento, sin tocar el campo en el que se escribe. */
+  function verGana() { var g = $('prr-gana'); if (g) g.outerHTML = PR.resultado(cuentaPrecio(), apunte(precio.tela) || {}, AP.decirMetros); }
+  /** El coste que faltaba, a Mis telas. Si alguien lo ha puesto mientras, vale el suyo. */
+  function guardarCoste() {
+    var c = cuentaPrecio(), p = precio; if (!c || p.guardando) return;
+    if (p.uni === '€' && !(c.cambio > 0)) return aviso('Falta el cambio de rupias en Ajustes: escribe el coste en rupias.');
+    var n = PR.enRupias(p.coste, p.uni, c.cambio), d = c.donde;
+    if (!n) { aviso('Escribe lo que pide el proveedor por metro.'); return $('prr-coste').focus(); }
+    p.guardando = true; repintar();
+    UG.seccion(C.api, { fn: 'tablasActualizar', args: [d.tabla, d.id, { COSTE_INR: n }, { antes: { COSTE_INR: d.antes } }] }, CLAVE).then(function () {
+      p.guardando = false; p.coste = '';
+      var f = costes.fila(d.tabla, d.id); if (f) f.COSTE_INR = n;
+      aviso('Coste guardado en Mis telas.');
+      if (sala) { repintar(); if (precio === p) { var i = $('prr-precio'); if (i) i.focus({ preventScroll: true }); } }
+    }, function (e) {
+      p.guardando = false;
+      if (/^CAMBIADO/.test(e.message)) { aviso('Ese coste ya lo tenía puesto Mis telas. Sale el suyo.'); pedirCostes(); }
+      else aviso(SR.esRed(e) ? 'Sin conexión no se puede guardar el coste. Puedes poner el precio igual.' : String(e.message).replace(/^[A-Z]+:\s*/, ''));
+      if (sala) repintar();
+    });
+  }
+
   /** Pone un trozo del panel solo si cambia: así no se pierde un toque, el foco ni lo que se está escribiendo. */
   function trozo(id, html) {
     var n = $(id); if (!n || puesto[id] === html) return;
     var f = document.activeElement, dentro = f && n.contains(f) ? f : null, sel = '';
     if (dentro) {
       if (dentro.id) sel = '#' + dentro.id;
-      else ['data-gusta', 'data-nogusta', 'data-metros', 'data-otra', 'data-ap-abrir', 'data-ap-muestra', 'data-ensenar', 'data-abrir', 'data-re-otras'].some(function (a) {
+      else ['data-gusta', 'data-nogusta', 'data-metros', 'data-otra', 'data-ap-abrir', 'data-ap-muestra', 'data-ensenar', 'data-abrir', 'data-re-otras'].concat(DE_PRECIO).some(function (a) {
         if (!dentro.hasAttribute(a)) return false;
         sel = '[' + a + '="' + dentro.getAttribute(a) + '"]'; return true;
       });
@@ -480,9 +551,10 @@
   function ultima() { return sala.eventos.filter(function (e) { return e.tela && (e.tipo === 'abre' || e.tipo === 'cierra'); }).slice(-1)[0] || null; }
   function pintar() {
     if (!sala || tarde || pulsando) return;
+    soloAbierto();
     var sinRed = SR.sinRed();
     res = resumir(sala.eventos, hastaCuando());
-    if (!$('ap-cab')) { puesto = {}; $('ru-panel').innerHTML = ['ap-cab', 'ap-corte', 'ap-ahora', 'ap-botones', 'ap-propuesta', 'ap-sube', 'ap-marcadas', 'ap-lista', 'ap-recomendar', 'ap-interes', 'ap-resto'].map(function (id) { return '<div id="' + id + '"></div>'; }).join(''); }
+    if (!$('ap-cab')) { puesto = {}; $('ru-panel').innerHTML = ['ap-cab', 'ap-corte', 'ap-ahora', 'ap-botones', 'ap-precio', 'ap-propuesta', 'ap-sube', 'ap-marcadas', 'ap-lista', 'ap-recomendar', 'ap-interes', 'ap-resto'].map(function (id) { return '<div id="' + id + '"></div>'; }).join(''); }
     var url = urlIpad(sala.codigo), qr = QR ? QR.svg(url, { margen: 2 }) : '';
     var corta = urlIpad('').replace(/^https?:\/\//, '').replace(/\/$/, '');
     var unido = !!sala.unido;
@@ -502,13 +574,14 @@
       : a.suyas ? '<p class="ru-ahora">Las telas que le han gustado</p>'
       : '<p class="ru-ahora">En el catálogo' + [a.tecnica === 'Todas' ? '' : a.tecnica, a.color, a.dibujo].filter(Boolean).map(function (x) { return ' · ' + texto(x); }).join('') + (a.busca ? ' · «' + texto(a.busca) + '»' : '') + '</p>'));
     trozo('ap-botones', unido && a.tela && tela(a.tela) ? (marco(a.tela) ? AP.marca('Ha marcado «Me gusta»') : '') + AP.botones(a.tela, apunte(a.tela)) : '');
+    trozo('ap-precio', precioMira(unido && a.tela && tela(a.tela) ? a.tela : ''));
     var va = unido && sala.ensena && tela(sala.ensena) ? propuesta(sala.eventos, sala.ensena, sala.ensenaN) : ''; // T1173
     trozo('ap-propuesta', !va ? '' : '<h3>Le has propuesto</h3><div class="ap-lin">' + AP.img(info(sala.ensena)) + '<div><b>' + texto(nombre(sala.ensena)) + '</b><span class="ap-n' +
       (va === 'mira' || va === 'vista' ? ' ap-si' : '') + '" role="status">' + COMO_VA[va] + '</span></div><span></span></div>');
     trozo('ap-sube', corte && !sinRed && Object.keys(cola).length ? '<p class="ap-sube" role="status">Aún sin guardar. Lo apuntado está en este ordenador y se guarda solo en cuanto haya conexión.</p>' : '');
     var ya = Date.now() + (sala.desfase || 0);
     trozo('ap-marcadas', !unido ? '' : AP.marcadas(res.marcadas, ap, info, function (m) { return ya - Date.parse(m.en) < NUEVA; }));
-    trozo('ap-lista', '<h3>Apuntado por ti' + (ap.length ? ' (' + ap.length + ')' : '') + '</h3>' + AP.lista(ap, enRepaso() ? '' : abierto, info, hermanas));
+    trozo('ap-lista', '<h3>Apuntado por ti' + (ap.length ? ' (' + ap.length + ')' : '') + '</h3>' + AP.lista(ap, enRepaso() ? '' : abierto, info, hermanas, precioEd));
     trozo('ap-recomendar', parecidas());
     var max = res.interes.length ? res.interes[0].puntos : 1;
     trozo('ap-interes', '<h3>Lo que más mira (solo lo ves tú)</h3>' + (res.interes.length ? '<ol class="ru-interes">' + res.interes.slice(0, 8).map(function (x) {
@@ -534,13 +607,14 @@
     return Math.min(tope, (Date.parse(e ? e.en : sala.empezada) || tope) + 5 * 60 * 1000);
   }
   function pintarRepaso() {
+    soloAbierto();
     var r = resumir(sala.eventos, tarde ? fin() : hastaCuando()), marca = sala.marca || ((marcaDe(repaso.marca) || {}).nombre || '');
     res = r; // de aquí sale también lo que ha marcado (info), que en una de antes no lo ha puesto el panel
     repaso.r = r; repaso.tareas = AP.tareas(ap, marca, nombre);
     var caja = $('ru-caja'), alto = caja.scrollTop, f = document.activeElement, foco = '';
-    if (f && caja.contains(f)) foco = f.id ? '#' + f.id : ['data-metros', 'data-otra', 'data-ap-abrir', 'data-ap-muestra', 'data-gusta'].filter(function (x) { return f.hasAttribute(x); }).map(function (x) { return '[' + x + '="' + f.getAttribute(x) + '"]'; })[0] || '';
+    if (f && caja.contains(f)) foco = f.id ? '#' + f.id : ['data-metros', 'data-otra', 'data-ap-abrir', 'data-ap-muestra', 'data-gusta'].concat(DE_PRECIO).filter(function (x) { return f.hasAttribute(x); }).map(function (x) { return '[' + x + '="' + f.getAttribute(x) + '"]'; })[0] || '';
     caja.classList.add('ap-repaso');
-    caja.innerHTML = AP.repaso({ ap: ap, abierto: abierto, hermanas: hermanas, info: info, marcadas: r.marcadas.filter(function (x) { return tela(x.tela); }), enIpad: !tarde && !!sala.unido && !SR.sinRed(), interes: r.interes.filter(function (x) { return tela(x.tela); }), duracion: duracion, marca: sala.marca, pedirMarca: !sala.idMarca, marcaEscrita: repaso.marca,
+    caja.innerHTML = AP.repaso({ ap: ap, abierto: abierto, hermanas: hermanas, precio: precioEd, info: info, marcadas: r.marcadas.filter(function (x) { return tela(x.tela); }), enIpad: !tarde && !!sala.unido && !SR.sinRed(), interes: r.interes.filter(function (x) { return tela(x.tela); }), duracion: duracion, marca: sala.marca, pedirMarca: !sala.idMarca, marcaEscrita: repaso.marca,
       cuando: new Date(sala.empezada).toLocaleDateString('es-ES') + ', ' + duracion((fin() - Date.parse(sala.empezada)) / 1000), nota: repaso.nota, tareas: repaso.tareas, fuera: repaso.fuera, perder: repaso.perder, tarde: tarde, sinRed: SR.sinRed() });
     if (!sala.idMarca) listaMarcas('ap-marcas');
     caja.scrollTop = alto;
@@ -571,7 +645,7 @@
   }
   function preguntarAcabar() {
     repaso = repaso || notas()[sala.id] || { nota: '', fuera: {}, marca: '' };
-    repaso.perder = false; abierto = '';
+    repaso.perder = false; abierto = ''; precio = null;
     pintarRepaso(); repasar(true);
     $('ru-modal').hidden = false; $('ru-caja').scrollTop = 0; pintar();
     var b = $('ap-marca') || $('ru-caja').querySelector('[data-guardar]'); if (b) b.focus({ preventScroll: true });
@@ -660,7 +734,7 @@
     preguntarAcabar();
   }
   function cerrarModal() {
-    $('ru-modal').hidden = true; abierto = '';
+    $('ru-modal').hidden = true; abierto = ''; precio = null;
     if (tarde) { sala = null; res = null; ap = []; tarde = false; repaso = null; } // «Más tarde»: el aviso sigue
     else if (sala) { repasar(false); pintar(); decorar(); }
   }
@@ -686,6 +760,11 @@
     if (b.hasAttribute('data-gusta')) return leGusta(b.getAttribute('data-gusta'));
     if (b.hasAttribute('data-nogusta')) return noLeVa(b.getAttribute('data-nogusta'));
     if (b.hasAttribute('data-ap-abrir')) return leGusta(b.getAttribute('data-ap-abrir'));
+    if (b.hasAttribute('data-pr-abrir')) return abrirPrecio(b.getAttribute('data-pr-abrir'), b.getAttribute('data-pr-tela'));
+    if (b.hasAttribute('data-pr-cerrar')) return cerrarPrecio();
+    if (b.hasAttribute('data-pr-uni') && precio) { precio.uni = b.getAttribute('data-pr-uni'); repintar(); return $('prr-coste').focus({ preventScroll: true }); }
+    if (b.hasAttribute('data-pr-coste') && precio) return guardarCoste();
+    if (b.hasAttribute('data-pr-diez') && precio) { precio.escrito = null; ponerPrecio(Number(b.getAttribute('data-pr-diez'))); return repintar(); }
     if (b.hasAttribute('data-ap-listo')) { abierto = ''; return repintar(); }
     if (b.hasAttribute('data-ap-quitar')) { apuntar(abierto, null); abierto = ''; repintar(); return CAT.repintarFicha(); }
     if (b.hasAttribute('data-ap-muestra')) { apuntar(abierto, { muestra: !(apunte(abierto) || {}).muestra }); return repintar(); }
@@ -702,6 +781,7 @@
   });
   document.addEventListener('keydown', function (e) {
     if (e.key === 'Escape' && $('ru-modal') && !$('ru-modal').hidden) cerrarModal();
+    if (e.key === 'Enter' && e.target.id === 'prr-coste') return guardarCoste(); // T1175: no es «Listo»
     if (e.key === 'Enter' && e.target.closest('.ap-ed') && e.target.tagName === 'INPUT') { abierto = ''; repintar(); } // «Listo»
     if (e.key === 'Enter' && $('ru-marca') && document.activeElement === $('ru-marca')) empezar();
   });
@@ -711,7 +791,9 @@
     if (i.id === 'ap-otros') {
       var m = AP.leerMetros(i.value); apuntar(abierto, { metros: m }, true);
       [].forEach.call(i.closest('.ap-ed').querySelectorAll('[data-metros]'), function (b) { b.setAttribute('aria-pressed', Number(b.getAttribute('data-metros')) === m); });
-    } else if (i.id === 'ap-color') apuntar(abierto, { color: i.value.trim() }, true);
+    } else if (i.id === 'prr-precio' && precio) { escrito(i); precio.escrito = i.value; ponerPrecio(PR.leer(i.value), true); verGana(); }
+    else if (i.id === 'prr-coste' && precio) { escrito(i); precio.coste = i.value; }
+    else if (i.id === 'ap-color') apuntar(abierto, { color: i.value.trim() }, true);
     else if (i.id === 'ap-nota') apuntar(abierto, { nota: i.value.trim() }, true);
     else if (!repaso) return;
     else if (i.id === 'ap-nota-reunion') repaso.nota = i.value;
@@ -727,6 +809,13 @@
   });
   // Al elegir la marca, las tareas ya la dicen.
   document.addEventListener('change', function (e) { if (e.target.id === 'ap-marca') setTimeout(decirMarca); }); // T1158: después del clic (en el iPhone, «change» llega entre medias)
+  // T1175 · Al salir del precio, como se escribe siempre: «28,8» → «28,80».
+  document.addEventListener('change', function (e) {
+    if (e.target.id === 'prr-precio') setTimeout(function () {
+      var i = $('prr-precio'), a = precio && apunte(precio.tela); if (!i || !precio || document.activeElement === i) return;
+      escrito(i); precio.escrito = null; i.value = a && a.precio ? window.EQUIVALENCIA.cifra(a.precio) : '';
+    });
+  });
   // Mientras se pulsa no se repinta: un botón cambiado a medias pierde el toque.
   document.addEventListener('pointerdown', function (e) { if (e.target.closest('.ru-panel, .ru-caja')) pulsando = true; });
   ['pointerup', 'pointercancel'].forEach(function (x) { document.addEventListener(x, function () { pulsando = false; if ($('ap-marca')) setTimeout(decirMarca); }); }); // antes que el clic: lo que hace el botón se ve al momento
@@ -736,7 +825,7 @@
     if (!sala) { if (!SR.sinRed() && $('ru-empezar') && $('ru-modal').hidden) buscarPendiente(); return; }
     pintar(); CAT.repintarFicha();
     var s = $('ap-sin-red'); if (s) s.hidden = !SR.sinRed();
-    if (!SR.sinRed()) { ver(); if (!recomendar) pedirParecidas(); } // T0800: si empezó sin conexión, las propuestas llegan al volver
+    if (!SR.sinRed()) { ver(); if (!recomendar) pedirParecidas(); if (!costes) pedirCostes(); } // T0800: si empezó sin conexión, las propuestas llegan al volver
   });
   // Cuando el catálogo ya está (con sesión): el botón y, si había una reunión abierta en este navegador, seguir con ella.
   CAT.oir(alPasar);
