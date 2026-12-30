@@ -29,7 +29,7 @@
   function registrar() {
     if (registro) return registro;
     if (!navigator.serviceWorker || !window.caches) return Promise.reject(new Error('sin service worker'));
-    registro = navigator.serviceWorker.register(new URL('../sin-red-sw.js', location.href).href, { scope: './', updateViaCache: 'none' }).then(function (r) {
+    registro = navigator.serviceWorker.register(new URL((/\/portal\/catalogo\//.test(location.pathname) ? '../' : '') + '../sin-red-sw.js', location.href).href, /* T1174: en martacanela.com está en la raíz */ { scope: './', updateViaCache: 'none' }).then(function (r) {
       if (r.active) return r;
       return new Promise(function (bien, mal) {
         var w = r.installing || r.waiting;

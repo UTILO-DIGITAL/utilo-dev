@@ -99,7 +99,7 @@
     // El iPad de la reunión
     'Escribe el código que sale en la pantalla de Marta': 'Enter the code shown on Marta’s screen', 'Borrar': 'Delete',
     'Mientras dure la reunión, Marta verá qué telas miras y cuáles te gustan para prepararte una propuesta.': 'During the meeting, Marta will see which fabrics you look at and which you like, to prepare a proposal for you.',
-    'Me gusta': 'I like it', 'Te gustan': 'You like', 'Lo último': 'Recent', 'Buscar {q}': 'Search {q}', 'Volver al catálogo': 'Back to the catalogue',
+    'Me gusta': 'I like it', 'Te gustan': 'You like', 'Lo último': 'Recent', 'Buscar {q}': 'Search {q}', 'Volver al catálogo': 'Back to the catalogue', 'Volver': 'Back',
     'Las telas que te han gustado': 'The fabrics you liked', 'Marta te preparará una propuesta con ellas.': 'Marta will prepare a proposal with them.',
     'Todavía no has marcado ninguna': 'You have not marked any yet', 'Abre una tela y toca «Me gusta»: la tendrás aquí.': 'Open a fabric and tap “I like it” to keep it here.',
     'Quitar {nombre}': 'Remove {nombre}', 'Volver a marcar {nombre}': 'Mark {nombre} again',

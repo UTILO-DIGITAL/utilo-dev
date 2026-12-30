@@ -4,10 +4,10 @@
    "tarea": "",
    "titulo": "Lo fusionado (aún no publicado)",
    "pr": null,
-   "commit": "aa281f14",
-   "ultimo": "Merge pull request #844 from UTILO-DIGITAL/T1183-causa-errores-apps",
+   "commit": "ac41b56a",
+   "ultimo": "Merge pull request #845 from UTILO-DIGITAL/T1174-catalogo-en-la-app",
    "quien": "",
-   "fecha": "2026-12-29T23:49:44.776Z",
+   "fecha": "2026-12-30T00:05:18.025Z",
    "toca": [],
    "comun": false,
    "paginas": [
@@ -128,10 +128,60 @@
       "web/telas/ajustes/inicio.js",
       "web/telas/catalogo/idioma.js",
       "web/telas/marca.css",
+      "web/telas/plataforma/en-marcha.js",
       "web/telas/plataforma/montaje.js",
       "web/telas/secciones/catalogo.js",
       "web/telas/secciones/equivalencia.js",
-      "web/telas/secciones/precio.js"
+      "web/telas/secciones/precio.js",
+      "web/telas/secciones/qr.js"
+     ],
+     "clave": "dev-telas-plataforma",
+     "supabase": {
+      "url": "https://kwrbgqozivazacbnipnp.supabase.co",
+      "clave": "sb_publishable_J4f3mRq_JWYif1GitUVs2A_61LZ0Fcx",
+      "nombre": "telas-dev"
+     },
+     "perfiles": [
+      "admin",
+      "equipo",
+      "ayuda"
+     ],
+     "entrar": [
+      "codigo"
+     ],
+     "cambia": true
+    },
+    {
+     "ruta": "dev/telas/plataforma/catalogo/",
+     "nombre": "Catálogo · Telas",
+     "iniciativa": "telas",
+     "proyecto": "telas/plataforma",
+     "carga": [
+      "web/nucleo/acceso-supabase.js",
+      "web/nucleo/secciones/ajustes.js",
+      "web/nucleo/secciones/economia.js",
+      "web/nucleo/secciones/listado.js",
+      "web/nucleo/supabase.js",
+      "web/telas/ajustes/inicio.js",
+      "web/telas/ambientes/ambientes.js",
+      "web/telas/catalogo/catalogo.css",
+      "web/telas/catalogo/catalogo.js",
+      "web/telas/catalogo/idioma.js",
+      "web/telas/marca.css",
+      "web/telas/plataforma/catalogo/en-la-app.js",
+      "web/telas/plataforma/montaje.js",
+      "web/telas/plataforma/reunion/apuntes.css",
+      "web/telas/plataforma/reunion/apuntes.js",
+      "web/telas/plataforma/reunion/qr.js",
+      "web/telas/plataforma/reunion/reunion-marta.js",
+      "web/telas/plataforma/reunion/reunion.css",
+      "web/telas/plataforma/reunion/sin-red-marta.js",
+      "web/telas/plataforma/reunion/sin-red.js",
+      "web/telas/recomendar/recomendar.js",
+      "web/telas/resumen/resumen.js",
+      "web/telas/secciones/catalogo.js",
+      "web/telas/secciones/precio.js",
+      "web/telas/secciones/qr.js"
      ],
      "clave": "dev-telas-plataforma",
      "supabase": {
@@ -168,7 +218,8 @@
       "web/telas/plataforma/qr/qr-telas.js",
       "web/telas/plataforma/reunion/qr.js",
       "web/telas/secciones/catalogo.js",
-      "web/telas/secciones/precio.js"
+      "web/telas/secciones/precio.js",
+      "web/telas/secciones/qr.js"
      ],
      "clave": "dev-telas-plataforma",
      "supabase": {
@@ -203,7 +254,8 @@
       "web/telas/plataforma/tela/tela.css",
       "web/telas/plataforma/tela/tela.js",
       "web/telas/secciones/catalogo.js",
-      "web/telas/secciones/precio.js"
+      "web/telas/secciones/precio.js",
+      "web/telas/secciones/qr.js"
      ],
      "clave": "dev-telas-ficha",
      "supabase": {

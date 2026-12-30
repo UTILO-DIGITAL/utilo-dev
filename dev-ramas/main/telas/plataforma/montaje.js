@@ -263,7 +263,7 @@ window.NUCLEO_MONTAJE = {
        "reunion_mensaje",
        "reunion_mensaje_guardar"
       ],
-      "version": "06ae07c530"
+      "version": "6c096a9cec"
      }
     ],
     "GUARDAR": "solo",
@@ -1938,6 +1938,13 @@ window.NUCLEO_MONTAJE = {
       }
      },
      {
+      "titulo": "Empezar reunión",
+      "ir": "catalogo",
+      "con": {
+       "marca": "ID"
+      }
+     },
+     {
       "titulo": "Hacer una factura",
       "principal": {
        "si": [
@@ -3393,6 +3400,34 @@ window.NUCLEO_MONTAJE = {
     "oferta_idioma",
     "oferta_pedido",
     "oferta_pedido_quitar"
+   ]
+  },
+  {
+   "id": "CATALOGO",
+   "modulo": "catalogo5",
+   "titulo": "Catálogo",
+   "icono": "<rect x=\"3\" y=\"3\" width=\"7\" height=\"7\" rx=\"1\"/><rect x=\"14\" y=\"3\" width=\"7\" height=\"7\" rx=\"1\"/><rect x=\"3\" y=\"14\" width=\"7\" height=\"7\" rx=\"1\"/><rect x=\"14\" y=\"14\" width=\"7\" height=\"7\" rx=\"1\"/>",
+   "web": "telas/secciones/catalogo.js",
+   "version": "500c6e10a4",
+   "perfiles": [
+    "equipo"
+   ],
+   "config": {},
+   "api": [
+    "catalogo_telas",
+    "reunion_marcas",
+    "reunion_empezar",
+    "reunion_ver",
+    "reunion_ensenar",
+    "reunion_repasar",
+    "reunion_acabar",
+    "reunion_apuntar",
+    "reunion_guardar",
+    "reunion_pendiente",
+    "reunion_mensaje",
+    "reunion_mensaje_guardar",
+    "telas_recomendar",
+    "telas_enlaces"
    ]
   },
   {
@@ -5467,35 +5502,6 @@ window.NUCLEO_MONTAJE = {
    ]
   },
   {
-   "id": "CATALOGO",
-   "modulo": "catalogo5",
-   "titulo": "Catálogo para marcas",
-   "icono": "<rect x=\"3\" y=\"3\" width=\"7\" height=\"7\" rx=\"1\"/><rect x=\"14\" y=\"3\" width=\"7\" height=\"7\" rx=\"1\"/><rect x=\"3\" y=\"14\" width=\"7\" height=\"7\" rx=\"1\"/><rect x=\"14\" y=\"14\" width=\"7\" height=\"7\" rx=\"1\"/>",
-   "web": "telas/secciones/catalogo.js",
-   "version": "4752732ee4",
-   "perfiles": [
-    "equipo"
-   ],
-   "config": {},
-   "api": [
-    "catalogo_telas",
-    "reunion_marcas",
-    "reunion_empezar",
-    "reunion_ver",
-    "reunion_ensenar",
-    "reunion_repasar",
-    "reunion_acabar",
-    "reunion_apuntar",
-    "reunion_guardar",
-    "reunion_pendiente",
-    "reunion_mensaje",
-    "reunion_mensaje_guardar",
-    "telas_recomendar",
-    "telas_enlaces"
-   ],
-   "enPerfil": true
-  },
-  {
    "id": "AJUSTES",
    "modulo": "ajustes",
    "titulo": "Ajustes",
@@ -6286,6 +6292,20 @@ window.NUCLEO_MONTAJE = {
    "api": [
     "ajustes_usos"
    ]
+  },
+  {
+   "id": "QR",
+   "modulo": "qr5",
+   "titulo": "QR para imprimir",
+   "icono": "<rect x=\"3\" y=\"3\" width=\"7\" height=\"7\" rx=\"1\"/><rect x=\"14\" y=\"3\" width=\"7\" height=\"7\" rx=\"1\"/><rect x=\"3\" y=\"14\" width=\"7\" height=\"7\" rx=\"1\"/><path d=\"M14 14h3v3h-3zM21 14v7h-4\"/>",
+   "web": "telas/secciones/qr.js",
+   "version": "66e520babe",
+   "perfiles": [
+    "equipo"
+   ],
+   "config": {},
+   "api": [],
+   "enPerfil": true
   }
  ],
  "entrar": [

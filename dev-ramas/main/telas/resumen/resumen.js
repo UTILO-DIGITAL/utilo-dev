@@ -172,7 +172,8 @@
   /**
    * o: { sala, llamar(fn, args) → promesa, arriba (la línea de encima del título), aviso(frase), deshacible(frase, fn),
    *      tarea(que, dia, antes) → promesa: cierra, pasa o quita la tarea; sin él, lo hace la base (reunion_mensaje_guardar),
-   *      alSalir: lo que se dice si cierra sin elegir }. → una promesa: false si no hay ninguna tela que mandar.
+   *      alSalir: lo que se dice si cierra sin elegir,
+   *      hecho(ms): T1174 · cerrada y guardado lo suyo; ms, lo que dura el aviso que deja (8 s si lleva «Deshacer») }. → una promesa: false si no hay ninguna tela que mandar.
    */
   function abrir(o) {
     return o.llamar('reunion_mensaje', { la_sala: o.sala }).then(function (m) {
@@ -248,12 +249,14 @@
       if (b.hasAttribute('data-dia')) return salir('luego', b.getAttribute('data-dia'), 'Te lo recuerdo ' + b.textContent.charAt(0).toLowerCase() + b.textContent.slice(1) + (b.textContent === 'Hoy' ? '.' : ', en Hoy.'));
       if (b.hasAttribute('data-nunca')) return salir('no', null, 'De acuerdo: no te lo recuerdo.');
     });
+    function acabar(ms) { if (o.hecho) o.hecho(ms); }
     function salir(que, cual, frase) {
       if (hecho) return; hecho = true;
       // El enlace se abre con este mismo clic: la ventana se cierra después.
       setTimeout(function () { d.close(); }, 0);
       Promise.resolve().then(function () { return guardar(que, cual); }).then(function (volver) {
-        if (que === 'luego') return aviso(frase);
+        if (que === 'luego') { aviso(frase); return acabar(2500); }
+        acabar(8000);
         deshacible(frase, function () {
           var p = typeof volver === 'function' ? volver() : guardar('luego', sumar(m.hoy, 1));
           return Promise.resolve(p).then(function () { if (!o.tarea) aviso('Deshecho: sale en Hoy mañana.'); }, function (x) { aviso('No se ha podido deshacer: ' + limpio(x)); });
@@ -263,8 +266,9 @@
     d.addEventListener('close', function () {
       d.remove();
       if (hecho) return; hecho = true;
-      if (tocado) guardar().catch(function () { aviso('Lo que has cambiado en el mensaje no se ha podido guardar.'); });
       if (o.alSalir) aviso(o.alSalir);
+      if (!tocado) return acabar(2500);
+      guardar().then(function () { acabar(2500); }, function () { aviso('Lo que has cambiado en el mensaje no se ha podido guardar.'); });
     });
     document.body.appendChild(d);
     pintar(true);
