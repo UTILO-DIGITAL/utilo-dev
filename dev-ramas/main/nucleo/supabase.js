@@ -25,6 +25,8 @@
  * - Leer: toda la tabla en páginas de 1000 filas (lo que da la API como mucho), en el orden de su clave. v es una huella de
  *   lo leído, columnas y filas (T1106): si no ha cambiado desde lo que tiene la web (desde), va { igual: true } y no se
  *   vuelve a pintar.
+ * - T1186 · renovar (opcional): function (llave) { return promesa de otra llave }. Si la base contesta 401 (el ordenador se durmió
+ *   con la petición a medias y la llave llegó caducada), se renueva una vez y se repite; si no se puede, el error de siempre.
  * - En directo (T0386): US.directo({ url, clave, token, tablas, alCambiar }) avisa de cada cambio en esas tablas (Realtime).
  * - T1160 · Solo lo que cambia: con la función cambios_desde de la base (motor/supabase · al_dia), v lleva además una marca, y
  *   una tablasLeer con desde pide las filas tocadas desde ella: { v, igual: true } o { v, cambios: [filas], quitar: [IDs] }. Entera
@@ -289,12 +291,30 @@
     function es(n) { return hay(TS, String(n)); }
     function tabla(n) { if (!es(n)) throw new Error('No conozco la tabla ' + n + ' en Supabase (no está en su esquema).'); return TS[n]; }
 
+    /**
+     * T1186 · Una petición con la llave de quien ha entrado: enviar(llave) → promesa de la respuesta. Con un 401 la base no ha
+     * hecho nada (mira la llave antes que lo demás), así que también se puede repetir lo que escribe: se renueva la llave una
+     * vez y se envía otra vez. Si la sesión ha acabado de verdad (ACCESO), vale el 401; si es la red, su error.
+     */
+    function conLlave(enviar) {
+      return Promise.resolve(o.token ? o.token() : '').then(function (tok) {
+        tok = tok || '';
+        return enviar(tok).then(function (r) {
+          if (!tok || !o.renovar || !r || r.status !== 401) return r;
+          return Promise.resolve(o.renovar(tok)).then(function (otra) { return otra && otra !== tok ? enviar(otra) : r; }, function (e) {
+            if (e && /^ACCESO:/.test(e.message)) return r;
+            throw e;
+          });
+        });
+      });
+    }
+
     /** Una petición a la API. Devuelve el JSON (o null) y, si falla, el error ya traducido. */
     function pedir(T, accion, metodo, ruta, cuerpo, prefer, valores) {
       if (como && metodo !== 'GET') return soloMirar();
       var sesion = '';
-      return Promise.resolve(o.token ? o.token() : '').then(function (tok) {
-        sesion = tok || '';
+      return conLlave(function (tok) {
+        sesion = tok;
         var h = { apikey: o.clave, Accept: 'application/json' };
         if (tok) h.Authorization = 'Bearer ' + tok;
         if (como) h['x-ver-como'] = como;
@@ -380,8 +400,9 @@
     function cambiosDesde(marca, pide, tengo, ms) {
       if (sinCambios) return Promise.resolve(null);
       var corte = ms && typeof AbortController === 'function' ? new AbortController() : null, reloj = null;
-      var p = Promise.resolve(o.token ? o.token() : '').then(function (tok) {
-        if (!tok) return null; // sin entrar (una página pública) no hay cambios_desde
+      // T1186: con prisa no se renueva (se quedaría esperando a la red): se pide como siempre un poco después, y ahí sí.
+      var p = (ms ? function (enviar) { return Promise.resolve(o.token ? o.token() : '').then(enviar); } : conLlave)(function (tok) {
+        if (!tok) return Promise.resolve(null); // sin entrar (una página pública) no hay cambios_desde
         var h = { apikey: o.clave, Accept: 'application/json', 'Content-Type': 'application/json', Authorization: 'Bearer ' + tok };
         var x = { method: 'POST', headers: h, body: JSON.stringify({ marca: marca || null, pide: pide || {}, tengo: tengo || {} }) };
         if (corte) x.signal = corte.signal;
@@ -394,6 +415,7 @@
           if (r.ok && j && j.marca && j.tablas) { ultimaMarca = String(j.marca); return j; }
           // Sin la función (la web se ha publicado antes que la base): no se vuelve a preguntar en esta página.
           if (r.status === 404 || (j && (j.code === 'PGRST202' || j.code === '42883' || j.code === '42501'))) sinCambios = true;
+          if (r.status === 401 && !ms && o.renovar) throw errorFuncion('cambios_desde', j || {}, 401, true); // T1186: ni renovando: la sesión ha acabado
           return null; // cualquier otro no: enteras, que dirán lo que pasa
         });
       }, function (e) {
@@ -570,8 +592,8 @@
     function rpc(fn, args, servidor) {
       if (como && servidor) return soloMirar();
       var sesion = '';
-      return Promise.resolve(o.token ? o.token() : '').then(function (tok) {
-        sesion = tok || '';
+      return conLlave(function (tok) {
+        sesion = tok;
         var h = { apikey: o.clave, Accept: 'application/json', 'Content-Type': 'application/json' };
         if (tok) h.Authorization = 'Bearer ' + tok;
         if (como) {
