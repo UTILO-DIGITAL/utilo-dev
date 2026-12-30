@@ -225,8 +225,8 @@
         // T0652: con quién es, ya abierto (sin la propia tarea: esa es la ficha).
         if (!nueva && !cli && a.contexto) { var rc = resumenDe(a, D, crudo, vistas(a), { hoy: hoy, prohib: PROHIB, sin: id }); if (rc) h += htmlResumen(rc, true); }
         // T0742: de una tabla que se lee por partes, la historia entera de esta fila (su seguimiento, lo último con quien es);
-        // cuando llega, la ficha se rehace (una vez: después ya está en la copia).
-        if (!nueva && !cli) historiaDe(a, crudo).then(function (nuevo) { if (nuevo && abierta && String(abierta.id) === String(id)) rehacer(); });
+        // cuando llega, la ficha se rehace (una vez: después ya está en la copia). T1184: sin quitarle el campo a quien escribe.
+        if (!nueva && !cli) historiaDe(a, crudo).then(function (nuevo) { if (nuevo && abierta && String(abierta.id) === String(id)) rehacerLibre(); });
         // T0692: sus ventas (de Pedidos), antes de lo relacionado; si aún no han llegado, su sitio, que se rellena al llegar.
         if (!nueva && !cli && VENTAS) h += '<div id="li-ventas">' + htmlVentasDe(crudo, hoy) + '</div>';
         // T1017: lo relacionado vacío que se puede añadir no lleva su caja con «0» y «Nada todavía»: un enlace en «Añadir».

@@ -173,6 +173,7 @@ window.NUCLEO_MONTAJE = {
       "Marcas",
       "Mis telas",
       "Hacer oferta",
+      "Catálogo",
       "Historial",
       "Proveedores",
       "Ferias",

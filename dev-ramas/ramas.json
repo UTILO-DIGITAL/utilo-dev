@@ -4791,10 +4791,10 @@
    "tarea": "T1181",
    "titulo": "El Perfil se puede cerrar y está ordenado",
    "pr": 848,
-   "commit": "14a157b2",
-   "ultimo": "T1181: Pruebas y documentación del Perfil en filas",
+   "commit": "13f35980",
+   "ultimo": "T1181: SR-03, en cuarentena con T1188 (falla a ratos, ajena al Perfil)",
    "quien": "Javi Canela",
-   "fecha": "2026-12-29T23:37:43.172Z",
+   "fecha": "2026-12-30T00:23:01.445Z",
    "toca": [
     "utilo"
    ],
@@ -4917,10 +4917,12 @@
       "web/telas/ajustes/inicio.js",
       "web/telas/catalogo/idioma.js",
       "web/telas/marca.css",
+      "web/telas/plataforma/en-marcha.js",
       "web/telas/plataforma/montaje.js",
       "web/telas/secciones/catalogo.js",
       "web/telas/secciones/equivalencia.js",
-      "web/telas/secciones/precio.js"
+      "web/telas/secciones/precio.js",
+      "web/telas/secciones/qr.js"
      ],
      "clave": "dev-telas-plataforma",
      "supabase": {
@@ -4937,6 +4939,54 @@
       "codigo"
      ],
      "cambia": true
+    },
+    {
+     "ruta": "dev/telas/plataforma/catalogo/",
+     "nombre": "Catálogo · Telas",
+     "iniciativa": "telas",
+     "proyecto": "telas/plataforma",
+     "carga": [
+      "web/nucleo/acceso-supabase.js",
+      "web/nucleo/secciones/ajustes.js",
+      "web/nucleo/secciones/economia.js",
+      "web/nucleo/secciones/listado.js",
+      "web/nucleo/supabase.js",
+      "web/telas/ajustes/inicio.js",
+      "web/telas/ambientes/ambientes.js",
+      "web/telas/catalogo/catalogo.css",
+      "web/telas/catalogo/catalogo.js",
+      "web/telas/catalogo/idioma.js",
+      "web/telas/marca.css",
+      "web/telas/plataforma/catalogo/en-la-app.js",
+      "web/telas/plataforma/montaje.js",
+      "web/telas/plataforma/reunion/apuntes.css",
+      "web/telas/plataforma/reunion/apuntes.js",
+      "web/telas/plataforma/reunion/qr.js",
+      "web/telas/plataforma/reunion/reunion-marta.js",
+      "web/telas/plataforma/reunion/reunion.css",
+      "web/telas/plataforma/reunion/sin-red-marta.js",
+      "web/telas/plataforma/reunion/sin-red.js",
+      "web/telas/recomendar/recomendar.js",
+      "web/telas/resumen/resumen.js",
+      "web/telas/secciones/catalogo.js",
+      "web/telas/secciones/precio.js",
+      "web/telas/secciones/qr.js"
+     ],
+     "clave": "dev-telas-plataforma",
+     "supabase": {
+      "url": "https://kwrbgqozivazacbnipnp.supabase.co",
+      "clave": "sb_publishable_J4f3mRq_JWYif1GitUVs2A_61LZ0Fcx",
+      "nombre": "telas-dev"
+     },
+     "perfiles": [
+      "admin",
+      "equipo",
+      "ayuda"
+     ],
+     "entrar": [
+      "codigo"
+     ],
+     "cambia": false
     },
     {
      "ruta": "dev/telas/plataforma/qr/",
@@ -4957,7 +5007,8 @@
       "web/telas/plataforma/qr/qr-telas.js",
       "web/telas/plataforma/reunion/qr.js",
       "web/telas/secciones/catalogo.js",
-      "web/telas/secciones/precio.js"
+      "web/telas/secciones/precio.js",
+      "web/telas/secciones/qr.js"
      ],
      "clave": "dev-telas-plataforma",
      "supabase": {
@@ -4992,7 +5043,8 @@
       "web/telas/plataforma/tela/tela.css",
       "web/telas/plataforma/tela/tela.js",
       "web/telas/secciones/catalogo.js",
-      "web/telas/secciones/precio.js"
+      "web/telas/secciones/precio.js",
+      "web/telas/secciones/qr.js"
      ],
      "clave": "dev-telas-ficha",
      "supabase": {
@@ -5342,7 +5394,10 @@
      "20261229170000_al_dia_persona.sql",
      "20261229170100_al_dia_konamigas.sql",
      "20261229190000_ligas_rapido.sql",
-     "20261229200000_nombre_en_la_web.sql"
+     "20261229200000_nombre_en_la_web.sql",
+     "20261229213000_permiso_grupo_capitanas.sql",
+     "20261229213100_capitana_menor_grupo.sql",
+     "20261229234500_hoy_equipos_margen.sql"
     ],
     "telas": [
      "20261105150000_latido.sql",
@@ -5495,7 +5550,8 @@
      "20261229140100_al_dia_utilo.sql",
      "20261229150000_github_al_momento.sql",
      "20261229153000_github_sin_enlace.sql",
-     "20261229170000_al_dia_persona.sql"
+     "20261229170000_al_dia_persona.sql",
+     "20261229223000_errores_sueltos.sql"
     ]
    },
    "rama": "T1181-perfil-ordenado"

@@ -848,34 +848,50 @@ window.INS_TEXTOS.en = {
       general: { avisoLegal: 'Aviso legal', proteccion: 'Protección de menores', proteccionLeer: 'Cómo protegemos a las menores' },
       equipo: {
         mayor: '¿Tienes 18 años o más?', mayorSi: 'Sí', mayorNo: 'No, soy menor',
-        menorAviso: 'Como eres menor, tu equipo necesita una persona de contacto mayor de edad. Konamigas hablará con ella para organizar los partidos y le pedirá los datos de factura.',
+        menorAviso: 'Como eres menor, tu equipo necesita una persona mayor de edad que dé los datos de factura. Para organizar los partidos hablaremos contigo en el grupo de capitanas si tu padre, madre o tutor lo autoriza; si no, con esa persona.',
         contactoNombre: 'Persona de contacto (nombre y apellidos)', contactoTelefono: 'Su teléfono', contactoEmail: 'Su correo', contactoEmailAyuda: 'El suyo, no el tuyo.',
         errores: { mayor: 'Dinos si tienes 18 años o más.', contactoNombre: 'Escribe su nombre y su apellido.', contactoEmail: 'Tiene que ser el correo de la persona de contacto, no el tuyo.' },
         resumen: { contacto: 'Contacto' }
       },
-      tutor: { titulo: 'Autorización de tu padre, madre o tutor legal' }
+      tutor: { titulo: 'Autorización de tu padre, madre o tutor legal',
+        // T1168 · La capitana menor y el grupo de WhatsApp de capitanas.
+        grupo: '¿Puede estar {NOMBRE} en el grupo de WhatsApp de capitanas?',
+        grupoTexto: '{NOMBRE} es la capitana de su equipo. En ese grupo avisamos a todas las capitanas de partidos, horarios y cambios.\nLas demás capitanas verán su número.\nNadie de Konamigas le escribirá en privado por WhatsApp.',
+        grupoSi: 'Sí, doy permiso para que esté en el grupo.', grupoNo: 'No. Hablad con {CONTACTO}.', grupoContacto: '{NOMBRE}, la persona adulta del equipo', grupoAdulta: 'una persona adulta del equipo',
+        grupoCambiar: 'Si contestas que no, {NOMBRE} juega igual. Puedes cambiarlo cuando quieras: escríbenos a konamigasbarcelona@gmail.com.',
+        conGrupo: 'Estará en el grupo de WhatsApp de capitanas.', sinGrupo: 'No estará en el grupo de WhatsApp de capitanas.', errores: { grupo: 'Contesta si puede estar en el grupo.' } }
     },
     ca: {
       general: { avisoLegal: 'Avís legal', proteccion: 'Protecció de menors', proteccionLeer: 'Com protegim les menors' },
       equipo: {
         mayor: 'Tens 18 anys o més?', mayorSi: 'Sí', mayorNo: 'No, sóc menor',
-        menorAviso: "Com que ets menor, el teu equip necessita una persona de contacte major d'edat. Konamigas hi parlarà per organitzar els partits i li demanarà les dades de facturació.",
+        menorAviso: "Com que ets menor, el teu equip necessita una persona major d'edat que doni les dades de facturació. Per organitzar els partits parlarem amb tu al grup de capitanes si el teu pare, mare o tutor ho autoritza; si no, amb aquesta persona.",
         contactoNombre: 'Persona de contacte (nom i cognoms)', contactoTelefono: 'El seu telèfon', contactoEmail: 'El seu correu', contactoEmailAyuda: 'El seu, no el teu.',
         errores: { mayor: "Digues-nos si tens 18 anys o més.", contactoNombre: 'Escriu el seu nom i el seu cognom.', contactoEmail: 'Ha de ser el correu de la persona de contacte, no el teu.' },
         resumen: { contacto: 'Contacte' }
       },
-      tutor: { titulo: 'Autorització del teu pare, mare o tutor legal' }
+      tutor: { titulo: 'Autorització del teu pare, mare o tutor legal',
+        grupo: 'Pot ser {NOMBRE} al grup de WhatsApp de capitanes?',
+        grupoTexto: '{NOMBRE} és la capitana del seu equip. En aquest grup avisem totes les capitanes de partits, horaris i canvis.\nLes altres capitanes veuran el seu número.\nNingú de Konamigas li escriurà en privat per WhatsApp.',
+        grupoSi: 'Sí, dono permís perquè hi sigui.', grupoNo: 'No. Parleu amb {CONTACTO}.', grupoContacto: "{NOMBRE}, la persona adulta de l'equip", grupoAdulta: "una persona adulta de l'equip",
+        grupoCambiar: 'Si contestes que no, {NOMBRE} juga igual. Ho pots canviar quan vulguis: escriu-nos a konamigasbarcelona@gmail.com.',
+        conGrupo: 'Serà al grup de WhatsApp de capitanes.', sinGrupo: 'No serà al grup de WhatsApp de capitanes.', errores: { grupo: 'Contesta si pot ser al grup.' } }
     },
     en: {
       general: { avisoLegal: 'Legal notice', proteccion: 'Child protection', proteccionLeer: 'How we protect minors' },
       equipo: {
         mayor: 'Are you 18 or over?', mayorSi: 'Yes', mayorNo: "No, I'm under 18",
-        menorAviso: 'As you are under 18, your team needs an adult contact person. Konamigas will deal with them to organise matches and will ask them for the billing details.',
+        menorAviso: 'As you are under 18, your team needs an adult who gives the billing details. To organise matches we will talk to you in the captains\' group if your parent or guardian allows it; if not, to that person.',
         contactoNombre: 'Contact person (full name)', contactoTelefono: 'Their phone', contactoEmail: 'Their email', contactoEmailAyuda: 'Theirs, not yours.',
         errores: { mayor: 'Tell us whether you are 18 or over.', contactoNombre: 'Write their first name and surname.', contactoEmail: "It must be the contact person's email, not yours." },
         resumen: { contacto: 'Contact' }
       },
-      tutor: { titulo: "Your parent's or legal guardian's permission" }
+      tutor: { titulo: "Your parent's or legal guardian's permission",
+        grupo: "Can {NOMBRE} be in the captains' WhatsApp group?",
+        grupoTexto: "{NOMBRE} is her team's captain. In that group we tell all the captains about matches, times and changes.\nThe other captains will see her number.\nNobody from Konamigas will message her privately on WhatsApp.",
+        grupoSi: 'Yes, I give permission for her to be in the group.', grupoNo: 'No. Talk to {CONTACTO} instead.', grupoContacto: "{NOMBRE}, the team's adult", grupoAdulta: 'an adult from the team',
+        grupoCambiar: "If you say no, {NOMBRE} can still play. You can change it whenever you like: write to konamigasbarcelona@gmail.com.",
+        conGrupo: "She will be in the captains' WhatsApp group.", sinGrupo: "She won't be in the captains' WhatsApp group.", errores: { grupo: 'Tell us whether she can be in the group.' } }
     }
   };
   function mezclar(a, b) {

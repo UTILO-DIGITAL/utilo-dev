@@ -3995,8 +3995,8 @@
         // T0652: con quién es, ya abierto (sin la propia tarea: esa es la ficha).
         if (!nueva && !cli && a.contexto) { var rc = resumenDe(a, D, crudo, vistas(a), { hoy: hoy, prohib: PROHIB, sin: id }); if (rc) h += htmlResumen(rc, true); }
         // T0742: de una tabla que se lee por partes, la historia entera de esta fila (su seguimiento, lo último con quien es);
-        // cuando llega, la ficha se rehace (una vez: después ya está en la copia).
-        if (!nueva && !cli) historiaDe(a, crudo).then(function (nuevo) { if (nuevo && abierta && String(abierta.id) === String(id)) rehacer(); });
+        // cuando llega, la ficha se rehace (una vez: después ya está en la copia). T1184: sin quitarle el campo a quien escribe.
+        if (!nueva && !cli) historiaDe(a, crudo).then(function (nuevo) { if (nuevo && abierta && String(abierta.id) === String(id)) rehacerLibre(); });
         // T0692: sus ventas (de Pedidos), antes de lo relacionado; si aún no han llegado, su sitio, que se rellena al llegar.
         if (!nueva && !cli && VENTAS) h += '<div id="li-ventas">' + htmlVentasDe(crudo, hoy) + '</div>';
         // T1017: lo relacionado vacío que se puede añadir no lleva su caja con «0» y «Nada todavía»: un enlace en «Añadir».
@@ -4323,9 +4323,24 @@
           trasToque(function () {
             if (!form.isConnected || ocupada() || encima()) return;
             firmaAhora = firma(f);
-            var ae = document.activeElement, idA = ae && vent.contains(ae) ? ae.id : '';
-            rehacer();
-            var n = idA && document.getElementById(idA); if (n) n.focus({ preventScroll: true });
+            rehacerConFoco();
+          });
+        }
+        /** Rehace la ficha y deja el foco donde estaba (por su id o, un dato que se toca, por su columna), no en el título. */
+        function rehacerConFoco() {
+          var ae = document.activeElement, dentro = ae && vent.contains(ae), idA = dentro ? ae.id : '', tocA = dentro ? ae.getAttribute('data-tocar') : '';
+          rehacer();
+          var n = idA ? document.getElementById(idA) : tocA ? datoDe(tocA) : null; if (n) n.focus({ preventScroll: true });
+        }
+        /** T1184 · Rehace la ficha por algo que ha llegado (todo su seguimiento) cuando no molesta: con un campo abierto, algo
+         *  guardándose, cambios sin guardar (GUARDAR: "boton") o algo encima, espera a que acabe. Si la ficha se cierra o se rehace
+         *  por otro lado mientras tanto, ya no hace falta: la nueva sale con todo. */
+        var deInicio = solo ? '' : JSON.stringify(leerForm(form));
+        function rehacerLibre() {
+          trasToque(function () {
+            if (!form.isConnected) return;
+            if (Object.keys(volando).length || ocupada() || encima() || (!solo && JSON.stringify(leerForm(form)) !== deInicio)) { setTimeout(rehacerLibre, 300); return; }
+            rehacerConFoco();
           });
         }
         if (solo) alDiaFicha = alDia;

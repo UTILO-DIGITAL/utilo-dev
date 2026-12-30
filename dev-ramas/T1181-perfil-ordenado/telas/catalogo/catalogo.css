@@ -17,6 +17,12 @@ body.ca::before { content: ""; position: fixed; inset: 0 0 auto; height: env(saf
 .ca-idioma button { font: inherit; font-size: 14px; min-width: 44px; min-height: 44px; border: 0; background: none; color: #5A564E; cursor: pointer; }
 .ca-idioma button[aria-pressed="true"] { background: var(--color-bloque); color: var(--color-texto); font-weight: 600; }
 .ca-idioma button:focus-visible { outline: 2px solid var(--color-principal-oscuro); outline-offset: -2px; }
+/* T1174 · «Volver» a la app, delante de la marca. */
+.ca-volver { display: inline-flex; align-items: center; gap: 4px; min-height: 44px; padding-right: 8px; font-size: 15px; color: #5A564E; text-decoration: none; }
+.ca-volver svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.ca-volver:focus-visible { outline: 2px solid var(--color-principal-oscuro); outline-offset: 2px; border-radius: var(--radio); }
+@media (hover: hover) { .ca-volver:hover { color: var(--color-texto); } }
+@media (max-width: 440px) { .ca-volver { padding-right: 0; } .ca-volver ~ .ca-marca { font-size: 25px; } }
 .ca-marca { font-family: var(--fuente-marca); font-weight: var(--peso-marca); font-size: 30px; letter-spacing: .02em; margin: 0; color: var(--color-principal); }
 
 .ca-barra { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; background: var(--color-fondo); border-bottom: 1px solid var(--color-bloque); }

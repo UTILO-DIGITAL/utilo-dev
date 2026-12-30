@@ -50,7 +50,8 @@
     equipos_capitana_fuera: ['equipo con la capitana de baja', 'equipos con la capitana de baja'],
     equipos_edad: ['jugadora por debajo de la edad mínima', 'jugadoras por debajo de la edad mínima'],
     equipos_misma_liga: ['jugadora en dos equipos de la misma liga', 'jugadoras en dos equipos de la misma liga'],
-    equipos_tutor: ['jugadora sin la firma del tutor', 'jugadoras sin la firma del tutor']
+    equipos_tutor: ['jugadora sin la firma del tutor', 'jugadoras sin la firma del tutor'],
+    equipos_sin_contacto: ['equipo sin persona adulta', 'equipos sin persona adulta'] // T1168
   };
   /**
    * T1007 · Lo que para algo de hoy o mañana (un partido sin árbitro, una jornada sin gestor, un cambio sin avisar…), con el

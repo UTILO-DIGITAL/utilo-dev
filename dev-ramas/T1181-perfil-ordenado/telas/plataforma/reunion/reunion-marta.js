@@ -22,6 +22,9 @@
  * T0802 · Sin conexión (sin-red-marta.js guarda y sube): se puede empezar, apuntar y acabar. El panel lo dice, «Ahora mira» pasa a
  *   «Lo último que miró» y, si empezó sin conexión, el código sale al volver. «Guardar y acabar» la deja en este Mac.
  *
+ * T1174 · Dentro de la app (../catalogo/en-la-app.js): con ?marca=M-001, de la ficha de esa marca, pregunta ya por la reunión con ella;
+ *   al guardarla, vuelve sola a la ficha. Salir a la app no la corta: al volver se sigue con ella (la guardada en este navegador).
+ *
  * El interés de una tela (maqueta con el visto bueno de Javi):
  *   el tiempo con su ficha abierta, contando solo las veces de 5 s o más (menos es pasar de largo),
  *   + 20 por cada vez que vuelve a ella (de esas), + 10 por cada otro color que mira desde ella.
@@ -182,7 +185,7 @@
   }
   function apunte(id) { return ap.filter(function (a) { return a.tela === id; })[0] || null; }
   function hora(iso) { var d = new Date(iso); return isNaN(d) ? '' : d.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' }); }
-  function urlIpad(c) { return new URL('../reunion/' + (c ? '?c=' + c : ''), location.href.replace(/[?#].*$/, '')).href; }
+  function urlIpad(c) { return new URL((/\/portal\/catalogo\//.test(location.pathname) ? '../' : '') + '../reunion/' + (c ? '?c=' + c : ''), location.href.replace(/[?#].*$/, '')).href; }
   function aviso(m) {
     var a = $('ru-aviso-mac'); if (!a) return;
     a.textContent = m; a.hidden = false; clearTimeout(aviso.t); aviso.t = setTimeout(function () { a.hidden = true; }, 5000);
@@ -238,6 +241,27 @@
   function empezarCon(id) {
     llamar('reunion_empezar', { la_marca: id }).then(function (s) { pidiendo = false; $('ru-modal').hidden = true; abrirSala(s); },
       function (e) { pidiendo = false; aviso(e.message); });
+  }
+
+  /** T1174 · Se viene de la ficha de una marca: la pregunta, con ella puesta. Con otra reunión ya en marcha, esa sigue y se dice. */
+  var pedida = new URLSearchParams(location.search).get('marca') || '';
+  function conLaPedida() {
+    var id = pedida; if (!id) return;
+    pedida = '';
+    try { history.replaceState(history.state, '', location.pathname + location.hash); } catch (e) {} // al recargar no se vuelve a preguntar
+    if (sala) { if (sala.idMarca !== id) aviso('Ya hay una reunión en marcha' + (sala.marca ? ' con ' + sala.marca : '') + '. Acábala antes de empezar otra.'); return; }
+    preguntarMarca();
+    pedirMarcas().then(function () {
+      var m = marcas.filter(function (x) { return x.id === id; })[0], i = $('ru-marca');
+      if (m && i && !i.value && !$('ru-modal').hidden) i.value = m.nombre;
+    });
+  }
+  /** T1174 · Guardada la reunión de la marca de cuya ficha se venía, a su ficha; si mientras se toca algo, se queda. */
+  function aLaFicha(id, ms) {
+    var A = window.TELAS_EN_LA_APP; if (!A || !A.ficha(id) || SR.sinRed()) return;
+    var t = setTimeout(function () { quieta(); if (!sala && $('ru-modal').hidden) A.volver(); }, ms);
+    function quieta() { clearTimeout(t); ['pointerdown', 'keydown'].forEach(function (x) { document.removeEventListener(x, quieta, true); }); }
+    ['pointerdown', 'keydown'].forEach(function (x) { document.addEventListener(x, quieta, true); });
   }
 
   /* ---------- la reunión ---------- */
@@ -529,10 +553,11 @@
   function errorRepaso(m) { var e = $('ap-error'); if (!e) return aviso(m); e.textContent = m; e.hidden = false; e.scrollIntoView({ block: 'nearest' }); }
   function acabada(m) { guardarNotas(true); $('ru-modal').hidden = true; cola = {}; guardarCola(); cerrarSala(); aviso(m); buscarPendiente(); }
   /** T1152 · Guardada: la ventana para mandarle las telas que le han gustado. La base ya ha dejado la tarea para mañana en Hoy. */
-  function mandarselas(id, marca) {
-    if (!window.TELAS_RESUMEN) return;
-    window.TELAS_RESUMEN.abrir({ sala: id, llamar: llamar, arriba: 'Reunión guardada en ' + (marca || 'la marca') + '.', aviso: aviso, alSalir: 'Te lo recuerdo mañana en Hoy.' })
-      .catch(function () { aviso('Reunión guardada en ' + (marca || 'la marca') + '. El mensaje para el cliente no se ha podido abrir: lo tienes mañana en Hoy.'); });
+  function mandarselas(id, marca, idMarca) {
+    if (!window.TELAS_RESUMEN) return aLaFicha(idMarca, 2000);
+    window.TELAS_RESUMEN.abrir({ sala: id, llamar: llamar, arriba: 'Reunión guardada en ' + (marca || 'la marca') + '.', aviso: aviso, alSalir: 'Te lo recuerdo mañana en Hoy.',
+      hecho: function (ms) { aLaFicha(idMarca, ms); } }).then(function (hay) { if (!hay) aLaFicha(idMarca, 2000); })
+      .catch(function () { aLaFicha(idMarca, 4000); aviso('Reunión guardada en ' + (marca || 'la marca') + '. El mensaje para el cliente no se ha podido abrir: lo tienes mañana en Hoy.'); });
   }
   function guardar() {
     if (!sala || pidiendo) return;
@@ -566,7 +591,7 @@
     }).catch(function (e) { return enEsteMac(e, c); }).then(function (s) {
       pidiendo = false;
       acabada(s ? 'Reunión guardada en ' + (s.marca || 'la marca') + '.' : 'Guardada en este Mac. Se sube sola al volver la conexión' + (hay ? ', y mandarle las telas te saldrá en Hoy.' : '.'));
-      if (s && hay) mandarselas(cual, s.marca);
+      if (s && hay) mandarselas(cual, s.marca, id); else if (s) aLaFicha(id, 2000);
     },
       function (e) { pidiendo = false; b.disabled = false; errorRepaso(e.message); });
   }
@@ -698,7 +723,8 @@
     var guardada = ''; try { guardada = localStorage.getItem(GUARDA) || ''; } catch (e) {}
     if (guardada && !sala) llamar('reunion_ver', { la_sala: guardada }).then(function (s) {
       if (s && !s.acabada && Date.parse(s.caduca) > Date.now()) abrirSala(s); else { try { localStorage.removeItem(GUARDA); } catch (e) {} buscarPendiente(); }
-    }, function (e) { if (!/conexión/.test(e.message)) { try { localStorage.removeItem(GUARDA); } catch (x) {} } buscarPendiente(); });
-    else if (!sala) buscarPendiente();
+      conLaPedida();
+    }, function (e) { if (!/conexión/.test(e.message)) { try { localStorage.removeItem(GUARDA); } catch (x) {} } buscarPendiente(); conLaPedida(); });
+    else { if (!sala) buscarPendiente(); conLaPedida(); }
   }
 })();

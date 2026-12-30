@@ -337,6 +337,12 @@ body:has(.ins-barra.siempre:not([hidden])) .ins-pie { padding-bottom: 96px; }
 .ins-legal-cita { margin: 0 0 8px; padding: 8px 12px; border-left: 3px solid var(--color-tarjeta-cab); font-size: var(--letra); }
 .ins-legal-basica { font-size: var(--letra); margin: 20px 0 0; opacity: .85; }
 .ins-si-opc { font-weight: 400; }
+/* T1168 · La pregunta del grupo de capitanas en la página del tutor. */
+.ins-grupo { min-width: 0; }
+.ins-grupo legend { float: left; width: 100%; padding: 0; margin: 0 0 8px; font-weight: 700; }
+.ins-grupo ul { clear: both; margin: 0 0 8px; padding-left: 20px; font-size: var(--letra); }
+.ins-grupo li { margin: 4px 0; }
+.ins-grupo .ins-ayuda { margin: 6px 0 0; }
 
 /* T0816 · Dentro de la app «Utilo DEV», su barra va abajo: la del resumen se pone encima de ella (en producción no hay marco). */
 html.dev-app .ins-barra { bottom: var(--dev-abajo); }

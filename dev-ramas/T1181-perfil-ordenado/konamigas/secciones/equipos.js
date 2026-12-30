@@ -34,6 +34,7 @@
   var CAMBIA = {
     equipos_aviso: ['EQUIPOS_AVISOS', 'EQUIPOS_LISTA'], equipos_aviso_deshacer: ['EQUIPOS_AVISOS', 'EQUIPOS_LISTA'],
     equipos_casilla: ['EQUIPOS_LISTA', 'JUGADORAS_LISTA'], equipos_editar: ['EQUIPOS_LISTA', 'EQUIPOS_AVISOS', 'LIGAS_RESUMEN_EQUIPOS', 'JUGADORAS_LISTA'],
+    equipos_permiso_grupo: ['EQUIPOS_LISTA', 'EQUIPOS_AVISOS'], // T1168
     equipos_jugadora: ['JUGADORAS_LISTA', 'EQUIPOS_AVISOS', 'EQUIPOS_LISTA'], equipos_dorsal: ['JUGADORAS_LISTA', 'EQUIPOS_AVISOS'],
     equipos_cambiar: ['JUGADORAS_LISTA', 'EQUIPOS_LISTA', 'EQUIPOS_AVISOS', 'LIGAS_RESUMEN_EQUIPOS'], equipos_cambiar_previo: [],
     equipos_baja_jugadora: ['JUGADORAS_LISTA', 'EQUIPOS_LISTA', 'EQUIPOS_AVISOS', 'LIGAS_RESUMEN_EQUIPOS'],
@@ -63,11 +64,14 @@
   /** T0985 · No aceptó el tratamiento de datos: rellenó su formulario (aceptó algo) y dijo que no a los datos. Las que aún no
    *  lo han rellenado (capitana que la apunta, nada aceptado) no cuentan. Las que buscan equipo lo aceptan siempre. */
   function sinDatos(j) { return !si(j.ACEPTA_DATOS) && !si(j.BUSCA_EQUIPO) && (si(j.ACEPTA_NORMAS) || si(j.ACEPTA_RESPONSABILIDAD) || si(j.ACEPTA_DERECHOS_IMAGEN)); }
+  /** T1168 · Cómo se escribe a un equipo con la capitana menor (VIA de la base), para el gestor. */
+  var NOTA_VIA = { Grupo: 'Es menor: escríbele en el grupo de capitanas', Contacto: 'Persona adulta del equipo', Falta: 'Es menor y falta la persona adulta: díselo a una socia' };
   /** Los motivos para dar un aviso por bueno (Javi, 04/12/2026: de una lista, con una línea opcional). */
   var MOTIVOS = {
     pocas: ['Lo están arreglando ellas', 'Juegan así, lo sabemos'],
     sin_capitana: ['Lo están arreglando ellas', 'Lo lleva otra persona del equipo'],
     capitana_fuera: ['Sigue llevando el equipo', 'Lo están arreglando ellas'],
+    sin_contacto: ['Lo están arreglando ellas', 'Lo sabemos'], // T1168
     color_repetido: ['Lo sabemos, no se cruzan', 'Lo están arreglando ellas'],
     nombre_repetido: ['Son equipos distintos', 'Lo sabemos'],
     dorsal_repetido: ['Lo están arreglando ellas', 'Llevan camisetas distintas'],
@@ -920,6 +924,26 @@
         var u = whatsapp(tel, msg);
         return u ? '<a class="eq5-wa" href="' + texto(u) + '" target="_blank" rel="noopener">' + ICO.msj + texto(etq || telefono(tel)) + '</a>' : '';
       }
+      function copiarMsg(t) {
+        var mal = function () { ctx.aviso('No se ha podido copiar: selecciónalo a mano'); };
+        try { navigator.clipboard.writeText(t).then(function () { ctx.aviso('Copiado: pégalo en el grupo de capitanas'); }, mal); } catch (e) { mal(); }
+      }
+      /** T1168 · El botón para escribir a un equipo: por WhatsApp o, con capitana menor y permiso de su tutor, copiar para el grupo. */
+      function escribir(via, tel, msg, etq, clase) {
+        if (via === 'Grupo') return '<button type="button" class="u-btn ' + (clase || '') + '" data-copiar-msg="' + texto(msg) + '">Copiar para el grupo</button>';
+        return wa(tel, msg, etq).replace('class="eq5-wa"', 'class="u-btn ' + (clase ? clase + ' ' : '') + 'eq5-wa-b"');
+      }
+      /** T1168 · La capitana, y con una menor si puede estar en el grupo y la persona adulta. Lo que cambia, con su botón. */
+      function filasCapitana(e) {
+        if (!e.CAPITANA) return [['Capitana', '<span class="aj5-suave">Ninguna</span>']];
+        if (!si(e.CAPITANA_MENOR)) return [['Capitana', texto(e.CAPITANA)], ['Contacto', wa(e.CAPITANA_TELEFONO)]];
+        var p = e.PERMISO_GRUPO, adulta = [e.CONTACTO_NOMBRE ? texto(e.CONTACTO_NOMBRE) : '', wa(e.CONTACTO_TELEFONO), e.CONTACTO_EMAIL ? texto(e.CONTACTO_EMAIL) : ''].filter(Boolean).join('<br>');
+        return [['Capitana', texto(e.CAPITANA) + '<br><small class="aj5-suave">Es menor</small>'],
+          ['Grupo de capitanas', (p === 'Sí' ? 'Con permiso' : p === 'No' ? 'Sin permiso: en el grupo, la persona adulta' : 'Su tutor no ha contestado: en el grupo, la persona adulta') +
+            (e.PERMISO_NOTA ? '<br><small class="aj5-suave">' + texto(e.PERMISO_NOTA) + '</small>' : '') +
+            '<br><button type="button" class="u-btn u-btn-texto eq5-cambia" data-permiso="' + texto(e.ID) + '">' + (p ? 'Cambiar el permiso' : 'Apuntar el permiso') + '</button>'],
+          ['Persona adulta', (adulta || '<span class="aj5-suave">Falta</span>') + '<br><button type="button" class="u-btn u-btn-texto eq5-cambia" data-adulta="' + texto(e.ID) + '">' + (adulta ? 'Cambiar' : 'Poner') + '</button>']];
+      }
       function casilla(ie, ij, campo2, valor, et, d) {
         return '<label class="aj5-check eq5-casilla"><input type="checkbox" data-casilla="' + texto(campo2) + '" data-ie="' + texto(ie || '') + '" data-ij="' + texto(ij || '') + '"' + (si(valor) ? ' checked' : '') + '>' +
           '<span>' + texto(et) + '</span>' + (d ? '<small>' + texto(d) + '</small>' : '') + '</label>';
@@ -1049,10 +1073,12 @@
           if (a.TIPO === 'deuda_anterior') arreglo.push('<button type="button" class="u-btn' + (primero && !(num((M.ixEq[a.ID_INSCRIPCION_EQUIPO] || {}).VENCIDO) > 0) ? ' u-btn-accion' : '') + '" data-apuntar-antes="' + texto(a.ID) + '">Apuntar cobro</button>');
           if (a.TIPO === 'dorsal_repetido' || a.TIPO === 'sin_dorsal') {
             var capi = d.capitana && !/^JUG/.test(d.capitana) ? d.capitana : (M.ixEq[a.ID_INSCRIPCION_EQUIPO] || {}).CAPITANA;
-            if (d.mensaje && d.telefono) arreglo.push(wa(d.telefono, d.mensaje, 'Enviar a ' + (capi ? String(capi).split(' ')[0] : 'la capitana')).replace('class="eq5-wa"', 'class="u-btn' + (primero ? ' u-btn-accion' : '') + ' eq5-wa-b"'));
+            var quien = d.a_quien || capi;
+            if (d.mensaje && (d.telefono || d.via === 'Grupo')) arreglo.push(escribir(d.via, d.telefono, d.mensaje, 'Enviar a ' + (quien ? String(quien).split(' ')[0] : 'la capitana'), primero ? 'u-btn-accion' : ''));
             if (a.ID_INSCRIPCION_JUGADORA) arreglo.push('<button type="button" class="u-btn" data-dorsal="' + texto(a.ID_INSCRIPCION_JUGADORA) + '">' + (a.TIPO === 'sin_dorsal' ? 'Poner el dorsal' : 'Cambiar el dorsal') + '</button>');
           }
           if (a.TIPO === 'sin_capitana' || a.TIPO === 'capitana_fuera') arreglo.push('<button type="button" class="u-btn" data-capitana="' + texto(a.ID_INSCRIPCION_EQUIPO) + '">' + (a.TIPO === 'sin_capitana' ? 'Poner de capitana' : 'Poner otra capitana') + '</button>');
+          if (a.TIPO === 'sin_contacto') arreglo.push('<button type="button" class="u-btn' + (primero ? ' u-btn-accion' : '') + '" data-adulta="' + texto(a.ID_INSCRIPCION_EQUIPO) + '">Poner la persona adulta</button>'); // T1168
           if (a.TIPO === 'pocas' && (num(d.buscan) > 0 || (d.buscan === undefined && M.buscan.length))) {
             arreglo.push('<button type="button" class="u-btn" data-ir="buscan" data-dia="' + texto(d.dia || (M.ixEq[a.ID_INSCRIPCION_EQUIPO] || {}).DIA || '') + '">' + (num(d.buscan) > 0 ? (num(d.buscan) === 1 ? 'Ver la que busca equipo' : 'Ver las ' + num(d.buscan) + ' que buscan equipo') : 'Ver quién busca equipo') + '</button>');
           }
@@ -1096,13 +1122,13 @@
               '<button type="button" class="u-btn u-btn-texto" data-ir-cobros="' + texto(e.ID) + '">Ver sus cobros</button></div>' : '') + '</div>' : '') +
           (SOCIO ? ap('Datos', e.LIGA ? 'Liga del ' + String(e.DIA || '').toLowerCase() : 'Sin liga', dl([
               ['Liga', texto(e.LIGA || 'Sin liga')], ['Color', '<span class="eq5-eq">' + sw(e) + texto(e.COLOR || 'Sin color') + '</span>'],
-              ['Capitana', e.CAPITANA ? texto(e.CAPITANA) : '<span class="aj5-suave">Ninguna</span>'], ['Contacto', wa(e.CAPITANA_TELEFONO)],
+            ].concat(filasCapitana(e), [
               ['Lo lleva', texto(e.RESPONSABLE || '')], ['Pueden', texto(e.DISPONIBILIDAD || '')],
               ['Edad media', num(e.EDAD_MEDIA) ? texto(Math.round(num(e.EDAD_MEDIA)) + ' años') : ''],
               ['Con nosotras', num(e.VETERANIA_MEDIA) ? texto(String(Math.round(num(e.VETERANIA_MEDIA) * 10) / 10).replace('.', ',') + (num(e.VETERANIA_MEDIA) === 1 ? ' temporada' : ' temporadas') + ' de media') : ''],
               ['Busca', si(e.BUSCA_JUGADORAS) ? texto(num(e.CUANTAS_BUSCA) ? plural(num(e.CUANTAS_BUSCA), 'jugadora', 'jugadoras') : 'Jugadoras') : '']
-            ]) + (e.COMENTARIOS ? '<blockquote class="eq5-cita">«' + texto(e.COMENTARIOS) + '»<small>' + texto(e.CAPITANA || 'La capitana') + ', al inscribirse</small></blockquote>' : ''))
-            : ap('Capitana', '', e.CAPITANA ? '<div class="aj5-per"><span>' + texto(e.CAPITANA) + '</span><span class="aj5-fin">' + wa(e.CAPITANA_TELEFONO, '', 'WhatsApp') + '</span></div>' : '<p class="aj5-nota">Sin capitana</p>')) +
+            ])) + (e.COMENTARIOS ? '<blockquote class="eq5-cita">«' + texto(e.COMENTARIOS) + '»<small>' + texto(e.CAPITANA || 'La capitana') + ', al inscribirse</small></blockquote>' : ''))
+            : ap('Capitana', '', e.CAPITANA ? '<div class="aj5-per"><span>' + texto(e.VIA === 'Contacto' ? e.A_QUIEN : e.CAPITANA) + (NOTA_VIA[e.VIA] ? '<small>' + NOTA_VIA[e.VIA] + '</small>' : '') + '</span><span class="aj5-fin">' + (e.VIA === 'Grupo' ? '' : wa(e.CAPITANA_TELEFONO, '', 'WhatsApp')) + '</span></div>' : '<p class="aj5-nota">Sin capitana</p>')) +
           (!baja && e.ID_LIGA ? diasNoPuedenHtml(e, h) : '') +
           (SOCIO && !baja ? ap('Fuera de la app', [si(e.GRUPO_CREADO), si(e.EN_XPORTY)].filter(Boolean).length + ' de 2',
             casilla(e.ID, '', 'GRUPO_CREADO', e.GRUPO_CREADO, 'En el grupo de capitanas de WhatsApp') + casilla(e.ID, '', 'EN_XPORTY', e.EN_XPORTY, 'Dado de alta en Xporty', 'Hasta sep. 2027')) : '') +
@@ -1189,9 +1215,9 @@
               PARTIDOS = null;
               return releerNoPueden(e.ID).then(function () {
                 var p = O.partido, msg = CALC.mensajeMovido(e.NOMBRE, p, o);
-                var caps = [p.id_local, p.id_visitante].map(function (id) { return M.ixEq[id]; }).filter(function (x) { return x && x.CAPITANA_TELEFONO; });
+                var caps = [p.id_local, p.id_visitante].map(function (id) { return M.ixEq[id]; }).filter(function (x) { return x && (x.CAPITANA_TELEFONO || x.VIA === 'Grupo'); });
                 ventana('<div><h2 id="eq-vt">Movido al ' + texto(CALC.diaCortoNp(o.fecha)) + '</h2><p class="u-nota">' + texto(p.local + ' – ' + p.visitante + ', a las ' + o.hora + (o.campo ? ' en ' + o.campo : '')) + '.</p>' +
-                  (caps.length ? '<p class="eq5-msg">' + texto(msg) + '</p><div class="n-botones">' + caps.map(function (x) { return wa(x.CAPITANA_TELEFONO, msg, 'Avisar a ' + x.NOMBRE).replace('class="eq5-wa"', 'class="u-btn eq5-wa-b"'); }).join('') + '</div>'
+                  (caps.length ? '<p class="eq5-msg">' + texto(msg) + '</p><div class="n-botones">' + caps.map(function (x) { return escribir(x.VIA, x.CAPITANA_TELEFONO, msg, 'Avisar a ' + x.NOMBRE); }).filter(function (x, i, l) { return l.indexOf(x) === i; }).join('') + '</div>'
                     : '<p class="aj5-nota">Avisa a las dos capitanas y al árbitro.</p>') +
                   '<div class="n-botones"><button type="button" class="u-btn" data-cerrar>Cerrar</button></div></div>');
                 pintar();
@@ -1556,6 +1582,26 @@
               busca_jugadoras: val('f-busca'), cuantas_busca: val('f-cuantas') === '' ? null : Number(val('f-cuantas')), notas: val('f-notas'),
               factura_nombre: val('f-fn'), factura_nif: val('f-fnif'), factura_email: val('f-fmail'), factura_direccion: val('f-fdir') };
             if (!d.nombre) throw new Error('El nombre no puede quedar vacío.');
+            return llamar('equipos_editar', { ie: e.ID, datos: d }).then(function () { return 'Guardado'; });
+          });
+      }
+      /** T1168 · El permiso del tutor para el grupo de capitanas, cuando lo dice a Konamigas o cambia de opinión. */
+      function formPermiso(e) {
+        formulario('Permiso para el grupo', (e.CAPITANA || 'La capitana') + ', capitana de ' + e.NOMBRE + ', es menor: lo decide su madre, padre o tutor.',
+          radios('f-permiso', [['Sí', 'Puede estar en el grupo', 'Los avisos, en el grupo de capitanas'], ['No', 'No puede estar', 'Los avisos, a la persona adulta del equipo']], e.PERMISO_GRUPO || '') +
+          campo('Quién lo ha dicho', inp('f-quien', '', 'text', ' maxlength="200" autocomplete="off"'), 'Por ejemplo: Laura, su madre, por teléfono. Queda apuntado con la fecha.'), 'Guardar el permiso', function () {
+            var p = marcado('f-permiso'), q = val('f-quien');
+            if (!p) throw new Error('Di si puede estar en el grupo.');
+            if (!q) throw new Error('Escribe quién lo ha dicho.');
+            return llamar('equipos_permiso_grupo', { ie: e.ID, permiso: p, quien: q }).then(function () { return p === 'Sí' ? 'Con permiso: añádela al grupo de capitanas' : 'Sin permiso: quítala del grupo de capitanas'; });
+          });
+      }
+      function formAdulta(e) {
+        formulario('Persona adulta de ' + e.NOMBRE, 'Con ella se habla de los cobros y, si la capitana no tiene permiso para el grupo, también de los partidos.',
+          campo('Nombre y apellidos', inp('f-cn', e.CONTACTO_NOMBRE, 'text', ' maxlength="120" autocomplete="off"')) +
+          campo('Teléfono', inp('f-ct', e.CONTACTO_TELEFONO, 'tel', ' autocomplete="off"')) + campo('Correo', inp('f-ce', e.CONTACTO_EMAIL, 'email', ' autocomplete="off"')), 'Guardar', function () {
+            var d = { contacto_nombre: val('f-cn'), contacto_telefono: val('f-ct'), contacto_email: val('f-ce') };
+            if (!d.contacto_nombre || !d.contacto_telefono) throw new Error('Hacen falta su nombre y su teléfono.');
             return llamar('equipos_editar', { ie: e.ID, datos: d }).then(function () { return 'Guardado'; });
           });
       }
@@ -1930,7 +1976,7 @@
         setTimeout(function () {
           ventana('<h2 id="eq-vt">Escribirles</h2><p class="u-nota">' + texto(b.NOMBRE) + ' ya tiene su enlace para inscribirse. Al hacerlo, sale del banco sola.</p>' +
             (r.mensaje_jugadora ? '<section class="aj5-ap"><h3>A ' + texto(b.NOMBRE) + '</h3><p class="eq5-msg">' + texto(r.mensaje_jugadora) + '</p><div class="n-botones aj5-bots">' + wa(r.telefono_jugadora, r.mensaje_jugadora, 'Enviar a ' + b.NOMBRE).replace('class="eq5-wa"', 'class="u-btn u-btn-accion eq5-wa-b"') + '</div></section>' : '') +
-            (r.mensaje_capitana ? '<section class="aj5-ap"><h3>A la capitana</h3><p class="eq5-msg">' + texto(r.mensaje_capitana) + '</p><div class="n-botones aj5-bots">' + wa(r.telefono_capitana, r.mensaje_capitana, 'Avisar a la capitana').replace('class="eq5-wa"', 'class="u-btn eq5-wa-b"') + '</div></section>' : '') +
+            (r.mensaje_capitana ? '<section class="aj5-ap"><h3>' + (r.via === 'Contacto' ? 'A ' + texto(r.a_quien) + ', la persona adulta del equipo' : 'A la capitana') + '</h3><p class="eq5-msg">' + texto(r.mensaje_capitana) + '</p><div class="n-botones aj5-bots">' + escribir(r.via, r.telefono_capitana, r.mensaje_capitana, r.via === 'Contacto' ? 'Avisar a ' + String(r.a_quien).split(' ')[0] : 'Avisar a la capitana') + '</div></section>' : '') +
             '<div class="n-botones"><button type="button" class="u-btn" data-cerrar>Cerrar</button></div>');
         }, 0);
       }
@@ -2246,12 +2292,12 @@
           m = m || {};
           var e = M.cobEq[ie] || M.ixEq[ie] || {};
           var wa2 = whatsapp(m.telefono, m.texto);
-          ventana('<h2 id="eq-vt">' + (tipo === 'senal' ? 'Recordar la señal' : 'Estado del equipo') + '</h2><p class="u-nota">' + texto('Para ' + (m.capitana ? m.capitana + ', capitana de ' : '') + (e.NOMBRE || '')) + '</p>' +
+          ventana('<h2 id="eq-vt">' + (tipo === 'senal' ? 'Recordar la señal' : 'Estado del equipo') + '</h2><p class="u-nota">' + texto('Para ' + (m.capitana_menor ? (m.a_quien ? m.a_quien + ', la persona adulta de ' : 'la persona adulta de ') : m.capitana ? m.capitana + ', capitana de ' : '') + (e.NOMBRE || '')) + '</p>' +
             '<p class="eq5-msg eq5-msg-l">' + texto(m.texto || '') + '</p><p class="u-error" role="alert" hidden></p>' +
             '<div class="n-botones">' + (wa2 ? '<a class="u-btn u-btn-accion" href="' + texto(wa2) + '" target="_blank" rel="noopener" data-cerrar>' + ICO.msj + 'Por WhatsApp</a>' : '') +
             (m.correo ? '<button type="button" class="u-btn' + (wa2 ? '' : ' u-btn-accion') + '" id="f-correo">Por correo</button>' : '') +
             '<button type="button" class="u-btn" id="f-copiar">Copiar el mensaje</button><button type="button" class="u-btn u-btn-texto" data-cerrar>Cerrar</button></div>' +
-            (!wa2 && !m.correo ? '<p class="aj5-nota">La capitana no tiene teléfono ni correo: cópialo y mándaselo como puedas.</p>' : ''), function () {
+            (!wa2 && !m.correo ? '<p class="aj5-nota">' + (m.capitana_menor ? 'La capitana es menor y falta la persona adulta: ponla en la ficha del equipo.' : 'La capitana no tiene teléfono ni correo: cópialo y mándaselo como puedas.') + '</p>' : ''), function () {
               vent.onclick = function (ev) {
                 if (ev.target.closest('#f-copiar')) { try { navigator.clipboard.writeText(m.texto || ''); ctx.aviso('Copiado'); } catch (x) { ctx.aviso('No se ha podido copiar'); } }
                 if (ev.target.closest('#f-correo')) {
@@ -2426,6 +2472,9 @@
         if ((b = t.closest('[data-posponer]'))) { var a2 = aviso(b.getAttribute('data-posponer')); if (a2) formPosponer(a2); return; }
         if ((b = t.closest('[data-deshacer]'))) { llamar('equipos_aviso_deshacer', { clave: b.getAttribute('data-deshacer') }).then(function () { ctx.aviso('Vuelve a avisar'); pintar(); }, function (er) { ctx.aviso(limpio(er)); }); return; }
         if ((b = t.closest('[data-editar]'))) { var e1 = M.ixEq[b.getAttribute('data-editar')]; if (e1) formEditar(e1); return; }
+        if ((b = t.closest('[data-copiar-msg]'))) { copiarMsg(b.getAttribute('data-copiar-msg')); return; }
+        if ((b = t.closest('[data-permiso]'))) { var e3 = M.ixEq[b.getAttribute('data-permiso')]; if (e3) formPermiso(e3); return; } // T1168
+        if ((b = t.closest('[data-adulta]'))) { var e4 = M.ixEq[b.getAttribute('data-adulta')]; if (e4) formAdulta(e4); return; }
         if ((b = t.closest('[data-capitana]'))) { var e2 = M.ixEq[b.getAttribute('data-capitana')]; if (e2) formCapitana(e2); return; }
         if ((b = t.closest('[data-baja]'))) { var e3 = M.ixEq[b.getAttribute('data-baja')]; if (e3) formBaja(e3); return; }
         if ((b = t.closest('[data-np-anadir]'))) { var e6 = M.ixEq[b.getAttribute('data-np-anadir')]; if (e6) formDiaNoPuede(e6); return; } // T0832

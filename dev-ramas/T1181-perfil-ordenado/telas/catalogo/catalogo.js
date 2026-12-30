@@ -447,7 +447,7 @@
     // T1019: en la app sobre Supabase se entra con un código al correo, en la app (en local, el selector de personas).
     if (SB && !UG.sesionLocal) {
       $('ca-principal').innerHTML = '<div class="ca-entrar">' + (error ? '<p class="ca-error">' + texto(error) + '</p>' : '') +
-        '<p>Entra en la app de Telas y vuelve a abrir el catálogo desde Perfil.</p><a class="ca-boton ca-principal-b" href="' + (/\/plataforma\/catalogo\//.test(location.pathname) ? '../' : '../portal/') + '">Abrir Telas</a></div>';
+        '<p>Entra en la app de Telas y vuelve a abrir el catálogo.</p><a class="ca-boton ca-principal-b" href="' + (/\/(plataforma|portal)\/catalogo\//.test(location.pathname) ? '../' : '../portal/') + '">Abrir Telas</a></div>';
       return;
     }
     $('ca-principal').innerHTML = '<div class="ca-entrar">' + (error ? '<p class="ca-error">' + texto(error) + '</p>' : '') +

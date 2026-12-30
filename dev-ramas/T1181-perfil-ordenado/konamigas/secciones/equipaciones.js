@@ -221,7 +221,7 @@
     var act = (cams || []).filter(function (c) { return !si(c.BAJA) && c.ESTADO !== 'Sin camiseta'; }).sort(ordenDorsal);
     var incl = act.filter(function (c) { return !si(c.PERSONALIZADA); }), pers = act.filter(function (c) { return si(c.PERSONALIZADA); });
     var nombre = function (c) { return String(c.NOMBRE || '').split(' ')[0]; };
-    var cap = String(e.CAPITANA || '').split(' ')[0];
+    var cap = String(e.A_QUIEN || e.CAPITANA || '').split(' ')[0]; // T1168: la persona adulta, con capitana menor sin permiso
     var t = 'Hola' + (cap ? ' ' + cap : '') + ': estas son las camisetas de ' + e.NOMBRE + (e.COLOR ? ' (' + String(e.COLOR).toLowerCase() + ')' : '') + '.\n';
     if (incl.length) t += '\nVan con la inscripción: ' + incl.map(function (c) { return nombre(c) + ' ' + corto(c.DORSAL, c.TALLA); }).join(', ') + '.';
     if (pers.length) t += '\nPersonalizadas' + (num(pers[0].PRECIO) > 0 ? ', ' + euros(pers[0].PRECIO) + ' cada una' : '') + ': ' + pers.map(function (c) { return nombre(c) + ' ' + corto(c.DORSAL, c.TALLA); }).join(', ') + '.';
@@ -287,7 +287,7 @@
   function mensajeRecuperar(e, cams) {
     var l = (cams || []).filter(function (c) { return c.QUE === 'recuperar'; }).sort(ordenDorsal);
     if (!l.length) return '';
-    var cap = String(e.CAPITANA || '').split(' ')[0];
+    var cap = String(e.A_QUIEN || e.CAPITANA || '').split(' ')[0]; // T1168: la persona adulta, con capitana menor sin permiso
     return 'Hola' + (cap ? ' ' + cap : '') + ': ' + (l.length === 1 ? 'la camiseta de ' : 'las camisetas de ') +
       l.map(function (c) { return String(c.NOMBRE || '').split(' ')[0] + ' (' + corto(c.DORSAL, c.TALLA) + ')'; }).join(', ') +
       (l.length === 1 ? ' es' : ' son') + ' de Konamigas y ya no juega' + (l.length === 1 ? '' : 'n') + ' con vosotras. ¿Nos ' + (l.length === 1 ? 'la' : 'las') +
@@ -779,7 +779,7 @@
       }
       function verMensaje(e, recuperar) {
         var t = recuperar ? mensajeRecuperar(e, M.camsEq[e.ID]) : mensajeEquipo(e, M.camsEq[e.ID]);
-        ventana('<h2 id="cm-vt">' + (recuperar ? 'Pedir las camisetas de las bajas' : 'Mensaje al equipo') + '</h2><p class="u-nota">Para ' + texto(e.CAPITANA || 'la capitana') + ', por WhatsApp.</p><textarea class="cm6-msg" id="f-msg" rows="9" readonly>' + texto(t) + '</textarea>' +
+        ventana('<h2 id="cm-vt">' + (recuperar ? 'Pedir las camisetas de las bajas' : 'Mensaje al equipo') + '</h2><p class="u-nota">Para ' + texto(e.A_QUIEN || e.CAPITANA || 'la capitana') + (e.VIA === 'Grupo' ? '. Es menor: cópialo y pégalo en el grupo de capitanas.' : e.VIA === 'Contacto' ? ', la persona adulta del equipo, por WhatsApp.' : e.VIA === 'Falta' ? '. Es menor y falta la persona adulta: ponla en la ficha del equipo.' : ', por WhatsApp.') + '</p><textarea class="cm6-msg" id="f-msg" rows="9" readonly>' + texto(t) + '</textarea>' +
           '<div class="n-botones">' + (e.CAPITANA_TELEFONO ? '<a class="u-btn u-btn-accion" href="https://wa.me/' + texto(String(e.CAPITANA_TELEFONO).replace(/\D/g, '')) + '?text=' + encodeURIComponent(t) + '" target="_blank" rel="noopener">' + ICO.msj + 'Abrir WhatsApp</a>' : '') +
           '<button type="button" class="u-btn" data-copiar>' + ICO.copiar + 'Copiar el mensaje</button><button type="button" class="u-btn" data-cerrar>Cerrar</button></div>', function () {
           vent.onclick = function (ev) { if (ev.target.closest('[data-copiar]')) copiar(t); };

@@ -566,7 +566,10 @@
           var recargar = function () { location.reload(); };
           (yo && window.UT && window.UT.olvidar ? window.UT.olvidar(C.clave || 'negocio', yo) : Promise.resolve()).then(recargar, recargar);
         }
-        throw new Error(String(e.message || 'Error').replace(/^(SECCION|ACCESO):\s*/, ''));
+        var x = new Error(String(e.message || 'Error').replace(/^(SECCION|ACCESO):\s*/, ''));
+        if (e.supabase) x.supabase = e.supabase; // T1183: el código del error, para el uso (uso.js): no lleva datos de nadie
+        else if (e.name && e.name !== 'Error') x.supabase = { code: String(e.name), status: 0 };
+        throw x;
       });
     },
     conectar: function () { return Promise.resolve(); },

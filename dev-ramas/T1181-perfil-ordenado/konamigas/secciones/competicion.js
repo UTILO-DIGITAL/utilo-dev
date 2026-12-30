@@ -465,6 +465,9 @@
 
   /* ---------- avisar a las capitanas ---------- */
 
+  /** T1168 · Cómo se escribe a un equipo con la capitana menor (VIA de CONTACTOS_CAPITANAS). */
+  var NOTA_VIA = { Grupo: 'Es menor: escríbele en el grupo de capitanas', Contacto: 'Persona adulta del equipo', Falta: 'Es menor y falta la persona adulta: díselo a una socia' };
+
   /**
    * El WhatsApp para la capitana de un equipo cuando cambian sus partidos: un bloque por partido con cómo estaba y cómo queda
    * (lo que cambia, en negrita). a: { capitana, liga, partidos: [{ titulo, jornada, antes, ahora: { dia, hora, campo }, recupera }] }.
@@ -2626,6 +2629,10 @@
        * (ligas_no_pueden_avisada): las que quedan sin marcar salen en Hoy. o.yaAvisadas: las que ya lo estaban; o.reabrir: la
        * lista de un cambio ya guardado (sin «Guardando…»).
        */
+      function copiarMsg(t) {
+        var mal = function () { ctx.aviso('No se ha podido copiar: selecciónalo a mano'); };
+        try { navigator.clipboard.writeText(t).then(function () { ctx.aviso('Copiado: pégalo en el grupo de capitanas'); }, mal); } catch (e) { mal(); }
+      }
       function avisar(cambios, guardando, ok, o) {
         o = o || {};
         var eqs = equiposDe(cambios.map(function (c) { return c.p; })), fallo = false;
@@ -2646,10 +2653,12 @@
         };
         var lista = function (caps) {
           return '<ul class="lg-capitanas">' + eqs.map(function (eq) {
-            var c = caps ? caps[eq] || {} : {}, m = mensaje(eq, c.NOMBRE), enlace = wa(c.TELEFONO, m);
+            var c = caps ? caps[eq] || {} : {}, m = mensaje(eq, c.A_QUIEN || c.NOMBRE), grupo = c.VIA === 'Grupo', enlace = grupo ? '' : wa(c.TELEFONO, m);
             return '<li><label class="u-check"><input type="checkbox" data-avisada="' + texto(eq) + '"><span class="lg-eqt">' + punto(eq) + '<span><b>' + texto(equipo(eq)) + '</b>' +
-              '<small>' + texto(!caps ? 'Buscando a su capitana…' : c.NOMBRE ? c.NOMBRE + (c.TELEFONO ? ', ' + c.TELEFONO : ', sin teléfono') : 'Sin capitana en la inscripción') + '</small></span></span></label>' +
-              (enlace ? '<a class="u-btn" href="' + texto(enlace) + '" target="_blank" rel="noopener" data-wa="' + texto(eq) + '">WhatsApp</a>' : '') + '<p class="lg-msg">' + texto(m).replace(/\*([^*\n]+)\*/g, '<b>$1</b>') + '</p></li>';
+              '<small>' + texto(!caps ? 'Buscando a su capitana…' : c.NOMBRE ? (c.A_QUIEN || c.NOMBRE) + (c.TELEFONO ? ', ' + c.TELEFONO : grupo ? '' : ', sin teléfono') : 'Sin capitana en la inscripción') + '</small>' +
+              // T1168 · Con capitana menor: en el grupo si su tutor da permiso; si no, a la persona adulta del equipo.
+              (NOTA_VIA[c.VIA] ? '<small>' + NOTA_VIA[c.VIA] + '</small>' : '') + '</span></span></label>' +
+              (enlace ? '<a class="u-btn" href="' + texto(enlace) + '" target="_blank" rel="noopener" data-wa="' + texto(eq) + '">WhatsApp</a>' : grupo ? '<button type="button" class="u-btn" data-wa="' + texto(eq) + '" data-copiar-msg="' + texto(m) + '">Copiar para el grupo</button>' : '') + '<p class="lg-msg">' + texto(m).replace(/\*([^*\n]+)\*/g, '<b>$1</b>') + '</p></li>';
           }).join('') + '</ul>';
         };
         ventana('<h2 id="lg-vt">Avisa a las capitanas</h2><p class="lg-avisar-ya" role="status" id="lg-guardado"><b>' + (o.reabrir ? 'Falta avisar a alguna capitana' : 'Guardando el cambio…') + '</b><span>' +
@@ -2657,7 +2666,7 @@
           '<div id="lg-caps">' + lista(null) + '</div>' + botones('<button type="button" class="u-btn u-btn-accion" id="lg-hecho">Cerrar</button>'), function () {
           var marcadas = {}, avisado = false;
           (o.yaAvisadas || []).forEach(function (eq) { marcadas[eq] = 1; var c = vent.querySelector('[data-avisada="' + eq + '"]'); if (c) c.checked = true; });
-          vent.onclick = function (e) { var a = e.target.closest('[data-wa]'); if (a) { var eq = a.getAttribute('data-wa'), c = vent.querySelector('[data-avisada="' + eq + '"]'); if (c) { if (!c.checked) apuntar(eq, true); c.checked = true; marcadas[eq] = 1; } } };
+          vent.onclick = function (e) { var a = e.target.closest('[data-wa]'); if (a) { if (a.hasAttribute('data-copiar-msg')) copiarMsg(a.getAttribute('data-copiar-msg')); var eq = a.getAttribute('data-wa'), c = vent.querySelector('[data-avisada="' + eq + '"]'); if (c) { if (!c.checked) apuntar(eq, true); c.checked = true; marcadas[eq] = 1; } } };
           vent.onchange = function (e) { var c = e.target.closest('[data-avisada]'); if (c) { marcadas[c.getAttribute('data-avisada')] = c.checked ? 1 : 0; apuntar(c.getAttribute('data-avisada'), c.checked); } };
           T.leer(['CONTACTOS_CAPITANAS']).then(function () {
             var caja = vent.querySelector('#lg-caps');

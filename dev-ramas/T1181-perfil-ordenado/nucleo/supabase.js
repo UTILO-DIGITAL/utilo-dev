@@ -642,7 +642,9 @@
         try { j = s ? JSON.parse(s) : null; } catch (e) { j = { message: s }; }
         if (r.ok) return j;
         var m = (j && (j.message || j.error)) || ('el almacenamiento ha dicho ' + r.status);
-        throw new Error((r.status === 401 || r.status === 403 ? 'SECCION: no tienes permiso para ese archivo (' : 'SECCION: no se ha podido guardar el archivo (') + m + ').');
+        var err = new Error((r.status === 401 || r.status === 403 ? 'SECCION: no tienes permiso para ese archivo (' : 'SECCION: no se ha podido guardar el archivo (') + m + ').');
+        err.supabase = { code: '', status: r.status }; // T1183
+        throw err;
       });
     }
 
