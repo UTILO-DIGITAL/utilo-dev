@@ -182,9 +182,24 @@
           trasToque(function () {
             if (!form.isConnected || ocupada() || encima()) return;
             firmaAhora = firma(f);
-            var ae = document.activeElement, idA = ae && vent.contains(ae) ? ae.id : '';
-            rehacer();
-            var n = idA && document.getElementById(idA); if (n) n.focus({ preventScroll: true });
+            rehacerConFoco();
+          });
+        }
+        /** Rehace la ficha y deja el foco donde estaba (por su id o, un dato que se toca, por su columna), no en el título. */
+        function rehacerConFoco() {
+          var ae = document.activeElement, dentro = ae && vent.contains(ae), idA = dentro ? ae.id : '', tocA = dentro ? ae.getAttribute('data-tocar') : '';
+          rehacer();
+          var n = idA ? document.getElementById(idA) : tocA ? datoDe(tocA) : null; if (n) n.focus({ preventScroll: true });
+        }
+        /** T1184 · Rehace la ficha por algo que ha llegado (todo su seguimiento) cuando no molesta: con un campo abierto, algo
+         *  guardándose, cambios sin guardar (GUARDAR: "boton") o algo encima, espera a que acabe. Si la ficha se cierra o se rehace
+         *  por otro lado mientras tanto, ya no hace falta: la nueva sale con todo. */
+        var deInicio = solo ? '' : JSON.stringify(leerForm(form));
+        function rehacerLibre() {
+          trasToque(function () {
+            if (!form.isConnected) return;
+            if (Object.keys(volando).length || ocupada() || encima() || (!solo && JSON.stringify(leerForm(form)) !== deInicio)) { setTimeout(rehacerLibre, 300); return; }
+            rehacerConFoco();
           });
         }
         if (solo) alDiaFicha = alDia;
