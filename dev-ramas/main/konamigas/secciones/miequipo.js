@@ -6,6 +6,8 @@
  * capitana, además: a quién le falta algo de la inscripción (dorsal, talla, documento, aceptar las normas, su tutor) y el
  * enlace para que sus jugadoras se inscriban en el equipo, para copiar; y del próximo partido (T0955), cuántas van y quién no
  * ha dicho si va, con un recordatorio para copiar al grupo de WhatsApp. Nunca el teléfono ni el documento de nadie más.
+ * T1178 · Quien juega lo ve en la página de su equipo de Competiciones (competiciones/mio.js, que usa de aquí enlace, whatsapp y
+ * telefono); esto se pinta en «Ver su área» (verarea.js), y la sección del menú lleva a esa página.
  * Los datos son los de public.mi_area() (20261211200000_mi_area.sql), que también usa Partidos: los pide miarea.js
  * (window.MIAREA.pedir) y se guardan una vez. Prueba: herramientas/probar-miarea.js.
  */
@@ -20,16 +22,6 @@
   function plural(n, uno, varios) { return n + ' ' + (n === 1 ? uno : varios); }
   /** Lo de Partidos (miarea.js): el recordatorio de «¿Vas?» de la capitana. */
   function MA() { return (typeof window !== 'undefined' && window.MIAREA) || (typeof require === 'function' ? require('./miarea.js') : null); }
-  // Si se entra directamente en Equipo, miarea.js aún no está: se carga de la misma carpeta (y con la misma versión) y se avisa.
-  var SRC = typeof document !== 'undefined' && document.currentScript ? document.currentScript.src : '';
-  function conMIAREA(f) {
-    if (MA()) { f(); return; }
-    if (!SRC) return;
-    var sc = document.createElement('script');
-    sc.src = SRC.replace(/miequipo\.js/, 'miarea.js');
-    sc.onload = function () { if (MA()) f(); };
-    document.head.appendChild(sc);
-  }
   var DIAS_PL = { Lunes: 'los lunes', Martes: 'los martes', 'Miércoles': 'los miércoles', Jueves: 'los jueves', Viernes: 'los viernes', 'Sábado': 'los sábados', Domingo: 'los domingos' };
 
   /** El enlace de la inscripción de jugadoras con el equipo ya puesto (el de la capitana, T0335). */
@@ -110,68 +102,6 @@
   if (!window.UN) return;
 
   window.UN.registrar('MIEQUIPO', {
-    abrir: function (el, ctx) {
-      var D = null;
-      el.classList.add('ma');
-      el.innerHTML = window.UN.esqueleto('bloques', [170, 56, 56, 56]); // T0990: el común del núcleo
-      // T1110 · Como Partidos: lo que llega mientras toca un botón no se lo quita (MIAREA.pintor, en cuanto está miarea.js).
-      var pinta = null, copiado = null;
-      function pintar(d) {
-        if (!ctx.abierta()) return;
-        D = d;
-        if (!pinta && MA() && MA().pintor) pinta = MA().pintor(el, function () { return ctx.abierta(); }, decirCopiado);
-        if (pinta) pinta(htmlEquipos(d));
-        else { el.innerHTML = htmlEquipos(d); decirCopiado(); }
-      }
-      /** «Copiado» en el botón que acaba de tocar, también si justo después se vuelve a pintar. */
-      function decirCopiado() {
-        [].forEach.call(el.querySelectorAll('[data-ma-recordar], [data-ma-copiar]'), function (b) {
-          var a = b.hasAttribute('data-ma-recordar') ? 'data-ma-recordar' : 'data-ma-copiar';
-          var si = !!copiado && copiado.a === a && copiado.id === b.getAttribute(a);
-          b.textContent = si ? 'Copiado: pégalo en el grupo' : a === 'data-ma-recordar' ? 'Copiar recordatorio para el grupo' : 'Copiar el enlace para inscribirse';
-        });
-      }
-      function hecho(a, id) {
-        var c = copiado = { a: a, id: id };
-        decirCopiado();
-        setTimeout(function () { if (copiado === c) { copiado = null; decirCopiado(); } }, 2500);
-      }
-      // Los datos, como Partidos (miarea.js); si su JS aún no está, se piden aquí, con lo guardado por Partidos al momento.
-      var k = 'konamigas-miarea:' + String(ctx.personaId || ctx.correo || ctx.persona || '');
-      var pedir = window.MIAREA && window.MIAREA.pedir ? window.MIAREA.pedir(ctx, pintar) : (function () {
-        try { var g = JSON.parse(localStorage.getItem(k) || 'null'); if (g && g.d) pintar(g.d); } catch (e) {}
-        return ctx.llamar('mi_area', [{}]).then(function (d) { try { localStorage.setItem(k, JSON.stringify({ d: d })); } catch (e) {} pintar(d); return d; });
-      })();
-      pedir.catch(function (e) {
-        if (!ctx.abierta()) return;
-        if (D) { ctx.aviso('No se ha podido poner al día. ' + fallo(e)); return; }
-        el.innerHTML = '<div class="ma-vacio"><h2>No se ha podido cargar tu equipo</h2><p>' + texto(fallo(e)) + '</p></div>';
-      });
-      // Lo que dicen sus jugadoras, en directo (la capitana ve al momento quién falta por decir si va).
-      var directo = null, cerrada = false;
-      conMIAREA(function () { if (cerrada || !ctx.abierta()) return; if (D) pintar(D); directo = MA().enDirecto(ctx, pintar); });
-      this._cerrar = function () { cerrada = true; if (directo) { directo.cerrar(); directo = null; } };
-      el.addEventListener('click', function (ev) {
-        var r = ev.target.closest ? ev.target.closest('[data-ma-recordar]') : null;
-        if (r && D) {
-          var p = (D.partidos || []).filter(function (x) { return x.id === r.getAttribute('data-ma-recordar'); })[0];
-          if (!p) return;
-          var txt = MA().recordatorio(p, (window.DIRECCIONES && window.DIRECCIONES.entrar) || location.origin + location.pathname);
-          var listo = function () { hecho('data-ma-recordar', p.id); };
-          if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(listo, function () { ctx.aviso(txt); });
-          else ctx.aviso(txt);
-          return;
-        }
-        var b = ev.target.closest ? ev.target.closest('[data-ma-copiar]') : null;
-        if (!b || !D) return;
-        var e = (D.equipos || []).filter(function (x) { return x.id === b.getAttribute('data-ma-copiar'); })[0];
-        if (!e) return;
-        var url = new URL(enlace(e), location.href).href;
-        var msg = '¡Hola! Para jugar con ' + e.nombre + ' esta temporada, inscríbete aquí: ' + url;
-        if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(msg).then(function () { hecho('data-ma-copiar', e.id); }, function () { ctx.aviso(msg); });
-        else ctx.aviso(msg);
-      });
-    },
-    cerrar: function () { if (this._cerrar) this._cerrar(); }
+    abrir: function () { location.replace(window.DIRECCIONES.equipo); }
   });
 })();

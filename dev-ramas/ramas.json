@@ -4,10 +4,10 @@
    "tarea": "",
    "titulo": "Lo fusionado (aún no publicado)",
    "pr": null,
-   "commit": "b30c4179",
-   "ultimo": "Merge pull request #852 from UTILO-DIGITAL/T1182-reorganizar-ajustes",
+   "commit": "b4634955",
+   "ultimo": "Merge pull request #855 from UTILO-DIGITAL/T1178-mi-equipo-una-pagina",
    "quien": "",
-   "fecha": "2026-12-30T07:58:10.218Z",
+   "fecha": "2026-12-30T10:47:49.338Z",
    "toca": [],
    "comun": false,
    "paginas": [
@@ -366,6 +366,7 @@
       "web/konamigas/camiseta.js",
       "web/konamigas/competiciones/datos.js",
       "web/konamigas/competiciones/historia.js",
+      "web/konamigas/competiciones/mio.js",
       "web/konamigas/competiciones/montaje.js",
       "web/konamigas/competiciones/plano.js",
       "web/konamigas/competiciones/publica.css",
@@ -377,6 +378,9 @@
       "web/konamigas/icono-192.png",
       "web/konamigas/marca.css",
       "web/konamigas/secciones/competicion.js",
+      "web/konamigas/secciones/miarea.js",
+      "web/konamigas/secciones/miequipo.js",
+      "web/nucleo/acceso-supabase.js",
       "web/nucleo/publica-supabase.js",
       "web/nucleo/supabase.js"
      ],
@@ -661,7 +665,8 @@
      "20261229200000_nombre_en_la_web.sql",
      "20261229213000_permiso_grupo_capitanas.sql",
      "20261229213100_capitana_menor_grupo.sql",
-     "20261229234500_hoy_equipos_margen.sql"
+     "20261229234500_hoy_equipos_margen.sql",
+     "20261230100000_mi_equipo_una_pagina.sql"
     ],
     "telas": [
      "20261105150000_latido.sql",

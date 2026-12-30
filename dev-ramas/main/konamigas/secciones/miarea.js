@@ -13,6 +13,8 @@
  * - «Tú», en el Perfil del marco (bajo su nombre): sus goles y los partidos de su equipo esta temporada, el puesto de cada
  *   equipo, todas sus temporadas y su ficha (solo leer; los correos, en «Tus correos» del marco). Con la asistencia, sus
  *   partidos son a los que dijo que iba («de los 12 de tu equipo»).
+ * T1178 · Quien juega ve sus partidos y su equipo en la página de su equipo de Competiciones (competiciones/mio.js, que usa de aquí
+ * pedir, decir, enDirecto y proximos). De esta sección se le enseña «Tú», en el Perfil; Partidos y Equipo se pintan en «Ver su área».
  * Todo lo calcula la base (public.mi_area, 20261211200000_mi_area.sql); aquí solo se ordena y se pinta. Se pinta al momento
  * con lo guardado en este dispositivo y se pone al día por detrás. El equipo, en miequipo.js. Prueba: herramientas/probar-miarea.js.
  */
@@ -30,7 +32,9 @@
   /** T1132 · Dónde está la inscripción (konamigas/direcciones.js); sin él, donde está en app.konamigas.com. */
   function inscripcion() { return (typeof window !== 'undefined' && window.DIRECCIONES && window.DIRECCIONES.inscripcion) || '/inscripciones/'; }
   /** T1138 · Compartir en historias: la pantalla de Competiciones, con lo suyo ya puesto (competiciones/historia.js). */
-  function historia(que) { return ((typeof window !== 'undefined' && window.DIRECCIONES && window.DIRECCIONES.ligas) || '/competiciones/') + '#historia-' + que; }
+  function historia(que) { return ligas() + '#historia-' + que; }
+  /** T1178 · Competiciones, donde está todo lo de las ligas: para quien juega, la sección Ligas ya no está. */
+  function ligas() { return (typeof window !== 'undefined' && window.DIRECCIONES && window.DIRECCIONES.ligas) || '/competiciones/'; }
   /** Si un partido ya tiene algo que contar: por jugar, con resultado o aplazado (uno de antes sin resultado, no). */
   function compartible(p, d) { return !!p.fecha && (!!resultado(p) || /^(Aplazado|Suspendido)$/.test(p.estado) || (p.estado === 'Programado' && String(p.fecha) >= d.hoy)); }
   /** «Mi temporada» con cada equipo en que ha marcado, gol a gol: lo que lee la pantalla de compartir (solo en su móvil). */
@@ -261,7 +265,7 @@
     h += htmlProximo(prox[0], d);
     if (prox.length > 1) h += '<h3 class="ma-grupo">Después</h3><ul class="ma-lista">' + prox.slice(1).map(function (p) { return fila(p, d, false); }).join('') + '</ul>';
     h += avisoSin;
-    if (!ELLA) h += '<a class="ma-enl" href="?s=ligas">Clasificación y resultados ' + ICO.flecha + '</a>';
+    if (!ELLA) h += '<a class="ma-enl" href="' + texto(ligas()) + '">Clasificación y resultados ' + ICO.flecha + '</a>';
     return h;
   }
 
@@ -303,11 +307,8 @@
       (jugado ? '' : htmlQuien(p)) +
       '<div class="n-botones ma-botones">' + (p.mapa && !jugado ? '<a class="u-btn" href="' + texto(p.mapa) + '" target="_blank" rel="noopener">' + ICO.mapa + 'Cómo llegar</a>' : '') +
       (!ELLA && compartible(p, d) ? '<a class="u-btn" href="' + texto(historia('partido-' + p.id + '-' + p.equipo)) + '">Compartir en historias</a>' : '') +
-      (ELLA ? '' : '<a class="u-btn" href="?s=ligas">Ver ' + texto(p.liga || 'la liga') + '</a>') + '</div>';
+      (ELLA ? '' : '<a class="u-btn" href="' + texto(ligas() + '#clasificacion') + '">Ver ' + texto(p.liga || 'la liga') + '</a>') + '</div>';
   }
-
-  /** T0990 · Cargando: el esqueleto común del núcleo con la forma de Mi área (el selector, el próximo y tres filas). */
-  var ESQ_MIAREA = [46, 170, 56, 56, 56];
 
   /* ======================= «Tú», en el Perfil ======================= */
 
@@ -382,37 +383,44 @@
       return d;
     });
   }
-  /** «¿Vas?»: lo pinta al momento (pintar) y lo guarda en la base; si la base no puede, vuelve a como estaba y lo dice. */
+  /** «¿Vas?»: lo pinta al momento (pintar) y lo guarda en la base; si la base no puede, vuelve a como estaba y lo dice.
+   *  T1178 · Con «Voy», los otros suyos a la misma hora (a_la_vez) quedan en «No puedo», como hace la base. */
   function decir(ctx, S, id, voy, pintar) {
-    var p = (S.d && S.d.partidos || []).filter(function (x) { return x.id === id; })[0];
+    var ps = (S.d && S.d.partidos) || [], p = ps.filter(function (x) { return x.id === id; })[0];
     if (!p || !p.asistencia || !p.asistencia.puedo || p.asistencia.yo === voy) return Promise.resolve(null);
-    var antes = p.asistencia;
-    p.asistencia = marcar(antes, voy);
+    S.antes = S.antes || {}; // cómo estaba cada partido antes del primer toque sin guardar
+    function pon(x, va) {
+      var a = x.asistencia, b = marcar(a, va);
+      if (!(x.id in S.antes)) S.antes[x.id] = a;
+      if (a.a_la_vez) b.a_la_vez = a.a_la_vez;
+      x.asistencia = b;
+    }
+    pon(p, voy);
+    if (voy) ps.forEach(function (x) { if ((p.asistencia.a_la_vez || []).indexOf(x.id) >= 0 && x.asistencia && x.asistencia.puedo && x.asistencia.yo !== false) pon(x, false); });
     pintar(S.d);
-    // Si aún se guarda otro toque, este espera y se guarda después: siempre cuenta el último (T0955, A-08).
-    if (S.enviando) { S.siguiente = { id: id, voy: voy }; return Promise.resolve(null); }
-    return enviar(ctx, S, id, voy, pintar, antes);
+    // Si aún se guarda otro toque, este espera y se guarda después: de cada partido, siempre cuenta el último (T0955, A-08).
+    if (S.enviando) { S.cola = (S.cola || []).filter(function (x) { return x.id !== id; }).concat([{ id: id, voy: voy }]); return Promise.resolve(null); }
+    return enviar(ctx, S, id, voy, pintar);
   }
-  function enviar(ctx, S, id, voy, pintar, antes) {
+  function enviar(ctx, S, id, voy, pintar) {
     S.enviando = true;
-    S.siguiente = null;
     return ctx.llamar('asistencia_decir', [{ partido: id, voy: voy }]).then(function (d) {
+      var cola = S.cola || [], sig, q;
       S.enviando = false;
-      var sig = S.siguiente;
-      S.siguiente = null;
-      var q = sig && (d && d.partidos || []).filter(function (x) { return x.id === sig.id; })[0];
-      if (q && q.asistencia && q.asistencia.puedo && q.asistencia.yo !== sig.voy) {
-        poner(ctx, d);
-        return enviar(ctx, S, sig.id, sig.voy, pintar, q.asistencia);
+      while ((sig = cola.shift())) {
+        q = (d && d.partidos || []).filter(function (x) { return x.id === sig.id; })[0];
+        if (q && q.asistencia && q.asistencia.puedo && q.asistencia.yo !== sig.voy) return enviar(ctx, S, sig.id, sig.voy, pintar);
       }
+      S.antes = null;
       poner(ctx, d);
       pintar(d);
       return d;
     }, function (e) {
+      var antes = S.antes || {};
       S.enviando = false;
-      S.siguiente = null;
-      var p = (S.d && S.d.partidos || []).filter(function (x) { return x.id === id; })[0];
-      if (p) p.asistencia = antes;
+      S.cola = null;
+      S.antes = null;
+      ((S.d && S.d.partidos) || []).forEach(function (x) { if (antes[x.id]) x.asistencia = antes[x.id]; });
       pintar(S.d);
       ctx.aviso('No se ha podido guardar si vas. ' + fallo(e));
       return null;
@@ -429,53 +437,12 @@
     return { cerrar: function () { if (t) clearTimeout(t); if (d) d.cerrar(); } };
   }
 
-  /**
-   * T1110 · Pinta el sin que se pierda un toque. Lo que llega de la base (la respuesta de «¿Vas?», la lectura inicial, lo de
-   * sus compañeras en directo) rehacía los botones, y si ella estaba tocando uno, desaparecía a media pulsación y no pasaba nada.
-   * Devuelve pinta(html): si es lo que ya hay, no toca nada; si hay un dedo (o el ratón) apretando dentro, espera a que suelte
-   * y a que se atienda su clic, y pinta entonces lo último que haya llegado; si no, pinta ya.
-   * abierta(): si la sección sigue abierta. despues() (opcional): tras cada pintado.
-   */
-  function pintor(el, abierta, despues) {
-    var puesto = null, espera = null, apretando = false, t = null;
-    function poner(html) {
-      espera = null;
-      if (html === puesto) return;
-      puesto = html;
-      el.innerHTML = html;
-      if (despues) despues();
-    }
-    function acabar() {
-      if (t) clearTimeout(t);
-      t = null;
-      apretando = false;
-      document.removeEventListener('pointerup', soltar, true);
-      document.removeEventListener('pointercancel', acabar, true);
-      document.removeEventListener('click', clic, true);
-      if (espera !== null && abierta()) poner(espera);
-    }
-    // El clic llega justo después de soltar (en un móvil, algo más tarde): si no llega (ha soltado fuera), se sigue igual.
-    function soltar() { if (t) clearTimeout(t); t = setTimeout(acabar, 400); }
-    // Primero lo atiende la sección, que ya puede pintar; lo que esperaba, después.
-    function clic() { apretando = false; if (t) clearTimeout(t); t = setTimeout(acabar, 0); }
-    el.addEventListener('pointerdown', function (e) {
-      if (e.button) return; // solo el botón principal
-      if (t) clearTimeout(t);
-      t = null;
-      apretando = true;
-      document.addEventListener('pointerup', soltar, true);
-      document.addEventListener('pointercancel', acabar, true); // era para desplazarse
-      document.addEventListener('click', clic, true);
-    });
-    return function (html) { if (apretando) espera = html; else poner(html); };
-  }
-
   var API = {
     proximos: proximos, jugados: jugados, resultado: resultado, sinResultado: sinResultado, frase: frase, cuando: cuando, corta: corta,
     larga: larga, media: media, sinCalendario: sinCalendario, numeros: numeros, htmlPartidos: htmlPartidos, htmlFicha: htmlFicha,
     htmlRival: htmlRival, htmlTu: htmlTu, pedir: pedir, texto: texto,
     respuesta: respuesta, cuantas: cuantas, marcar: marcar, recordatorio: recordatorio, htmlRecordar: htmlRecordar, htmlVas: htmlVas,
-    htmlQuien: htmlQuien, lista: lista, poner: poner, decir: decir, enDirecto: enDirecto, pintor: pintor,
+    htmlQuien: htmlQuien, lista: lista, poner: poner, decir: decir, enDirecto: enDirecto,
     historia: historia, compartible: compartible, misTemporadas: misTemporadas,
     voz: voz, ella: function () { return ELLA; }
   };
@@ -485,35 +452,7 @@
   if (!window.UN) return;
 
   window.UN.registrar('MIAREA', {
-    abrir: function (el, ctx) {
-      var S = { vista: 'prox', ficha: '', d: null, enviando: false };
-      if (ctx.recordar) ctx.recordar(S, ['vista', 'ficha']); // T1085
-      el.classList.add('ma');
-      el.innerHTML = window.UN.esqueleto('bloques', ESQ_MIAREA);
-      var pinta = pintor(el, function () { return ctx.abierta(); }); // T1110
-      function pintar(d) {
-        if (!ctx.abierta()) return;
-        S.d = d;
-        var p = S.ficha && (d.partidos || []).filter(function (x) { return x.id === S.ficha; })[0];
-        pinta(p ? htmlFicha(p, d) : htmlPartidos(d, S));
-      }
-      pedir(ctx, pintar).catch(function (e) {
-        if (!ctx.abierta()) return;
-        if (S.d) { ctx.aviso('No se ha podido poner al día. ' + fallo(e)); return; }
-        el.innerHTML = '<div class="ma-vacio"><h2>No se han podido cargar tus partidos</h2><p>' + texto(fallo(e)) + '</p></div>';
-      });
-      var directo = enDirecto(ctx, function (d) { if (!S.enviando) pintar(d); });
-      this._cerrar = function () { if (directo) { directo.cerrar(); directo = null; } };
-      el.addEventListener('click', function (e) {
-        var t = e.target.closest ? e.target.closest('[data-ma-vista], [data-ma-ficha], [data-ma-volver], [data-ma-vas]') : null;
-        if (!t || !S.d) return;
-        if (t.hasAttribute('data-ma-vas')) { decir(ctx, S, t.getAttribute('data-ma-vas'), t.getAttribute('data-ma-voy') === '1', pintar); return; }
-        if (t.hasAttribute('data-ma-vista')) { S.vista = t.getAttribute('data-ma-vista'); pintar(S.d); return; }
-        if (t.hasAttribute('data-ma-ficha')) { S.ficha = t.getAttribute('data-ma-ficha'); pintar(S.d); window.scrollTo(0, 0); return; }
-        if (t.hasAttribute('data-ma-volver')) { S.ficha = ''; pintar(S.d); }
-      });
-    },
-    cerrar: function () { if (this._cerrar) this._cerrar(); },
+    abrir: function () { location.replace(window.DIRECCIONES.equipo); },
     perfil: function (el, ctx) {
       el.classList.add('ma', 'ma-perfil');
       el.innerHTML = window.UN.esqueleto('bloques', [56, 56]);

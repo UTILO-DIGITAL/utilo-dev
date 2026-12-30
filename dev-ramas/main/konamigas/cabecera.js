@@ -4,6 +4,8 @@
  * El logo, Competiciones, Inscripciones y Entrar (T1177: con la sesión abierta, Mi equipo), y el idioma: lo mismo en la web de las ligas y en la inscripción, para ir de
  * una a otra. En el móvil, el menú va en una barra abajo y el idioma se despliega. Los enlaces salen de direcciones.js (la
  * inscripción no está en el mismo sitio en todas partes) y el idioma es uno para todas (localStorage, ins_lang; o ?lang=).
+ * T1178 · Con la sesión abierta, Mi equipo (Mis equipos, con dos o más) lleva a la página del equipo y el círculo de arriba, con su
+ * inicial, al perfil. La inicial y cuántos equipos los dice Competiciones (KN_CABECERA.yo) y se guardan en kn_yo hasta que sale.
  *
  * En el HTML: <header id="kn-cab" class="kn-cab" data-activa="ligas"></header> y, detrás, este archivo. data-idioma="fuera": el
  * idioma lo lleva la página (inscripciones.js, en #ins-idioma), que avisa aquí con KN_CABECERA.poner(idioma). La entrada la pone con montar().
@@ -12,9 +14,9 @@
 (function () {
   'use strict';
   var T = {
-    es: { ligas: 'Competiciones', inscripcion: 'Inscripciones', portal: 'Entrar', dentro: 'Mi equipo', menu: 'Principal', idioma: 'Idioma' },
-    ca: { ligas: 'Competicions', inscripcion: 'Inscripcions', portal: 'Entra', dentro: 'El meu equip', menu: 'Principal', idioma: 'Idioma' },
-    en: { ligas: 'Competitions', inscripcion: 'Registration', portal: 'Log in', dentro: 'My team', menu: 'Main', idioma: 'Language' }
+    es: { ligas: 'Competiciones', inscripcion: 'Inscripciones', portal: 'Entrar', dentro: 'Mi equipo', varios: 'Mis equipos', perfil: 'Mi perfil', menu: 'Principal', idioma: 'Idioma' },
+    ca: { ligas: 'Competicions', inscripcion: 'Inscripcions', portal: 'Entra', dentro: 'El meu equip', varios: 'Els meus equips', perfil: 'El meu perfil', menu: 'Principal', idioma: 'Idioma' },
+    en: { ligas: 'Competitions', inscripcion: 'Registration', portal: 'Log in', dentro: 'My team', varios: 'My teams', perfil: 'My profile', menu: 'Main', idioma: 'Language' }
   };
   var NOMBRES = { es: 'Castellano', ca: 'Català', en: 'English' };
   var ICO = {
@@ -33,8 +35,19 @@
     return T[g] ? g : T[n] ? n : 'es';
   })();
 
+  /** T1178 · Lo suyo para la barra: { i: su inicial, n: cuántos equipos }; sin sesión, nada, y no se queda guardado. */
+  function yo(x) {
+    try {
+      if (!D.sesion || !D.sesion()) { localStorage.removeItem('kn_yo'); return {}; }
+      if (x) localStorage.setItem('kn_yo', JSON.stringify(x));
+      return JSON.parse(localStorage.getItem('kn_yo') || '{}') || {};
+    } catch (e) { return x || {}; }
+  }
+  function atr(s) { return String(s).replace(/[&<>"]/g, function (c) { return '&#' + c.charCodeAt(0) + ';'; }); }
+
   function pintar() {
     if (!el) return;
+    var dentro = !!(D.sesion && D.sesion()), mia = yo(), circulo = el.querySelector('.kn-yo');
     var t = T[lang], activa = el.getAttribute('data-activa'), nav = el.querySelector('nav'), idi = el.querySelector('.kn-idi');
     if (!nav) {
       el.insertAdjacentHTML('beforeend', '<nav class="kn-nav"></nav><div class="kn-idi" role="group"' + (el.getAttribute('data-idioma') === 'fuera' ? ' id="ins-idioma"' : '') + '></div>');
@@ -42,9 +55,11 @@
     }
     nav.setAttribute('aria-label', t.menu);
     nav.innerHTML = ['ligas', 'inscripcion', 'portal'].map(function (k) {
-      var x = k === 'portal' && D.sesion && D.sesion() ? 'dentro' : k;
-      return '<a href="' + String((x === 'portal' && D.entrar) || D[k] || './').replace(/"/g, '&quot;') + '"' + (k === activa ? ' aria-current="page"' : '') + '><svg viewBox="0 0 24 24" aria-hidden="true">' + ICO[x] + '</svg>' + t[x] + '</a>';
+      var x = k === 'portal' && dentro ? 'dentro' : k;
+      return '<a href="' + atr((x === 'portal' && D.entrar) || (x === 'dentro' && D.equipo) || D[k] || './') + '"' + (k === activa ? ' aria-current="page"' : '') + '><svg viewBox="0 0 24 24" aria-hidden="true">' + ICO[x] + '</svg>' + t[x === 'dentro' && mia.n > 1 ? 'varios' : x] + '</a>';
     }).join('');
+    if (circulo) circulo.remove();
+    if (dentro && D.perfil) el.insertAdjacentHTML('beforeend', '<a class="kn-yo" href="' + atr(D.perfil) + '" aria-label="' + t.perfil + '">' + (mia.i ? atr(mia.i) : '<svg viewBox="0 0 24 24" aria-hidden="true">' + ICO.portal + '</svg>') + '</a>');
     idi.setAttribute('aria-label', t.idioma);
     if (el.getAttribute('data-idioma') !== 'fuera') idi.innerHTML = Object.keys(T).map(function (k) {
       return '<button type="button" data-lang="' + k + '" aria-pressed="' + (k === lang) + '" title="' + NOMBRES[k] + '">' + k.toUpperCase() + '</button>';
@@ -79,5 +94,7 @@
     document.body.insertAdjacentElement('afterbegin', el);
     pintar();
   }
-  window.KN_CABECERA = { montar: montar, idioma: function () { return lang; }, poner: poner, alCambiar: function (f) { oyentes.push(f); } };
+  /** T1178 · Cuál se ve (ligas, inscripcion o portal, que es Mi equipo): Competiciones cambia sin cambiar de página. */
+  function activar(k) { if (el && el.getAttribute('data-activa') !== k) { el.setAttribute('data-activa', k); pintar(); } }
+  window.KN_CABECERA = { montar: montar, activar: activar, yo: function (x) { yo(x); pintar(); }, idioma: function () { return lang; }, poner: poner, alCambiar: function (f) { oyentes.push(f); } };
 })();

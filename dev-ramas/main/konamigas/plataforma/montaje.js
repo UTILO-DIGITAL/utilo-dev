@@ -68,7 +68,7 @@ window.NUCLEO_MONTAJE = {
    "titulo": "Partidos",
    "icono": "<rect x=\"3.5\" y=\"5\" width=\"17\" height=\"15.5\" rx=\"2\"/><path d=\"M3.5 9.5h17M8 3v4M16 3v4\"/><circle cx=\"12\" cy=\"15\" r=\"2.6\"/>",
    "web": "konamigas/secciones/miarea.js",
-   "version": "a083f713a9",
+   "version": "0ac97341d4",
    "perfiles": [
     "capitana",
     "jugadora"
@@ -78,16 +78,17 @@ window.NUCLEO_MONTAJE = {
     "mi_area",
     "asistencia_decir"
    ],
+   "enPerfil": true,
    "soloSuRol": true,
    "perfil": true
   },
   {
    "id": "MIEQUIPO",
    "modulo": "miequipo",
-   "titulo": "Equipo",
+   "titulo": "Mi equipo",
    "icono": "<circle cx=\"9\" cy=\"9\" r=\"3\"/><circle cx=\"16.5\" cy=\"10\" r=\"2.5\"/><path d=\"M3.5 19c.8-3 3-4.5 5.5-4.5s4.7 1.5 5.5 4.5M14.5 15c2.6-.4 4.8.9 5.6 3.5\"/>",
    "web": "konamigas/secciones/miequipo.js",
-   "version": "afdd858a62",
+   "version": "f3e7e39755",
    "perfiles": [
     "capitana",
     "jugadora"
@@ -243,7 +244,13 @@ window.NUCLEO_MONTAJE = {
    "icono": "<path d=\"M8 4h8v5a4 4 0 0 1-8 0z\"/><path d=\"M8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4\"/><path d=\"M12 13v4M9 20h6\"/>",
    "web": "konamigas/secciones/competicion.js",
    "version": "5c2baafc5d",
-   "perfiles": "todos",
+   "perfiles": [
+    "admin",
+    "socio",
+    "gestor",
+    "arbitro",
+    "staff"
+   ],
    "config": {},
    "api": [
     "ligas_acta",

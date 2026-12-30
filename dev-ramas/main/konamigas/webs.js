@@ -8,6 +8,9 @@
  * Cada una entra solo con los papeles suyos: quien juega y trabaja ve en cada web lo de esa, como si no hiciera lo otro. No es un
  * permiso (eso lo dice la base): es qué se enseña en cada sitio.
  *
+ * T1178 · Lo de quien juega está en la página de su equipo de Competiciones: aquí solo queda su Perfil. Quien entra en la de jugadoras
+ * va a su equipo (DIRECCIONES.equipo), y con «?s=perfil» se queda. Ligas es del staff: para quien juega, Competiciones.
+ *
  * Quien no tiene nada en esta web ve un botón a la suya. Va sola, sin pantalla, en dos casos: un enlace a una sección que solo
  * está en la otra (los que ya se han mandado) y el icono que el staff ya tenía en el móvil, que abre la de jugadoras.
  *
@@ -16,8 +19,8 @@
 (function (raiz) {
   'use strict';
   var JUEGA = ['capitana', 'jugadora'];
-  var ENLACES = { COMPETICIONES: 'ligas', INSCRIPCIONES: 'inscripcion' }; // sección del menú → DIRECCIONES
-  var MENU = ['MIAREA', 'MIEQUIPO', 'COMPETICIONES', 'INSCRIPCIONES', 'LIGAS'];
+  var ENLACES = { MIEQUIPO: 'equipo', COMPETICIONES: 'ligas', INSCRIPCIONES: 'inscripcion' }; // sección del menú → DIRECCIONES
+  var MENU = ['MIEQUIPO', 'COMPETICIONES', 'INSCRIPCIONES'], DE_EQUIPO = ['MIAREA', 'MIEQUIPO'];
   var T = {
     es: { soloStaff: 'Esta web es para el staff', tuya: 'Lo tuyo está en la web de jugadoras: tu equipo, tus partidos y tus datos.', aJugadoras: 'Ir a Konamigas',
       noJuegas: 'No juegas en ningún equipo', eresStaff: 'Si arbitras o llevas ligas, lo tuyo está en Konamigas Staff.', aStaff: 'Ir a Konamigas Staff', inscribir: 'Inscribirme en un equipo', otro: 'Entrar con otro correo' },
@@ -51,11 +54,14 @@
     return o.web === 'jugadoras' && o.instalada ? 'ir' : 'pantalla';
   }
 
+  /** T1178 · En la de jugadoras, a dónde va quien juega en lugar de quedarse aquí (DIRECCIONES), o '' si pide su perfil. */
+  function aDonde(pide) { return pide === 'PERFIL' ? '' : pide === 'LIGAS' ? 'ligas' : ENLACES[pide] || 'equipo'; }
+
   /** Si lo guardado en el dispositivo (nucleo_<clave>, que es de las dos webs) es de esta: si no, no se pinta. */
   function esDeEsta(guardada, web) {
     var ids = ((guardada && guardada.secciones) || []).map(function (s) { return s.id; });
-    return web === 'staff' ? !ids.some(function (i) { return i === 'MIAREA' || i === 'MIEQUIPO'; })
-      : ids.indexOf('MIAREA') >= 0 && ids.every(function (i) { return MENU.indexOf(i) >= 0 || i === 'PERFIL'; });
+    return web === 'staff' ? !ids.some(function (i) { return DE_EQUIPO.indexOf(i) >= 0; })
+      : ids.indexOf('MIAREA') >= 0 && ids.every(function (i) { return MENU.indexOf(i) >= 0 || i === 'MIAREA' || i === 'PERFIL'; });
   }
 
   function texto(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
@@ -69,7 +75,7 @@
   }
 
   if (typeof module !== 'undefined' && module.exports) {
-    module.exports = { T: T, suyos: suyos, ve: ve, destino: destino, esDeEsta: esDeEsta, htmlEquivocada: htmlEquivocada };
+    module.exports = { T: T, suyos: suyos, ve: ve, destino: destino, aDonde: aDonde, esDeEsta: esDeEsta, htmlEquivocada: htmlEquivocada };
     return;
   }
 
@@ -86,7 +92,14 @@
   function instalada() { return navigator.standalone === true || (!!raiz.matchMedia && raiz.matchMedia('(display-mode: standalone)').matches); }
 
   if (WEB === 'jugadoras') {
-    if (ENLACES[pide]) { location.replace(D[ENLACES[pide]]); return; }
+    if (pide !== 'MIEQUIPO' && ENLACES[pide]) { location.replace(D[ENLACES[pide]]); return; }
+    // Quien ya entró aquí como jugadora va a su equipo sin esperar a la base; un enlace a Partidos o a Equipo, también. Los demás,
+    // cuando se sepan sus papeles (abajo): el icono antiguo del staff también abre esta dirección.
+    var conocida = false;
+    try { conocida = esDeEsta(JSON.parse(localStorage.getItem(CACHE) || 'null'), WEB); } catch (e) {}
+    if (!D.viene && D.sesion && D.sesion() && (DE_EQUIPO.indexOf(pide) >= 0 || (conocida && !pide))) { document.documentElement.style.visibility = 'hidden'; location.replace(D.equipo); return; }
+    // Un enlace a otra sección (?s=ligas) espera a sus papeles: con lo guardado, el marco abriría antes la primera, que va a su equipo.
+    if (pide && pide !== 'PERFIL') { try { localStorage.removeItem(CACHE); } catch (e) {} }
     M.secciones = (M.secciones || []).concat([
       { id: 'COMPETICIONES', titulo: 'Competiciones', perfiles: JUEGA, soloSuRol: true, icono: '<path d="M7 4h10v5a5 5 0 0 1-10 0zM7 5H4v2a3 3 0 0 0 3 3M17 5h3v2a3 3 0 0 1-3 3M12 14v4M8 20h8"/>' },
       { id: 'INSCRIPCIONES', titulo: 'Inscripciones', perfiles: JUEGA, soloSuRol: true, icono: '<path d="M4 20l1-4L16 5l3 3L8 19zM13 20h7"/>' }
@@ -127,13 +140,20 @@
   if (CAB) CAB.alCambiar(function () { if (document.getElementById('kn-otra-web')) ensenar(); });
 
   // Quién es y sus papeles (mi_acceso): solo los de esta web. «Ver lo que ve» usa otra capa y no pasa por aquí.
-  var capa = UG.capa(), rpc = capa.rpc;
+  var capa = UG.capa(), rpc = capa.rpc, dentro = false;
   capa.rpc = function (fn) {
     return rpc.apply(capa, arguments).then(function (r) {
       if (fn !== 'mi_acceso' || !r || !r.roles) return r;
       var que = destino({ web: WEB, roles: r.roles, secciones: M.secciones, pide: pide, instalada: instalada() });
+      var pedia = pide;
       pide = ''; // solo al abrir la página
-      if (que === 'entrar') return Object.assign({}, r, { roles: suyos(r.roles, WEB) });
+      if (que === 'entrar') {
+        var mios = suyos(r.roles, WEB), a = WEB === 'jugadoras' && mios.length && !dentro ? aDonde(pedia) : '';
+        dentro = true;
+        if (!a) return Object.assign({}, r, { roles: mios });
+        location.replace(D[a]);
+        return new Promise(function () {});
+      }
       try { localStorage.removeItem(CACHE); } catch (e) {}
       if (que === 'ir') location.replace((WEB === 'staff' ? D.portal : D.staff) + location.search + location.hash);
       else ensenar();

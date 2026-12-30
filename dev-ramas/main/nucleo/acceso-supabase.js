@@ -33,7 +33,7 @@
   var RAMA = (/\/dev-ramas\/([^/]+)\//.exec(location.pathname) || [])[1] || '';     // T0441: la rama de dev-ramas/<rama>/
   var P = C.supabaseLocal || (M.supabase || {})[ENTORNO] || {};
   var URL_SB = String(P.url || '').replace(/\/+$/, '');
-  var K = 'sb_' + (C.clave || 'negocio') + '_' + ENTORNO;      // la sesión de este dispositivo
+  var K = 'sb_' + (C.sesion || C.clave || 'negocio') + '_' + ENTORNO; // la sesión de este dispositivo; KANBAN.sesion (T1178), la de otra web del mismo sitio
   var KV = K + '_verificador';                                  // PKCE: lo que se guarda mientras se va a Google
 
   /* T0866 · En DEV cada pestaña lleva su persona: en la app «Utilo DEV» se prueban a la vez dos ramas o dos personas en el
