@@ -188,8 +188,6 @@ body.u { margin: 0; background: var(--color-fondo); color: var(--color-texto);
 .u .kz-otros button { flex: 1 1 0; font-size: var(--letra); }
 .u .kz-buzon { padding: var(--e3); border: 1px dashed var(--color-linea); border-radius: 8px; font-size: var(--letra); display: flex; flex-direction: column; gap: var(--e2); overflow-wrap: anywhere; }
 .u .n-perfil-secc { margin: 0 0 var(--e4); } /* T0823: los bloques que las secciones con «perfil» pintan en el Perfil del marco */
-.u .n-correos { margin-top: var(--e5); padding-top: var(--e4); border-top: 1px solid var(--color-linea); display: flex; flex-direction: column; gap: var(--e3); }
-.u .n-correos h3 { margin: 0; font-size: var(--letra-m); }
 .u .n-correos .u-nota { margin: 0; }
 .u .n-correos-lista { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--e2); }
 .u .n-correos-lista li { display: flex; align-items: center; flex-wrap: wrap; gap: var(--e1) var(--e3); min-width: 0; }
@@ -198,16 +196,16 @@ body.u { margin: 0; background: var(--color-fondo); color: var(--color-texto);
 .u .n-correos label { display: flex; flex-direction: column; gap: var(--e1); font: 700 var(--letra-p) / 1.3 var(--fuente-texto); color: var(--color-principal-oscuro); }
 .u .n-correos input { width: 100%; font-size: var(--letra-m); }
 /* T0432 · Avisos al móvil, en el Perfil del marco (como Tus correos) */
-.u .n-avisos { margin-top: var(--e5); padding-top: var(--e4); border-top: 1px solid var(--color-linea); display: flex; flex-direction: column; gap: var(--e3); }
 .u .n-avisos h3 { margin: 0; font-size: var(--letra-m); }
-.u .n-avisos h4 { margin: var(--e2) 0 0; font-size: var(--letra); }
 .u .n-avisos .u-nota, .u .n-avisos .kz-aviso { margin: 0; }
 .u .n-avisos .kz-aviso:empty { display: none; }
-.u .n-avisos-lista { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--e2); }
-.u .n-avisos-lista li { display: flex; flex-direction: column; min-width: 0; }
-.u .n-avisos-lista li > span:first-child { font-weight: 700; overflow-wrap: anywhere; }
+.u .n-avisos-lista { list-style: none; margin: 0; }
+.u .n-avisos-lista li { display: flex; align-items: baseline; justify-content: space-between; gap: var(--e3); min-width: 0; font-size: var(--letra); }
+.u .n-avisos-lista li > span { min-width: 0; overflow-wrap: anywhere; }
+.u .n-avisos-lista small { display: block; font-size: var(--letra-p); color: var(--color-error); }
+.u .n-avisos-lista time { flex: none; font-size: var(--letra-p); color: var(--color-suave); font-variant-numeric: tabular-nums; }
 /* T1153 · Elegir los avisos: un interruptor por aviso y, encendido, lo suyo debajo. */
-.u .n-av-elige { margin: var(--e4) 0; padding: 0; border: 0; }
+.u .n-av-elige { margin-top: var(--e5); display: flex; flex-direction: column; gap: var(--e3); }
 .u .n-av-elige p { margin: 0; }
 .u .n-av-elige > .u-btn { align-self: flex-start; min-height: 44px; }
 .u .n-av-lista { max-width: 640px; border: 1px solid var(--color-linea); border-radius: 12px; background: var(--color-superficie); padding: 0 var(--e4); }
@@ -218,8 +216,8 @@ body.u { margin: 0; background: var(--color-fondo); color: var(--color-texto);
 .u .n-av-elige .n-av-fila .u-nota { margin: 0; }
 .u .n-av-int { flex: none; width: 51px; height: 31px; padding: 2px; border-radius: 16px; background: color-mix(in srgb, var(--color-suave) 62%, var(--color-superficie)); transition: background .15s; }
 .u .n-av-int::before { content: ''; display: block; width: 27px; height: 27px; border-radius: 50%; background: var(--color-sobre-accion); transition: transform .15s; }
-.u .n-av-fila[aria-checked=true] .n-av-int { background: var(--color-accion); }
-.u .n-av-fila[aria-checked=true] .n-av-int::before { transform: translateX(20px); }
+.u [aria-checked=true] > .n-av-int { background: var(--color-accion); }
+.u [aria-checked=true] > .n-av-int::before { transform: translateX(20px); }
 .u .n-av-op { display: flex; align-items: center; justify-content: space-between; gap: var(--e3); min-height: 44px; padding: 0 0 var(--e2) var(--e4); }
 .u .n-av-op select { width: auto; min-height: 44px; }
 @media (prefers-reduced-motion: reduce) { .u .n-av-int, .u .n-av-int::before { transition: none; } }
@@ -413,7 +411,43 @@ body.sx-otra > *:not(.sx):not(#sx-panel):not(script):not(style):not(link):not(.v
 .u .n-perfil-x { flex: none; width: 44px; height: 44px; display: inline-flex; align-items: center; justify-content: center; padding: 0; cursor: pointer;
   border: 1.5px solid var(--color-borde-campo); border-radius: var(--radio); background: transparent; color: var(--color-texto); }
 .u .n-perfil-x svg { width: 20px; height: 20px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; }
-.u .n-perfil-ventana .u-perfil-quien { padding-bottom: var(--e2); }
+/* T1181 · El Perfil del marco, en grupos de filas: una caja por grupo y una línea entre filas, sin cajas dentro. */
+.u .n-pf { max-width: 640px; }
+.u .n-pf .u-perfil-quien { flex-direction: column; gap: var(--e1); padding: 0; border: 0; }
+.u .n-pf .n-perfil-secc { margin: var(--e5) 0 0; }
+.u .n-pf-caja { margin-top: var(--e5); border: 1px solid var(--color-linea); border-radius: var(--radio-caja, 12px); background: var(--color-superficie); overflow: hidden; }
+.u .n-pf-fila { box-sizing: border-box; display: flex; align-items: center; gap: var(--e4); width: 100%; min-height: 56px; padding: var(--e2) var(--e4); border: 0; background: none;
+  color: var(--color-texto); font: inherit; text-align: left; text-decoration: none; }
+.u button.n-pf-fila, .u a.n-pf-fila, .u summary.n-pf-fila { cursor: pointer; }
+.u .n-pf-caja > * + *, .u .n-pf-caja .n-avisos > .n-pf-fila + .n-pf-fila, .u .n-pf-caja .n-avisos > details { border-top: 1px solid var(--color-linea); }
+.u .n-pf-t { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.u .n-pf-t > strong { font-weight: 600; font-size: var(--letra-m); }
+.u .n-pf-t > span { font-size: var(--letra); color: var(--color-suave); overflow-wrap: anywhere; }
+.u .n-pf-accion strong { color: var(--color-enlace, var(--color-principal-oscuro)); }
+.u .n-pf-ir { flex: none; width: 8px; height: 8px; margin-right: 4px; border-right: 2px solid var(--color-suave); border-bottom: 2px solid var(--color-suave); transform: rotate(-45deg); }
+.u .n-pf-mas > summary { list-style: none; }
+.u .n-pf-mas > summary::-webkit-details-marker { display: none; }
+.u .n-pf-mas > summary .n-pf-ir { transform: rotate(45deg); }
+.u .n-pf-mas[open] > summary .n-pf-ir { transform: rotate(-135deg); }
+.u .n-pf-dentro { padding: var(--e1) var(--e4) var(--e4); display: flex; flex-direction: column; gap: var(--e3); }
+.u .n-pf-dentro .kz-aviso:empty { display: none; }
+.u .n-pf .n-pf-dice { margin: 0; padding: 0 var(--e4) var(--e3); }
+.u .n-pf .n-pf-dice:empty { display: none; }
+@media (hover: hover) { .u button.n-pf-fila:hover, .u a.n-pf-fila:hover, .u summary.n-pf-fila:hover { background: var(--fondo-encima, var(--color-bloque)); } }
+/* Lo que ponen las secciones y Personalizar, con la misma caja y el mismo margen que los grupos de filas. */
+.u .n-pf .pd-ir, .u .n-pf .gu-perfil a { padding-left: var(--e4); padding-right: var(--e4); }
+.u .n-pf .pd-ir, .u .n-pf .gu-perfil .gu-lista { border-radius: var(--radio-caja, 12px); }
+.u .n-pf .pf-pers-l { margin: 0; border: 0; border-top: 1px solid var(--color-linea); border-radius: 0; }
+.u .n-pf .pf-pers-l a { padding: 0 var(--e4); font-weight: 400; }
+.u .n-pf .u-perfil .pf-pers { margin-top: var(--e5); }
+/* La ventana (Utilo): en el móvil sale desde abajo; se mueve lo de dentro y la ✕ se queda. */
+.u .n-perfil-velo > .u-ventana { max-width: 520px; min-height: 0; max-height: 88vh; max-height: 88dvh; overflow-y: auto; overscroll-behavior: contain; background: var(--color-fondo); }
+.u .n-perfil-ventana > .n-ventana { padding: 0 var(--e4) var(--e5); gap: 0; }
+.u .n-perfil-ventana .n-perfil-cab { position: sticky; top: 0; z-index: 2; margin: 0 calc(-1 * var(--e4)) var(--e2); padding: var(--e3) var(--e2) var(--e2) var(--e4); background: var(--color-fondo); }
+@media (max-width: 640px) {
+  .u .u-velo.n-perfil-velo { align-items: flex-end; }
+  .u .u-velo.n-perfil-velo > .u-ventana { max-width: none; max-height: 92vh; max-height: 92dvh; border-radius: 18px 18px 0 0; }
+}
 .u .n-ventana h2 { font-size: var(--letra-g); }
 .u .n-ventana textarea { width: 100%; }
 .u .n-botones { display: flex; flex-wrap: wrap; gap: var(--e2); }

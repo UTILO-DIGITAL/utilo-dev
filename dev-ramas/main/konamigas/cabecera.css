@@ -23,10 +23,14 @@ body:has(> .kn-cab):not(.kn-web) { min-height: 100dvh; background: linear-gradie
 /* La entrada de Mi portal (nucleo.js la centra en toda la altura): lo que queda bajo la cabecera */
 .kn-cab ~ .kz { min-height: calc(100dvh - 64px - var(--kn-abajo, 0px)); }
 
+/* T1177 · Solo el nombre, sin menú: la pantalla de quien se equivoca de web, en la del staff (webs.js) */
+.kn-solo { min-height: 52px; font-weight: 600; font-size: 18px; }
+
 @media (max-width: 760px) {
   :root { --kn-abajo: calc(62px + env(safe-area-inset-bottom)); }
-  body:has(> .kn-cab) { padding-bottom: var(--kn-abajo); }
+  body:has(> .kn-cab:not(.kn-solo)) { padding-bottom: var(--kn-abajo); }
   .kn-cab { padding-block: max(3px, env(safe-area-inset-top)) 3px; font-size: 12px; }
+  .kn-solo { font-size: 16px; }
   .kn-logo img { height: 18px; }
   .kn-nav { position: fixed; left: 0; right: 0; bottom: 0; z-index: 90; gap: 0; padding: 0 8px env(safe-area-inset-bottom); background: var(--color-principal); box-shadow: 0 -4px 16px rgba(2, 2, 82, .18); }
   .kn-cab .kn-nav a { flex: 1 1 0; flex-direction: column; justify-content: center; gap: 2px; min-height: 58px; padding: 5px 2px 7px; border-bottom: 0; border-top: 3px solid transparent; font-size: 12px; text-align: center; }

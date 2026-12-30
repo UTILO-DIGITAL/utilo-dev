@@ -1215,6 +1215,7 @@
    *  la X arriba y «Entendido» abajo se ven siempre. */
   function verVersiones() {
     if (!cred || !(cred.versiones || []).length || $('n-ver-velo')) return;
+    var quitar = null; // T1181: encima del Perfil, Atrás cierra solo las novedades
     var sv = sinVer(), nuevas = sv.map(function (x) { return x.v; }), antes = document.activeElement;
     var reparto = repartoNovedades(cred.versiones, sv), resumen = novedadesCortas(reparto.arriba);
     var ultima = cred.versiones[cred.versiones.length - 1];
@@ -1252,6 +1253,7 @@
     function cerrar(darPorVista) {
       cerrarVersiones = null;
       document.removeEventListener('keydown', tecla, true);
+      if (quitar) { quitar(); quitar = null; }
       if (velo.parentNode) velo.parentNode.removeChild(velo);
       if (darPorVista === false) return;
       marcarVista();
@@ -1262,18 +1264,22 @@
     function tecla(e) { if (e.key === 'Escape') { e.stopPropagation(); e.preventDefault(); cerrar(); } }
     document.addEventListener('keydown', tecla, true);
     cerrarVersiones = cerrar;
+    if ($('n-perfil-velo') && atras()) quitar = atras().poner(function () { cerrar(); });
     velo.addEventListener('click', function (e) { if (e.target === velo || e.target.closest('#n-ver-cerrar, #n-ver-x')) cerrar(); });
     $('n-ver-cerrar').focus();
   }
 
   /**
    * T0415 · Con Perfil fuera del menú (perfilEnMenu: false), el nombre de la cabecera abre el Perfil del marco en una ventana
-   * encima de la sección en la que estás: se cierra con ✕, con Escape o pulsando fuera, y sigues donde estabas.
+   * encima de la sección en la que estás: se cierra con ✕, con Escape, con Atrás o pulsando fuera, y sigues donde estabas.
+   * T1181 · Desde T1130 no se cerraba: usaba el «quitar» y el «paso» de confirmar(), que aquí no existían. En el móvil sale
+   * desde abajo, como las novedades, con la ✕ siempre a la vista.
    */
   function verPerfil() {
     if (!cred || $('n-perfil-velo')) return;
+    var quitar = null, paso = 0; // su paso en el historial (Atrás cierra solo el Perfil)
     var antes = document.activeElement, velo = document.createElement('div');
-    velo.className = 'u-velo abierto'; velo.id = 'n-perfil-velo';
+    velo.className = 'u-velo abierto n-perfil-velo'; velo.id = 'n-perfil-velo';
     velo.innerHTML = '<div class="u-ventana n-perfil-ventana" role="dialog" aria-modal="true" aria-labelledby="n-perfil-t"><div class="n-ventana">' +
       '<div class="n-perfil-cab"><h2 id="n-perfil-t">Tu perfil</h2><button type="button" class="n-perfil-x" id="n-perfil-cerrar" aria-label="Cerrar" title="Cerrar">' +
       '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>' + htmlPerfil() + '</div></div>';
@@ -1289,10 +1295,19 @@
     // Escape cierra solo esta ventana (si encima está la de las novedades o la de confirmar, primero esa).
     function tecla(e) { if (e.key === 'Escape' && !$('n-ver-velo') && !$('n-conf-velo')) { e.stopPropagation(); e.preventDefault(); cerrar(); } }
     document.addEventListener('keydown', tecla, true);
+    if (atras()) quitar = atras().poner(cerrar);
     velo.addEventListener('click', function (e) {
       if (e.target === velo || (e.target.closest && e.target.closest('#n-perfil-cerrar'))) { cerrar(); return; }
-      // Lo que lleva a otra parte (entrar como otra persona, una sección de dentro de Perfil) cierra la ventana antes.
-      if (e.target.closest && e.target.closest('[data-n-como], [data-n-volver], a[data-sx]')) cerrar();
+      // Lo que lleva a otra parte (entrar como otra persona, una sección de dentro de Perfil) cierra la ventana antes, y va
+      // cuando el historial ya ha quitado su paso: si no, la sección se abriría y Atrás la quitaría.
+      var va = e.target.closest && e.target.closest('[data-n-como], [data-n-volver], a[data-sx]');
+      if (!va || e.metaKey || e.ctrlKey || e.shiftKey || e.button) return;
+      e.preventDefault(); e.stopPropagation();
+      cerrar();
+      asentado(paso, function () {
+        if (va.hasAttribute('data-n-volver')) volver(); else if (va.hasAttribute('data-n-como')) verComo();
+        else abrir(va.getAttribute('data-sx'), true, va.getAttribute('href'));
+      });
     });
     $('n-perfil-cerrar').focus();
   }
@@ -1889,37 +1904,45 @@
   function htmlPersonalizarDentro() {
     var ss = cred ? todas().filter(personaliza) : [];
     if (!ss.length) return '';
-    return '<section class="pf-pers"><h2 class="n-grupo">Personalizar</h2><p class="u-nota">El orden del menú, qué vistas ve cada sección y con cuántos días avisa.</p>' +
-      '<ul class="pf-pers-l">' + ss.map(function (x) {
+    return '<section class="pf-pers n-pf-caja"><details class="n-pf-mas"><summary class="n-pf-fila"><span class="n-pf-t"><strong>Personalizar</strong><span>El orden del menú, las vistas de cada sección y con cuántos días avisa</span></span>' +
+      '<span class="n-pf-ir" aria-hidden="true"></span></summary><ul class="pf-pers-l">' + ss.map(function (x) {
         return '<li><a href="?s=' + encodeURIComponent(x.id.toLowerCase()) + '&personalizar=1" data-sx="' + texto(x.id) + '"><span>' + texto(x.titulo) + '</span><span aria-hidden="true">›</span></a></li>';
-      }).join('') + '</ul></section>';
+      }).join('') + '</ul></details></section>';
   }
 
   /** T1153 · ¿Elige aquí cada persona sus avisos (Telas)? */
   function eligeAvisos() { return !!(window.UG.avisos && window.UG.avisos.elige && !cred.como); }
 
-  /** Perfil del marco, mientras el cliente no tenga la sección PERFIL: quién eres, tu perfil, las de dentro de Perfil y cerrar sesión. */
+  /** T1181 · Una fila del Perfil: el nombre, su detalle debajo y, si lleva a algo, la flecha. at: los atributos (href: enlace). */
+  function filaPerfil(titulo, detalle, at, mas) {
+    var et = /href=/.test(at || '') ? 'a' : at ? 'button type="button"' : 'div';
+    return '<' + et + ' class="n-pf-fila"' + (at ? ' ' + at : '') + '><span class="n-pf-t"><strong>' + texto(titulo) + (mas || '') + '</strong>' +
+      (detalle ? '<span>' + detalle + '</span>' : '') + '</span>' + (at && !/\?salir/.test(at) ? '<span class="n-pf-ir" aria-hidden="true"></span>' : '') + '</' + et.split(' ')[0] + '>';
+  }
+  function conArroba(c) { return texto(c || '').replace('@', '<wbr>@'); }
+
+  /** Perfil del marco, mientras el cliente no tenga la sección PERFIL. T1181 · Ordenado en grupos de filas: quién eres, lo de
+   *  tus secciones, tu cuenta (correos y avisos, plegado lo que casi nunca se usa), lo que administras, el aspecto y, al final,
+   *  novedades y cerrar sesión. Las secciones que ves no salen: ya las dice el menú. */
   function htmlPerfil() {
-    var ves = menu().filter(function (s) { return s.id !== 'PERFIL'; }).map(function (s) { return s.titulo; }).join(', ');
-    // T0865: una de dentro que pinta su bloque («perfil», Pedir a Utilo de Konamigas) ya lleva ahí su enlace: sin botón.
+    // T0865: una de dentro que pinta su bloque («perfil», Pedir a Utilo de Konamigas) ya lleva ahí su enlace: sin fila.
     var dentro = todas().filter(function (s) { return s.enPerfil && !s.perfil; });
-    return '<div class="u-perfil"><div class="u-perfil-quien"><strong>' + texto(cred.persona) + '</strong>' +
-      '<span>' + texto(cred.admin ? (cred.perfil ? cred.perfil + ' · administras el negocio' : 'Administras el negocio') : cred.perfil) + '</span></div>' +
+    var hacer = (cred.admin && !cred.como && !window.UG.sinComo ? filaPerfil('Entrar como otra persona', 'Ver la app como la ve alguien del equipo', 'data-n-como') : '') +
+      dentro.map(function (s) { return filaPerfil(s.titulo, '', 'href="?s=' + encodeURIComponent(s.id.toLowerCase()) + '" data-sx="' + texto(s.id) + '"'); }).join('');
+    var vs = cred.versiones || [], ult = vs[0] && vs[0].v === cred.version ? vs[0] : null, nuevas = sinVer().length;
+    var version = cred.version ? texto(cred.version) + (ult && ult.fecha ? ', del ' + texto(ult.fecha) : '') : '';
+    var fin = (!version ? '' : vs.length ? filaPerfil('Novedades', 'Versión ' + version, 'data-n-versiones',
+      nuevas ? ' <span class="n-nuevo">' + (nuevas === 1 ? 'nueva' : nuevas + ' nuevas') + '</span>' : '') : filaPerfil('Versión', version)) +
+      (cred.como ? '' : filaPerfil('Cerrar sesión', conCodigo() ? 'Para volver a entrar, un código a tu correo' : 'Para volver a entrar, tu cuenta de Google', 'href="?salir"'));
+    return '<div class="n-pf"><div class="u-perfil"><div class="u-perfil-quien"><strong>' + texto(cred.persona) + '</strong>' +
+      '<span>' + texto(cred.perfil || (cred.admin ? 'Administras el negocio' : '')) + '</span></div>' +
+      (cred.como ? '<div class="n-pf-caja">' + filaPerfil('Volver a mi cuenta', 'Viendo como ' + texto(cred.persona) + ' desde la cuenta de ' + texto(cred.como.persona), 'data-n-volver') + '</div>' : '') +
       (eligeAvisos() ? '<div class="n-avisos n-av-elige" id="n-avisos"></div>' : '') + // T1153: bajo el nombre, a la vista
       (todas().some(function (s) { return s.perfil; }) ? '<div class="n-perfil-secc" id="n-perfil-secc"></div>' : '') + // T0823
-      '<dl><dt>Cuenta</dt><dd>' + texto(cred.correo || '').replace('@', '<wbr>@') + '</dd>' +
-      '<dt>Secciones</dt><dd>' + texto(ves || 'Ninguna') + '</dd>' +
-      '<dt>Dispositivo</dt><dd>' + (cred.como ? 'Viendo como ' + texto(cred.persona) + ' desde la cuenta de ' + texto(cred.como.persona) : 'Sesión guardada en este dispositivo') + '</dd></dl>' +
-      (cred.como ? '<button type="button" class="u-btn" data-n-volver>Volver a mi cuenta</button>' :
-        '<div class="n-botones">' + (cred.admin && !window.UG.sinComo ? '<button type="button" class="u-btn" data-n-como>Entrar como otra persona</button>' : '') +
-        '<a class="u-btn" href="?salir">Cerrar sesión</a></div>' +
-        '<p class="u-nota">' + (conCodigo() ? 'Al cerrar la sesión tendrás que volver a entrar con un código a tu correo.' :
-          'Al cerrar la sesión tendrás que volver a entrar con tu cuenta de Google.') + '</p>') +
-      (window.UG.correos && !cred.como ? '<div class="n-correos" id="n-correos"></div>' : '') +
-      (window.UG.avisos && !cred.como && !eligeAvisos() ? '<div class="n-avisos" id="n-avisos"></div>' : '') +
-      (dentro.length ? '<div class="n-botones">' + dentro.map(function (s) {
-        return '<a class="u-btn" href="?s=' + encodeURIComponent(s.id.toLowerCase()) + '" data-sx="' + texto(s.id) + '">' + texto(s.titulo) + '</a>';
-      }).join('') + '</div>' : '') + htmlPersonalizar() + '</div>' + htmlAspecto() + htmlVersion(); // T0740: Aspecto
+      '<div class="n-pf-caja">' + (window.UG.correos && !cred.como ? '<div class="n-correos" id="n-correos"></div>' : filaPerfil('Correo', conArroba(cred.correo))) +
+      (window.UG.avisos && !cred.como && !eligeAvisos() ? '<div class="n-avisos" id="n-avisos"></div>' : '') + '</div>' +
+      (hacer ? '<div class="n-pf-caja">' + hacer + '</div>' : '') + htmlPersonalizar() + '</div>' + htmlAspecto() + // T0740: Aspecto
+      (fin ? '<div class="n-pf-caja">' + fin + '</div>' : '') + '</div>';
   }
 
   /**
@@ -1950,21 +1973,29 @@
   /**
    * T0391 · «Tus correos» en el Perfil del marco (con Supabase): con cualquiera de ellos entras en tu misma cuenta. Añadir
    * uno manda un código a ese correo, que se escribe aquí mismo; hasta entonces sale «por confirmar». El principal no se
-   * quita. Lo pinta en #n-correos cuando contesta la base.
+   * quita. Lo pinta en #n-correos cuando contesta la base. T1181 · Una sola fila con tu correo: casi todo el mundo tiene uno;
+   * lo de añadir otro sale al tocarla (y abierta si hay uno por confirmar).
    */
   function correosPerfil() {
     var caja = $('n-correos'), C2 = window.UG.correos;
     if (!caja || !C2) return;
-    var aviso2 = '', pidiendo = '';
+    var aviso2 = '', pidiendo = '', abierto = false;
+    function plegado(dentro, detalle) {
+      caja.innerHTML = '<details class="n-pf-mas"' + (abierto ? ' open' : '') + '><summary class="n-pf-fila"><span class="n-pf-t"><strong>Correo</strong><span>' + detalle +
+        '</span></span><span class="n-pf-ir" aria-hidden="true"></span></summary><div class="n-pf-dentro">' + dentro + '</div></details>';
+      caja.querySelector('details').ontoggle = function () { abierto = this.open; };
+    }
     function pintar(lista) {
       if (!document.body.contains(caja)) return;
       lista = lista || [];
       var pend = lista.filter(function (x) { return x.pendiente; });
-      caja.innerHTML = '<h3>Tus correos</h3><p class="u-nota">Puedes entrar con cualquiera de ellos: siempre es tu misma cuenta.</p>' +
-        '<ul class="n-correos-lista">' + lista.map(function (x) {
+      var ppal = lista.filter(function (x) { return x.principal; })[0] || { correo: cred.correo }, otros = lista.length - pend.length - 1;
+      if (pend.length) abierto = true;
+      plegado('<p class="u-nota">' + (lista.length > 1 ? 'Puedes entrar con cualquiera de ellos: siempre es tu misma cuenta.' : 'Si añades otro, podrás entrar con cualquiera de los dos: será la misma cuenta.') + '</p>' +
+        (lista.length < 2 ? '' : '<ul class="n-correos-lista">' + lista.map(function (x) {
           return '<li><span>' + texto(x.correo).replace('@', '<wbr>@') + '</span><span class="u-nota">' + (x.principal ? 'principal' : x.pendiente ? 'por confirmar' : '') + '</span>' +
             (x.principal ? '' : '<button type="button" class="u-btn" data-n-quitar="' + texto(x.correo) + '">Quitar</button>') + '</li>';
-        }).join('') + '</ul>' +
+        }).join('') + '</ul>') +
         pend.map(function (x) {
           return '<form class="kz-form n-correo-codigo" data-n-confirmar="' + texto(x.correo) + '"><label>Código que ha llegado a ' + texto(x.correo) +
             '<input type="text" class="kz-codigo" inputmode="numeric" autocomplete="one-time-code" maxlength="10"></label>' +
@@ -1975,7 +2006,8 @@
         }).join('') +
         '<form class="kz-form" id="n-correo-nuevo" novalidate><label>Añadir otro correo<input type="email" autocomplete="email" inputmode="email" autocapitalize="off" spellcheck="false" value="' + texto(pidiendo) + '"></label>' +
         '<button type="submit" class="u-btn">Enviarme un código</button></form>' +
-        '<p class="kz-aviso" role="status">' + texto(aviso2) + '</p>';
+        '<p class="kz-aviso" role="status">' + texto(aviso2) + '</p>',
+        conArroba(ppal.correo) + (otros > 0 ? ' y ' + otros + ' más' : '') + (pend.length ? ' · uno por confirmar' : ''));
       var nuevo = $('n-correo-nuevo');
       nuevo.onsubmit = function (e) {
         e.preventDefault();
@@ -2022,9 +2054,9 @@
       });
     }
     function cargar() {
-      C2.mios().then(pintar, function (x) { if (document.body.contains(caja)) caja.innerHTML = '<h3>Tus correos</h3><p class="kz-aviso">' + texto(String(x.message).replace(/^\w+:\s*/, '')) + '</p>'; });
+      C2.mios().then(pintar, function (x) { if (document.body.contains(caja)) plegado('<p class="kz-aviso">' + texto(String(x.message).replace(/^\w+:\s*/, '')) + '</p>', conArroba(cred.correo)); });
     }
-    caja.innerHTML = '<h3>Tus correos</h3><p class="u-nota">Cargando…</p>';
+    plegado('<p class="u-nota">Cargando…</p>', conArroba(cred.correo));
     cargar();
   }
 
@@ -2032,13 +2064,15 @@
    * T0432 · «Avisos al móvil» en el Perfil del marco (con Supabase y la clave de los avisos en el montaje): recibirlos en este
    * dispositivo, mandarse uno de prueba, dejar de recibirlos y los últimos que te han llegado, con cuánto han tardado (lo
    * apunta el móvil al recibirlos). En el iPhone solo llegan con la app en la pantalla de inicio: si no lo está, lo dice.
-   * Lo pinta en #n-avisos.
+   * Lo pinta en #n-avisos. T1181 · Un interruptor, el de prueba y «Últimos avisos», plegado: de cada uno, qué y cuándo; lo que
+   * le ha pasado, solo si no ha llegado. Apagarlo no pregunta: se vuelve a encender igual.
    */
   function avisosPerfil() {
     var caja = $('n-avisos'), A = window.UG.avisos;
     if (!caja || !A) return;
     if (A.elige) { avisosElegir(caja, A); return; }
-    var aviso2 = '', ocupado = false;
+    var app = (window.KANBAN || {}).nombreApp || 'Utilo', aqui = /iPhone/.test(navigator.userAgent) ? 'este iPhone' : 'este dispositivo';
+    var aviso2 = '', bien = false, ocupado = false, abierto = false;
     function limpio(x) { return String((x && x.message) || x).replace(/^\w+:\s*/, ''); }
     function cuando(iso) {
       var d = new Date(iso), hoy = new Date(), ayer = new Date(Date.now() - 864e5);
@@ -2047,13 +2081,9 @@
       if (d.toDateString() === ayer.toDateString()) return 'ayer, ' + h;
       return d.getDate() + '/' + (d.getMonth() + 1) + ', ' + h;
     }
-    function tardo(a, b) {
-      var s = Math.max(0, Math.round((new Date(b) - new Date(a)) / 1000));
-      return s < 60 ? s + ' s' : s < 3600 ? Math.round(s / 60) + ' min' : Math.round(s / 360) / 10 + ' h';
-    }
-    /** Qué le ha pasado a un aviso, en palabras. */
-    function como(x) {
-      if (x.recibido) return 'Llegó en ' + tardo(x.enviado, x.recibido) + (x.abierto ? ' · lo abriste' : '');
+    /** Lo que le ha pasado a un aviso que no ha llegado, en palabras ('' si llegó). */
+    function mal(x) {
+      if (x.recibido) return '';
       if (x.resultado === 'Enviado') return 'No ha llegado';
       if (x.resultado === 'Caducado') return 'No ha llegado: ese dispositivo ya no existe';
       if (x.resultado === 'Enviando') return 'Saliendo…';
@@ -2062,51 +2092,43 @@
     function pintar(est, mios) {
       if (!document.body.contains(caja)) return;
       mios = mios || { dispositivos: [], avisos: [] };
-      var h = '<h3>Avisos al móvil</h3>', botones = '';
+      var ds = (mios.dispositivos || []).filter(function (x) { return x.activa; }), as = (mios.avisos || []).slice(0, 10), h;
       if (!est.soportado) {
-        h += '<p class="u-nota">' + (est.ios && !est.instalada ?
-          'En el iPhone, los avisos solo llegan con Utilo en la pantalla de inicio: en Safari, Compartir › Añadir a pantalla de inicio, y ábrela desde allí.' :
-          'Este navegador no puede recibir avisos.') + '</p>';
+        h = filaPerfil('Avisos al móvil', est.ios && !est.instalada ?
+          'En el iPhone solo llegan con ' + texto(app) + ' en la pantalla de inicio: en Safari, Compartir › Añadir a pantalla de inicio, y ábrela desde allí.' :
+          'Este navegador no puede recibir avisos.');
       } else if (est.permiso === 'denied') {
-        h += '<p class="u-nota">Has dicho que no a los avisos de Utilo en este dispositivo: se cambia en sus ajustes (Notificaciones › Utilo).</p>';
-      } else if (!est.activo) {
-        h += '<p class="u-nota">Activa los avisos y te llegarán aquí, aunque no tengas Utilo abierta.</p>';
-        botones = '<button type="button" class="u-btn u-btn-accion" data-n-avisos="activar">Recibir avisos aquí</button>';
+        h = filaPerfil('Avisos al móvil', 'Has dicho que no en ' + aqui + '. Se cambia en sus ajustes: Notificaciones › ' + texto(app) + '.');
       } else {
-        h += '<p class="u-nota">Este dispositivo recibe los avisos.</p>';
-        botones = '<button type="button" class="u-btn u-btn-accion" data-n-avisos="prueba">Mandarme un aviso de prueba</button>' +
-          '<button type="button" class="u-btn" data-n-avisos="desactivar">Dejar de recibirlos aquí</button>';
+        h = '<button type="button" class="n-pf-fila" role="switch" aria-checked="' + !!est.activo + '" data-n-avisos="' + (est.activo ? 'desactivar' : 'activar') + '"><span class="n-pf-t"><strong>Avisos al móvil</strong><span>' +
+          (est.activo && ds.length > 1 ? 'Llegan a ' + texto(ds.map(function (x) { return x.dispositivo; }).join(', ')) : 'En ' + aqui + ', aunque no tengas ' + texto(app) + ' abierta') +
+          '</span></span><span class="n-av-int" aria-hidden="true"></span></button>' +
+          (est.activo ? '<button type="button" class="n-pf-fila n-pf-accion" data-n-avisos="prueba"><span class="n-pf-t"><strong>Mandarme un aviso de prueba</strong></span></button>' : '');
       }
-      if (botones) h += '<div class="n-botones">' + botones + '</div>';
-      h += '<p class="kz-aviso" role="status">' + texto(aviso2) + '</p>';
-      var ds = (mios.dispositivos || []).filter(function (x) { return x.activa; });
-      if (ds.length) h += '<p class="u-nota">Los reciben: ' + texto(ds.map(function (x) { return x.dispositivo; }).join(', ')) + '.</p>';
-      var as = (mios.avisos || []).slice(0, 10);
+      h += '<p class="' + (bien ? 'u-nota' : 'kz-aviso') + ' n-pf-dice" role="status">' + texto(aviso2) + '</p>';
       if (as.length) {
-        h += '<h4>Los últimos</h4><ul class="n-avisos-lista">' + as.map(function (x) {
-          return '<li><span>' + texto(x.titulo) + '</span><span class="u-nota">' + texto(cuando(x.enviado) + ' · ' + x.dispositivo + ' · ' + como(x)) + '</span></li>';
-        }).join('') + '</ul>';
+        h += '<details class="n-pf-mas"' + (abierto ? ' open' : '') + '><summary class="n-pf-fila"><span class="n-pf-t"><strong>Últimos avisos</strong><span>' +
+          texto('El último, ' + cuando(as[0].enviado) + (mal(as[0]) ? '. ' + mal(as[0]) : '')) + '</span></span><span class="n-pf-ir" aria-hidden="true"></span></summary>' +
+          '<ul class="n-avisos-lista n-pf-dentro">' + as.map(function (x) {
+            return '<li><span>' + texto(x.titulo) + (mal(x) ? '<small>' + texto(mal(x)) + '</small>' : '') + '</span><time>' + texto(cuando(x.enviado)) + '</time></li>';
+          }).join('') + '</ul></details>';
       }
       caja.innerHTML = h;
+      var pl = caja.querySelector('details'); if (pl) pl.ontoggle = function () { abierto = this.open; };
       Array.prototype.forEach.call(caja.querySelectorAll('[data-n-avisos]'), function (b) {
         b.onclick = function () {
           if (ocupado) return;
           var que = b.getAttribute('data-n-avisos');
-          // T1009 · Dejar de recibirlos, con la ventana común (antes, dos toques); al confirmar, vuelve aquí con «seguro».
-          if (que === 'desactivar' && b.getAttribute('data-seguro') !== '1') {
-            confirmar({ titulo: '¿Dejar de recibir avisos?', texto: 'Puedes volver a activarlos cuando quieras.', accion: 'Dejar de recibirlos',
-              hecho: function () { b.setAttribute('data-seguro', '1'); b.click(); } });
-            return;
-          }
-          ocupado = true; b.disabled = true;
-          var p = que === 'activar' ? A.activar().then(function () { aviso2 = 'Listo: los avisos te llegarán aquí. Prueba a mandarte uno.'; })
+          ocupado = true; b.disabled = true; aviso2 = ''; bien = false;
+          var p = que === 'activar' ? A.activar()
             : que === 'prueba' ? A.prueba().then(function (r) {
+              bien = !!(r && r.enviados);
               aviso2 = !r || !r.dispositivos ? 'No hay ningún dispositivo que reciba avisos.' :
                 r.enviados ? 'Mandado' + (r.dispositivos > 1 ? ' a ' + r.enviados + ' de ' + r.dispositivos + ' dispositivos' : '') + ': tiene que llegarte en unos segundos.' :
                 'No ha salido: ' + ((r.errores || [])[0] || {}).detalle;
             })
-            : A.desactivar().then(function () { aviso2 = 'Este dispositivo ya no recibe avisos.'; });
-          p.then(null, function (x) { aviso2 = limpio(x); }).then(function () { ocupado = false; cargar(); });
+            : A.desactivar();
+          p.then(null, function (x) { bien = false; aviso2 = limpio(x); }).then(function () { ocupado = false; cargar(); });
         };
       });
     }
@@ -2115,7 +2137,7 @@
         return A.mios().then(function (m) { pintar(est, m); }, function (x) { aviso2 = aviso2 || limpio(x); pintar(est, null); });
       });
     }
-    caja.innerHTML = '<h3>Avisos al móvil</h3><p class="u-nota">Cargando…</p>';
+    caja.innerHTML = filaPerfil('Avisos al móvil', 'Cargando…');
     cargar();
   }
 

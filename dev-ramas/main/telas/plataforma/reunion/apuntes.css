@@ -13,6 +13,7 @@ body.ru-en-reunion .ca-velo { right: min(400px, 40vw); }
 .ap-b:disabled { opacity: .55; cursor: default; }
 .ap-b:focus-visible, .ap-sw:focus-visible, .ap-fila:focus-visible, .ap-chips input:focus-visible, .ap-repaso textarea:focus-visible, .ru-campo input:focus-visible { outline: 2px solid var(--color-principal-oscuro); outline-offset: 2px; }
 .ap-dos { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
+.ap-n.ap-si { color: var(--color-accion); font-weight: 600; }
 .ap-n { display: block; font-size: 13px; color: #5A564E; overflow-wrap: anywhere; }
 .ap-foto { display: block; width: 100%; aspect-ratio: 1; border-radius: var(--radio); overflow: hidden; background: var(--color-bloque); }
 .ap-foto img { display: block; width: 100%; height: 100%; object-fit: cover; }

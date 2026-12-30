@@ -241,7 +241,7 @@
 
   var C = window.KANBAN || {};
   var $ = function (id) { return document.getElementById(id); };
-  var datos = null, filtros = sinFiltros(), menu = '', buscado = '', abierta = '', abiertaVia = '';
+  var datos = null, filtros = sinFiltros(), menu = '', buscado = '', abierta = '', abiertaVia = '', volverA = null;
   var oyentes = [], extra = null; // T0793
   var sello = null; // T1151: (id de la tela) → cómo se dice que está marcada, o ''
   function sinFiltros() { return { tecnica: 'Todas', color: '', dibujo: '' }; }
@@ -340,18 +340,20 @@
     });
   }
 
-  /** Abre la ficha de una tela. «via»: '' (desde la rejilla), 'color' (desde otro color de la ficha) o 'marta' (la enseña
-   *  Marta en el iPad). */
-  function abrir(id, via) {
+  /** Abre la ficha de una tela. «via»: '' (desde la rejilla), 'color' (desde otro color de la ficha), 'marta' (la propone Marta
+   *  en el iPad) o 'vuelve' (a la que miraba, tras una propuesta). T1173 · «volver», { texto(), hacer() }: a dónde va el botón de
+   *  cerrar, si no es al catálogo; al pasar a otro color, sigue. */
+  function abrir(id, via, volver) {
     var t = datos.telas.filter(function (x) { return x.id === id; })[0]; if (!t) return;
     if (via === 'marta') cerrarAmbientes(); // T1094: la tapaba; al repintar la ficha en el Mac, no
     var desde = abierta;
     if (abierta && abierta !== id) avisar('cierra', { id: abierta });
     abierta = t.id; abiertaVia = via || '';
+    if (via !== 'color') volverA = volver || null;
     avisar('abre', { id: id, via: via || '', desde: via === 'color' ? desde : '' });
     var hermanas = coloresDe(datos.telas, t), tit = titulo(t), col = I.color(t.color);
     var f = $('ca-ficha');
-    f.innerHTML = '<div class="ca-arriba"><span class="ca-tecnica">' + texto(I.tecnica(t.tecnica)) + '</span><button class="ca-boton" type="button" data-cerrar>' + texto(C.reunion ? t_('Volver al catálogo') : t_('Cerrar')) + '</button></div>' +
+    f.innerHTML = '<div class="ca-arriba"><span class="ca-tecnica">' + texto(I.tecnica(t.tecnica)) + '</span><button class="ca-boton" type="button" data-cerrar>' + texto(volverA ? volverA.texto() : C.reunion ? t_('Volver al catálogo') : t_('Cerrar')) + '</button></div>' +
       '<div class="ca-foto">' + foto(t, I.color(t.color)) + '</div>' +
       '<div class="ca-lado"><div class="ca-tit"><div><h3 id="ca-ficha-titulo">' + texto(tit) + '</h3>' + (col && col !== tit ? '<p class="ca-del-color">' + texto(col) + '</p>' : '') + '<div class="ca-codigo">' + texto(t.id) + '</div></div>' +
       (extra ? extra(t, via || '') || '' : '') + '</div><div class="ca-a">' +
@@ -362,8 +364,8 @@
       '</div><div><dl class="ca-tecnico">' + filasFicha(t, datos.bases).map(function (x) { return '<dt>' + texto(x[0]) + '</dt><dd>' + texto(x[1]) + '</dd>'; }).join('') + '</dl>' + bloqueBases(t) + '</div></div>';
     f.hidden = false; $('ca-velo').hidden = false; f.scrollTop = 0;
     sellos('#ca-ficha .ca-muestra');
-    if (!quitarPaso && window.TELAS_ATRAS) quitarPaso = window.TELAS_ATRAS.poner(cerrar);
-    f.querySelector('[data-cerrar]').focus();
+    if (!quitarPaso && window.TELAS_ATRAS) quitarPaso = window.TELAS_ATRAS.poner(salir);
+    f.querySelector('[data-cerrar]').focus({ preventScroll: true }); // T1173: Safari mueve la ficha hasta el botón un momento después, y al volver a una tela se perdía por dónde iba
     pintarMiniaturas(t);
   }
 
@@ -410,12 +412,14 @@
       imagen: function (u) { return u; },
       aviso: function () {} });
   }
-  /** T1094 · La vista grande tapa toda la página: fuera si Marta enseña una tela en el iPad o se cierra la ficha (acaba la reunión). */
+  /** T1094 · La vista grande tapa toda la página: fuera si el cliente abre la que le propone Marta o se cierra la ficha (acaba la reunión). */
   function cerrarAmbientes() { var V = VISTA(); if (V && V.cerrar) V.cerrar(); }
+  /** El cliente cierra la ficha: al catálogo o, si la abrió desde una propuesta, a lo que miraba (T1173). */
+  function salir() { var v = volverA; cerrar(); if (v) v.hacer(); }
   function cerrar() {
     cerrarAmbientes();
     if (abierta) avisar('cierra', { id: abierta });
-    abierta = '';
+    abierta = ''; volverA = null;
     if (quitarPaso) { quitarPaso(); quitarPaso = null; }
     $('ca-ficha').hidden = true; $('ca-velo').hidden = true;
   }
@@ -485,13 +489,13 @@
   $('ca-buscar').addEventListener('input', function (e) { buscado = e.target.value; menu = ''; pintarFiltros(); pintar(); avisar('busca', buscado); });
   $('ca-principal').addEventListener('click', function (e) { var b = e.target.closest('.ca-tarjeta'); if (b) abrir(b.getAttribute('data-id')); });
   $('ca-ficha').addEventListener('click', function (e) {
-    if (e.target.closest('[data-cerrar]')) return cerrar();
+    if (e.target.closest('[data-cerrar]')) return salir();
     var t = datos.telas.filter(function (x) { return x.id === abierta; })[0], b = e.target.closest('[data-amb], [data-amb-todos]');
     if (b && t) return verAmbientes(t, b.getAttribute('data-amb'));
     var m = e.target.closest('.ca-muestra');
     if (m && m.getAttribute('data-id') !== abierta) abrir(m.getAttribute('data-id'), 'color');
   });
-  $('ca-velo').addEventListener('click', cerrar);
+  $('ca-velo').addEventListener('click', salir);
   // Si una foto no carga (borrada, sin permiso, sin conexión): «Sin foto» en la tarjeta, la ficha y los colores.
   document.addEventListener('error', function (e) {
     var img = e.target;
@@ -501,7 +505,7 @@
   }, true);
   document.addEventListener('keydown', function (e) { 
     if (e.key !== 'Escape') return;
-    if (menu) { var k = menu; cerrarMenu(); $('ca-filtros').querySelector('[data-menu="' + k + '"]').focus(); } else if (!$('ca-ficha').hidden) cerrar();
+    if (menu) { var k = menu; cerrarMenu(); $('ca-filtros').querySelector('[data-menu="' + k + '"]').focus(); } else if (!$('ca-ficha').hidden) { if (volverA) e.stopImmediatePropagation(); salir(); } // T1173: lo que vuelve a abrir no se cierra con la misma tecla
   });
 
   // T0793 · Para la reunión: el iPad (reunion.js) y el panel de Marta (reunion-marta.js).
@@ -511,6 +515,7 @@
     abrir: abrir,
     cerrar: cerrar,
     abierta: function () { return abierta; },
+    volver: function () { return volverA; },
     datos: function () { return datos; },
     oir: function (f) { oyentes.push(f); },
     extraFicha: function (f) { extra = f; },
@@ -520,9 +525,9 @@
     sellos: sellos,
     corazon: CORAZON,
     /** Vuelve a pintar la ficha abierta (cambia lo de extraFicha, p. ej. al empezar o acabar la reunión). */
-    repintarFicha: function () { if (abierta && !$('ca-ficha').hidden) { var a = abierta, y = $('ca-ficha').scrollTop; abierta = ''; abrirSinAviso(a, abiertaVia); $('ca-ficha').scrollTop = y; } }
+    repintarFicha: function () { if (abierta && !$('ca-ficha').hidden) { var a = abierta, y = $('ca-ficha').scrollTop; abierta = ''; abrirSinAviso(a, abiertaVia, volverA); $('ca-ficha').scrollTop = y; } }
   };
-  function abrirSinAviso(id, via) { var o = oyentes; oyentes = []; abrir(id, via); oyentes = o; }
+  function abrirSinAviso(id, via, volver) { var o = oyentes; oyentes = []; abrir(id, via, volver); oyentes = o; }
   // T0801 · Al cambiar de idioma, lo que ya está pintado (sin contárselo a la reunión: no es mirar otra tela).
   I.oir(function () { if (datos) { pintarFiltros(); pintar(); window.CATALOGO.repintarFicha(); } });
 

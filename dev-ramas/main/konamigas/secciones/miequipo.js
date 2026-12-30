@@ -156,7 +156,7 @@
         if (r && D) {
           var p = (D.partidos || []).filter(function (x) { return x.id === r.getAttribute('data-ma-recordar'); })[0];
           if (!p) return;
-          var txt = MA().recordatorio(p, location.origin + location.pathname);
+          var txt = MA().recordatorio(p, (window.DIRECCIONES && window.DIRECCIONES.entrar) || location.origin + location.pathname);
           var listo = function () { hecho('data-ma-recordar', p.id); };
           if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(listo, function () { ctx.aviso(txt); });
           else ctx.aviso(txt);

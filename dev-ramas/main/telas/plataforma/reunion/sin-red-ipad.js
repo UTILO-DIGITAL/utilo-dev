@@ -25,12 +25,13 @@
     seguir: function (codigo) { var g = leer(REUNION); return g && g.catalogo && !g.acabada && g.codigo === codigo && Date.now() - g.en < HORAS * 3600 * 1000 ? g : null; },
     /** El catálogo guardado, si aún vale para enseñarlo sin código; si no, null. */
     catalogo: function () { var g = leer(REUNION); return g && g.catalogo && Date.now() - g.en < DIAS * 24 * 3600 * 1000 ? g.catalogo : null; },
-    /** Lo suyo en esta reunión: { gusta: { tela: cuándo }, vistas: [tela], busquedas: [texto] }; vacío si es de otra. */
+    /** Lo suyo en esta reunión: { gusta: { tela: cuándo }, vistas: [tela], busquedas: [texto] }; vacío si es de otra. T1173 · propuesta:
+     *  la que le propone Marta y aún no ha abierto ni cerrado ({ tela, n }); visto: el número de la última que llegó. */
     suyo: function (llave) {
       var g = leer(SUYO) || {}, v = g.llave === llave ? g : {};
-      return { gusta: v.gusta || {}, vistas: v.vistas || [], busquedas: v.busquedas || [] };
+      return { gusta: v.gusta || {}, vistas: v.vistas || [], busquedas: v.busquedas || [], propuesta: v.propuesta || null, visto: v.visto == null ? null : v.visto };
     },
-    guardarSuyo: function (llave, x) { poner(SUYO, { llave: llave, gusta: x.gusta, vistas: x.vistas, busquedas: x.busquedas }); },
+    guardarSuyo: function (llave, x) { poner(SUYO, { llave: llave, gusta: x.gusta, vistas: x.vistas, busquedas: x.busquedas, propuesta: x.propuesta, visto: x.visto }); },
     olvidar: function () { try { localStorage.removeItem(SUYO); } catch (e) {} },
     apuntar: function (llave, ev) {
       mem = cola().concat([Object.assign({}, ev, { llave: llave, en: Date.now(), ref: Date.now().toString(36) + Math.random().toString(36).slice(2, 10) })]).slice(-MAXIMO);

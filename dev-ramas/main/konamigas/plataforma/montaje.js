@@ -87,7 +87,7 @@ window.NUCLEO_MONTAJE = {
    "titulo": "Equipo",
    "icono": "<circle cx=\"9\" cy=\"9\" r=\"3\"/><circle cx=\"16.5\" cy=\"10\" r=\"2.5\"/><path d=\"M3.5 19c.8-3 3-4.5 5.5-4.5s4.7 1.5 5.5 4.5M14.5 15c2.6-.4 4.8.9 5.6 3.5\"/>",
    "web": "konamigas/secciones/miequipo.js",
-   "version": "9b8d6e9f53",
+   "version": "afdd858a62",
    "perfiles": [
     "capitana",
     "jugadora"
@@ -345,7 +345,7 @@ window.NUCLEO_MONTAJE = {
    "titulo": "La web",
    "icono": "<circle cx=\"12\" cy=\"12\" r=\"8.5\"/><path d=\"M3.5 12h17M12 3.5c2.6 2.4 3.8 5.3 3.8 8.5s-1.2 6.1-3.8 8.5c-2.6-2.4-3.8-5.3-3.8-8.5s1.2-6.1 3.8-8.5z\"/>",
    "web": "konamigas/secciones/laweb.js",
-   "version": "fbd6ed382a",
+   "version": "5e44cd5553",
    "perfiles": [
     "socio"
    ],
@@ -418,15 +418,6 @@ window.NUCLEO_MONTAJE = {
    },
    {
     "id": "LAWEB"
-   },
-   {
-    "id": "MIAREA",
-    "titulo": "Partidos que juego",
-    "corto": "Juego"
-   },
-   {
-    "id": "MIEQUIPO",
-    "titulo": "Mi equipo"
    }
   ],
   "socio": [
@@ -456,15 +447,6 @@ window.NUCLEO_MONTAJE = {
    },
    {
     "id": "LAWEB"
-   },
-   {
-    "id": "MIAREA",
-    "titulo": "Partidos que juego",
-    "corto": "Juego"
-   },
-   {
-    "id": "MIEQUIPO",
-    "titulo": "Mi equipo"
    }
   ],
   "gestor": [
@@ -482,15 +464,6 @@ window.NUCLEO_MONTAJE = {
    },
    {
     "id": "CAMISETAS"
-   },
-   {
-    "id": "MIAREA",
-    "titulo": "Partidos que juego",
-    "corto": "Juego"
-   },
-   {
-    "id": "MIEQUIPO",
-    "titulo": "Mi equipo"
    }
   ],
   "arbitro": [
@@ -506,15 +479,6 @@ window.NUCLEO_MONTAJE = {
    },
    {
     "id": "TAREAS"
-   },
-   {
-    "id": "MIAREA",
-    "titulo": "Partidos que juego",
-    "corto": "Juego"
-   },
-   {
-    "id": "MIEQUIPO",
-    "titulo": "Mi equipo"
    }
   ],
   "staff": [
@@ -527,15 +491,6 @@ window.NUCLEO_MONTAJE = {
    },
    {
     "id": "TAREAS"
-   },
-   {
-    "id": "MIAREA",
-    "titulo": "Partidos que juego",
-    "corto": "Juego"
-   },
-   {
-    "id": "MIEQUIPO",
-    "titulo": "Mi equipo"
    }
   ]
  },

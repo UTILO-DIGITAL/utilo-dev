@@ -85,7 +85,7 @@
   function htmlSeccion(d, q) {
     return '<div class="lw-caja">' + htmlEnlace('Inscripción', 'Para que se apunte un equipo o una jugadora', d.inscripcion, true) +
       htmlEnlace('Web de Ligas', 'Calendario, resultados y clasificación, sin entrar', d.ligas, true) +
-      htmlEnlace('Portal de la jugadora', 'Donde entra ella con su correo', d.portal, false) +
+      htmlEnlace('Portal de la jugadora', 'Donde entra ella con su correo', d.entrar, false) +
       '<div class="lw-buscar"><label for="lw-q"><b>Ver el área de una jugadora</b><small>Como la ve ella, solo para mirar</small></label>' +
       '<input type="search" id="lw-q" autocomplete="off" placeholder="Nombre o equipo" value="' + texto(q) + '"><div id="lw-res" aria-live="polite"></div></div></div>' +
       '<div class="lw-area" hidden></div>';

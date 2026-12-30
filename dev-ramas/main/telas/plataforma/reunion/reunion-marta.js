@@ -5,9 +5,10 @@
  * (telas/plataforma/reunion/) y se mueve libre por el catálogo. Al lado del catálogo de Marta, un panel que se pone al día solo
  * (Realtime de reunion.eventos y, por si acaso, cada 5 s):
  *   - Ahora mira: la tela abierta y cuánto rato lleva, o la técnica y la búsqueda que tiene puestas.
- *   - Lo que más le interesa: sus telas por puntos (interes), con el motivo y «Enseñar».
+ *   - Lo que más le interesa: sus telas por puntos (interes), con el motivo y «Proponer».
  *   - Lo que filtra y busca, y lo que ha hecho (lo último arriba).
- * «Enseñar en el iPad» (en la ficha y en la lista) se la abre en el iPad.
+ * «Proponer en el iPad» (en la ficha y en las listas; T1173, antes «Enseñar») le deja un aviso en el iPad: el cliente la abre si quiere.
+ *   «Le has propuesto» dice cómo va: aún no la ha abierto, la está mirando, la ha visto o ha cerrado el aviso (propuesta()).
  *
  * T0795 · Los apuntes (apuntes.js: las cuentas y lo que se pinta): «Le gusta» o «No le va» en la tela que mira, en las que más le
  * interesan y en la ficha de su catálogo (sin iPad también), y después los metros, otro color, si quiere muestra y una nota.
@@ -18,7 +19,7 @@
  *   - Una reunión con apuntes que caduca (12 h) o se queda a medias se ofrece para repasar al abrir el catálogo.
  *
  * T0800 · «¿Qué tal estas?» (../../recomendar/recomendar.js: las reglas): con una tela que le guste, otras que se le parecen y aún no
- * ha visto, con su porqué y «Enseñar». Solo aquí, en el panel de Marta: el iPad no las recibe ni carga ese archivo.
+ * ha visto, con su porqué y «Proponer». Solo aquí, en el panel de Marta: el iPad no las recibe ni carga ese archivo.
  * T0802 · Sin conexión (sin-red-marta.js guarda y sube): se puede empezar, apuntar y acabar. El panel lo dice, «Ahora mira» pasa a
  *   «Lo último que miró» y, si empezó sin conexión, el código sale al volver. «Guardar y acabar» la deja en este Mac.
  *
@@ -36,6 +37,8 @@
   var MINIMO = 5, POR_VUELTA = 20, POR_COLOR = 10;
   var NUEVA = 5000; // ms que se resalta en el panel lo que acaba de marcar
   var OTRO = /^(color|dibujo|suyas|idioma):(.*)$/; // T1151: lo que filtra que no es la técnica (T1152: «idioma:en», en qué idioma lo ve)
+
+  var PROPUESTA = /^propuesta:(llega|cerrada):(\d+)$/; // T1173: el aviso de la tela que propone Marta, con su número
 
   function texto(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
 
@@ -60,7 +63,8 @@
   function resumir(eventos, ahora) {
     var por = {}, orden = [], tecnica = 'Todas', busca = '', abierta = null, unido = false, filtros = {}, busquedas = {}, otros = {}, marcadas = [];
     function de(id) { if (!por[id]) { por[id] = { tela: id, puntos: 0, segundos: 0, visitas: 0, colores: 0, marta: false }; orden.push(id); } return por[id]; }
-    function vez(id, s) { if (s >= MINIMO) { var x = de(id); x.segundos += s; x.visitas++; } }
+    /** T1173 · «sigue»: ha vuelto a ella tras una propuesta de Marta; suma el rato, pero no es otra vuelta suya. */
+    function vez(id, s, sigue) { if (s >= MINIMO) { var x = de(id); x.segundos += s; if (!sigue || !x.visitas) x.visitas++; } }
     (eventos || []).forEach(function (e) {
       var t = e.tipo;
       if (t === 'unido') unido = true;
@@ -68,6 +72,7 @@
         marcadas = marcadas.filter(function (m) { return m.tela !== e.tela; });
         if (t === 'gusta') marcadas.push({ tela: e.tela, en: e.en });
       }
+      else if (t === 'filtro' && PROPUESTA.test(e.texto || '')) return;
       else if (t === 'filtro' && OTRO.test(e.texto || '')) {
         var o = OTRO.exec(e.texto); otros[o[1]] = o[2];
         if (o[2] && o[1] !== 'suyas' && o[1] !== 'idioma') filtros[o[2]] = (filtros[o[2]] || 0) + 1;
@@ -77,11 +82,11 @@
       else if (t === 'abre' && e.tela) {
         var via = String(e.texto || '');
         // T1129: si Marta le enseña la que ya tiene abierta, es la misma vez: el rato sigue desde que la abrió.
-        if (!(via === 'marta' && abierta && abierta.tela === e.tela)) abierta = { tela: e.tela, en: Date.parse(e.en) || 0 };
+        if (!(via === 'marta' && abierta && abierta.tela === e.tela)) abierta = { tela: e.tela, en: Date.parse(e.en) || 0, sigue: via === 'vuelve' };
         if (via === 'marta') de(e.tela).marta = true;
         if (via.indexOf('color:') === 0 && via.slice(6)) de(via.slice(6)).colores++;
       } else if (t === 'cierra' && e.tela) {
-        vez(e.tela, Number(e.segundos) || 0);
+        vez(e.tela, Number(e.segundos) || 0, abierta && abierta.tela === e.tela && abierta.sigue);
         if (abierta && abierta.tela === e.tela) abierta = null;
       }
     });
@@ -89,7 +94,7 @@
     if (abierta) {
       var s = abierta.en ? Math.max(0, Math.round((ahora - abierta.en) / 1000)) : 0;
       ya = { tela: abierta.tela, segundos: s };
-      vez(abierta.tela, s); // la vez de ahora también cuenta
+      vez(abierta.tela, s, abierta.sigue); // la vez de ahora también cuenta
     }
     var interes = orden.map(function (id) {
       var x = por[id];
@@ -103,10 +108,27 @@
     return { unido: unido, ahora: ya || en, interes: interes, filtros: lista(filtros), busquedas: lista(busquedas), marcadas: marcadas };
   }
 
+  /**
+   * T1173 · Cómo va la última propuesta (la tela y su número, ensenaN), con lo que ha contado el iPad: 'espera' (aún no la ha
+   * abierto), 'mira' (la tiene abierta), 'vista' o 'cerrada' (ha cerrado el aviso y no la ha abierto después). Solo cuenta lo de
+   * después de que le saliera: si la vio antes de proponérsela, no.
+   */
+  function propuesta(eventos, tela, n) {
+    var abierta = '', llego = false, vista = false, cerrada = false;
+    (eventos || []).forEach(function (e) {
+      var p = e.tipo === 'filtro' && PROPUESTA.exec(e.texto || '');
+      if (e.tipo === 'abre') abierta = e.tela; else if (e.tipo === 'cierra' && e.tela === abierta) abierta = '';
+      if (p && Number(p[2]) === Number(n)) { if (p[1] === 'llega') llego = true; else cerrada = true; }
+      if (llego && abierta === tela) vista = true;
+    });
+    return !llego ? 'espera' : abierta === tela ? 'mira' : vista ? 'vista' : cerrada ? 'cerrada' : 'espera';
+  }
+  var COMO_VA = { espera: 'Aún no la ha abierto', mira: 'La está mirando', vista: 'La ha visto', cerrada: 'Ha cerrado el aviso' };
+
   /** «2 min y medio · 3 veces · miró sus colores». */
   function motivo(x) {
     return [x.segundos ? duracion(x.segundos) : '', x.visitas > 1 ? x.visitas + ' veces' : '', x.colores ? 'miró sus colores' : '',
-      x.marta ? 'se la enseñaste' : ''].filter(Boolean).join(' · ');
+      x.marta ? 'se la propusiste' : ''].filter(Boolean).join(' · ');
   }
 
   /**
@@ -125,10 +147,11 @@
     return (eventos || []).map(function (e) {
       var n = e.tela ? '«' + nombre(e.tela) + '»' : '', via = String(e.texto || '');
       var f = e.tipo === 'unido' ? 'Se une el iPad'
-        : e.tipo === 'abre' ? (via === 'marta' ? 'Ve ' + n + ', que le enseñas' : via.indexOf('color:') === 0 ? 'Pasa a otro color: ' + n : 'Abre ' + n)
+        : e.tipo === 'abre' ? (via === 'marta' ? 'Abre ' + n + ', que le has propuesto' : via === 'vuelve' ? 'Vuelve a ' + n : via.indexOf('color:') === 0 ? 'Pasa a otro color: ' + n : 'Abre ' + n)
         : e.tipo === 'cierra' ? (Number(e.segundos) >= MINIMO ? 'Deja ' + n + ' tras ' + duracion(e.segundos) : '')
         : e.tipo === 'gusta' ? 'Marca «Me gusta» en ' + n
         : e.tipo === 'nogusta' ? 'Quita el «Me gusta» de ' + n
+        : e.tipo === 'filtro' && PROPUESTA.test(via) ? (via.indexOf('propuesta:cerrada') === 0 ? 'Cierra el aviso de ' + n + ' sin abrirla' : '')
         : e.tipo === 'filtro' && OTRO.test(via) ? (via === 'suyas:1' ? 'Mira las que le han gustado' : via === 'suyas:' || via.indexOf('idioma:') === 0 ? '' : /:$/.test(via) ? 'Quita el filtro de ' + via.slice(0, -1) : 'Filtra ' + via.replace(OTRO, '$2'))
         : e.tipo === 'filtro' ? (via && via !== 'Todas' ? 'Filtra ' + via : 'Vuelve a todas las telas')
         : e.tipo === 'busca' ? (via ? 'Busca «' + via + '»' : 'Borra la búsqueda') : '';
@@ -149,7 +172,7 @@
     return l.join('\n');
   }
 
-  var R = { resumir: resumir, motivo: motivo, duracion: duracion, hecho: hecho, decirTela: decirTela, textoResumen: textoResumen };
+  var R = { resumir: resumir, propuesta: propuesta, motivo: motivo, duracion: duracion, hecho: hecho, decirTela: decirTela, textoResumen: textoResumen };
   if (typeof window === 'undefined' || typeof document === 'undefined') { if (typeof module !== 'undefined') module.exports = R; return; }
 
   /* ======================= la página (Mac de Marta) ======================= */
@@ -409,7 +432,7 @@
   function ensenar(id) {
     if (!sala) return;
     var rev = revision;
-    llamar('reunion_ensenar', { la_sala: sala.id, la_tela: id }).then(function (s) { if (!sala) return; poner(s, rev); pintar(); aviso('«' + nombre(id) + '» sale ahora en el iPad.'); },
+    llamar('reunion_ensenar', { la_sala: sala.id, la_tela: id }).then(function (s) { if (!sala) return; poner(s, rev); pintar(); aviso('Propuesta: «' + nombre(id) + '». Le sale un aviso en el iPad.'); },
       function (e) { aviso(e.message); });
   }
 
@@ -431,7 +454,7 @@
     var l = RE.elegir({ nombre: nombre, telas: recomendar.telas.filter(function (t) { return tela(t.id); }), gustan: ids(si), noVan: ids(no).concat(suyas.noVan),
       pide: si.map(function (a) { return a.color; }).filter(Boolean),
       fuera: suyas.fuera.concat(ids(res.interes), res.ahora.tela || [], sala.ensena || []) });
-    return RE.pintar({ titulo: '¿Qué tal estas?', lista: l, hoja: hoja, nombre: nombre, boton: sala.unido && !SR.sinRed() ? { texto: 'Enseñar', atributo: 'data-ensenar' } : { texto: 'Ver', atributo: 'data-abrir' } });
+    return RE.pintar({ titulo: '¿Qué tal estas?', lista: l, hoja: hoja, nombre: nombre, boton: sala.unido && !SR.sinRed() ? { texto: 'Proponer', atributo: 'data-ensenar' } : { texto: 'Ver', atributo: 'data-abrir' } });
   }
 
   /** Pone un trozo del panel solo si cambia: así no se pierde un toque, el foco ni lo que se está escribiendo. */
@@ -459,7 +482,7 @@
     if (!sala || tarde || pulsando) return;
     var sinRed = SR.sinRed();
     res = resumir(sala.eventos, hastaCuando());
-    if (!$('ap-cab')) { puesto = {}; $('ru-panel').innerHTML = ['ap-cab', 'ap-corte', 'ap-ahora', 'ap-botones', 'ap-sube', 'ap-marcadas', 'ap-lista', 'ap-recomendar', 'ap-interes', 'ap-resto'].map(function (id) { return '<div id="' + id + '"></div>'; }).join(''); }
+    if (!$('ap-cab')) { puesto = {}; $('ru-panel').innerHTML = ['ap-cab', 'ap-corte', 'ap-ahora', 'ap-botones', 'ap-propuesta', 'ap-sube', 'ap-marcadas', 'ap-lista', 'ap-recomendar', 'ap-interes', 'ap-resto'].map(function (id) { return '<div id="' + id + '"></div>'; }).join(''); }
     var url = urlIpad(sala.codigo), qr = QR ? QR.svg(url, { margen: 2 }) : '';
     var corta = urlIpad('').replace(/^https?:\/\//, '').replace(/\/$/, '');
     var unido = !!sala.unido;
@@ -479,6 +502,9 @@
       : a.suyas ? '<p class="ru-ahora">Las telas que le han gustado</p>'
       : '<p class="ru-ahora">En el catálogo' + [a.tecnica === 'Todas' ? '' : a.tecnica, a.color, a.dibujo].filter(Boolean).map(function (x) { return ' · ' + texto(x); }).join('') + (a.busca ? ' · «' + texto(a.busca) + '»' : '') + '</p>'));
     trozo('ap-botones', unido && a.tela && tela(a.tela) ? (marco(a.tela) ? AP.marca('Ha marcado «Me gusta»') : '') + AP.botones(a.tela, apunte(a.tela)) : '');
+    var va = unido && sala.ensena && tela(sala.ensena) ? propuesta(sala.eventos, sala.ensena, sala.ensenaN) : ''; // T1173
+    trozo('ap-propuesta', !va ? '' : '<h3>Le has propuesto</h3><div class="ap-lin">' + AP.img(info(sala.ensena)) + '<div><b>' + texto(nombre(sala.ensena)) + '</b><span class="ap-n' +
+      (va === 'mira' || va === 'vista' ? ' ap-si' : '') + '" role="status">' + COMO_VA[va] + '</span></div><span></span></div>');
     trozo('ap-sube', corte && !sinRed && Object.keys(cola).length ? '<p class="ap-sube" role="status">Aún sin guardar. Lo apuntado está en este ordenador y se guarda solo en cuanto haya conexión.</p>' : '');
     var ya = Date.now() + (sala.desfase || 0);
     trozo('ap-marcadas', !unido ? '' : AP.marcadas(res.marcadas, ap, info, function (m) { return ya - Date.parse(m.en) < NUEVA; }));
@@ -487,7 +513,7 @@
     var max = res.interes.length ? res.interes[0].puntos : 1;
     trozo('ap-interes', '<h3>Lo que más mira (solo lo ves tú)</h3>' + (res.interes.length ? '<ol class="ru-interes">' + res.interes.slice(0, 8).map(function (x) {
       return '<li><div class="ru-fila"><button type="button" class="ru-enl" data-abrir="' + texto(x.tela) + '">' + texto(nombre(x.tela)) + '</button>' +
-        '<span class="ap-int">' + (unido && !sinRed ? '<button type="button" class="ap-b ap-te" data-ensenar="' + texto(x.tela) + '">Enseñar</button>' : '') +
+        '<span class="ap-int">' + (unido && !sinRed ? '<button type="button" class="ap-b ap-te" data-ensenar="' + texto(x.tela) + '">Proponer</button>' : '') +
         (apunte(x.tela) ? '<span class="ap-ya">Apuntada</span>' : tela(x.tela) ? '<button type="button" class="ap-b" data-gusta="' + texto(x.tela) + '">Le gusta</button>' : '') + '</span></div>' +
         '<div class="ru-barra"><i style="width:' + Math.max(6, Math.round(100 * x.puntos / max)) + '%"></i></div>' +
         '<p class="ca-nota">' + texto(motivo(x)) + '</p></li>';
@@ -644,7 +670,7 @@
   CAT.sello(function (id) { return !tarde && marco(id) ? 'la marcó en el iPad' : ''; }); // T1151
   CAT.extraFicha(function (t) {
     if (!sala || tarde) return '';
-    return '<div class="ru-en-ficha">' + (!marco(t.id) ? '' : AP.marca('La marcó en el iPad')) + (sala.unido && !SR.sinRed() ? '<button class="ca-boton ca-principal-b" type="button" data-ensenar="' + texto(t.id) + '">Enseñar en el iPad</button>' : '') + AP.botones(t.id, apunte(t.id)) + '</div>';
+    return '<div class="ru-en-ficha">' + (!marco(t.id) ? '' : AP.marca('La marcó en el iPad')) + (sala.unido && !SR.sinRed() ? '<button class="ca-boton ca-principal-b" type="button" data-ensenar="' + texto(t.id) + '">Proponer en el iPad</button>' : '') + AP.botones(t.id, apunte(t.id)) + '</div>';
   });
   document.addEventListener('click', function (e) {
     var b = e.target.closest('button'); if (!b) return;

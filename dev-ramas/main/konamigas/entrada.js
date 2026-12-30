@@ -1,5 +1,5 @@
 /*
- * La entrada de Mi portal · T1137 · web/konamigas/entrada.js de utilo-apps
+ * La entrada de la web de jugadoras · T1137 · web/konamigas/entrada.js de utilo-apps
  *
  * La pantalla de entrar de la plataforma (nucleo/nucleo.js, KANBAN.entrada), con la cabecera de las webs de Konamigas
  * (cabecera.js), para volver a Competiciones o a Inscripciones, y en castellano, catalán e inglés. Solo la entrada: dentro, la
@@ -9,8 +9,8 @@
 (function (raiz) {
   'use strict';
   var T = {
-    'Konamigas': ['Mi portal', 'El meu portal', 'My portal'],
-    'Konamigas DEV': ['Mi portal (DEV)', 'El meu portal (DEV)', 'My portal (DEV)'],
+    'Konamigas': ['Entrar', 'Entra', 'Log in'],
+    'Konamigas DEV': ['Entrar (DEV)', 'Entra (DEV)', 'Log in (DEV)'],
     'Hola, {N}. Te enviamos un código a tu correo para volver a entrar.': ['', 'Hola, {N}. T\'enviem un codi al correu per tornar a entrar.', 'Hi, {N}. We\'ll email you a code to log in again.'],
     'Escribe tu correo y te enviamos un código para entrar. Sin contraseñas.': ['', 'Escriu el teu correu i t\'enviem un codi per entrar. Sense contrasenyes.', 'Enter your email and we\'ll send you a code to log in. No passwords.'],
     'Tu correo': ['', 'El teu correu', 'Your email'],
