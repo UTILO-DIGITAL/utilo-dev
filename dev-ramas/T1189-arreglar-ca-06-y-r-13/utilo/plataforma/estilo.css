@@ -1,0 +1,53 @@
+/*
+ * El estilo de la plataforma de Utilo · T1143 (Javi, 28/12/2026: «funcional, operativo, elegante, sin perder nuestra paleta»)
+ * La paleta es la de la marca (../marca.css, que siguen llevando igual la web pública y el kanban 4.x); aquí cambia cómo se usa
+ * para trabajar: una letra de lectura (Hanken Grotesk) en vez de Fredoka y Nunito, esquinas de 6 px, fondo casi blanco, el
+ * verde oscuro en el menú y el coral solo en el botón principal, un punto más oscuro para que su texto se lea (4,5:1).
+ * Se carga la última, después de ../../estilos/nucleo-2.css. Los contrastes los comprueba herramientas/probar-marcas.js.
+ */
+@import url('https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700&display=swap');
+
+:root {
+  --color-fondo: #FBFAF7;
+  --color-principal: #1C2B26;        /* verde noche · titulares */
+  --color-principal-oscuro: #0B6E61; /* verde oscuro · contornos y botones secundarios */
+  --color-accion: #0B6E61;           /* la pestaña y la sección abiertas */
+  --color-bloque: #F1F1EC;
+  --color-sobre-principal: #FFFFFF;
+  --color-sobre-accion: #FFFFFF;
+  --color-enlace: #0B6E61;
+  --color-boton: #D43F20;            /* el coral de la marca, más oscuro · solo el botón principal */
+
+  --color-menu: #0D3B35;
+  --color-sobre-menu: #D5E2DE;
+  --color-linea-menu: #0D3B35;
+  --color-menu-elegido: #17534B;
+  --color-sobre-menu-elegido: #FFFFFF;
+  --color-icono-menu: #FFC845;       /* amarillo sol */
+  --color-contador-menu: #FFFFFF;
+  --color-sobre-contador-menu: #0D3B35;
+
+  --fuente-titulos: 'Hanken Grotesk', system-ui, sans-serif;
+  --fuente-texto: 'Hanken Grotesk', system-ui, sans-serif;
+  --fuente-display: 'Hanken Grotesk', system-ui, sans-serif;
+  --fuente-marca: 'Hanken Grotesk', system-ui, sans-serif;
+  --fuente-destacar: 'Hanken Grotesk', system-ui, sans-serif;
+  --peso-titulos: 600;
+  --peso-display: 600;
+  --peso-marca: 700;
+  --tam-display: 28px;
+  --tam-display-o: 28px;
+  --tam-marca: 20px;
+
+  --radio: 6px;
+  --radio-peq: 4px;
+}
+
+/* El botón principal, el mismo en todas las secciones. Con «body» delante: kanban.css se carga después que esta hoja. */
+body.u .u-btn-accion, body.u .eco-fab, body.u #alta-btn, body.u #alta-form .pri, body.u .sol-pri, body.u .accion { background: var(--color-boton); border-color: var(--color-boton); color: #FFFFFF; }
+
+/* En el móvil, el botón flotante de Economía es un «+» redondo; su texto sigue para quien usa lector de pantalla. */
+@media (max-width: 699px) {
+  .u .eco-fab { width: 56px; height: 56px; min-width: 0; padding: 0; border-radius: 50%; font-size: 0; }
+  .u .eco-fab::before { content: '+'; display: block; font: 500 30px/56px var(--fuente-texto); text-align: center; }
+}
