@@ -4902,9 +4902,9 @@
  },
  "bases": {
   "konamigas": {
-   "rama": "T1185-hoy-equipos-margen",
-   "commit": "d6dc78fb",
-   "fecha": "2026-12-29T23:17:50.066Z",
+   "rama": "T1178-mi-equipo-una-pagina",
+   "commit": "b30c4179",
+   "fecha": "2026-12-30T08:05:19.341Z",
    "migraciones": [
     "20261105150000_latido.sql",
     "20261105170000_acceso.sql",
@@ -5080,7 +5080,8 @@
     "20261229200000_nombre_en_la_web.sql",
     "20261229213000_permiso_grupo_capitanas.sql",
     "20261229213100_capitana_menor_grupo.sql",
-    "20261229234500_hoy_equipos_margen.sql"
+    "20261229234500_hoy_equipos_margen.sql",
+    "20261230100000_mi_equipo_una_pagina.sql"
    ]
   },
   "utilo": {
