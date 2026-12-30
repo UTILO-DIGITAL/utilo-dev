@@ -6752,9 +6752,9 @@
    ]
   },
   "telas": {
-   "rama": "T1152-resumen-reunion-cliente",
-   "commit": "f25ac7b5",
-   "fecha": "2026-12-29T18:49:25.685Z",
+   "rama": "T1175-precio-en-la-reunion",
+   "commit": "f82ddcfb",
+   "fecha": "2026-12-30T07:27:01.270Z",
    "migraciones": [
     "20261105150000_latido.sql",
     "20261105170000_acceso.sql",
@@ -6821,7 +6821,8 @@
     "20261229170000_al_dia_persona.sql",
     "20261229180000_fotos_originales.sql",
     "20261229190000_esquema.sql",
-    "20261229191500_resumen_reunion.sql"
+    "20261229191500_resumen_reunion.sql",
+    "20261230100000_precio_reunion.sql"
    ]
   }
  },
