@@ -4075,10 +4075,10 @@
    "tarea": "T1182",
    "titulo": "Reorganizar Ajustes, empezando por Telas",
    "pr": 852,
-   "commit": "7ee7883e",
-   "ultimo": "T1182: Reorganizar Ajustes de Telas",
+   "commit": "241c0aa4",
+   "ultimo": "Merge origin/main en T1182-reorganizar-ajustes",
    "quien": "Javi Canela",
-   "fecha": "2026-12-30T07:13:07.523Z",
+   "fecha": "2026-12-30T07:36:19.674Z",
    "toca": [
     "telas"
    ],

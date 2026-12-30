@@ -4,7 +4,8 @@
  * El marco (nucleo/nucleo.js) habla con «UG»: entrar, llamar al motor y la sesión. En una web cuyos datos están en Supabase
  * y no tiene motor (la plataforma de Utilo, clientes/utilo/plataforma), este archivo hace de UG en lugar de kanban4/google.js:
  * - Entrar con Google lo hace Supabase Auth (PKCE): la página va a Google y vuelve con un código, que se cambia por la
- *   sesión. La sesión (access_token y refresh_token) queda en el dispositivo y se renueva sola antes de caducar.
+ *   sesión. La sesión (access_token y refresh_token) queda en el dispositivo y se renueva sola antes de caducar y, T1186, si la
+ *   base contesta que la llave ha caducado. Solo se borra si Auth dice que ya no vale, no si falla la red o Auth.
  * - «entrar» del marco: quién eres y tus roles salen de mi_acceso() de la base. El perfil es tu rol más alto (en el orden de
  *   nucleo.perfiles de su config.json) y las secciones, las del montaje (montaje.js, de montar.js) que tus roles ven.
  *   T0774: si alguna lleva MIAS (Mías / Todas de Listado), también el equipo, de mi_equipo() de la base de ese cliente.
@@ -101,16 +102,27 @@
   /* ---------- la sesión ---------- */
 
   var renovando = null;
-  /** El access_token vigente (con un minuto de margen); si ha caducado, se renueva con el refresh_token. */
-  function token() {
+  /**
+   * El access_token vigente (con un minuto de margen); si ha caducado, se renueva con el refresh_token. T1186 · usada: la llave
+   * que la base acaba de rechazar (401): esa no vale aunque por su hora parezca buena (el reloj del ordenador puede ir atrasado).
+   */
+  function token(usada) {
     if (S.sesionLocal) return S.sesionLocal(); // modo local
     var s = leer();
     if (!s || !s.refresh_token) return Promise.reject(accesoError('ACCESO: entra con tu cuenta de Google.'));
-    if (s.access_token && s.expires_at - 60 > ahora()) return Promise.resolve(s.access_token);
+    if (s.access_token && s.access_token !== usada && s.expires_at - 60 > ahora()) return Promise.resolve(s.access_token);
     if (renovando) return renovando;
     renovando = auth('token?grant_type=refresh_token', { refresh_token: s.refresh_token }).then(function (r) {
       renovando = null;
-      if (!r.ok || !r.j.access_token) { borrar(); throw accesoError('ACCESO: tu sesión ha caducado: vuelve a entrar.'); }
+      if (!r.ok || !r.j.access_token) {
+        // T1186: el refresh_token sirve una vez. Si mientras tanto lo ha usado otra pestaña, vale la sesión que ha dejado ella.
+        var otra = leer();
+        if (otra && otra.refresh_token && otra.refresh_token !== s.refresh_token) return token(usada);
+        // Un 5xx, un «demasiadas peticiones» o la página de una wifi no dicen que la sesión haya acabado: no se borra.
+        if (r.estado < 400 || r.estado >= 500 || r.estado === 408 || r.estado === 429) throw new Error('no se ha podido renovar la sesión, responde ' + r.estado);
+        borrar();
+        throw accesoError('ACCESO: tu sesión ha caducado: vuelve a entrar.');
+      }
       var n = sesionDe(r.j, s);
       guardar(n);
       return n.access_token;
@@ -369,7 +381,7 @@
   });
   var sb = null;
   function capa() {
-    if (!sb) sb = window.US.crear({ url: URL_SB, clave: P.clave, token: token, esquema: M.esquema, funciones: funciones.concat(['mi_acceso', 'mi_equipo']), servidor: servidor, cubos: cubos, lista: sesionLista, // T1160
+    if (!sb) sb = window.US.crear({ url: URL_SB, clave: P.clave, token: token, renovar: token, esquema: M.esquema, funciones: funciones.concat(['mi_acceso', 'mi_equipo']), servidor: servidor, cubos: cubos, lista: sesionLista, // T1160
       fetch: function (u, x) { return fetch(u, x); } }); // el de la página (en las pruebas, el del navegador falso)
     return sb;
   }
@@ -390,7 +402,7 @@
   function mirar(persona) {
     persona = String(persona || '');
     if (!persona) return Promise.reject(new Error('VALIDAR: falta la persona.'));
-    var suya = window.US.crear({ url: URL_SB, clave: P.clave, token: token, esquema: M.esquema, funciones: funciones.concat(['mi_acceso']), como: persona,
+    var suya = window.US.crear({ url: URL_SB, clave: P.clave, token: token, renovar: token, esquema: M.esquema, funciones: funciones.concat(['mi_acceso']), como: persona,
       fetch: function (u, x) { return fetch(u, x); } });
     return suya.rpc('mi_acceso', {}).then(function (yo) {
       if (!yo || yo.persona !== persona) throw new Error('No se puede ver lo que ve esa persona.');
@@ -557,11 +569,12 @@
     llamar: llamar,
     mirar: mirar, // T1125
     seccion: function (api, cuerpo, clave) {
+      var quien = (leer() || {}).correo || ''; // T1186: de antes de pedir, que si no se puede renovar la sesión ya no está
       return llamar(api, cuerpo).catch(function (e) {
         if (e.acceso) {
           // T0948 (F44): al cerrar por ACCESO, la copia de las tablas de esa persona tampoco se queda en el dispositivo.
           var yo = '';
-          try { yo = (JSON.parse(localStorage.getItem(clave) || 'null') || {}).correo || (leer() || {}).correo || ''; } catch (x) {}
+          try { yo = (JSON.parse(localStorage.getItem(clave) || 'null') || {}).correo || quien; } catch (x) { yo = quien; }
           borrar(); try { localStorage.removeItem(clave); } catch (x) {}
           var recargar = function () { location.reload(); };
           (yo && window.UT && window.UT.olvidar ? window.UT.olvidar(C.clave || 'negocio', yo) : Promise.resolve()).then(recargar, recargar);
