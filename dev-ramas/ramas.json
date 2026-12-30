@@ -4354,9 +4354,9 @@
    ]
   },
   "telas": {
-   "rama": "T1175-precio-en-la-reunion",
-   "commit": "f82ddcfb",
-   "fecha": "2026-12-30T07:27:01.270Z",
+   "rama": "main y las ramas abiertas",
+   "commit": "b4634955",
+   "fecha": "2026-12-30T11:15:42.324Z",
    "migraciones": [
     "20261105150000_latido.sql",
     "20261105170000_acceso.sql",
