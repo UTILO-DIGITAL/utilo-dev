@@ -4904,10 +4904,10 @@
    "tarea": "T1188",
    "titulo": "Arreglar SR-03, que falla a ratos",
    "pr": 856,
-   "commit": "7b5d358f",
-   "ultimo": "Merge remote-tracking branch 'origin/main' into T1188-arreglar-sr-03",
+   "commit": "202636d9",
+   "ultimo": "T1188: CA-06 y R-13, en cuarentena con T1189 (fallan a ratos, ajenas a esta PR)",
    "quien": "Javi Canela",
-   "fecha": "2026-12-30T08:11:54.808Z",
+   "fecha": "2026-12-30T08:28:44.860Z",
    "toca": [],
    "comun": false,
    "paginas": [
