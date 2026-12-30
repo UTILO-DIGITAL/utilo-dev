@@ -4080,9 +4080,9 @@
  },
  "bases": {
   "konamigas": {
-   "rama": "T1178-mi-equipo-una-pagina",
-   "commit": "b30c4179",
-   "fecha": "2026-12-30T08:05:19.341Z",
+   "rama": "main y las ramas abiertas",
+   "commit": "b4634955",
+   "fecha": "2026-12-30T11:19:56.728Z",
    "migraciones": [
     "20261105150000_latido.sql",
     "20261105170000_acceso.sql",
