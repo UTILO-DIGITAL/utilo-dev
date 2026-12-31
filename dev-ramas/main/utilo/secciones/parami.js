@@ -4,10 +4,12 @@
  * Lo primero que abre cada persona (plan de la plataforma, «Vista Para mí»), igual en el móvil que en el ordenador:
  * - Te espera: las tareas que esperan su respuesta (Necesita tu respuesta, si la pidió) o su revisión (Para revisar, si la
  *   revisa), lo más antiguo arriba: desde que entraron en ese estado (ESTADO_DESDE del tablero).
- * - Lo siguiente (T0890, «Siguiente»): con qué ponerse ahora, de 1 a 3 tareas de su cola con el porqué en una línea, según
- *   el hueco (4 en marcha y 4 por revisar), lo que vence, la prioridad, lo que desbloquean y la ZONA de lo que ya está
- *   abierto (siguiente(), la misma regla que `daily.js siguiente`). Las propuestas van juntas en paralelo; las que chocan
- *   de zona, debajo, «Después, en serie», con la tarea a la que esperan. Sin hueco, lo dice y enseña la que viene.
+ * - Lo siguiente (T0890, T1193): con qué ponerse ahora, de 1 a 3 tareas de su cola con el porqué en una línea: lo que vence o es
+ *   urgente y, después, lo que más acerca a cerrar una entrega (siguiente(), la misma regla que `daily.js siguiente`). Las
+ *   propuestas van juntas en paralelo; las que chocan de zona, debajo, «Después, en serie», con la tarea a la que esperan. Sin
+ *   hueco (4 en marcha o 4 por revisar), lo dice en una línea y las enseña igual.
+ * - T1193 · Entregas listas para cerrar, en amarillo: las que lleva con todo hecho, hasta que las cierra ahí mismo (mover_entrega) con el
+ *   resumen ya escrito, que se puede cambiar. En el móvil, justo debajo de lo primero; en el ordenador, arriba de la segunda columna.
  * - Avisos: sus tareas En curso con el deadline pasado (solo si hay).
  * Las preguntas se responden ahí mismo (responder() de la base: la respuesta va a la DESCRIPCION y a la
  * bitácora y la tarea vuelve a la cola); lo escrito se guarda mientras la vista se pone al día.
@@ -30,7 +32,8 @@
  *   quien administra Utilo (la base no se las da a nadie más). No van en directo: se leen al abrir y al volver a la pestaña.
  * - T1076 · Por publicar: lo aprobado que aún no está en producción, con un botón que lo publica todo en orden (la función del
  *   servidor «tanda», que lanza la acción «Publicar la tanda»). Antes enseña el plan y deja quitar a un cliente; después, por qué
- *   paso va; si uno falla, dónde ha parado y «Seguir desde aquí»; al acabar, lo que le toca hacer a él. Solo quien administra Utilo.
+ *   paso va; si uno falla, dónde ha parado y «Seguir desde aquí». Solo quien administra Utilo. T1193: antes, la lista de lo que
+ *   sale, por cliente; al acabar, cuántas han salido de cada uno, plegadas, y lo que le toca hacer a él, una línea por tarea.
  * Arriba, el saludo, un enlace al mapa de Entregas (T0415, si se ve) y tres cifras (te esperan, en curso, tu cola). Debajo, en una pantalla grande tres columnas (Te espera |
  * Lo siguiente | Avisos y En curso), en una mediana dos (Te espera | lo demás) y en el móvil una. Cada tarjeta dice de quién viene (quién la hace o
  * pregunta), su iniciativa si se ven varias y, en una revisión, su PR. Los nombres, de personas_gestion() (guardados).
@@ -142,17 +145,20 @@
    * T0890 · «Siguiente»: con qué tareas ponerse ahora, con reglas y sin tokens. La misma regla en Para mí y en
    * `node herramientas/daily.js siguiente` (que lee esta función). Mira:
    * - el hueco: Javi trabaja cómodo con 4 en marcha (En curso y Necesita tu respuesta, que son sesiones abiertas) y hasta 4
-   *   en Para revisar (las suyas: ASIGNADO o REVISA). Sin hueco, no propone ninguna: dice por qué y cuál viene después.
+   *   en Para revisar (las suyas: ASIGNADO o REVISA). T1193: sin hueco, lo dice (sinHueco) y propone igual.
    * - las candidatas: las suyas En cola (la base ya deja en Esperando las que esperan a otra o a una fecha, T0383/T0664;
    *   aun así, fuera las que traen ESPERA_A, que daily.js calcula, y las de DISPONIBLE_DESDE futuro) sin cambios pedidos
    *   (que ya salen en Te espera, T0449).
-   * - el orden: lo que vence en 3 días o menos (o ya vencido), delante; después prioridad, deadline, cuántas desbloquea e ID.
+   * - el orden (T1193): lo que vence en 3 días o menos (o ya vencido), delante; después lo urgente (!!!!); después, lo que más
+   *   acerca a cerrar una entrega en marcha (a la que menos tareas le quedan sin hacer); y a igualdad, prioridad, deadline,
+   *   cuántas desbloquea e ID. Antes mandaba la prioridad, y no acertaba.
    * - la ZONA (T0696): nunca una que se cruza con una tarea activa (En curso, Necesita tu respuesta, Bloqueada, Para revisar)
    *   de quien sea, ni dos propuestas que se crucen entre sí: las propuestas van juntas en paralelo y las que chocan van en
    *   serie, detrás de la tarea con la que comparten zona. La regla de cruzar es la de herramientas/solapes.js (seCruzan).
    * - T0933: las Para revisar dejadas para más tarde (REVISAR_LUEGO después de hoy) no cuentan para el hueco hasta ese día
    *   (luego: cuántas).
-   * Devuelve { paralelo (todas las propuestas tienen ZONA: se puede decir que no chocan), enMarcha, porRevisar, luego, hueco, sinHueco, ahora: [{ t, porque }], despues: [{ t, tras, zona }], cuandoHaya }.
+   * entregas: las filas de ENTREGAS ({ ID, NOMBRE, ESTADO }).
+   * Devuelve { paralelo (todas las propuestas tienen ZONA: se puede decir que no chocan), enMarcha, porRevisar, luego, hueco, sinHueco, ahora: [{ t, porque }], despues: [{ t, tras, zona }] }.
    */
   var LIMITES = { marcha: 4, revisar: 4, propuestas: 3 };
   // T0957: una en Maqueta para ver tiene su sesión abierta (la programará con el sí): su zona cuenta, como en solapes.js.
@@ -175,26 +181,41 @@
     return '';
   }
   function fechaCorta(s) { var m = /^(\d{4})-(\d\d)-(\d\d)/.exec(String(s || '')); return m ? m[3] + '/' + m[2] : ''; }
-  /** El porqué en una línea, con palabras: «Vence mañana, prioridad media y al acabarla pasan 2 a la cola.» */
-  function porque(t, hoy) {
-    var dl = dia(t.DEADLINE), q = dl ? diasEntre(hoy, dl) : null, partes = [];
-    if (dl && q < 0) partes.push('venció el ' + fechaCorta(dl));
-    else if (dl && q === 0) partes.push('vence hoy');
-    else if (dl && q === 1) partes.push('vence mañana');
-    else if (dl && q <= DIAS_APRIETA) partes.push('vence en ' + q + ' días');
-    partes.push('prioridad ' + (PALABRA_P[t.P] || 'sin poner'));
-    if (dl && q > DIAS_APRIETA) partes.push('para el ' + fechaCorta(dl));
-    var n = Number(t.DESBLOQUEA) || 0;
-    if (n) partes.push(n === 1 ? 'otra la espera' : n + ' más la esperan');
-    var s = partes.length > 1 ? partes.slice(0, -1).join(', ') + ' y ' + partes[partes.length - 1] : partes[0];
-    s = s.charAt(0).toUpperCase() + s.slice(1) + '.';
-    if (!zonas(t).length) s += ' Sin zona: al empezarla, /empezar mira si choca.';
-    return s;
+  /** T1193 · Lo que le falta a cada entrega en marcha para poder cerrarse: { E0001: { nombre, quedan } }. quedan: sus tareas sin hacer
+   *  (una Aprobada ya está hecha, solo falta publicarla; las aplazadas cuentan: con ellas no se cierra). */
+  function porCerrar(filas, entregas) {
+    var o = {};
+    (entregas || []).forEach(function (e) { if (e && (e.ESTADO === 'En curso' || e.ESTADO === 'Planificada')) o[e.ID] = { nombre: e.NOMBRE || e.ID, quedan: 0 }; });
+    (filas || []).forEach(function (t) { if (o[t.ENTREGA] && HECHAS.indexOf(t.ESTADO) < 0) o[t.ENTREGA].quedan++; });
+    return o;
   }
+  var HECHAS = ['Aprobada', 'Entregada', 'Descartada'];
+  var MES = 'enero,febrero,marzo,abril,mayo,junio,julio,agosto,septiembre,octubre,noviembre,diciembre'.split(',');
+  /** El porqué en una línea, con palabras: «Vence mañana. Con esta y otra cierras «Base nueva».» ent: lo suyo de porCerrar(). La prioridad,
+   *  solo si es urgente o si no hay nada mejor que decir. */
+  function porque(t, hoy, ent) {
+    var dl = dia(t.DEADLINE), q = dl ? diasEntre(hoy, dl) : null, partes = [];
+    if (dl && q < 0) partes.push('Venció el ' + fechaCorta(dl));
+    else if (dl && q === 0) partes.push('Vence hoy');
+    else if (dl && q === 1) partes.push('Vence mañana');
+    else if (dl && q <= DIAS_APRIETA) partes.push('Vence en ' + q + ' días');
+    if (t.P === '!!!!') partes.push('Urgente');
+    if (ent && ent.quedan > 0) {
+      var de = '«' + ent.nombre + '»';
+      partes.push(ent.quedan === 1 ? 'Con esta cierras ' + de : ent.quedan === 2 ? 'Con esta y otra cierras ' + de :
+        ent.quedan <= CERCA ? 'Con esta y ' + (ent.quedan - 1) + ' más cierras ' + de : 'A ' + de + ' le quedan ' + ent.quedan);
+    }
+    if (dl && q > DIAS_APRIETA) partes.push('Para el ' + Number(dl.slice(8)) + ' de ' + MES[Number(dl.slice(5, 7)) - 1]);
+    var n = Number(t.DESBLOQUEA) || 0;
+    if (n) partes.push(n === 1 ? 'Otra la espera' : n + ' más la esperan');
+    if (!partes.length) partes.push('Prioridad ' + (PALABRA_P[t.P] || 'sin poner'));
+    return partes.join('. ') + '.';
+  }
+  var CERCA = 5;
   function aprieta(t, hoy) { var dl = dia(t.DEADLINE); return dl && diasEntre(hoy, dl) <= DIAS_APRIETA ? 1 : 0; }
-  function siguiente(filas, yo, hoy, lim) {
+  function siguiente(filas, yo, hoy, entregas, lim) {
     lim = lim || LIMITES; hoy = hoy || hoyIso(); filas = filas || [];
-    var vacio = { enMarcha: 0, marchaTxt: '0 en curso', porRevisar: 0, luego: 0, hueco: 0, sinHueco: '', ahora: [], despues: [], cuandoHaya: null, limites: lim };
+    var vacio = { enMarcha: 0, marchaTxt: '0 en curso', porRevisar: 0, luego: 0, hueco: 0, sinHueco: '', ahora: [], despues: [], limites: lim };
     if (!yo) return vacio;
     var enCurso = filas.filter(function (t) { return t.ASIGNADO === yo && t.ESTADO === 'En curso'; }).length;
     var preguntas = filas.filter(function (t) { return t.ASIGNADO === yo && t.ESTADO === 'Necesita tu respuesta'; }).length;
@@ -205,28 +226,55 @@
     var luego = revisar.length - porRevisar;
     var hueco = Math.max(0, Math.min(lim.marcha - enMarcha, lim.revisar - porRevisar));
     var sinHueco = hueco > 0 ? '' : enMarcha >= lim.marcha
-      ? 'Llevas ' + marchaTxt + ': acaba una (o déjala para revisar) antes de coger otra.'
-      : 'Tienes ' + porRevisar + ' por revisar: revisa antes de empezar otra.';
+      ? 'Llevas ' + marchaTxt + ': mejor acaba una antes de coger otra.'
+      : 'Tienes ' + porRevisar + ' por revisar: mejor revisa antes de empezar otra.';
     var activas = filas.filter(function (t) { return ACTIVAS.indexOf(t.ESTADO) >= 0; });
+    var pc = porCerrar(filas, entregas);
+    var quedan = function (t) { return pc[t.ENTREGA] ? pc[t.ENTREGA].quedan : Infinity; };
+    var urge = function (t) { return t.P === '!!!!' ? 1 : 0; };
     var cands = filas.filter(function (t) {
       return t.ESTADO === 'En cola' && t.ASIGNADO === yo && !t.CAMBIOS_PEDIDOS && !(t.ESPERA_A && t.ESPERA_A.length) &&
         !(dia(t.DISPONIBLE_DESDE) && dia(t.DISPONIBLE_DESDE) > hoy);
     }).sort(function (a, b) {
-      return (aprieta(b, hoy) - aprieta(a, hoy)) || ((P[b.P] || 0) - (P[a.P] || 0)) ||
+      var qa = quedan(a), qb = quedan(b);
+      return (aprieta(b, hoy) - aprieta(a, hoy)) || (urge(b) - urge(a)) || (qa === qb ? 0 : qa - qb) || ((P[b.P] || 0) - (P[a.P] || 0)) ||
         (dia(a.DEADLINE) || '9999').localeCompare(dia(b.DEADLINE) || '9999') ||
         ((Number(b.DESBLOQUEA) || 0) - (Number(a.DESBLOQUEA) || 0)) || String(a.ID).localeCompare(String(b.ID));
     });
-    var ahora = [], despues = [], cuandoHaya = null;
+    var ahora = [], despues = [];
     cands.forEach(function (t) {
       var tras = null, z = '';
       for (var i = 0; i < activas.length && !tras; i++) { z = zonaComun(t, activas[i]); if (z) tras = activas[i]; }
       for (var j = 0; j < ahora.length && !tras; j++) { z = zonaComun(t, ahora[j].t); if (z) tras = ahora[j].t; }
       if (tras) { despues.push({ t: t, tras: tras, zona: z }); return; }
-      if (ahora.length < Math.min(hueco, lim.propuestas)) ahora.push({ t: t, porque: porque(t, hoy) });
-      else if (!hueco && !cuandoHaya) cuandoHaya = { t: t, porque: porque(t, hoy) };
+      if (ahora.length < lim.propuestas) ahora.push({ t: t, porque: porque(t, hoy, pc[t.ENTREGA]) });
     });
     var paralelo = ahora.length > 1 && ahora.every(function (p) { return zonas(p.t).length; });
-    return { paralelo: paralelo, enMarcha: enMarcha, marchaTxt: marchaTxt, porRevisar: porRevisar, luego: luego, hueco: hueco, sinHueco: sinHueco, ahora: ahora, despues: despues.slice(0, 3), cuandoHaya: cuandoHaya, limites: lim };
+    return { paralelo: paralelo, enMarcha: enMarcha, marchaTxt: marchaTxt, porRevisar: porRevisar, luego: luego, hueco: hueco, sinHueco: sinHueco, ahora: ahora, despues: despues.slice(0, 3), limites: lim };
+  }
+
+  /** T1193 · Las entregas listas para cerrar que lleva quien mira: En curso y con todas sus tareas publicadas (sin contar las
+   *  descartadas), como «Todo hecho» de entregas.js; la que acabó hace más, arriba. → [{ e, n, ultima }] */
+  function listas(entregas, filas, lleva) {
+    var de = {};
+    (filas || []).forEach(function (t) { if (t.ENTREGA && t.ESTADO !== 'Descartada') (de[t.ENTREGA] = de[t.ENTREGA] || []).push(t); });
+    return (entregas || []).filter(function (e) {
+      var ts = de[e.ID];
+      return e.ESTADO === 'En curso' && !!ts && ts.every(function (t) { return t.ESTADO === 'Entregada'; }) && lleva(e.INICIATIVA);
+    }).map(function (e) {
+      return { e: e, n: de[e.ID].length, ultima: de[e.ID].reduce(function (u, t) { var d = dia(t.FECHA_CIERRE); return d > u ? d : u; }, '') };
+    }).sort(function (a, b) { return (a.ultima || '9999').localeCompare(b.ultima || '9999') || String(a.e.ID).localeCompare(String(b.e.ID)); });
+  }
+  /** T1193 · El resumen que se propone al cerrar una entrega. Igual que en entregas.js. */
+  function resumenDe(n, ultima) {
+    var f = fechaCorta(ultima);
+    return n === 1 ? '1 tarea hecha' + (f ? ', el ' + f : '') + '.' : n + ' tareas hechas.' + (f ? ' La última, el ' + f + '.' : '');
+  }
+  /** T1193 · Unas tareas por cliente (INICIATIVA), el que más tiene arriba: [{ ini, ts }]. */
+  function porCliente(ts) {
+    var g = {};
+    (ts || []).forEach(function (t) { (g[t.INICIATIVA || ''] = g[t.INICIATIVA || ''] || []).push(t); });
+    return Object.keys(g).map(function (i) { return { ini: i, ts: g[i] }; }).sort(function (a, b) { return b.ts.length - a.ts.length || a.ini.localeCompare(b.ini); });
   }
 
   /** Sus tareas En curso con el deadline pasado (antes de hoy), la más vencida arriba. */
@@ -457,7 +505,7 @@
     return { n: i + 1, de: u.pasos.length, pct: Math.round(i / u.pasos.length * 100), quedan: u.pasos.slice(i).reduce(function (n, p) { return n + p.min; }, 0) };
   }
 
-  var CALC = { tandaCuenta: tandaCuenta, tandaVa: tandaVa, comercialHoy: comercialHoy, siguiente: siguiente, porque: porque, zonaComun: zonaComun, LIMITES: LIMITES,
+  var CALC = { porCerrar: porCerrar, listas: listas, resumenDe: resumenDe, porCliente: porCliente, tandaCuenta: tandaCuenta, tandaVa: tandaVa, comercialHoy: comercialHoy, siguiente: siguiente, porque: porque, zonaComun: zonaComun, LIMITES: LIMITES,
     solicitudes: solicitudes, lanzar: lanzar, esperan: esperan, cuenta: cuenta, vuelveHoy: vuelveHoy, masTarde: masTarde, atajosDia: atajosDia, maquetas: maquetas, aplazadas: aplazadas, tocaba: tocaba, atajosAplazar: atajosAplazar, sesionDe: sesionDe, propuestaDe: propuestaDe, cambios: cambios, siguientes: siguientes, avisos: avisos, atrasadas: atrasadas, primero: primero, vencio: vencio, enCurso: enCurso, resumen: resumen, prDe: prDe, pedidoDe: pedidoDe, hace: hace, diasEntre: diasEntre, hoyIso: hoyIso,
     incidencias: incidencias, veces: veces, enlaceDe: enlaceDe, etiquetaGithub: etiquetaGithub, conAviso: conAviso, loArregla: loArregla, aunNo: aunNo, conGithub: conGithub };
   if (typeof window === 'undefined' || !window.UN) { if (typeof module !== 'undefined') module.exports = CALC; return; }
@@ -482,6 +530,7 @@
   // T1154 · Los botones de una tarjeta: la ficha, dejarla para mañana y para otro día (ICO_CAL).
   var ICO_FICHA = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l4 4v14H6z"/><path d="M9 12h6M9 16h6"/></svg>';
   var ICO_MANANA = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h13M12 6l6 6-6 6M21 5v14"/></svg>';
+  var ICO_SIGUE = '<svg class="pc-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>'; // T1193
   // T1162 · Cómo va en GitHub: el dibujo cambia, no solo el color.
   var ICO_GH = { bien: ICO_BIEN, mal: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9 9l6 6M15 9l-6 6"/></svg>', va: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>' };
   var MOTIVOS_DESCARTE = ['Ya no hace falta', 'Lo cubre otra tarea', 'El cliente no sigue'];
@@ -493,6 +542,7 @@
   var TI = 'INICIATIVAS';
   var TS = 'BANDEJA'; // T0412: las solicitudes de los clientes
   var TN = 'NEGOCIOS'; // T0448: lo comercial
+  var TE = 'ENTREGAS'; // T1193
   /** Días que una tarea puede esperar sin que se marque: el plan avisa si nadie revisa en 3 días. */
   var DIAS_ANTIGUA = 3;
 
@@ -544,17 +594,29 @@
   var DICE_PASO = { hecho: 'Hecho', ahora: 'Ahora', mal: 'Ha fallado' };
   var CSS_TANDA = '.u .pt{padding:var(--e4);background:var(--color-superficie);border:1px solid var(--color-linea);border-radius:var(--radio)}' +
     '.u .pt p{margin:0}.u .pt-cifra{font:700 var(--tam-display)/1.15 var(--fuente-titulos);color:var(--color-principal-oscuro)}.u .pt-mal{color:var(--estado-bl)}.u .pt-gris{color:var(--color-suave)}' +
-    '.u .pt-l,.u .pt-pasos{list-style:none;margin:var(--e2) 0 0;padding:0}.u .pt-l li{display:flex;justify-content:space-between;gap:var(--e3);padding:var(--e2) 0;border-bottom:1px solid var(--color-linea)}.u .pt-l li:last-child{border:0}' +
+    '.u .pt-pasos{list-style:none;margin:var(--e2) 0 0;padding:0}' +
     '.u .pt-pasos li{display:grid;grid-template-columns:22px minmax(0,1fr) auto;gap:var(--e2);padding:var(--e2) 0;color:var(--color-suave)}' +
     '.u .pt-pasos svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}' +
     '.u .pt-pasos .hecho{color:var(--color-texto)}.u .pt-pasos .hecho svg{color:var(--color-bien)}.u .pt-pasos .ahora{color:var(--estado-ec);font-weight:700}.u .pt-pasos .mal{color:var(--estado-bl);font-weight:700}' +
     '.u .pt-barra{height:8px;margin-top:var(--e3);border-radius:4px;background:var(--color-linea);overflow:hidden}.u .pt-barra i{display:block;height:100%;background:var(--estado-ec)}' +
     '.u .pt-bs{display:flex;flex-wrap:wrap;gap:var(--e2);margin-top:var(--e4)}.u .pt-bs .u-btn-accion{flex:1 1 180px}' +
-    '.u .pt-toca{margin-top:var(--e3);padding-top:var(--e3);border-top:1px solid var(--color-linea)}.u .pt-toca+.pt-toca{margin-top:var(--e4)}.u .pt-toca p,.u .pt-antes p{white-space:pre-line;overflow-wrap:anywhere}' +
+    '.u .pt .pt-toca{margin-top:var(--e3);padding-top:var(--e3);border-top:1px solid var(--color-linea)}.u .pt-antes p{white-space:pre-line;overflow-wrap:anywhere}' +
     '.u .pt-cli{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:0 var(--e3);padding:var(--e2) 0;border-bottom:1px solid var(--color-linea)}' +
     '.u .pt-cli label{display:flex;align-items:center;gap:var(--e2);min-height:44px;font-weight:700;cursor:pointer}.u .pt-cli input{width:22px;height:22px;margin:0;accent-color:var(--color-principal)}' +
     '.u .pt-cli details,.u .pt-mas{grid-column:1/-1}.u .pt-ven summary{min-height:36px;cursor:pointer;color:var(--color-principal-oscuro);font-weight:600}.u .pt-ven ul{margin:0 0 var(--e2);padding-left:var(--e4)}' +
-    '.u .pt-ven{max-height:52vh;overflow:auto}.u .pt-nota{margin-top:var(--e3)}';
+    '.u .pt-ven{max-height:52vh;overflow:auto}.u .pt-nota{margin-top:var(--e3)}' +
+    // T1193 · Las filas que se abren: lo que sale de cada cliente, las entregas por cerrar (en amarillo) y Lo siguiente.
+    '.u .pc{background:var(--color-superficie);border:1px solid var(--color-linea);border-radius:var(--radio);overflow:hidden}.u .pc-lista{margin:var(--e3) calc(-1*var(--e4)) 0;border-bottom:1px solid var(--color-linea)}' +
+    '.u .pc-ico{flex:none;width:16px;height:16px;fill:none;stroke:var(--color-suave);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}' +
+    '.u .pc-d{border-top:1px solid var(--color-linea)}.u .pc-d summary{display:flex;align-items:center;gap:var(--e3);min-height:48px;padding:var(--e2) var(--e4);font-weight:700;cursor:pointer;list-style:none}' +
+    '.u .pc-d summary::-webkit-details-marker{display:none}.u .pc-d summary>span:first-child{flex:1;min-width:0;overflow-wrap:anywhere}.u .pc-n{font-variant-numeric:tabular-nums}' +
+    '.u .pc-d[open]>summary>.pc-ico,.u .pc-f[aria-expanded=true]>.pc-ico{transform:rotate(90deg)}.u .pc-d summary:focus-visible,.u .pc-f:focus-visible{outline:2px solid var(--color-principal);outline-offset:-2px}' +
+    '.u .pc-d ul{list-style:none;margin:0;padding:0 0 var(--e2)}.u .pc-d li a{display:block;padding:var(--e2) var(--e4);color:var(--color-texto);text-decoration:none;overflow-wrap:anywhere}.u .pc-d li a:hover{text-decoration:underline}' +
+    '.u .pc-d .pc-d summary{padding-left:calc(var(--e4)*1.5);font-weight:400}.u .pt .pc-txt{margin:0;padding:0 var(--e4) var(--e3) calc(var(--e4)*1.5);white-space:pre-line;overflow-wrap:anywhere}' +
+    '.u .pc-f{display:flex;align-items:center;gap:var(--e3);width:100%;min-height:56px;padding:var(--e2) var(--e4);border:0;background:none;color:var(--color-texto);font:inherit;text-align:left;text-decoration:none;cursor:pointer}' +
+    '.u .pc-f>span{flex:1;min-width:0;overflow-wrap:anywhere}.u .pc-f b{display:block}.u .pc-s{display:block;font-size:var(--letra);color:var(--color-suave)}.u .pc-e+.pc-e,.u .pc li+li{border-top:1px solid var(--color-linea)}.u ol.pc{list-style:none;margin:0;padding:0}' +
+    '.u .pc-f .tb-auto{width:18px;height:18px;vertical-align:-3px}.u .pc-cer{background:color-mix(in srgb,var(--color-destacado) 18%,var(--color-superficie));border-color:var(--color-destacado)}.u .pc-cer .pc-e+.pc-e{border-color:color-mix(in srgb,var(--color-destacado) 55%,var(--color-superficie))}.u .pc-cer .pc-s{color:var(--color-texto)}' +
+    '.u .pc-cerrar{display:grid;gap:var(--e2);padding:0 var(--e4) var(--e4)}.u .pc-cerrar p{margin:0}.u .pc-cerrar label{font-weight:700}.u .pc-cerrar textarea{width:100%;font-size:var(--letra-m);resize:vertical}.u .pc-cerrar .u-btn{justify-self:start}';
   function estilosTanda() {
     if (document.getElementById('pt-css')) return;
     var s = document.createElement('style'); s.id = 'pt-css'; s.textContent = CSS_TANDA; document.head.appendChild(s);
@@ -572,7 +634,7 @@
       var BANDEJA = (ctx.secciones || []).some(function (s) { return s && s.id === 'BANDEJA'; });
       // T0448 · Los próximos pasos comerciales de hoy, si tiene Comercial en su menú.
       var COMERCIAL = (ctx.secciones || []).some(function (s) { return s && s.id === 'COMERCIAL'; });
-      var LEER = [T, TI].concat(BANDEJA ? [TS] : [], COMERCIAL ? [TN] : []), FRESCO = [T].concat(BANDEJA ? [TS] : [], COMERCIAL ? [TN] : []);
+      var LEER = [T, TI, TE].concat(BANDEJA ? [TS] : [], COMERCIAL ? [TN] : []), FRESCO = [T, TE].concat(BANDEJA ? [TS] : [], COMERCIAL ? [TN] : []);
       var CLAVE = 'pm_' + String(ctx.correo || ctx.persona || '').toLowerCase().replace(/\W+/g, '');
       var GENTE = leerLocal(CLAVE + '_gente', {});   // id de persona → nombre (personas_gestion), guardado en el dispositivo
       var leido = false;
@@ -582,6 +644,7 @@
       var aprob = {};                     // T1040: Aprobar desde la tarjeta, en dos toques: { paso: 'mirando' | 'confirmar' | 'aprobando', pr }
       var aplazar = {};                   // T0924: en qué tarjeta de una Aplazada se está eligiendo { id: 'fecha' | 'descartar' }
       var TANDA = null, tandaPuede = false, tandaOcupado = '', tandaReloj = null, tandaVista = leerLocal(CLAVE + '_tanda', {}); // T1076: la última y lo que ya ha cerrado { id, claude }
+      var ABIERTO = {}, resumen1 = {}, cerrandoE = ''; // T1193: lo desplegado { clave: true|false }, lo escrito al cerrar cada entrega y la que se está cerrando
       var TARDE_VER = false;              // T1154: «Más tarde», plegado al abrir
       var INC = null, cerrando = {};      // T0433: las incidencias (null: no las ve o aún no han llegado) y las que se están cerrando
       el.innerHTML = '<section class="pm"><div id="pm-cont"></div></section>';
@@ -688,6 +751,53 @@
       function cifra(ir, n, que, nota, clase) {
         return '<button type="button" class="pm-cifra' + (clase || '') + '" data-ir="' + ir + '"><b>' + n + '</b><span>' + texto(que) + '</span>' +
           (nota ? '<small>' + nota + '</small>' : '<small>&nbsp;</small>') + '</button>';
+      }
+
+      function esEstrecha() { return !!window.matchMedia && window.matchMedia('(max-width: 899px)').matches; }
+
+      /* ---------- T1193 · desplegables, entregas listas para cerrar y «Lo siguiente» ---------- */
+
+      /** Un desplegable que sigue como se dejó al repintar. abre: si sale abierto la primera vez. */
+      function plegable(clave, txt, n, dentro, abre) {
+        var ab = ABIERTO[clave] === undefined ? abre : ABIERTO[clave];
+        return '<details class="pc-d" data-pliega="' + texto(clave) + '"' + (ab ? ' open' : '') + '><summary><span>' + texto(txt) + '</span>' + (n == null ? '' : '<span class="pc-n">' + n + '</span>') + ICO_SIGUE + '</summary>' + dentro + '</details>';
+      }
+      /** Unas tareas ({ ID, TITULO, INICIATIVA }) por cliente, cada uno su desplegable. */
+      function porClienteHtml(ts, clave, abre) {
+        return porCliente(ts).map(function (g) {
+          var ini = ctx.tablas.fila(TI, g.ini);
+          return plegable(clave + g.ini, (ini && ini.NOMBRE) || g.ini || 'Sin iniciativa', g.ts.length, '<ul>' + g.ts.map(function (t) {
+            return '<li><a href="' + ficha(t) + '" data-sx="TABLERO">' + texto(t.TITULO) + '</a></li>'; }).join('') + '</ul>', abre);
+        }).join('');
+      }
+      /** Quien lleva una iniciativa (responsable o admin) cierra sus entregas: como en Entregas; la base lo vuelve a mirar. */
+      function llevaIni(ini) {
+        return !!ctx.admin || (ctx.roles || []).some(function (r) { return (r.rol === 'admin' || r.rol === 'responsable') && (r.ambito === 'todo' || (r.ambito === 'iniciativa' && r.ambito_id === ini)); });
+      }
+      function htmlListas(fs) {
+        var l = listas(ctx.tablas.filas(TE), fs, llevaIni);
+        if (!l.length) return '';
+        return bloque('pm-listas', uno(l.length, 'entrega lista para cerrar', 'entregas listas para cerrar'), 0, '<div class="pc pc-cer">' + l.map(function (x) {
+          var id = String(x.e.ID), ab = !!ABIERTO['e:' + id], va = cerrandoE === id;
+          return '<div class="pc-e"><button type="button" class="pc-f" data-lista="' + texto(id) + '" aria-expanded="' + ab + '"><span><b>' + texto(x.e.NOMBRE) + '</b><span class="pc-s">' +
+            uno(x.n, 'tarea hecha', 'tareas hechas') + (x.ultima ? (x.n === 1 ? ', el ' : ', la última el ') + fechaCorta(x.ultima) : '') + '</span></span>' + ICO_SIGUE + '</button>' +
+            (ab ? '<form class="pc-cerrar" data-cerrar-e="' + texto(id) + '">' + (x.e.CRITERIO ? '<p class="pc-s">Terminada cuando: ' + texto(x.e.CRITERIO) + '</p>' : '') +
+              '<label for="pc-r-' + texto(id) + '">Cómo ha ido</label><textarea id="pc-r-' + texto(id) + '" rows="3"' + (va ? ' disabled' : '') + '>' +
+              texto(resumen1[id] === undefined ? resumenDe(x.n, x.ultima) : resumen1[id]) + '</textarea>' +
+              '<button type="submit" class="u-btn u-btn-accion"' + (cerrandoE ? ' disabled' : '') + '>' + (va ? 'Cerrando…' : 'Cerrar la entrega') + '</button></form>' : '') + '</div>';
+        }).join('') + '</div>');
+      }
+      function cerrarEntrega(id, caja) {
+        var txt = String((caja || {}).value || '').trim(), e = ctx.tablas.fila(TE, id);
+        if (!e || cerrandoE) return;
+        if (!txt) { ctx.aviso('Escribe cómo ha ido, en una línea.'); caja.focus(); return; }
+        resumen1[id] = txt; cerrandoE = id; pintar();
+        ctx.llamar('mover_entrega', [{ entrega: id, estado: 'Entregada', resumen: txt }]).then(function () {
+          delete resumen1[id]; delete ABIERTO['e:' + id];
+          if (ctx.abierta()) ctx.aviso('«' + e.NOMBRE + '», cerrada.');
+          return ctx.tablas.refrescar([TE], true).catch(function () {});
+        }, function (x) { if (ctx.abierta()) ctx.aviso('No se ha cerrado: ' + sinPrefijo(x)); })
+          .then(function () { cerrandoE = ''; if (ctx.abierta()) pintar(); });
       }
 
       function pintar() {
@@ -837,7 +947,7 @@
         }
 
         // T0890 · «Siguiente»: con qué ponerse ahora (siguiente()), con el porqué, el hueco y lo que va en serie.
-        var sg = siguiente(fs, yo, hoy);
+        var sg = siguiente(fs, yo, hoy, ctx.tablas.filas(TE));
         // T1102 · Lo atrasado, aparte y en rojo: en Lo siguiente ya no se repite.
         var at = [], enTe = {};
         if (NUEVO) {
@@ -846,7 +956,6 @@
           var tarde = {}; at.forEach(function (t) { tarde[t.ID] = 1; });
           var sinTarde = function (p) { return !tarde[p.t.ID]; };
           sg.ahora = sg.ahora.filter(sinTarde); sg.despues = sg.despues.filter(sinTarde);
-          if (sg.cuandoHaya && !sinTarde(sg.cuandoHaya)) sg.cuandoHaya = null;
           ec = ec.filter(function (t) { return !tarde[t.ID]; });
         }
         var propuesta = function (p) {
@@ -881,7 +990,9 @@
           var de = { urgentes: lSols, esperan: lEsperan, maquetas: lMaquetas, solicitudes: lSols, cambios: lCambios, aplazadas: lAplazadas, atrasadas: lAtrasadas, comercial: lNegocios };
           var una = cual === 'ahora' ? propuesta(sg.ahora.shift()) : cual ? de[cual].shift() : '';
           var lTe = lSols.concat(lCambios, lEsperan), quedan = lTe.length + lAplazadas.length, tarde2 = lAtrasadas.concat(lNegocios);
+          var movil = esEstrecha();
           izq = bloque('pm-primero', 'Lo primero', 0, una ? '<ul class="pm-l">' + una + '</ul>' : '<div class="pm-libre">' + ICO_BIEN + '<p><b>Nada te espera.</b> Ni tienes nada atrasado.</p></div>') +
+            (movil ? htmlListas(fs) : '') +
             (tarde2.length ? bloque('pm-atrasado', 'Atrasado', tarde2.length, '<ul class="pm-l">' + tarde2.join('') + '</ul>', ' pm-avisos') : '') +
             (quedan ? bloque('pm-espera', 'También te esperan', quedan, (lTe.length ? '<ul class="pm-l">' + lTe.join('') + '</ul>' : '') +
               (lAplazadas.length ? '<h3 class="pm-h3 pm-apl-h">Aplazadas que vuelven <span class="pm-n">' + lAplazadas.length + '</span></h3><ul class="pm-l">' + lAplazadas.join('') + '</ul>' : '')) : '') +
@@ -890,17 +1001,18 @@
         if (ar.length) izq += bloque('pm-arregla', 'Lo arregla Claude', 0, '<ul class="pm-arr">' + ar.map(function (t) {
           return '<li data-tarjeta="' + texto(t.ID) + '"><a href="' + ficha(t) + '" data-sx="TABLERO"><b>' + texto(t.ID + ' ' + t.TITULO) + '</b><span>' + texto(loArregla(t, GH[t.ID])) + '</span></a></li>';
         }).join('') + '</ul>');
-        var cabSig = '<div class="pm-hueco"><b>' + texto(sg.hueco ? (sg.hueco === 1 ? 'Hueco para una más' : 'Hueco para ' + sg.hueco + ' más') : 'Sin hueco ahora') + '</b>' +
-          '<span>' + texto(sg.sinHueco || ('Llevas ' + sg.marchaTxt + ', y ' + sg.porRevisar + ' por revisar' + (sg.luego ? ' (y ' + sg.luego + ' para más tarde)' : '') + '. Cómodo: hasta ' + sg.limites.marcha + ' en marcha y ' + sg.limites.revisar + ' por revisar.')) + '</span></div>';
+        // T1193 · Una fila por propuesta: la tarea y qué acerca. Sin hueco, se dice en una línea y salen igual.
+        var filaSig = function (p) {
+          return '<li><a class="pc-f" href="' + ficha(p.t) + '" data-sx="TABLERO"><span><b>' + texto(p.t.TITULO) + (p.t.AUTONOMA ? ' ' + ICO_AUTO : '') + '</b><span class="pc-s">' + texto(p.t.ID + ' · ' + p.porque) + '</span></span>' + ICO_SIGUE + '</a></li>';
+        };
         var cuerpoSig;
         if (!r.enCola) cuerpoSig = '<p class="pm-vacio">No tienes nada en cola.</p>';
         else {
-          cuerpoSig = cabSig;
-          if (sg.ahora.length) cuerpoSig += '<ol class="pm-l">' + sg.ahora.map(propuesta).join('') + '</ol>' +
-            (sg.paralelo && sg.ahora.length > 1 ? '<p class="pm-nota">Van juntas, en paralelo: no comparten zona.</p>' : '');
-          else if (sg.cuandoHaya) cuerpoSig += '<h3 class="pm-h3">Cuando haya hueco</h3><ol class="pm-l">' + propuesta(sg.cuandoHaya) + '</ol>';
+          cuerpoSig = sg.sinHueco ? '<p class="pm-hueco">' + texto(sg.sinHueco) + '</p>' : '';
+          if (sg.ahora.length) cuerpoSig += '<ol class="pc">' + sg.ahora.map(filaSig).join('') + '</ol>';
           else if (NUEVO && (at.length || cual === 'ahora')) cuerpoSig += '<p class="pm-vacio">Lo que toca de tu cola ya está arriba.</p>'; // T1102
-          else if (sg.hueco) cuerpoSig += '<p class="pm-vacio">Todo lo de tu cola choca con algo que ya está abierto: mira abajo con qué.</p>';
+          else if (sg.despues.length) cuerpoSig += '<p class="pm-vacio">Todo lo de tu cola choca con algo que ya está abierto: mira abajo con qué.</p>';
+          else cuerpoSig += '<p class="pm-vacio">Nada de tu cola se puede empezar todavía.</p>';
           if (sg.despues.length) cuerpoSig += '<h3 class="pm-h3">Después, en serie</h3><ul class="pm-serie">' + sg.despues.map(function (d) {
             return '<li><a href="' + ficha(d.t) + '" data-sx="TABLERO"><b>' + texto(d.t.ID) + '</b> ' + texto(d.t.TITULO) + '</a>' +
               '<span>Cuando acabe ' + texto(d.tras.ID) + ': las dos tocan ' + texto(d.zona) + '.</span></li>';
@@ -911,7 +1023,7 @@
         var der = '';
         if (cm.length) der += bloque('pm-comercial', 'Comercial', cm.length, '<ul class="pm-l">' + cm.map(negocio).join('') + '</ul>');
         // T1076 · En el móvil, lo primero; en el ordenador, arriba de la segunda columna.
-        if (window.matchMedia && window.matchMedia('(max-width: 899px)').matches) izq = NUEVO ? izq + htmlTanda(fs) : htmlTanda(fs) + izq; else cen = htmlTanda(fs) + cen;
+        if (esEstrecha()) izq = NUEVO ? izq + htmlTanda(fs) : htmlTanda(fs) + htmlListas(fs) + izq; else cen = htmlListas(fs) + htmlTanda(fs) + cen; // T1193: y las entregas por cerrar
         if (av.length && !NUEVO) der += bloque('pm-avisos', 'Avisos', av.length, '<ul class="pm-l">' + av.map(function (t) {
           var n = diasEntre(dia(t.DEADLINE), hoy);
           return tarjeta(t, 's-bl', '<span class="pm-meta"><span class="pm-dl vencida">Deadline el ' + fechaEs(t.DEADLINE) + ' · ' +
@@ -956,7 +1068,7 @@
 
       cont.addEventListener('click', function (e) {
         var pt = e.target.closest('[data-pt]');   // T1076
-        if (pt) { tandaHaz(pt.getAttribute('data-pt'), pt.getAttribute('data-n')); return; }
+        if (pt) { tandaHaz(pt.getAttribute('data-pt')); return; }
         if (e.target.closest('[data-lanzar-no]')) { lanzarId = ''; pintar(); return; }
         // T1040 · «Vale la tuya»: responde con la propuesta de Claude, en un toque.
         var tuya = e.target.closest('[data-tuya]');
@@ -987,10 +1099,20 @@
         }
         var cer = e.target.closest('[data-cerrar]');
         if (cer) { cerrarIncidencia(cer.getAttribute('data-cerrar')); return; }
+        var li = e.target.closest('[data-lista]');   // T1193
+        if (li) {
+          var lid = li.getAttribute('data-lista'); ABIERTO['e:' + lid] = !ABIERTO['e:' + lid]; pintar();
+          var otra = cont.querySelector('[data-lista="' + lid.replace(/[^\w-]/g, '') + '"]'); if (otra) otra.focus();
+          return;
+        }
         var ir = e.target.closest('[data-ir]'), dst = ir && cont.querySelector('#' + ir.getAttribute('data-ir'));
         if (dst) dst.scrollIntoView({ behavior: 'smooth', block: 'start' });
       });
+      // T1193 · Un repintado (en directo) deja abierto lo que estaba abierto. «toggle» no sube: se escucha al bajar.
+      cont.addEventListener('toggle', function (e) { var k = e.target.getAttribute && e.target.getAttribute('data-pliega'); if (k) ABIERTO[k] = e.target.open; }, true);
       cont.addEventListener('input', function (e) {
+        var ce = e.target.closest('form[data-cerrar-e]');
+        if (ce) resumen1[ce.getAttribute('data-cerrar-e')] = e.target.value;
         var f = e.target.closest('form[data-resp]');
         if (f && e.target.tagName === 'TEXTAREA') borrador[f.getAttribute('data-resp')] = e.target.value;
         var fa = e.target.closest('form[data-apl-form]');   // T0924: lo escrito o la fecha, para que un repintado no lo borre
@@ -1008,6 +1130,8 @@
         if (e.target.tagName === 'TEXTAREA' && e.target.closest('.pm-resp')) { e.target.style.height = 'auto'; e.target.style.height = e.target.scrollHeight + 'px'; }
       });
       cont.addEventListener('submit', function (e) {
+        var ce = e.target.closest('form[data-cerrar-e]');
+        if (ce) { e.preventDefault(); cerrarEntrega(ce.getAttribute('data-cerrar-e'), ce.querySelector('textarea')); return; }
         var fa = e.target.closest('form[data-apl-form]');
         if (fa) { e.preventDefault(); var c = fa.querySelector('input, textarea'); mueveAplazada(fa.getAttribute('data-id'), fa.getAttribute('data-apl-form'), String((c || {}).value || '').trim(), c); return; }
         var d = e.target.closest('form[data-dec]');
@@ -1173,7 +1297,7 @@
             (DICE_PASO[p.estado] || (p.min ? p.min + ' min' : 'En espera')) + '</span></li>';
         }).join('') + '</ol>';
       }
-      function botonTanda(que, txt, clase, n) { return '<button type="button" class="u-btn' + (clase ? ' ' + clase : '') + '" data-pt="' + que + '"' + (n != null ? ' data-n="' + n + '"' : '') + (tandaOcupado ? ' disabled' : '') + '>' + texto(txt) + '</button>'; }
+      function botonTanda(que, txt, clase) { return '<button type="button" class="u-btn' + (clase ? ' ' + clase : '') + '" data-pt="' + que + '"' + (tandaOcupado ? ' disabled' : '') + '>' + texto(txt) + '</button>'; }
 
       /** El bloque «Por publicar»: lo que hay, por dónde va, dónde ha parado o lo que ha salido. '' si no hay nada que decir. */
       function htmlTanda(fs) {
@@ -1194,32 +1318,30 @@
             '<div class="pt-bs">' + botonTanda('seguir', tandaOcupado === 'plan' ? 'Mirando qué falta…' : 'Seguir desde aquí', 'u-btn-accion') +
             (u.estado === 'mal' && tandaVista.claude !== u.id ? botonTanda('claude', tandaOcupado === 'claude' ? 'Creando la tarea…' : 'Pasárselo a Claude') : '') + (u.fallo ? enGithub : '') + botonTanda('cerrar', 'Cerrar', 'u-btn-texto') + '</div>';
         } else if (u && u.estado === 'bien') {
-          h = '<p class="pt-cifra">' + uno(u.publicadas, 'tarea publicada', 'tareas publicadas') + '</p><p class="pt-gris">' + texto(hace(u.acabada, Date.now()).replace(/^./, function (c) { return c.toUpperCase(); })) + ', en ' + uno(u.minutos, 'minuto', 'minutos') + '</p>' +
+          // T1193 · Un vistazo: cuántas, de quién (plegadas) y lo que toca hacer, una línea por tarea que se abre. Una función
+          // del servidor de antes no trae cuáles (salieron): solo el número.
+          var toca = u.despues || [];
+          var lista = porClienteHtml((u.salieron || []).map(function (t) { return { ID: t.id, TITULO: t.titulo, INICIATIVA: t.iniciativa }; }), 'd:' + u.id + ':', false) +
+            (toca.length ? plegable('toca:' + u.id, 'Te toca hacer', toca.length, toca.map(function (p) {
+              return plegable('toca:' + u.id + ':' + p.tarea, p.titulo || p.tarea, null, '<p class="pc-txt">' + texto(p.texto) + '</p>', false); }).join(''), false) : '');
+          h = '<p class="pt-cifra">' + uno(u.publicadas, 'tarea publicada', 'tareas publicadas') + '</p><p class="pt-gris">' + texto(hace(u.acabada, Date.now()).replace(/^desde /, '').replace(/^./, function (c) { return c.toUpperCase(); })) + ', en ' + uno(u.minutos, 'minuto', 'minutos') + '</p>' +
             (u.sinDespues ? '<p class="pt-toca">No se han podido leer los pasos de después. Están en el resumen de GitHub.</p>' : '') +
-            (u.despues || []).map(function (p, i) { return '<div class="pt-toca"><p><b>Te toca: ' + texto(p.tarea + ' ' + p.titulo) + '</b></p><p>' + texto(p.texto) + '</p><div class="pt-bs">' + botonTanda('copiar', 'Copiar el texto', '', i) + '</div></div>'; }).join('') +
+            (lista ? '<div class="pc-lista">' + lista + '</div>' : '') +
             (ts.length ? '<p class="pt-toca">' + (ts.length === 1 ? 'Sigue 1 tarea' : 'Siguen ' + ts.length + ' tareas') + ' por publicar.</p>' : '') +
-            '<div class="pt-bs">' + botonTanda('cerrar', (u.despues || []).length ? 'Ya está hecho' : 'Cerrar') + enGithub + '</div>';
+            '<div class="pt-bs">' + botonTanda('cerrar', 'Cerrar') + (u.sinDespues ? enGithub : '') + '</div>';
         } else {
           if (!ts.length) return '';
-          var g = {}, orden = [];
-          ts.forEach(function (t) { if (!g[t.INICIATIVA]) { g[t.INICIATIVA] = 0; orden.push(t.INICIATIVA); } g[t.INICIATIVA]++; });
-          h = '<p class="pt-cifra">' + uno(ts.length, 'tarea', 'tareas') + '</p><p class="pt-gris">' + (ts.length === 1 ? 'aprobada' : 'aprobadas') + ' y sin publicar</p>' +
-            '<ul class="pt-l">' + orden.sort(function (a, b) { return g[b] - g[a] || a.localeCompare(b); }).map(function (i) {
-              var ini = ctx.tablas.fila(TI, i); return '<li><b>' + texto((ini && ini.NOMBRE) || i) + '</b><span>' + uno(g[i], 'tarea', 'tareas') + '</span></li>'; }).join('') + '</ul>' +
+          h = '<p class="pt-cifra">' + uno(ts.length, 'tarea', 'tareas') + ' por publicar</p>' +
+            '<div class="pc-lista">' + porClienteHtml(ts, 'a:', true) + '</div>' + // T1193: cuáles, a la vista
             '<div class="pt-bs">' + botonTanda('plan', tandaOcupado === 'plan' ? 'Preparando el plan…' : 'Publicar la tanda', 'u-btn-accion') + '</div>';
         }
         return bloque('pm-tanda', 'Por publicar', 0, '<div class="pt">' + h + '</div>');
       }
 
-      function tandaHaz(que, n) {
+      function tandaHaz(que) {
         if (tandaOcupado) return;
         var u = TANDA, cierra = function () { tandaVista.id = u.id; guardarLocal(CLAVE + '_tanda', tandaVista); pintar(); };
         if (que === 'cerrar') { cierra(); return; }
-        if (que === 'copiar') {
-          var p = u.despues[Number(n)];
-          Promise.resolve().then(function () { return navigator.clipboard.writeText(p.texto); }).then(function () { ctx.aviso('Copiado.'); }, function () { ctx.aviso('No se ha podido copiar: selecciónalo con el dedo.'); });
-          return;
-        }
         var fin = function () { tandaOcupado = ''; if (ctx.abierta()) pintar(); }, mal = function (pre) { return function (e) { if (ctx.abierta()) ctx.aviso(pre + sinPrefijo(e)); }; };
         tandaOcupado = que === 'seguir' ? 'plan' : que; pintar();
         if (que === 'parar') return ctx.llamar('tanda', [{ que: 'parar', tanda: u.id }]).then(ponTanda, mal('No se ha podido parar: ')).then(fin);
@@ -1278,7 +1400,7 @@
         });
       }
 
-      ctx.alCambiar(function (t) { if (t === T || t === TI || t === TS || t === TN) pintar(); });
+      ctx.alCambiar(function (t) { if (t === T || t === TI || t === TS || t === TN || t === TE) pintar(); });
       pintar();
       ctx.tablas.leer(LEER).then(function () { leido = true; if (ctx.abierta()) pintar(); }, function (e) {
         leido = true;
@@ -1290,7 +1412,7 @@
 
       // En directo (como Tareas): si alguien cambia una tarea, sus dependencias o su bitácora, se vuelve a leer el tablero.
       var directo = null, tDirecto = null, tGithub = null;
-      if (ctx.enDirecto) directo = ctx.enDirecto(['tareas', 'dependencias', 'bitacora'].concat(BANDEJA ? ['solicitudes'] : [], COMERCIAL ? ['negocios'] : [], ['gestion.github']), function (tabla) {
+      if (ctx.enDirecto) directo = ctx.enDirecto(['tareas', 'dependencias', 'bitacora', 'entregas'].concat(BANDEJA ? ['solicitudes'] : [], COMERCIAL ? ['negocios'] : [], ['gestion.github']), function (tabla) {
         if (tabla === 'github') { clearTimeout(tGithub); tGithub = setTimeout(function () { if (ctx.abierta()) avisoGithub(); }, 300); return; } // T1162
         if (tabla === '*') avisoGithub();
         if (tDirecto) return;

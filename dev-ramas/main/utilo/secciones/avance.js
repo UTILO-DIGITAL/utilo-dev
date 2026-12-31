@@ -3,13 +3,14 @@
  *
  * Si la pila de tareas baja o sube cada día, global y por iniciativa (la maqueta que aprobó Javi el 16/12/2026: con el
  * calendario de recuentos no veía si cierra tanto como crea).
- * - Arriba, las pendientes de hoy, cuánto han cambiado en una semana, cuántas se pueden hacer ya y cuántas esperan a otra, y
+ * - T1193 · Lo primero, la iniciativa (o todas), que cambia todo lo de debajo, y tres cifras: pendientes, cerradas y nuevas (en 7
+ *   días). La que se toca enseña lo suyo: con todas, cuántas de cada iniciativa (tocar una la elige); con una, sus tareas.
+ * - Cuánto ha cambiado la pila en una semana, cuántas se pueden hacer ya y cuántas esperan a otra, y
  *   el ritmo de los últimos 7 días en una frase («cierras 15 al día y entran 10: la pila baja unas 32 a la semana»).
  * - La gráfica: la línea de pendientes y, debajo, las nuevas (hacia arriba) y las cerradas (hacia abajo) de cada día, de dos
  *   semanas, un mes o todo lo leído (cada dispositivo recuerda el periodo). Al tocar un día, ese día.
  * - El día: con cuántas empezó, las nuevas, las cerradas y con cuántas acabó; lo que no cuadra (aplazadas que se van o
  *   vuelven), en una línea; y sus tareas por iniciativa, que abren su ficha en Tareas.
- * - Por iniciativa: pendientes, cambio en 7 días, cerradas y nuevas; tocar una (o arriba) deja toda la sección en lo suyo.
  * Pendiente: En cola, En curso, Esperando, Bloqueada, Necesita tu respuesta, Maqueta para ver y Para revisar (falta el sí).
  * Cerrada: pasa a Aprobada, Entregada o Descartada (esta, aparte). Las Aplazadas no cuentan.
  * Lee avance(dias) de la base (las tareas que cuentan y sus cambios de estado, con las reglas por fila de cada uno). Los
@@ -77,7 +78,7 @@
       claves.forEach(function (k) { r.fin[k] = 0; r.esp[k] = 0; });
       dias.push(r);
     }
-    var pos = {};
+    var pos = {}, pendientes = [];
     dias.forEach(function (r, j) { pos[r.d] = j; });
     lista.forEach(function (t) {
       var cs = cambios[t.id] || [], k = 0;
@@ -88,6 +89,7 @@
         while (k < cs.length && cs[k].d <= r.d) { estado = cs[k].despues; k++; }
         if (ABIERTOS.indexOf(estado) >= 0) { r.fin[t.ini]++; if (ESPERAN.indexOf(estado) >= 0) r.esp[t.ini]++; }
       });
+      if (ABIERTOS.indexOf(estado) >= 0 && !(t.creada && t.creada > hoy)) pendientes.push(t.id);
       if (t.creada && pos[t.creada] !== undefined) dias[pos[t.creada]].nuevas.push(t.id);
       var vistos = {};
       cs.forEach(function (c) {
@@ -99,8 +101,8 @@
     var nombres = {};
     ((datos && datos.iniciativas) || []).forEach(function (x) { if (x && x.id) nombres[x.id] = x.nombre || x.id; });
     var t2 = {};
-    lista.forEach(function (t) { t2[t.id] = { titulo: t.titulo, ini: t.ini }; });
-    return { hoy: hoy, dias: dias, tareas: t2, inis: claves.map(function (k) { return { id: k, nombre: nombres[k] || k }; }) };
+    lista.forEach(function (t) { t2[t.id] = { titulo: t.titulo, ini: t.ini, estado: t.estado }; });
+    return { hoy: hoy, dias: dias, tareas: t2, pendientes: pendientes, inis: claves.map(function (k) { return { id: k, nombre: nombres[k] || k }; }) };
   }
 
   function suma(o, ini) {
@@ -110,12 +112,25 @@
   function deIni(r, ini) { return function (id) { return !ini || (r.tareas[id] && r.tareas[id].ini === ini); }; }
   function cuantas(r, j, k, ini) { return r.dias[j][k].filter(deIni(r, ini)).length; }
 
+  /** T1193 · Las tareas de una cifra, cada una una vez y la última arriba: 'pendientes' (hoy), 'cerradas' (también las descartadas) o
+   *  'nuevas' de los últimos 7 días. La cifra es cuántas hay aquí. */
+  function tareasDe(r, que, ini) {
+    var u = r.dias.length - 1, a = Math.max(0, u - 7), l = [], vistas = {};
+    if (que === 'pendientes') l = r.pendientes.slice().sort().reverse();
+    else for (var j = u; j > a; j--) {
+      var D = r.dias[j];
+      l = l.concat((que === 'nuevas' ? D.nuevas : D.cerradas.concat(D.descartadas)).slice().reverse());
+    }
+    return l.filter(deIni(r, ini)).filter(function (id) { var no = vistas[id]; vistas[id] = 1; return !no; });
+  }
+  /** T1193 · El estado, con las palabras de Tareas. */
+  function estadoTxt(e) { return e === 'Entregada' ? 'Publicada' : e === 'Aprobada' ? 'Por publicar' : e; }
+
   /** Lo de arriba, de toda la pila o de una iniciativa: pendientes, cuánto ha cambiado en 7 días y el ritmo. */
   function resumen(r, ini) {
     var u = r.dias.length - 1, a = Math.max(0, u - 7);
     var hoy = suma(r.dias[u].fin, ini), esperan = suma(r.dias[u].esp, ini), antes = suma(r.dias[a].fin, ini);
-    var ce = 0, nu = 0;
-    for (var j = a + 1; j <= u; j++) { ce += cuantas(r, j, 'cerradas', ini) + cuantas(r, j, 'descartadas', ini); nu += cuantas(r, j, 'nuevas', ini); }
+    var ce = tareasDe(r, 'cerradas', ini).length, nu = tareasDe(r, 'nuevas', ini).length;
     var dias = u - a;
     return {
       pendientes: hoy, yaSe: hoy - esperan, esperan: esperan, antes: antes, cambio: hoy - antes, dias: dias,
@@ -163,7 +178,7 @@
 
   var CALC = {
     diaDe: diaDe, mover: mover, fechaLarga: fechaLarga, fechaCorta: fechaCorta, calcular: calcular, resumen: resumen, dia: dia,
-    porIniciativa: porIniciativa, fraseRitmo: fraseRitmo, falloEnPalabras: falloEnPalabras, ABIERTOS: ABIERTOS, CERRADOS: CERRADOS
+    porIniciativa: porIniciativa, tareasDe: tareasDe, estadoTxt: estadoTxt, fraseRitmo: fraseRitmo, falloEnPalabras: falloEnPalabras, ABIERTOS: ABIERTOS, CERRADOS: CERRADOS
   };
   if (typeof window === 'undefined' || !window.UN) { if (typeof module !== 'undefined') module.exports = CALC; return; }
 
@@ -171,17 +186,29 @@
 
   var CSS = [
     '.av{display:flex;flex-direction:column;gap:18px;max-width:1180px;margin:0 auto;min-width:0}',
-    '.av-cab{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}',
     '.av-chips{display:flex;gap:6px;flex-wrap:wrap}',
     '.av-chip{border:1px solid var(--color-linea);background:var(--color-superficie);color:var(--color-texto);border-radius:999px;padding:6px 14px;min-height:36px;font:inherit;font-weight:700;cursor:pointer}',
     '.av-chip[aria-pressed="true"]{background:var(--color-principal);border-color:var(--color-principal);color:var(--color-sobre-principal)}',
-    '.av-chip:focus-visible,.av-mas:focus-visible,.av-f:focus-visible{outline:3px solid var(--color-destacado);outline-offset:2px}',
+    '.av-chip:focus-visible,.av-mas:focus-visible,.av-in button:focus-visible,.av-ci:focus-visible{outline:3px solid var(--color-destacado);outline-offset:2px}',
     '.av-b{background:var(--color-superficie);border:1px solid var(--color-linea);border-radius:var(--radio);padding:16px 18px;min-width:0}',
     '.av-b h2{font-family:var(--fuente-titulos);font-weight:var(--peso-titulos);font-size:1.15rem;margin:0 0 4px}',
     '.av-pila{display:grid;grid-template-columns:240px minmax(0,1fr);gap:24px}',
     '.av-et{font-size:.85rem;color:var(--color-suave);font-weight:700}',
-    '.av-cifra{font-family:var(--fuente-titulos);font-weight:var(--peso-titulos);font-size:3.4rem;line-height:1;margin:6px 0;font-variant-numeric:tabular-nums}',
-    '.av-cifra span{background:linear-gradient(transparent 64%,var(--color-destacado) 64%,var(--color-destacado) 90%,transparent 90%)}',
+    '.av-in{display:flex;gap:16px;overflow-x:auto;scrollbar-width:none}.av-in::-webkit-scrollbar{display:none}',
+    '.av-in button{flex:none;min-height:44px;padding:0;border:0;border-bottom:3px solid transparent;background:none;color:var(--color-suave);font:inherit;cursor:pointer}',
+    '.av-in [aria-pressed="true"]{color:var(--color-principal-oscuro,var(--color-principal));border-color:currentColor;font-weight:700}.av-in button:focus-visible{outline-offset:-3px}',
+    '.av-cis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}',
+    '.av-ci{min-height:72px;padding:9px;border:1px solid var(--color-linea);border-radius:var(--radio);background:var(--color-superficie);color:var(--color-texto);font:inherit;text-align:left;cursor:pointer}',
+    '.av-ci[aria-pressed="true"]{border:2px solid var(--color-principal);padding:8px}.av-ci span{font-size:.9rem}',
+    '.av-ci b{display:block;font-family:var(--fuente-titulos);font-weight:var(--peso-titulos);font-size:1.6rem;line-height:1.15;font-variant-numeric:tabular-nums}',
+    '.av .av-lt{margin:0 0 8px;font-family:var(--fuente-titulos);font-weight:var(--peso-titulos);font-size:1.15rem;color:var(--color-principal-oscuro,var(--color-principal))}',
+    '.av-ls{background:var(--color-superficie);border:1px solid var(--color-linea);border-radius:var(--radio);overflow:hidden}',
+    '.av .av-fi{display:flex;align-items:center;gap:12px;width:100%;min-height:56px;padding:8px 16px;border:0;background:none;color:var(--color-texto);font:inherit;text-align:left;text-decoration:none;cursor:pointer}',
+    '.av .av-fi+.av-fi{border-top:1px solid var(--color-linea)}.av .av-fi:hover{background:var(--color-bloque)}.av-fi:focus-visible{outline:3px solid var(--color-destacado);outline-offset:-3px}',
+    '.av-fi>span{flex:1;min-width:0;overflow-wrap:anywhere}.av-fi b{font-weight:700;font-variant-numeric:tabular-nums}.av-fi small{display:block;font-size:.9rem;color:var(--color-suave)}',
+    '.av-fi svg{flex:none;width:16px;height:16px;fill:none;stroke:var(--color-suave);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}',
+    '.av-ba{display:block;height:6px;margin-top:8px;border-radius:3px;background:var(--color-bloque)}.av-ba i{display:block;height:100%;border-radius:3px;background:var(--color-principal)}',
+    '.av-ls .av-vacio{margin:0;padding:16px}.av a.av-fi b{color:var(--color-texto)}.av .av-ls .av-fi-mas{color:var(--color-principal-oscuro,var(--color-principal));font-weight:700}',
     '.av-ay{font-size:.85rem;color:var(--color-suave)}',
     '.av-sube{color:var(--color-error);font-weight:800}.av-baja{color:var(--color-bien);font-weight:800}',
     '.av-parte{display:flex;justify-content:space-between;gap:8px;border-top:1px solid var(--color-linea);padding:8px 0}',
@@ -192,7 +219,6 @@
     '.av-ley i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px}',
     '.av-g{width:100%;height:260px;display:block;cursor:pointer;touch-action:pan-y}',
     '.av-g text{font-size:11px;font-weight:700;fill:var(--color-suave)}',
-    '.av-dos{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px;align-items:start}',
     '.av-cuenta{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin:12px 0 4px;border:1px solid var(--color-linea);border-radius:var(--radio)}',
     '.av-cuenta div{padding:10px 12px}.av-cuenta div+div{border-left:1px solid var(--color-linea)}',
     '.av-cuenta b{display:block;font-family:var(--fuente-titulos);font-weight:var(--peso-titulos);font-size:1.5rem;line-height:1.1;font-variant-numeric:tabular-nums}',
@@ -206,17 +232,11 @@
     '.av-t .ti{font-weight:600;overflow-wrap:anywhere}',
     '.av-t.desc .ti{color:var(--color-suave);text-decoration:line-through}',
     '.av-mas{border:0;background:none;color:var(--color-principal-oscuro,var(--color-principal));font:inherit;font-weight:800;padding:6px 0;min-height:36px;cursor:pointer}',
-    '.av-tab{width:100%;border-collapse:collapse}',
-    '.av-tab th{font-size:.78rem;color:var(--color-suave);text-align:right;font-weight:800;padding:6px 8px;border-bottom:1px solid var(--color-linea)}',
-    '.av-tab th:first-child,.av-tab td:first-child{text-align:left}',
-    '.av-tab td{padding:0 8px;height:44px;border-bottom:1px solid var(--color-linea);text-align:right;font-variant-numeric:tabular-nums}',
-    '.av-f{cursor:pointer}.av-f:hover td{background:var(--color-bloque)}',
-    '.av-f[aria-pressed="true"] td{background:color-mix(in srgb,var(--color-principal) 12%,var(--color-superficie))}',
     '.av-vacio{color:var(--color-suave);margin:12px 0 0}',
     '.av-nota{color:var(--color-suave);font-size:.85rem;margin:0}',
-    '@media (max-width:900px){.av-pila,.av-dos{grid-template-columns:minmax(0,1fr)}.av-cifra{font-size:2.9rem}.av-g{height:200px}}',
+    '@media (max-width:900px){.av-pila{grid-template-columns:minmax(0,1fr)}.av-g{height:200px}}',
     '@media (max-width:600px){.av-b{padding:14px}.av-cuenta{grid-template-columns:repeat(2,minmax(0,1fr))}.av-cuenta div:nth-child(3){border-left:0}' +
-      '.av-cuenta div:nth-child(n+3){border-top:1px solid var(--color-linea)}.av-oc{display:none}}'
+      '.av-cuenta div:nth-child(n+3){border-top:1px solid var(--color-linea)}}'
   ].join('\n');
   function estilos() {
     if (document.getElementById('avance-css')) return;
@@ -237,15 +257,39 @@
       var zona = (window.NUCLEO_MONTAJE && window.NUCLEO_MONTAJE.zona) || 'Europe/Madrid';
       var datos = null, r = null, fallo = '', ini = leerLocal('avance_ini'), per = +leerLocal('avance_per');
       if (!(per >= 0 && per < PERIODOS.length)) per = 1;
+      var que = 'pendientes'; // T1193: la cifra elegida
       var sel = -1, abiertos = {}, pidiendo = 0, self = this;
       el.innerHTML = '<section class="av" id="av"></section>';
       var $av = el.querySelector('#av');
 
       function chips() {
-        var l = [{ id: '', nombre: 'Todo' }].concat(CALC.porIniciativa(r).sort(function (a, b) { return a.nombre.localeCompare(b.nombre); }));
-        return '<div class="av-chips" role="group" aria-label="Iniciativa">' + l.map(function (i) {
-          return '<button type="button" class="av-chip" data-av-ini="' + texto(i.id) + '" aria-pressed="' + (i.id === ini) + '">' + texto(i.nombre) + '</button>';
+        var l = [{ id: '', nombre: 'Todas' }].concat(CALC.porIniciativa(r).sort(function (a, b) { return a.nombre.localeCompare(b.nombre); }));
+        return '<div class="av-in" role="group" aria-label="Iniciativa">' + l.map(function (i) {
+          return '<button type="button" data-av-in="' + texto(i.id) + '" aria-pressed="' + (i.id === ini) + '">' + texto(i.nombre) + '</button>';
         }).join('') + '</div>';
+      }
+      /** T1193 · Las tres cifras y lo que enseña la elegida: cuántas de cada iniciativa o, con una elegida, sus tareas. */
+      function bloqueCifras() {
+        var N = { pendientes: 'Pendientes', cerradas: 'Cerradas', nuevas: 'Nuevas' }, ids = CALC.tareasDe(r, que, ini), h;
+        var varias = CALC.porIniciativa(r).length > 1;
+        if (!ids.length) h = '<p class="av-vacio">Ninguna.</p>';
+        else if (!ini && varias) {
+          var l = r.inis.map(function (i) { return { id: i.id, nombre: i.nombre, n: CALC.tareasDe(r, que, i.id).length }; }).filter(function (x) { return x.n; })
+            .sort(function (a, b) { return b.n - a.n || a.nombre.localeCompare(b.nombre); });
+          h = l.map(function (x) {
+            return '<button type="button" class="av-fi" data-av-in="' + texto(x.id) + '"><span><b>' + texto(x.nombre) + '</b><span class="av-ba"><i style="width:' + Math.round(x.n / l[0].n * 100) + '%"></i></span></span><b>' + x.n + '</b></button>';
+          }).join('');
+        } else {
+          var lim = abiertos.cifra ? ids.length : POR_GRUPO;
+          h = ids.slice(0, lim).map(function (id) {
+            var t = r.tareas[id];
+            return '<a class="av-fi" href="?s=tablero&amp;t=' + encodeURIComponent(id) + '" data-sx="TABLERO"><span><b>' + texto(t.titulo || id) + '</b><small>' + texto(CALC.estadoTxt(t.estado)) + '</small></span>' +
+              '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></a>';
+          }).join('') + (ids.length > lim ? '<button type="button" class="av-fi av-fi-mas" data-av-mas="cifra">Ver las ' + ids.length + '</button>' : '');
+        }
+        return '<div class="av-cis" role="group" aria-label="Qué tareas">' + Object.keys(N).map(function (k) {
+          return '<button type="button" class="av-ci" data-av-que="' + k + '" aria-pressed="' + (k === que) + '"><b>' + CALC.tareasDe(r, k, ini).length + '</b><span>' + N[k] + '</span></button>';
+        }).join('') + '</div><section><h2 class="av-lt">' + N[que] + (que === 'pendientes' ? '' : ' en 7 días') + (ini ? ' de ' + texto(nombreIni(ini)) : '') + '</h2><div class="av-ls">' + h + '</div></section>';
       }
       function nombreIni(id) { var i = r.inis.filter(function (x) { return x.id === id; })[0]; return i ? i.nombre : id; }
       function flecha(n, de) {
@@ -257,8 +301,7 @@
       function bloqueResumen() {
         var s = CALC.resumen(r, ini);
         var de = ' en ' + s.dias + (s.dias === 1 ? ' día' : ' días') + ' (tenías ' + s.antes + ')';
-        return '<div><div class="av-et">Pendientes' + (ini ? ' de ' + texto(nombreIni(ini)) : '') + '</div>' +
-          '<div class="av-cifra"><span>' + s.pendientes + '</span></div>' +
+        return '<div><div class="av-et">La pila' + (ini ? ' de ' + texto(nombreIni(ini)) : '') + '</div>' +
           '<div class="av-ay">' + flecha(s.cambio, texto(de)) + '</div>' +
           '<div style="margin-top:14px"><div class="av-parte"><span>Se pueden hacer ya</span><b>' + s.yaSe + '</b></div>' +
           '<div class="av-parte"><span>Esperan a otra o están bloqueadas</span><b>' + s.esperan + '</b></div></div>' +
@@ -349,18 +392,6 @@
           (!cerradas && !D.nuevas.length ? '<p class="av-vacio">Ese día no entró ni se cerró ninguna.</p>' : '') + '</section>';
       }
 
-      function bloqueIniciativas() {
-        var l = CALC.porIniciativa(r);
-        if (!l.length) return '';
-        return '<section class="av-b"><h2>Por iniciativa</h2><div class="av-ay" style="margin-bottom:8px">Toca una para ver solo lo suyo.</div>' +
-          '<table class="av-tab"><thead><tr><th>Iniciativa</th><th>Pendientes</th><th>En 7 días</th><th class="av-oc">Cerradas</th><th class="av-oc">Nuevas</th></tr></thead><tbody>' +
-          l.map(function (x) {
-            var c = x.cambio < 0 ? '<span class="av-baja">▼ ' + (-x.cambio) + '</span>' : x.cambio > 0 ? '<span class="av-sube">▲ ' + x.cambio + '</span>' : 'Igual';
-            return '<tr class="av-f" tabindex="0" role="button" data-av-ini="' + texto(x.id) + '" aria-pressed="' + (x.id === ini) + '"><td><b>' + texto(x.nombre) + '</b></td><td><b>' + x.pendientes + '</b></td><td>' + c + '</td>' +
-              '<td class="av-oc">' + x.cerradas + '</td><td class="av-oc">' + x.nuevas + '</td></tr>';
-          }).join('') + '</tbody></table></section>';
-      }
-
       function pintar() {
         if (!ctx.abierta()) return;
         if (fallo) { $av.innerHTML = '<section class="av-b"><p class="u-error">' + texto(fallo) + '</p><button type="button" class="u-btn" data-av-otra>Volver a intentarlo</button></section>'; return; }
@@ -372,10 +403,20 @@
           $av.innerHTML = '<section class="av-b"><p class="av-vacio" style="margin:0">Aún no hay tareas: cuando entre la primera, aquí verás si la pila baja o sube cada día.</p></section>';
           return;
         }
-        $av.innerHTML = '<div class="av-cab">' + (conAlgo.length > 1 ? chips() : '') + '</div>' +
+        // Repintar no pierde el foco ni lo que se había desplazado la fila de iniciativas.
+        var f = document.activeElement, clave = f && $av.contains(f) && ['data-av-in', 'data-av-que', 'data-av-per'].filter(function (k) { return f.hasAttribute(k); })[0];
+        var foco = clave ? '[' + clave + '="' + f.getAttribute(clave).replace(/["\\]/g, '') + '"]' : '', fila = $av.querySelector('.av-in'), corrido = fila ? fila.scrollLeft : 0;
+        $av.innerHTML = (conAlgo.length > 1 ? chips() : '') + bloqueCifras() +
           '<section class="av-b av-pila">' + bloqueResumen() + bloqueGrafica() + '</section>' +
-          '<div class="av-dos"><div id="av-dia">' + bloqueDia() + '</div><div>' + bloqueIniciativas() + '</div></div>' +
+          '<div id="av-dia">' + bloqueDia() + '</div>' +
           '<p class="av-nota">Pendientes: En cola, En curso, Esperando, Bloqueada, Necesita tu respuesta, Maqueta para ver y Para revisar. Cerrada: pasa a Aprobada, Entregada o Descartada. Las aplazadas no cuentan.</p>';
+        fila = $av.querySelector('.av-in');
+        if (fila) {
+          fila.scrollLeft = corrido;
+          var el1 = fila.querySelector('[aria-pressed="true"]');
+          if (el1 && (el1.offsetLeft - fila.offsetLeft < fila.scrollLeft || el1.offsetLeft - fila.offsetLeft + el1.offsetWidth > fila.scrollLeft + fila.clientWidth)) fila.scrollLeft = el1.offsetLeft - fila.offsetLeft - 16;
+        }
+        if (foco && (f = $av.querySelector(foco))) f.focus({ preventScroll: true });
         dibujar();
       }
       function repintarDia() {
@@ -407,23 +448,19 @@
           if (i >= g.a && i <= g.u && i !== sel) { sel = i; abiertos = {}; repintarDia(); }
           return;
         }
-        var x = e.target.closest && e.target.closest('[data-av-ini], [data-av-per], [data-av-mas], [data-av-otra]');
+        var x = e.target.closest && e.target.closest('[data-av-in], [data-av-que], [data-av-per], [data-av-mas], [data-av-otra]');
         if (!x) return;
         if (x.hasAttribute('data-av-otra')) { leer(); return; }
+        if (x.getAttribute('data-av-mas') === 'cifra') { abiertos.cifra = 1; pintar(); return; }
         if (x.hasAttribute('data-av-mas')) { abiertos[x.getAttribute('data-av-mas')] = 1; repintarDia(); return; }
         if (x.hasAttribute('data-av-per')) {
           per = +x.getAttribute('data-av-per'); guardarLocal('avance_per', String(per));
           if (sel < r.dias.length - Math.min(PERIODOS[per].d, r.dias.length - 1)) sel = r.dias.length - 1;
           pintar(); return;
         }
-        var v = x.getAttribute('data-av-ini');
-        ini = x.tagName === 'TR' && v === ini ? '' : v; abiertos = {};
+        if (x.hasAttribute('data-av-que')) { que = x.getAttribute('data-av-que'); delete abiertos.cifra; pintar(); return; }
+        ini = x.getAttribute('data-av-in'); abiertos = {};
         guardarLocal('avance_ini', ini); pintar();
-        if (x.tagName === 'TR') $av.scrollIntoView({ behavior: 'smooth', block: 'start' });
-      });
-      el.addEventListener('keydown', function (e) {
-        var tr = e.target.closest && e.target.closest('tr[data-av-ini]');
-        if (tr && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); tr.click(); }
       });
       var ro = typeof ResizeObserver === 'function' ? new ResizeObserver(function () { dibujar(); }) : null;
       if (ro) ro.observe(el);

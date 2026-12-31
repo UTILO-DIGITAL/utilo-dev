@@ -114,8 +114,7 @@
     st.textContent = css;
     document.head.appendChild(st);
     document.documentElement.classList.add('dev-app');
-    var t = document.querySelector('meta[name="theme-color"]');
-    if (t) t.setAttribute('content', AMARILLO);
+    Array.prototype.forEach.call(document.querySelectorAll('meta[name="theme-color"]'), function (t) { t.setAttribute('content', AMARILLO); }); // T1196: puede haber una por tamaño
     var d = document.createElement('div');
     d.id = 'dev-marco';
     d.innerHTML = '<div class="dev-hueco"></div><a href="' + texto(APP + '?probar&rama=' + encodeURIComponent(CARPETA) + '&web=' + encodeURIComponent(RUTA)) + '" aria-label="' + texto(etiqueta()) + '. Abrir Probar en DEV">' +
