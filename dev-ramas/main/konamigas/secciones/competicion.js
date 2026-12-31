@@ -1465,13 +1465,15 @@
           '<small>Del ' + a.getDate() + (a.getMonth() === b.getMonth() ? '' : ' de ' + MESES_LARGOS[a.getMonth()]) + ' al ' + b.getDate() + ' de ' + MESES_LARGOS[b.getMonth()] + (b.getFullYear() === deIso(h).getFullYear() ? '' : ' de ' + b.getFullYear()) + '</small></div>' +
           '<button type="button" class="u-btn u-btn-icono" data-sem="' + sumarDias(S.sem, 7) + '" aria-label="Semana siguiente"' + (S.sem >= aqui && (!ultima || S.sem >= lunesDe(ultima)) ? ' disabled' : '') + '>›</button>' +
           (esta ? '' : '<button type="button" class="u-btn u-btn-texto" data-sem="' + aqui + '">Volver a esta semana</button>') + '</div>';
-        var r = cuentaPartidos([].concat.apply([], dias.map(function (x) { return x.ps; })), h, rec), hay = dias.some(function (x) { return x.ps.length; });
+        var r = cuentaPartidos([].concat.apply([], dias.map(function (x) { return x.ps; })), h, rec), hay = dias.some(function (x) { return x.ps.length; }), motivo = '';
         var pend = (actas.length ? '<button type="button" data-pend="actas">' + nDe(actas.length, 'acta sin cerrar', 'actas sin cerrar') + '</button>' : '') +
           (sinFecha.length ? '<button type="button" data-pend="aplazados">' + nDe(sinFecha.length, 'aplazado sin fecha', 'aplazados sin fecha') + '</button>' : '');
-        pend = pend ? '<div class="lg-spend">' + pend + '</div>' : '';
+        // T1211 · Es de toda la temporada: lo dice, y en una semana que aún no ha llegado no sale.
+        pend = pend && S.sem <= aqui ? '<div class="lg-spend"><small>Pendiente de toda la temporada</small>' + pend + '</div>' : '';
         if (hay) out += '<div class="lg-sres"><div class="lg-sjug"><b class="u-cifra">' + r.jugado + ' de ' + r.total + '</b> ' + (r.total === 1 ? 'partido jugado' : 'partidos jugados') + barraSemana(r) + '</div>' + pend + '</div>';
         else {
-          var sig = fechas.filter(function (f) { return f > fin; })[0], motivo = dias.map(function (x) { return (M.ix.cal[x.f] || {}).MOTIVO; }).filter(Boolean)[0];
+          var sig = fechas.filter(function (f) { return f > fin; })[0];
+          motivo = sig && dias.map(function (x) { return (M.ix.cal[x.f] || {}).MOTIVO; }).filter(Boolean)[0];
           out += '<div class="lg-svuelve"><div><b>' + texto(sig ? (motivo ? motivo + ': no hay partidos' : 'No hay partidos esta semana') : !primera ? 'Todavía no hay partidos' : actas.length || sinFecha.length ? 'No quedan más partidos con fecha' : 'La temporada ha acabado') + '</b>' +
             (sig ? '<span>' + (primera > fin ? 'La temporada empieza el ' : 'Se vuelve a jugar el ') + texto(fechaLarga(sig)) + '</span>' : !primera ? '<span>El calendario de cada liga se hace en Temporada.</span>' : '') + '</div>' +
             (sig ? '<button type="button" class="u-btn" data-sem="' + lunesDe(sig) + '">Ver la semana del ' + deIso(lunesDe(sig)).getDate() + '</button>' : '') + '</div>' + pend;
@@ -1486,7 +1488,9 @@
           if (casa < 0 && l.kopa && l.todos.length) casa = deIso(l.todos.map(function (p) { return p.FECHA; }).sort()[0]).getDay();
           // Su día se enseña aunque no juegue; una Kopa con partidos esta semana, solo donde los tiene.
           l.casa = casa < 0 || (l.kopa && Object.keys(l.dias).length) ? '' : sumarDias(S.sem, (casa + 6) % 7);
-          l.av = [l.ps.filter(function (p) { return sinActa(p, h); }).length, l.ps.filter(function (p) { return sinFechaNueva(p, rec); }).length];
+          // T1211 · Lo pendiente de cada liga es lo de la semana que se ve, no lo de toda la temporada.
+          var deSem = l.ps.filter(function (p) { return p.FECHA >= S.sem && p.FECHA <= fin; });
+          l.av = [deSem.filter(function (p) { return sinActa(p, h); }).length, deSem.filter(function (p) { return sinFechaNueva(p, rec); }).length];
         });
         var enMarcha = ligas.some(function (l) { return l.va.fase === 'marcha'; });
         var enSuDia = function (l) { return Object.keys(l.dias).length || ((!enMarcha || l.va.fase === 'marcha') && l.casa); };
@@ -1509,7 +1513,7 @@
           if (!ls.length) vacios.push(DIAS[dt.getDay()].toLowerCase()); else if (pasado) ya++;
           var prox = x.ps.length ? '' : ls.map(function (l) { return l.ps.map(function (p) { return p.FECHA; }).filter(function (f) { return f > x.f; }).sort()[0]; }).filter(Boolean).sort()[0];
           var dice = x.ps.length ? comoVa(rx) : prox ? (ls.every(function (l) { return l.va.fase === 'antes'; }) ? 'Empieza' : 'Vuelve') + ' el ' + deIso(prox).getDate() + ' de ' + MESES_LARGOS[deIso(prox).getMonth()] : ls.length ? 'Sin partidos' : '';
-          var esp = especial(x.f);
+          var esp = !hay && motivo && (M.ix.cal[x.f] || {}).MOTIVO === motivo ? '' : especial(x.f); // T1211: ya lo dice el aviso de arriba
           return '<div class="lg-sdia' + (x.f === h ? ' lg-hoy' : '') + (pasado ? ' lg-sya' : '') + (ls.length ? '' : ' lg-svacio') + '"><button type="button" class="lg-sdia-cab" data-diasem="' + x.f + '"' + (x.ps.length ? '' : ' disabled') + '>' +
             '<span><b><span class="' + (ls.length ? '' : 'lg-slargo') + '">' + DIAS[dt.getDay()] + '</span>' + (ls.length ? '' : '<span class="lg-scorto">' + mayus(DIAS_CORTOS[dt.getDay()]) + '</span>') + ' ' + dt.getDate() + '</b>' + (x.f === h ? '<em>Hoy</em>' : '') + '</span>' +
             '<small>' + texto(dice) + '</small>' + (esp ? '<small class="lg-sfest">' + texto(ls.length ? esp : esp.split(':')[0]) + '</small>' : '') + barraSemana(rx) + '</button>' +

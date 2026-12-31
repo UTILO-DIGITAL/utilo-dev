@@ -1432,6 +1432,7 @@ html.gs-sin-scroll, html.gs-sin-scroll body { overflow: hidden !important; }
 .u .ec5-mandar small { display: block; color: var(--color-suave); font-size: var(--letra); }
 .u .ec5-mandar { align-items: flex-start; }
 .u .aj5-chips, .u .aj5-seg { display: flex; flex-wrap: wrap; gap: var(--e2); }
+.u .aj5-din { margin: 0 0 var(--e3); } /* T1211 */
 .u .aj5-chips label, .u .aj5-seg label { position: relative; }
 .u .aj5-chips input, .u .aj5-seg input { position: absolute; opacity: 0; inset: 0; cursor: pointer; }
 .u .aj5-chips span, .u .aj5-seg span { display: inline-flex; align-items: center; min-height: 40px; padding: 0 var(--e3); border: 1px solid var(--color-linea); border-radius: var(--radio); font-size: var(--letra); font-weight: 600; }
@@ -2700,6 +2701,7 @@ body.va-mirando .sx:not(.va-sx) { display: none; }
 .u .lg-sbarra i { display: block; }
 .u .lg-s-falta { background: var(--estado-pr); }
 .u .lg-spend { display: flex; flex-wrap: wrap; gap: var(--e2); }
+.u .lg-spend > small { flex: 1 0 100%; font-size: var(--letra-p); color: var(--color-suave); } /* T1211 */
 .u .lg-spend button { min-height: 44px; padding: 0 var(--e3); border: 0; border-radius: var(--radio); cursor: pointer; color: var(--estado-pr); background: color-mix(in srgb, var(--estado-pr) 12%, var(--color-superficie)); font: 600 var(--letra)/1.3 var(--fuente-texto); }
 .u .lg-svuelve { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--e3); margin: var(--e3) 0 var(--e4); padding: var(--e3) var(--e4); border-radius: var(--radio); background: var(--color-bloque); }
 .u .lg-svuelve b, .u .lg-svuelve span { display: block; }

@@ -665,8 +665,9 @@
       function htmlEpicas() {
         var gs = gruposEpicas(M.epicas, M.tareas, S.busca);
         var sel = M.epicas.filter(function (e) { return e.ID === S.sel; })[0];
-        var lista = '<label class="aj5-busca"><span class="u-oculto">Buscar épica</span><input type="search" id="aj-busca" placeholder="Buscar épica" value="' + texto(S.busca) + '" autocomplete="off"></label>' +
-          (gs.length ? '<div class="aj5-lista"><table class="u-tabla aj5-t"><thead><tr><th>Épica</th><th>Código</th><th class="num">Tareas abiertas</th></tr></thead><tbody>' + gs.map(function (g) {
+        // T1211 · El buscador, fuera de la rejilla de lista y ficha: dentro, la lista se iba a la columna de la ficha.
+        var busca = '<label class="aj5-busca"><span class="u-oculto">Buscar épica</span><input type="search" id="aj-busca" placeholder="Buscar épica" value="' + texto(S.busca) + '" autocomplete="off"></label>';
+        var lista = (gs.length ? '<div class="aj5-lista"><table class="u-tabla aj5-t"><thead><tr><th>Épica</th><th>Código</th><th class="num">Tareas abiertas</th></tr></thead><tbody>' + gs.map(function (g) {
             return '<tr class="aj5-grp"><td colspan="3">' + texto(g.titulo) + ' (' + g.filas.length + ')</td></tr>' + g.filas.map(function (f) {
               return '<tr tabindex="0" data-sel="' + texto(f.e.ID) + '"' + (S.sel === f.e.ID ? ' aria-current="true"' : '') + '><td>' + texto(f.e.EPICA) + (f.e.QUE_ENTRA ? '<small>' + texto(f.e.QUE_ENTRA) + '</small>' : '') + '</td><td>' + texto(f.e.ID) + '</td><td class="num">' + (f.abiertas || '<span class="aj5-suave">Ninguna</span>') + '</td></tr>';
             }).join('');
@@ -681,7 +682,7 @@
             ap('Nombre del chat con Claude', '', '<p class="aj5-nota">' + texto(sel.ID) + ' · T0xxx y el título de la tarea</p>') +
             '<div class="n-botones aj5-pie"><button type="button" class="u-btn u-btn-texto" data-borrar-epica="' + texto(sel.ID) + '">Borrar la épica</button></div>';
         }
-        return marco(lista, ficha);
+        return busca + marco(lista, ficha);
       }
       function formEpica(e) {
         formulario(e ? 'Editar ' + e.EPICA : 'Épica nueva', e ? 'Cambiar el nombre lo cambia en todas sus tareas.' : 'Las tareas se agrupan por épicas; el código va en el nombre del chat con Claude.',

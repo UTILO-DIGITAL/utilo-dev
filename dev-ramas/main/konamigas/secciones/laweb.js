@@ -3,7 +3,8 @@
  *
  * Los accesos de los socios a lo que ven las jugadoras (maqueta aprobada por Javi el 27/12/2026, opción A, en el menú:
  * https://claude.ai/artifact/RZFEhi27TKMLsEXmrnsqPf):
- * - La inscripción y la web de Ligas: abrirlas o copiar su enlace. El portal de la jugadora: copiar su enlace.
+ * - La web (competiciones e inscripciones son la misma, T1211): abrirla o copiar su enlace. La inscripción y el portal de la
+ *   jugadora: copiar su enlace.
  * - Buscar a una jugadora por su nombre o su equipo y ver lo que ve ella, solo para mirar (T1199: la página de su equipo en
  *   Competiciones, con ?ver=). Las jugadoras se
  *   leen al ir a buscar, no al abrir la sección.
@@ -84,8 +85,8 @@
       '<button type="button" class="u-btn" data-lw-copiar="' + texto(url) + '">' + ICO.copiar + 'Copiar enlace</button></div></div>';
   }
   function htmlSeccion(d, q) {
-    return '<div class="lw-caja">' + htmlEnlace('Inscripción', 'Para que se apunte un equipo o una jugadora', d.inscripcion, true) +
-      htmlEnlace('Web de Ligas', 'Calendario, resultados y clasificación, sin entrar', d.ligas, true) +
+    return '<div class="lw-caja">' + htmlEnlace('Web de Konamigas', 'Competiciones e inscripciones, como las ve cualquiera', d.ligas, true) +
+      htmlEnlace('Inscripción', 'Para mandárselo a un equipo o a una jugadora que se apunta', d.inscripcion, false) +
       htmlEnlace('Portal de la jugadora', 'Donde entra ella con su correo', d.entrar, false) +
       '<div class="lw-buscar"><label for="lw-q"><b>Ver el área de una jugadora</b><small>Como la ve ella, solo para mirar</small></label>' +
       '<input type="search" id="lw-q" autocomplete="off" placeholder="Nombre o equipo" value="' + texto(q) + '"><div id="lw-res" aria-live="polite"></div></div></div>';

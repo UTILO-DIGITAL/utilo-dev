@@ -243,7 +243,7 @@ window.NUCLEO_MONTAJE = {
    "titulo": "Ligas",
    "icono": "<path d=\"M8 4h8v5a4 4 0 0 1-8 0z\"/><path d=\"M8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4\"/><path d=\"M12 13v4M9 20h6\"/>",
    "web": "konamigas/secciones/competicion.js",
-   "version": "33edfb21c3",
+   "version": "4d46ae8406",
    "perfiles": [
     "admin",
     "socio",
@@ -329,7 +329,7 @@ window.NUCLEO_MONTAJE = {
    "titulo": "Ajustes",
    "icono": "<path d=\"M4 7h10M18 7h2M4 17h4M12 17h8\"/><circle cx=\"16\" cy=\"7\" r=\"2\"/><circle cx=\"10\" cy=\"17\" r=\"2\"/>",
    "web": "konamigas/secciones/configuracion.js",
-   "version": "6e46fe6f95",
+   "version": "d2b98506c1",
    "perfiles": [
     "socio"
    ],
@@ -352,7 +352,7 @@ window.NUCLEO_MONTAJE = {
    "titulo": "La web",
    "icono": "<circle cx=\"12\" cy=\"12\" r=\"8.5\"/><path d=\"M3.5 12h17M12 3.5c2.6 2.4 3.8 5.3 3.8 8.5s-1.2 6.1-3.8 8.5c-2.6-2.4-3.8-5.3-3.8-8.5s1.2-6.1 3.8-8.5z\"/>",
    "web": "konamigas/secciones/laweb.js",
-   "version": "724f366219",
+   "version": "1082966a24",
    "perfiles": [
     "socio"
    ],
