@@ -4917,10 +4917,10 @@
    "tarea": "T1207",
    "titulo": "La ficha de una tarea se abre sin salir de Para mí",
    "pr": 869,
-   "commit": "e06bf49c",
-   "ultimo": "T1207: Casos de las demás fichas y pruebas al día",
+   "commit": "4d0fe80a",
+   "ultimo": "T1207: Un ID por caso de pantalla",
    "quien": "Javi Canela",
-   "fecha": "2026-12-31T15:09:21.230Z",
+   "fecha": "2026-12-31T15:15:37.586Z",
    "toca": [
     "utilo"
    ],
