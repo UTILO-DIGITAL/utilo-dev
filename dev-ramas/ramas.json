@@ -4909,9 +4909,9 @@
  },
  "bases": {
   "konamigas": {
-   "rama": "main y las ramas abiertas",
+   "rama": "T1197-plazas-inscripciones",
    "commit": "bee2fb7c",
-   "fecha": "2026-12-31T11:32:36.599Z",
+   "fecha": "2026-12-31T12:03:01.205Z",
    "migraciones": [
     "20261105150000_latido.sql",
     "20261105170000_acceso.sql",
@@ -5088,7 +5088,8 @@
     "20261229213000_permiso_grupo_capitanas.sql",
     "20261229213100_capitana_menor_grupo.sql",
     "20261229234500_hoy_equipos_margen.sql",
-    "20261230100000_mi_equipo_una_pagina.sql"
+    "20261230100000_mi_equipo_una_pagina.sql",
+    "20261231110000_plazas_sin_repetir.sql"
    ]
   },
   "utilo": {
