@@ -1863,10 +1863,14 @@
       function porPublicarYa(r) {
         return r.estado === 'Aprobada' && r.comprobar === 'lanzada' ? ' Si ya está publicada, pasa a Publicada en un par de minutos.' : '';
       }
+      /** T1202 · Las PR abiertas que se han enseñado, con su commit: solo esas se fusionan. */
+      function prsVistas(r) {
+        return ((r || {}).prs || []).filter(function (p) { return p.estado === 'abierta'; }).map(function (p) { return { url: p.url, sha: p.sha }; });
+      }
       function pedirAprobar(id, probar) {
         var a = aprob[id] = { paso: probar ? 'mirando' : 'aprobando', r: (aprob[id] || {}).r };
         if (abiertaId === id) pintarFicha();
-        return ctx.llamar('aprobar', [{ tarea: id, probar: !!probar }]).then(function (r) {
+        return ctx.llamar('aprobar', [probar ? { tarea: id, probar: true } : { tarea: id, probar: false, vistas: prsVistas(a.r) }]).then(function (r) {
           if (aprob[id] !== a) return;
           r = r || {};
           if (probar) { aprob[id] = { paso: r.puede ? 'confirmar' : 'no', r: r }; return; }
@@ -1918,11 +1922,11 @@
         return '<div class="bloque fcl' + (no.length || c.paso === 'no' ? ' fcl-off' : '') + '">' + h + '</div>';
       }
       function pedirClaude(id, probar) {
-        var c = claude[id] = { paso: probar ? 'comprobando' : 'lanzando' };
+        var c = claude[id] = { paso: probar ? 'comprobando' : 'lanzando', huella: (claude[id] || {}).huella };
         pintarFicha();
-        return ctx.llamar('lanzar_autonomo', [{ tarea: id, probar: !!probar }]).then(function (r) {
+        return ctx.llamar('lanzar_autonomo', [probar ? { tarea: id, probar: true } : { tarea: id, probar: false, huella: c.huella }]).then(function (r) {
           if (claude[id] !== c) return;
-          claude[id] = probar ? { paso: 'confirmar' } : { paso: 'lanzada', ver: (r && r.ver) || '', simulada: !!(r && r.simulada) };
+          claude[id] = probar ? { paso: 'confirmar', huella: (r && r.huella) || '' } : { paso: 'lanzada', ver: (r && r.ver) || '', simulada: !!(r && r.simulada) };
           if (!probar && ctx.abierta()) ctx.aviso(id + ': lanzado el agente autónomo.');
           if (!probar) return Promise.all([ctx.tablas.refrescar([T], true), abiertaId === id ? bitacora(id, true) : null]);
         }, function (e) {

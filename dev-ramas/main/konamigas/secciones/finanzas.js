@@ -819,7 +819,14 @@
           '<span class="ec5-pp-t"><b>' + texto(x.nombre) + '</b><b class="ec5-im">' + e(x.real) + '</b>' + ICO_IR + '</span>' +
           (con ? '<span class="ec5-b"><i class="' + (x.pasa ? 'ec5-mal' : '') + '" style="width:' + Math.min(100, Math.max(0, x.pct || 0)) + '%"></i></span><small><span>de ' + e(x.previsto) + '</span>' + queda(x) + '</small>'
             : ing ? '<small><span>Sin presupuesto</span></small>' : '') + '</button>' +
-          (ab ? '<div class="ec5-pd">' + x.cats.map(function (y) { return filaIr(' data-cat="' + texto(y.id) + '"', y.nombre, y.previsto > 0 ? 'de ' + e(y.previsto) : '', e(y.real)); }).join('') + '</div>' : '') + '</div>';
+          (ab ? '<div class="ec5-pd">' + x.cats.map(function (y) { return filaSub(y, queda); }).join('') + '</div>' : '') + '</div>';
+      }
+      /** T1215 · Una categoría dentro de su partida: con presupuesto, su propia barra y lo que queda; al tocarla, sus movimientos. */
+      function filaSub(y, queda) {
+        var e = function (n) { return euros(n, { sinCent: true }); };
+        if (!(y.previsto > 0)) return filaIr(' data-cat="' + texto(y.id) + '"', y.nombre, '', e(y.real));
+        return '<button type="button" class="ec5-pp ec5-ps" data-cat="' + texto(y.id) + '"><span class="ec5-pp-t"><b>' + texto(y.nombre) + '</b><b class="ec5-im">' + e(y.real) + '</b>' + ICO_IR + '</span>' +
+          '<span class="ec5-b"><i class="' + (y.pasa ? 'ec5-mal' : '') + '" style="width:' + Math.min(100, Math.max(0, y.real / y.previsto * 100)) + '%"></i></span><small><span>de ' + e(y.previsto) + '</span>' + queda(y) + '</small></button>';
       }
       function htmlResumen() {
         var e = function (n) { return euros(n, { sinCent: true }); };
@@ -891,8 +898,18 @@
         var m = M.mov.filter(function (x) { return x.ID === S.sel; })[0];
         return mandos + htmlHecho() + htmlEsperan() + marco(l, m ? fichaMovimiento(m) : '');
       }
+      /** T1215 · El camino del dinero: de quién sale, cuánto y a quién llega. Una cuenta lleva el icono del banco; una persona o un equipo, sus iniciales. */
+      function camino(m, d) {
+        var cuenta = function (id) { return { t: cue(id), i: ICO_BANCO }; };
+        var otro = { t: d.quien, i: texto(String(d.quien).split(/\s+/).filter(function (p) { return /^[A-ZÀ-Ý0-9]/i.test(p); }).slice(0, 2).map(function (p) { return p.charAt(0).toUpperCase(); }).join('')) };
+        var de = m.TIPO === 'Ingreso' ? otro : cuenta(m.ID_CUENTA), a = m.TIPO === 'Interno' ? cuenta(m.ID_CUENTA_DESTINO) : m.TIPO === 'Ingreso' ? cuenta(m.ID_CUENTA) : otro;
+        var punta = function (et, x) { return '<div class="ec5-cam-p"><i aria-hidden="true">' + x.i + '</i><span><small>' + et + '</small><b>' + texto(x.t) + '</b></span></div>'; };
+        var total = conIva(m.BASE, m.TIPO_IVA), con = String(m.TIPO_IVA) !== '0%' && m.TIPO !== 'Interno';
+        return '<section class="ec5-cam' + (m.TIPO === 'Ingreso' ? ' ec5-cam-en' : m.TIPO === 'Interno' ? ' ec5-cam-in' : '') + (m.BORRADO ? ' ec5-cam-x' : '') + '" aria-label="De quién a quién">' + punta('Sale de', de) +
+          '<div class="ec5-cam-v"><b>' + euros(total) + '</b>' + (m.TIPO === 'Interno' ? '' : '<small>' + (con ? euros(m.BASE) + ' y ' + euros(red(total - num(m.BASE))) + ' de IVA (' + texto(m.TIPO_IVA) + ')' : 'Sin IVA') + '</small>') + '</div>' + punta('Llega a', a) + '</section>';
+      }
       function fichaMovimiento(m) {
-        var b = !!m.BORRADO, total = conIva(m.BASE, m.TIPO_IVA), fac = M.ix.fac[m.ID_FACTURA], d = dicho(m), f0 = deIso(m.FECHA);
+        var b = !!m.BORRADO, fac = M.ix.fac[m.ID_FACTURA], d = dicho(m), f0 = deIso(m.FECHA);
         var tipo = m.TIPO === 'Interno' ? 'Entre cuentas' : m.TIPO === 'Ingreso' ? 'Entra' : 'Sale', conFac = m.TIPO === 'Gasto' && String(m.TIPO_IVA) !== '0%';
         // T1115 · Si no la pide Pendientes, es que se dijo «No hace falta» (de este cargo o de su proveedor).
         var pide = conFac && !fac && M.pend.some(function (p) { return p.QUE === 'Sin factura' && p.ID_MOVIMIENTO === m.ID; });
@@ -905,9 +922,8 @@
         return '<div class="aj5-fcab"><div><span class="aj5-cod">' + texto(tipo + (f0 ? ', ' + f0.getDate() + ' de ' + MESES[f0.getMonth()] + (String(f0.getFullYear()) === hoy().slice(0, 4) ? '' : ' de ' + f0.getFullYear()) : '')) + '</span><h2>' + texto(d.quien) + '</h2>' + (b ? pill('Borrado el ' + fecha(m.BORRADO, true), 'x') : '') + '</div>' +
             (b ? '' : '<button type="button" class="u-btn' + (falta(m) ? ' u-btn-accion' : '') + '" data-editar>' + (falta(m) ? 'Poner la categoría' : 'Editar el movimiento') + '</button>') + '</div>' +
           (b ? '<div class="aj5-toca"><span><b>Borrado: ' + texto(m.MOTIVO_BORRADO) + '</b>No cuenta en nada. Recuperado, vuelve a contar.</span><button type="button" class="u-btn" data-recuperar>Recuperar</button></div>' : '') +
-          ap('Importe', '', fila('Total', euros(total)) + (String(m.TIPO_IVA) !== '0%' ? fila('Sin IVA', euros(m.BASE)) + fila('IVA ' + texto(m.TIPO_IVA), euros(red(total - num(m.BASE)))) : fila('IVA', '0 %'))) +
-          ap('Datos', '', '<dl class="aj5-dl">' + [['Qué es', m.CONCEPTO === d.quien ? '' : m.CONCEPTO], [m.TIPO === 'Interno' ? 'De' : 'Cuenta', cue(m.ID_CUENTA)], ['A', m.TIPO === 'Interno' ? cue(m.ID_CUENTA_DESTINO) : ''],
-            [m.TIPO === 'Ingreso' ? 'Paga' : 'Cobra', ctr(m.ID_CONTRAPARTE) === d.quien || /^(externo|equipos)$/i.test(ctr(m.ID_CONTRAPARTE)) ? '' : ctr(m.ID_CONTRAPARTE)], ['Categoría', m.TIPO === 'Interno' ? '' : falta(m) ? 'Falta la categoría' : cat(m.ID_CATEGORIA)], ['Competición', m.TIPO === 'Interno' ? '' : comp(m.ID_COMPETICION)],
+          camino(m, d) +
+          ap('Datos', '', '<dl class="aj5-dl">' + [['Qué es', m.CONCEPTO === d.quien ? '' : m.CONCEPTO], [m.TIPO === 'Ingreso' ? 'Paga' : 'Cobra', ctr(m.ID_CONTRAPARTE) === d.quien || /^(externo|equipos)$/i.test(ctr(m.ID_CONTRAPARTE)) ? '' : ctr(m.ID_CONTRAPARTE)], ['Categoría', m.TIPO === 'Interno' ? '' : falta(m) ? 'Falta la categoría' : cat(m.ID_CATEGORIA)], ['Competición', m.TIPO === 'Interno' ? '' : comp(m.ID_COMPETICION)],
             ['Liga', M.ix.liga[m.ID_LIGA] ? M.ix.liga[m.ID_LIGA].NOMBRE : ''], ['Extraordinario', si(m.EXTRAORDINARIO) ? 'Sí: de una vez, aparte en el Histórico' : ''], ['Notas', m.NOTAS]].filter(function (x) { return x[1]; })
             .map(function (x) { return '<div><dt>' + x[0] + '</dt><dd>' + texto(x[1]) + '</dd></div>'; }).join('') + '</dl>') +
           (m.TIPO === 'Interno' ? '' : ap('Factura o ticket', fac || !conFac || b ? '' : pide ? 'falta' : 'no hace falta', papel)) +

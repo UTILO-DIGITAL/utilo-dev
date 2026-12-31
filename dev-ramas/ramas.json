@@ -4,10 +4,10 @@
    "tarea": "",
    "titulo": "Lo fusionado (aún no publicado)",
    "pr": null,
-   "commit": "1fea3a68",
-   "ultimo": "Merge pull request #872 from UTILO-DIGITAL/T1218-ancho-secciones",
+   "commit": "d5761483",
+   "ultimo": "Merge pull request #873 from UTILO-DIGITAL/T1215-dinero-y-capitana",
    "quien": "",
-   "fecha": "2026-12-31T21:05:29.523Z",
+   "fecha": "2026-12-31T22:09:43.934Z",
    "toca": [],
    "comun": false,
    "paginas": [
@@ -826,7 +826,9 @@
      "20261229170000_al_dia_persona.sql",
      "20261229223000_errores_sueltos.sql",
      "20261231122839_iva_y_devoluciones.sql",
-     "20261231122900_iva_y_devoluciones_reglas.sql"
+     "20261231122900_iva_y_devoluciones_reglas.sql",
+     "20261231170000_seguridad.sql",
+     "20261231180000_seguridad_analisis.sql"
     ]
    },
    "rama": "main"

@@ -6,6 +6,7 @@
  * y el color y la tinta, de cada equipo (COLORES). Las cifras son las de los dorsales de verdad (web/konamigas/dorsales).
  *
  *   KN_CAMISETA.dibujo({ hex, tinta, diseno, lado: 'f' | 'e', dorsal, mini })   el SVG, como texto. mini: para una lista.
+ *     capitana: con el brazalete en la manga (T1215).
  *   KN_CAMISETA.leer(texto)            el diseño de MODELOS.DISENO, limpio; vacío o roto, el de Konamigas sin sponsors.
  *   KN_CAMISETA.porCompeticion(filas)  de CAMISETAS_DISENOS: { ID de competición: diseño }.
  *   KN_CAMISETA.porModelo(filas)       lo mismo por modelo (con ID y DISENO: vale también MODELOS).
@@ -36,7 +37,7 @@
   var CUERPO = { f: 'M92 20 C98 45 142 45 148 20' + RESTO, e: 'M92 20 C104 28 136 28 148 20' + RESTO };
   var TAM = { S: 0.72, M: 1, L: 1.4 };
   var SITIOS = { f: ['alto', 'centro', 'bajo', 'manga'], e: ['cuello', 'debajo'] };
-  var MAX_SP = 6, SIN = '#6B6F96';
+  var MAX_SP = 6, SIN = '#6B6F96', BRAZALETE = ['#EAFF59', '#020252'];
   var nf = 0, puesto = false;
 
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return '&#' + c.charCodeAt(0) + ';'; }); }
@@ -129,6 +130,17 @@
     }).join('');
   }
 
+  /** T1215 · El brazalete, en su brazo izquierdo: por detrás se ve a la izquierda y por delante, a la derecha. Una cinta recta y
+   *  paralela al puño (12,92 a 42,110: 31 grados), entre el puño y la axila para que no le falte ninguna esquina; se recorta con
+   *  la manga, lleva su misma sombra y, encima, el contorno de la camiseta. La C es un trazo, no una letra: no depende de la fuente. */
+  function brazalete(l, ln, grosor) {
+    var id = 'kc-b' + (++nf), x = l === 'e', manga = 'M54 33 C40 40 26 64 12 92 L42 110 L60 88', giro = 'transform="translate(36 87.2) rotate(30.96)';
+    return '<clipPath id="' + id + '"><path d="' + manga + ' C60 70 58 52 54 33Z"/></clipPath><g class="kc-brazalete"' + (x ? '' : ' transform="translate(240 0) scale(-1 1)"') + '><g clip-path="url(#' + id + ')">' +
+      '<g ' + giro + '"><path d="M-40 -10.5h80v21h-80Z" fill="' + BRAZALETE[1] + '"/><path d="M-40 -7.8h80v15.6h-80Z" fill="' + BRAZALETE[0] + '"/></g><path d="M42 110 L60 88 L57 72 L36 106Z" fill="#000" opacity=".12"/></g>' +
+      '<path d="' + manga + '" fill="none" stroke="' + ln + '" stroke-width="' + grosor + '" stroke-linejoin="round"/>' +
+      '<path d="M3.6 -3 A4.3 4.3 0 1 0 3.6 3" fill="none" stroke="' + BRAZALETE[1] + '" stroke-width="3" ' + giro + (x ? '' : ' scale(-1 1)') + '"/></g>';
+  }
+
   function dibujo(o) {
     piezas();
     var hex = color(o.hex), sin = !hex, d = o.diseno || base(), l = o.lado === 'e' ? 'e' : 'f', mini = !!o.mini;
@@ -155,6 +167,7 @@
       else if (o.dorsal !== null) h += '<path d="M98 140h44" stroke="' + ti + '" stroke-width="11" stroke-dasharray="16 12"/>';
       if (!adj && !mini) h += pieza(d.e.debajo, d, 120, 214, 70, ti);
     }
+    if (o.capitana && !sin) h += brazalete(l, ln, mini ? 4 : 1.8);
     return '<span class="kc' + (sin ? ' kc-sin' : '') + '" aria-hidden="true">' + h + '</svg></span>';
   }
 

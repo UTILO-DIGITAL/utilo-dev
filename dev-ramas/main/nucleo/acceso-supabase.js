@@ -31,6 +31,16 @@
   // En el modo local, local.js pone C.supabaseLocal ({ url, clave, nombre }): el Supabase de npm run local.
   var ENTORNO = C.supabaseLocal ? 'local' : /\/dev-ramas?\//.test(location.pathname) ? 'dev' : 'prod';
   var RAMA = (/\/dev-ramas\/([^/]+)\//.exec(location.pathname) || [])[1] || '';     // T0441: la rama de dev-ramas/<rama>/
+  // T1202 · En producción, la app no se deja meter dentro de la página de otro (un botón invisible encima de «Aprobar»): se queda en
+  // blanco. GitHub Pages no deja mandar X-Frame-Options, así que se mira aquí.
+  if (ENTORNO === 'prod' && window.top && window.self && window.top !== window.self) {
+    var ajena = true;
+    try { ajena = window.top.location.origin !== location.origin; } catch (e) { /* de otro sitio: no se puede leer */ }
+    if (ajena) {
+      document.documentElement.style.display = 'none';
+      throw new Error('Esta app no se abre dentro de otra página.');
+    }
+  }
   var P = C.supabaseLocal || (M.supabase || {})[ENTORNO] || {};
   var URL_SB = String(P.url || '').replace(/\/+$/, '');
   var K = 'sb_' + (C.sesion || C.clave || 'negocio') + '_' + ENTORNO; // la sesión de este dispositivo; KANBAN.sesion (T1178), la de otra web del mismo sitio

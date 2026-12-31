@@ -84,7 +84,7 @@
 
   /** Los eventos que cuentan: con hora y sin los correos de NO_CUENTAN; del más antiguo al más reciente. */
   function filtrar(eventos, noCuentan) {
-    var fuera = {};
+    var fuera = Object.create(null); // T1202: lo que llega de una app son textos de cualquiera; con {}, una sección «constructor» rompía la página
     (noCuentan || []).forEach(function (c) { fuera[bajo(c)] = 1; });
     return (eventos || []).filter(function (e) { return e && ms(e.cuando) != null && e.correo && !fuera[bajo(e.correo)]; })
       .map(function (e) { var x = Object.assign({}, e); x.t = ms(e.cuando); x.correo = bajo(e.correo); return x; })
@@ -96,7 +96,7 @@
    * el id («ECONOMIA» al entrar por ella) no tapa el de verdad («Economía»), salga antes o después.
    */
   function titulos(ev) {
-    var m = {};
+    var m = Object.create(null);
     ev.forEach(function (e) {
       if (e.tipo === 'seccion' && e.seccion && e.que && (e.que !== e.seccion || !m[e.seccion])) m[e.seccion] = e.que;
     });
@@ -110,7 +110,7 @@
    * primer al último evento), la ruta de secciones (sin repetir seguidas) y cuántos avisos y errores. La más antigua primero.
    */
   function visitas(ev) {
-    var tit = titulos(ev), por = {}, orden = [];
+    var tit = titulos(ev), por = Object.create(null), orden = [];
     ev.forEach(function (e) {
       var k = e.correo + '|' + (e.sesion || '');
       var v = por[k];
@@ -135,7 +135,7 @@
 
   /** Lo que más se repite de una lista (null si está vacía); a igualdad, lo último que salió. */
   function moda(xs) {
-    var c = {}, mejor = null;
+    var c = Object.create(null), mejor = null;
     xs.forEach(function (x) { if (x == null || x === '') return; c[x] = (c[x] || 0) + 1; if (mejor === null || c[x] >= c[mejor]) mejor = x; });
     return mejor;
   }
@@ -145,10 +145,10 @@
    * los días en que entró (de los n), el aparato de siempre, lo que suele durar una visita (mediana) y su frase.
    */
   function personas(ev, ahora, n) {
-    var vs = visitas(ev), dias = diasHasta(ahora, n), por = {}, orden = [];
+    var vs = visitas(ev), dias = diasHasta(ahora, n), por = Object.create(null), orden = [];
     vs.forEach(function (v) {
       var p = por[v.correo];
-      if (!p) { p = por[v.correo] = { correo: v.correo, persona: '', perfil: '', ultima: 0, dias: {}, visitas: [] }; orden.push(p); }
+      if (!p) { p = por[v.correo] = { correo: v.correo, persona: '', perfil: '', ultima: 0, dias: Object.create(null), visitas: [] }; orden.push(p); }
       if (v.persona) p.persona = v.persona;
       if (v.perfil) p.perfil = v.perfil;
       p.ultima = Math.max(p.ultima, v.ultimo);
@@ -187,13 +187,13 @@
 
   /** Las secciones por días distintos en que se abrieron (y veces), y las del menú que nunca se han abierto. */
   function secciones(ev, n, menu) {
-    var tit = titulos(ev), por = {}, orden = [];
+    var tit = titulos(ev), por = Object.create(null), orden = [];
     ev.forEach(function (e) {
       if (e.tipo !== 'seccion') return;
       var s = nombreSeccion(e, tit);
       if (!s) return;
       var x = por[s];
-      if (!x) { x = por[s] = { titulo: s, veces: 0, dias: {} }; orden.push(x); }
+      if (!x) { x = por[s] = { titulo: s, veces: 0, dias: Object.create(null) }; orden.push(x); }
       x.veces++; x.dias[diaDe(e.t)] = 1;
     });
     var casi = Math.max(2, Math.round(n * 0.7));
@@ -211,14 +211,14 @@
    * espera; desde T0988 la app ya no las apunta, y esto quita las de antes.
    */
   function tropiezos(ev) {
-    var tit = titulos(ev), por = {}, orden = [], esperas = [], salidas = {};
+    var tit = titulos(ev), por = Object.create(null), orden = [], esperas = [], salidas = Object.create(null);
     ev.forEach(function (e) { if (e.tipo === 'salir') (salidas[e.correo] = salidas[e.correo] || []).push(e.t); });
     function conSalida(e) { return (salidas[e.correo] || []).some(function (t) { return t >= e.t - e.ms && t < e.t; }); }
     ev.forEach(function (e) {
       if (e.tipo === 'espera' && typeof e.ms === 'number') { if (!conSalida(e)) esperas.push(e); return; }
       if ((e.tipo !== 'aviso' && e.tipo !== 'error') || !e.que) return;
       var k = e.tipo + '|' + e.que, x = por[k];
-      if (!x) { x = por[k] = { tipo: e.tipo, que: e.que, veces: 0, dias: {}, ultima: 0, secciones: [] }; orden.push(x); }
+      if (!x) { x = por[k] = { tipo: e.tipo, que: e.que, veces: 0, dias: Object.create(null), ultima: 0, secciones: [] }; orden.push(x); }
       x.veces++; x.dias[diaDe(e.t)] = 1; x.ultima = Math.max(x.ultima, e.t);
       if (e.seccion) x.secciones.push(tit[e.seccion] || e.seccion);
     });
@@ -239,7 +239,7 @@
   function diaADia(ev, ahora) {
     var vs = visitas(ev);
     if (!vs.length) return [];
-    var por = {};
+    var por = Object.create(null);
     vs.forEach(function (v) { (por[v.dia] = por[v.dia] || []).push(v); });
     var ks = Object.keys(por).sort(), r = [];
     for (var d = ks[ks.length - 1]; ; ) {
@@ -283,7 +283,7 @@
       };
     }
     function cuenta(k) {
-      var es = xs[k], obj = OBJETIVO[k], por = {}, orden = [];
+      var es = xs[k], obj = OBJETIVO[k], por = Object.create(null), orden = [];
       es.forEach(function (e) {
         var s = e.seccion ? tit[e.seccion] || e.seccion : 'Al entrar';
         if (!por[s]) { por[s] = []; orden.push(s); }
@@ -312,7 +312,7 @@
    * cambiado primero), app, claude }.
    */
   function cambios(ev) {
-    var por = {}, orden = [], t = { app: 0, claude: 0 };
+    var por = Object.create(null), orden = [], t = { app: 0, claude: 0 };
     ev.forEach(function (e) {
       if (e.tipo !== 'cambio') return;
       var k = e.seccion || 'Otras', x = por[k];
@@ -442,7 +442,7 @@
   }
   /** Cómo se llama cada correo en Día a día: su nombre o, si dos cuentas tienen el mismo, con su perfil («Marta Canela (Equipo)»). */
   function nombres(ps) {
-    var n = {}, r = {};
+    var n = Object.create(null), r = Object.create(null);
     (ps || []).forEach(function (p) { var k = p.persona || p.correo; n[k] = (n[k] || 0) + 1; });
     (ps || []).forEach(function (p) { var k = p.persona || p.correo; r[p.correo] = n[k] > 1 ? k + ' (' + (p.perfil || p.correo) + ')' : k; });
     return r;

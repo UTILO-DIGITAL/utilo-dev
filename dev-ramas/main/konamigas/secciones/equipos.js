@@ -917,7 +917,7 @@
        *  lleva su competición, con el color del equipo. mini: para una lista (sin él, entera). */
       function camiseta(e, mini, j) {
         e = e || {};
-        return window.KN_CAMISETA.dibujo({ hex: e.COLOR_HEX, tinta: (M.ixColor[e.ID_COLOR] || {}).ESTAMPADO, diseno: M.disenos[e.ID_COMPETICION], lado: j ? 'e' : 'f', dorsal: j ? j.DORSAL : null, mini: mini });
+        return window.KN_CAMISETA.dibujo({ hex: e.COLOR_HEX, tinta: (M.ixColor[e.ID_COLOR] || {}).ESTAMPADO, diseno: M.disenos[e.ID_COMPETICION], lado: j ? 'e' : 'f', dorsal: j ? j.DORSAL : null, mini: mini, capitana: !!j && !!e.ID_CAPITANA && j.ID_JUGADORA === e.ID_CAPITANA });
       }
       function camisetaJ(j, mini) { return camiseta(M.ixEq[j.ID_INSCRIPCION_EQUIPO], mini, j); }
       function wa(tel, msg, etq) {
@@ -1142,7 +1142,7 @@
             casilla(e.ID, '', 'GRUPO_CREADO', e.GRUPO_CREADO, 'En el grupo de capitanas de WhatsApp') + casilla(e.ID, '', 'EN_XPORTY', e.EN_XPORTY, 'Dado de alta en Xporty', 'Hasta sep. 2027')) : '') +
           ap('Jugadoras', pl.length + (SOCIO && pl.length ? '; ' + conCami + ' con camiseta' : ''), (pl.length ? '<div class="eq5-vest">' + pl.map(function (j) {
             var c = SOCIO ? String(j.CAMISETA_ESTADO || '') : '';
-            var bajo = [j.ID_JUGADORA === e.ID_CAPITANA ? '<small>Capitana</small>' : '', !j.DORSAL ? '<small class="eq5-pr">Sin dorsal</small>' : c && !/Entregada/.test(c) ? '<small class="eq5-pr">' + texto(c) + '</small>' : '',
+            var bajo = [j.ID_JUGADORA === e.ID_CAPITANA ? '<small class="eq5-capi">Capitana</small>' : '', !j.DORSAL ? '<small class="eq5-pr">Sin dorsal</small>' : c && !/Entregada/.test(c) ? '<small class="eq5-pr">' + texto(c) + '</small>' : '',
               SOCIO && j.DESDE && j.DESDE > (M.temp ? M.temp.FECHA_INICIO : '') && diasEntre(j.DESDE, h) < 60 ? '<small>Desde ' + texto(fecha(j.DESDE, true)) + '</small>' : ''].join('');
             return '<' + (SOCIO ? 'button type="button" data-ir-j="' + texto(j.ID) + '"' : 'div') + ' class="eq5-jug">' + camiseta(e, false, j) + '<span>' + texto(j.NOMBRE) + (j.DORSAL ? '<span class="u-oculto">, dorsal ' + texto(j.DORSAL) + '</span>' : '') + '</span>' + bajo + '</' + (SOCIO ? 'button' : 'div') + '>';
           }).join('') + '</div>' : '<p class="aj5-nota">Aún no se ha inscrito ninguna.</p>')) +

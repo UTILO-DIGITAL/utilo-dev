@@ -425,8 +425,9 @@
   function prDe(docs) {
     var r = null;
     String(docs || '').split('\n').forEach(function (l) {
-      var m = /^\s*PR\b[^#\n]*#(\d+)\s*:?\s*(https?:\/\/\S+)/.exec(l);
-      if (m) r = { numero: Number(m[1]), url: m[2] };
+      // T1202: solo una PR de GitHub, y el número, el de su dirección (no el que ponga delante).
+      var m = /^\s*PR\b[^#\n]*#\d+\s*:?\s*(https:\/\/github\.com\/[\w.-]+\/[\w.-]+\/pull\/(\d+))(?![\w\/-])/.exec(l);
+      if (m) r = { numero: Number(m[2]), url: m[1] };
     });
     return r;
   }
@@ -701,7 +702,7 @@
         var a = aprob[String(t.ID)] || {};
         if (a.paso === 'mirando') return 'Mirando la PR…';
         if (a.paso === 'aprobando') return 'Aprobando…';
-        if (a.paso === 'confirmar') return a.pr ? '¿Fusionar la PR #' + a.pr + '? Sí' : '¿Aprobarla? Sí';
+        if (a.paso === 'confirmar') return a.vistas && a.vistas.length > 1 ? '¿Fusionar sus ' + a.vistas.length + ' PR? Sí' : a.pr ? '¿Fusionar la PR ' + a.pr + '? Sí' : '¿Aprobarla? Sí';
         return prDe(t.DOCUMENTOS_RELEVANTES) ? 'Aprobar y fusionar' : 'Aprobar';
       }
 
@@ -1224,14 +1225,15 @@
               r = r || {};
               if (!r.puede) { delete aprob[id]; if (ctx.abierta()) ctx.aviso('Aún no se puede aprobar ' + id + ': ' + (r.motivos || []).join('; ') + '.'); return; }
               var abiertas = (r.prs || []).filter(function (p) { return p.estado === 'abierta'; });
-              aprob[id] = { paso: 'confirmar', pr: abiertas.length === 1 ? abiertas[0].numero : 0 };
+              aprob[id] = { paso: 'confirmar', vistas: abiertas.map(function (p) { return { url: p.url, sha: p.sha }; }),
+                pr: abiertas.length === 1 ? (abiertas[0].repo && abiertas[0].repo !== 'utilo-apps' ? 'de ' + abiertas[0].repo + ' ' : '') + '#' + abiertas[0].numero : '' };
             }, function (e) {
               var por = /^No se puede aprobar T\d+: (.*?)\.?$/.exec(String(e.message).replace(/^\w+:\s*/, ''));
               fallo(por ? '' : 'No se ha podido mirar la PR: ')(por ? { message: 'Aún no se puede aprobar ' + id + ': ' + por[1] + '.' } : e);
             }).then(function () { if (ctx.abierta()) pintar(); });
           }
-          aprob[id] = { paso: 'aprobando', pr: a.pr }; pintar();
-          return ctx.llamar('aprobar', [{ tarea: id, probar: false }]).then(function (r) {
+          aprob[id] = { paso: 'aprobando', pr: a.pr, vistas: a.vistas }; pintar();
+          return ctx.llamar('aprobar', [{ tarea: id, probar: false, vistas: a.vistas }]).then(function (r) {
             r = r || {};
             var n = r.fusionadas || 0;
             return hecho(id + ' aprobada' + (n ? ' y ' + (n === 1 ? 'su PR, fusionada' : 'sus ' + n + ' PR, fusionadas') : '') + '. Su sesión hace los pasos finales sola.' +

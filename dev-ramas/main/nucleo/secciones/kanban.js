@@ -205,7 +205,7 @@
           return n === 'ASIGNADO' ? (String(t.ASIGNADO || '').trim() || 'Sin asignar') : String(t[n] == null ? '' : t[n]).trim();
         }).filter(String);
         var x = [];
-        if (t.ESTADO === CERRADA) { if (t.FECHA_CIERRE) x.push('<div class="x">' + texto(etiqueta('FECHA_CIERRE')) + ' ' + fechaEs(t.FECHA_CIERRE) + '</div>'); }
+        if (t.ESTADO === CERRADA) { if (t.FECHA_CIERRE) x.push('<div class="x">' + texto(etiqueta('FECHA_CIERRE') + ' ' + fechaEs(t.FECHA_CIERRE)) + '</div>'); }
         else {
           var d = dias(t.DEADLINE);
           if (d !== null) x.push('<div class="x' + (d < 0 ? ' venc' : '') + '">' + (d < 0 ? 'Vencida: ' : d === 0 ? 'Vence hoy: ' : 'Vence el ') + fechaEs(t.DEADLINE) + '</div>');
