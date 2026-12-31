@@ -4081,10 +4081,10 @@
    "tarea": "T1197",
    "titulo": "Aclarar las plazas en Inscripciones de Konamigas",
    "pr": 862,
-   "commit": "e20a87e9",
-   "ultimo": "T1197: En DEV, una liga con una noche de cada y la Sénior con sus plazas",
+   "commit": "d5268033",
+   "ultimo": "T1197: Las noches de la liga de DEV, a otra hora que la Sénior",
    "quien": "Javi Canela",
-   "fecha": "2026-12-31T12:43:05.712Z",
+   "fecha": "2026-12-31T12:45:51.336Z",
    "toca": [
     "konamigas"
    ],
