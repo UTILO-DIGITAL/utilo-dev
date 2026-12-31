@@ -368,16 +368,36 @@
   function guardarLocal(k, v) { try { localStorage.setItem(CLAVE + k, JSON.stringify(v)); } catch (e) {} }
   /** Lo de mi_area(): al momento lo guardado (si hay) y después lo de la base. Lo comparten Partidos, Equipo y el Perfil. */
   function clave(ctx) { return String(ctx.personaId || ctx.correo || ctx.persona || ''); }
+  /** T1190 · Quién ha entrado en este momento ('' si no se sabe; null si ha salido, también en otra pestaña). */
+  function quien() {
+    var U = typeof window !== 'undefined' && window.UG, D = U && window.DIRECCIONES;
+    if (!U || !U.correo) return '';
+    return D && D.sesion && !D.sesion() ? null : String(U.correo() || '').toLowerCase();
+  }
+  /** T1190 · Se llama al pedir algo a la base; lo que devuelve dice, al llegar la respuesta, si sigue siendo de quien la pidió. Si ha
+   *  salido o ha entrado otra persona, esa respuesta no se guarda ni se pinta. */
+  var salidas = 0;
+  function vigente() {
+    var n = salidas, q = quien();
+    return function () { return n === salidas && q === quien(); };
+  }
+  /** T1190 · Al salir: nada suyo en el dispositivo ni en memoria, y lo que esté por llegar ya no vale. */
+  function olvidar() {
+    salidas++;
+    ULTIMO = {};
+    try { Object.keys(localStorage).forEach(function (k) { if (k.indexOf(CLAVE) === 0) localStorage.removeItem(k); }); } catch (e) { /* sin guardar */ }
+  }
   /** Guarda lo que ha dado la base (mi_area o asistencia_decir) para Partidos, Equipo y el Perfil. */
   function poner(ctx, d) { var k = clave(ctx); ULTIMO[k] = { t: Date.now(), d: d }; guardarLocal(k, { d: d }); return d; }
   /** Lo de mi_area(): al momento lo guardado (si hay) y después lo de la base. Lo comparten Partidos, Equipo y el Perfil.
    *  forzar: a la base aunque lo de hace un momento valga (un cambio en directo). */
   function pedir(ctx, cada, forzar) {
-    var k = clave(ctx);
+    var k = clave(ctx), vale = vigente();
     var g = ULTIMO[k] || leerLocal(k);
     if (g && cada && !forzar) cada(g.d, true);
     if (!forzar && ULTIMO[k] && Date.now() - ULTIMO[k].t < 20000) return Promise.resolve(ULTIMO[k].d);
     return ctx.llamar('mi_area', [{}]).then(function (d) {
+      if (!vale()) return null;
       poner(ctx, d);
       if (cada) cada(d, false);
       return d;
@@ -403,10 +423,13 @@
     return enviar(ctx, S, id, voy, pintar);
   }
   function enviar(ctx, S, id, voy, pintar) {
+    var n = salidas, vale = vigente();
     S.enviando = true;
     return ctx.llamar('asistencia_decir', [{ partido: id, voy: voy }]).then(function (d) {
+      if (n !== salidas) return null; // T1190: ya se ha olvidado; S puede ser de otra persona
       var cola = S.cola || [], sig, q;
       S.enviando = false;
+      if (!vale()) { S.cola = null; S.antes = null; return null; }
       while ((sig = cola.shift())) {
         q = (d && d.partidos || []).filter(function (x) { return x.id === sig.id; })[0];
         if (q && q.asistencia && q.asistencia.puedo && q.asistencia.yo !== sig.voy) return enviar(ctx, S, sig.id, sig.voy, pintar);
@@ -416,6 +439,7 @@
       pintar(d);
       return d;
     }, function (e) {
+      if (n !== salidas) return null;
       var antes = S.antes || {};
       S.enviando = false;
       S.cola = null;
@@ -442,7 +466,7 @@
     larga: larga, media: media, sinCalendario: sinCalendario, numeros: numeros, htmlPartidos: htmlPartidos, htmlFicha: htmlFicha,
     htmlRival: htmlRival, htmlTu: htmlTu, pedir: pedir, texto: texto,
     respuesta: respuesta, cuantas: cuantas, marcar: marcar, recordatorio: recordatorio, htmlRecordar: htmlRecordar, htmlVas: htmlVas,
-    htmlQuien: htmlQuien, lista: lista, poner: poner, decir: decir, enDirecto: enDirecto,
+    htmlQuien: htmlQuien, lista: lista, poner: poner, decir: decir, enDirecto: enDirecto, olvidar: olvidar,
     historia: historia, compartible: compartible, misTemporadas: misTemporadas,
     voz: voz, ella: function () { return ELLA; }
   };
