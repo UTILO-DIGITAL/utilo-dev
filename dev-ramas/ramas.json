@@ -5939,9 +5939,9 @@
    ]
   },
   "utilo": {
-   "rama": "T1200-iva-y-reembolsos",
-   "commit": "c6f14695",
-   "fecha": "2026-12-31T12:47:32.966Z",
+   "rama": "T1202-seguridad-utilo",
+   "commit": "1fea3a68",
+   "fecha": "2026-12-31T21:15:36.182Z",
    "migraciones": [
     "20261105150000_latido.sql",
     "20261105170000_acceso.sql",
@@ -6028,7 +6028,9 @@
     "20261229170000_al_dia_persona.sql",
     "20261229223000_errores_sueltos.sql",
     "20261231122839_iva_y_devoluciones.sql",
-    "20261231122900_iva_y_devoluciones_reglas.sql"
+    "20261231122900_iva_y_devoluciones_reglas.sql",
+    "20261231170000_seguridad.sql",
+    "20261231180000_seguridad_analisis.sql"
    ]
   },
   "telas": {
