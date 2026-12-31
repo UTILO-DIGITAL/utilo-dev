@@ -1796,12 +1796,29 @@ body.u-nuevo .card .tb-manana { margin-left: var(--e3); align-self: center; }
     margin: 0; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; border-radius: 18px 18px 0 0; }
   body.u-nuevo #n-sec .u-velo > .u-ventana,
   body.u-nuevo #n-sec .fv-velo > .kb-ficha { padding-bottom: env(safe-area-inset-bottom, 0px); }
-  body.u-nuevo #n-sec .fv-velo > .kb-ficha { padding-top: 14px; }
+  /* T1207 · La barra de arriba, desde el borde y con el tirador dentro (sin una franja clara encima por la que asomaba lo que se
+     bajaba), en una línea que no se va: el ID, su sesión y la ✕. Al editar, «‹ Volver a la ficha», que es un paso atrás. */
+  body.u-nuevo #n-sec .fv-velo > .kb-ficha:not(:has(> .barra)) { padding-top: 14px; }
+  body.u-nuevo #n-sec .fv-velo > .kb-ficha > .barra { display: flex; align-items: center; gap: var(--e2); padding: 16px var(--e4) var(--e2); }
+  body.u-nuevo #n-sec .fv-velo > .kb-ficha > .barra > .n { display: block; color: var(--color-sobre-principal); opacity: .85; font: 600 var(--letra-m)/1.6 var(--fuente-titulos); font-variant-numeric: tabular-nums; }
+  body.u-nuevo #n-sec .fv-velo > .kb-ficha > .barra .volver { width: auto; padding: 0 var(--e2) 0 0; background: none; color: var(--color-sobre-principal); }
+  body.u-nuevo #n-sec .fv-velo > .kb-ficha > .barra .fses, body.u-nuevo #n-sec .fv-velo > .kb-ficha > .barra .volver[data-cerrar] { background: color-mix(in srgb, var(--color-sobre-principal) 14%, transparent); color: var(--color-sobre-principal); border-radius: 22px; }
+  body.u-nuevo #n-sec .fv-velo > .kb-ficha > .barra .fses { padding: 0 var(--e4) 0 var(--e3); }
+  body.u-nuevo #n-sec .fv-velo > .kb-ficha > .barra .volver[data-cerrar] { position: relative; order: 1; flex: none; justify-content: center; width: 44px; padding: 0; }
+  body.u-nuevo #n-sec .fv-velo > .kb-ficha > .barra > .n + .volver[data-cerrar]:last-child { margin-left: auto; }
+  body.u-nuevo #n-sec .fv-velo > .kb-ficha > .barra .volver[data-cerrar] svg { display: none; }
+  body.u-nuevo #n-sec .fv-velo > .kb-ficha > .barra .volver[data-cerrar] .fx-x { display: block; width: 22px; height: 22px; }
+  body.u-nuevo #n-sec .fv-velo > .kb-ficha > .barra .volver[data-cerrar] > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  body.u-nuevo #n-sec .fv-velo > .kb-ficha > .barra + .cab { padding-top: 0; }
+  body.u-nuevo #n-sec .fv-velo > .kb-ficha > .barra:has(> .n) + .cab .id > .n { display: none; }
+  body.u-nuevo #n-sec .fv-velo > .kb-ficha > .barra:has(> .n) + .cab .id:not(:has(> :not(.n))) { display: none; }
   body.u-nuevo .u-aviso, body.u-nuevo .cm6-deshacer { bottom: max(calc(86px + env(safe-area-inset-bottom, 0px)), calc(var(--alto-pie, 0px) + var(--e2))); width: max-content; max-width: calc(100vw - 2 * var(--e4)); box-sizing: border-box; } /* encima de la barra: con «Deshacer» dura 8 segundos */
   body.u-nuevo #n-sec .u-velo > .u-ventana::before,
-  body.u-nuevo #n-sec .fv-velo > .kb-ficha::before,
+  body.u-nuevo #n-sec .fv-velo > .kb-ficha:not(:has(> .barra))::before,
+  body.u-nuevo #n-sec .fv-velo > .kb-ficha > .barra::before,
   body.u-nuevo #n-sec #alta-velo > #alta-form::before,
   body.u-nuevo #n-sec .aj5-con > .aj5-ficha:has(> .aj5-volver)::before { content: ""; position: absolute; z-index: 4; top: 6px; left: calc(50% - 20px); width: 40px; height: 5px; margin: 0; border-radius: 3px; background: var(--linea-caja, var(--color-linea)); }
+  body.u-nuevo #n-sec .fv-velo > .kb-ficha > .barra::before { background: color-mix(in srgb, var(--color-sobre-principal) 45%, transparent); }
   body.u-nuevo #n-sec .u-velo > .u-ventana.n-media:not(.n-llena),
   body.u-nuevo #n-sec .fv-velo > .kb-ficha.n-media:not(.n-llena),
   body.u-nuevo #n-sec .aj5-con > .aj5-ficha.n-media:not(.n-llena):has(> .aj5-volver) { max-height: 68vh; max-height: 68dvh; }

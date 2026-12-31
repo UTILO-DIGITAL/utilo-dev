@@ -15,7 +15,7 @@ window.NUCLEO_MONTAJE = {
    "titulo": "Hoy",
    "icono": "<circle cx=\"12\" cy=\"12\" r=\"4\"/><path d=\"M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4\"/>",
    "web": "nucleo/secciones/listado.js",
-   "version": "f0d9340146",
+   "version": "7f9809293c",
    "perfiles": "todos",
    "config": {
     "TABLA": "SEGUIMIENTO",
@@ -263,7 +263,7 @@ window.NUCLEO_MONTAJE = {
        "reunion_mensaje",
        "reunion_mensaje_guardar"
       ],
-      "version": "7f9f0d79a8"
+      "version": "0c4cb49e03"
      }
     ],
     "GUARDAR": "solo",
@@ -481,7 +481,7 @@ window.NUCLEO_MONTAJE = {
        "interesado_volver"
       ],
       "abierta": true,
-      "version": "60c337213d"
+      "version": "2294a5194f"
      },
      {
       "tabla": "FERIAS",
@@ -715,7 +715,7 @@ window.NUCLEO_MONTAJE = {
    "titulo": "Marcas",
    "icono": "<circle cx=\"9\" cy=\"8\" r=\"3.5\"/><path d=\"M2.5 20c.8-3.5 3.4-5.5 6.5-5.5s5.7 2 6.5 5.5M16 4.5a3.5 3.5 0 0 1 0 7M18.5 14.8c1.6.9 2.6 2.6 3 5.2\"/>",
    "web": "nucleo/secciones/listado.js",
-   "version": "f0d9340146",
+   "version": "7f9809293c",
    "perfiles": "todos",
    "config": {
     "TABLA": "MARCAS",
@@ -1893,7 +1893,7 @@ window.NUCLEO_MONTAJE = {
       "api": [
        "telas_recomendar"
       ],
-      "version": "ba0fda8a20"
+      "version": "5fa7c80f2b"
      },
      {
       "titulo": "Tus equivalentes",
@@ -1914,7 +1914,7 @@ window.NUCLEO_MONTAJE = {
        "TIPOS_PRECIO",
        "BASES"
       ],
-      "version": "6e23ca43dc"
+      "version": "dad2be9e34"
      },
      {
       "titulo": "Nueva tarea",
@@ -2293,7 +2293,7 @@ window.NUCLEO_MONTAJE = {
    "titulo": "Mis telas",
    "icono": "<path d=\"M4 5h12a3 3 0 0 1 0 6H8a3 3 0 0 0 0 6h12\"/><path d=\"M4 5v14\"/>",
    "web": "nucleo/secciones/listado.js",
-   "version": "f0d9340146",
+   "version": "7f9809293c",
    "perfiles": [
     "equipo"
    ],
@@ -3113,7 +3113,7 @@ window.NUCLEO_MONTAJE = {
       "refs": {
        "ID_ESTADO": "ESTADOS_TELA"
       },
-      "version": "37d9aa48e5"
+      "version": "807d0c8188"
      },
      {
       "titulo": "Ver en ambientes",
@@ -3126,7 +3126,7 @@ window.NUCLEO_MONTAJE = {
        }
       ],
       "falta": "Pon una foto de la tela para verla en ambientes.",
-      "version": "5bd33b9fba"
+      "version": "5c146ab88e"
      },
      {
       "titulo": "Portada en el catálogo",
@@ -3139,7 +3139,7 @@ window.NUCLEO_MONTAJE = {
         "vacio": false
        }
       ],
-      "version": "ac418f994c"
+      "version": "5af68568a9"
      },
      {
       "titulo": "Confirmar dibujo y color",
@@ -3158,7 +3158,7 @@ window.NUCLEO_MONTAJE = {
         ]
        }
       ],
-      "version": "081348d5c4"
+      "version": "e12c83a586"
      },
      {
       "titulo": "Parecidas",
@@ -3178,7 +3178,7 @@ window.NUCLEO_MONTAJE = {
        "TIPOS_PRECIO",
        "BASES"
       ],
-      "version": "6e23ca43dc"
+      "version": "dad2be9e34"
      },
      {
       "titulo": "Hacer oferta",
@@ -3381,7 +3381,7 @@ window.NUCLEO_MONTAJE = {
    "titulo": "Hacer oferta",
    "icono": "<rect x=\"5\" y=\"3\" width=\"14\" height=\"18\" rx=\"2\"/><path d=\"M8 7h8\"/><path d=\"M8 11h.01M12 11h.01M16 11h.01M8 15h.01M12 15h.01M16 15h.01M8 18h.01M12 18h4\"/>",
    "web": "telas/secciones/precio.js",
-   "version": "de77c8aaa7",
+   "version": "3c92a6ae7c",
    "perfiles": [
     "equipo"
    ],
@@ -3410,7 +3410,7 @@ window.NUCLEO_MONTAJE = {
    "titulo": "Catálogo",
    "icono": "<rect x=\"3\" y=\"3\" width=\"7\" height=\"7\" rx=\"1\"/><rect x=\"14\" y=\"3\" width=\"7\" height=\"7\" rx=\"1\"/><rect x=\"3\" y=\"14\" width=\"7\" height=\"7\" rx=\"1\"/><rect x=\"14\" y=\"14\" width=\"7\" height=\"7\" rx=\"1\"/>",
    "web": "telas/secciones/catalogo.js",
-   "version": "822b087c95",
+   "version": "c2869b1692",
    "perfiles": [
     "equipo"
    ],
@@ -3438,7 +3438,7 @@ window.NUCLEO_MONTAJE = {
    "titulo": "Historial",
    "icono": "<rect x=\"4\" y=\"4\" width=\"16\" height=\"16\" rx=\"2\"/><path d=\"M8 9l2 2 4-4M8 15h8\"/>",
    "web": "nucleo/secciones/listado.js",
-   "version": "f0d9340146",
+   "version": "7f9809293c",
    "perfiles": "todos",
    "config": {
     "TABLA": "SEGUIMIENTO",
@@ -3865,7 +3865,7 @@ window.NUCLEO_MONTAJE = {
    "titulo": "Proveedores",
    "icono": "<path d=\"M3 7l9-4 9 4v10l-9 4-9-4z\"/><path d=\"M3 7l9 4 9-4M12 11v10\"/>",
    "web": "nucleo/secciones/listado.js",
-   "version": "f0d9340146",
+   "version": "7f9809293c",
    "perfiles": [
     "equipo"
    ],
@@ -4610,7 +4610,7 @@ window.NUCLEO_MONTAJE = {
    "titulo": "Ferias",
    "icono": "<rect x=\"3\" y=\"5\" width=\"18\" height=\"16\" rx=\"2\"/><path d=\"M3 10h18M8 3v4M16 3v4\"/>",
    "web": "nucleo/secciones/listado.js",
-   "version": "f0d9340146",
+   "version": "7f9809293c",
    "perfiles": [
     "equipo"
    ],
@@ -4890,7 +4890,7 @@ window.NUCLEO_MONTAJE = {
    "titulo": "Documentos",
    "icono": "<path d=\"M6 3h8l4 4v14H6z\"/><path d=\"M14 3v4h4M9 12h6M9 16h6\"/>",
    "web": "nucleo/secciones/listado.js",
-   "version": "f0d9340146",
+   "version": "7f9809293c",
    "perfiles": [
     "equipo"
    ],
@@ -5020,7 +5020,7 @@ window.NUCLEO_MONTAJE = {
    "titulo": "Referentes",
    "icono": "<path d=\"M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z\"/>",
    "web": "nucleo/secciones/listado.js",
-   "version": "f0d9340146",
+   "version": "7f9809293c",
    "perfiles": [
     "equipo"
    ],
@@ -5178,7 +5178,7 @@ window.NUCLEO_MONTAJE = {
    "titulo": "Pedidos",
    "icono": "<path d=\"M9 4h6v3H9z\"/><path d=\"M7 5.5H5v15h14v-15h-2M8.5 11.5h7M8.5 15.5h5\"/>",
    "web": "nucleo/secciones/economia.js",
-   "version": "81811fcecd",
+   "version": "c35b6dde5e",
    "perfiles": [
     "equipo"
    ],
@@ -5307,7 +5307,7 @@ window.NUCLEO_MONTAJE = {
    "titulo": "Economía",
    "icono": "<circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M15.5 8.6a4 4 0 1 0 0 6.8M7.5 10.5h6M7.5 13.5h6\"/>",
    "web": "nucleo/secciones/economia.js",
-   "version": "81811fcecd",
+   "version": "c35b6dde5e",
    "perfiles": [
     "equipo"
    ],
@@ -5511,7 +5511,7 @@ window.NUCLEO_MONTAJE = {
    "titulo": "Ajustes",
    "icono": "<path d=\"M4 7h9M17 7h3M4 17h3M11 17h9\"/><circle cx=\"15\" cy=\"7\" r=\"2\"/><circle cx=\"9\" cy=\"17\" r=\"2\"/>",
    "web": "nucleo/secciones/ajustes.js",
-   "version": "7e44edcdfd",
+   "version": "2500ce937f",
    "perfiles": [],
    "config": {
     "BLOQUES": [
@@ -5819,7 +5819,7 @@ window.NUCLEO_MONTAJE = {
       "id": "TUS_AJUSTES",
       "titulo": "Ajustes",
       "web": "telas/ajustes/inicio.js",
-      "v": "4462683d59",
+      "v": "da9bb5284f",
       "inicio": true
      }
     ],
@@ -6316,7 +6316,7 @@ window.NUCLEO_MONTAJE = {
    "titulo": "QR para imprimir",
    "icono": "<rect x=\"3\" y=\"3\" width=\"7\" height=\"7\" rx=\"1\"/><rect x=\"14\" y=\"3\" width=\"7\" height=\"7\" rx=\"1\"/><rect x=\"3\" y=\"14\" width=\"7\" height=\"7\" rx=\"1\"/><path d=\"M14 14h3v3h-3zM21 14v7h-4\"/>",
    "web": "telas/secciones/qr.js",
-   "version": "2bd20c326e",
+   "version": "fb3cfcd594",
    "perfiles": [
     "equipo"
    ],
@@ -6727,7 +6727,7 @@ window.NUCLEO_MONTAJE = {
   ],
   "texto": "Por nombre, contacto, ciudad, zona, composición, referencia del proveedor o código (bor41 es BOR-004-01).",
   "placeholder": "Busca una marca, una persona, una ciudad o un código",
-  "version": "0ba02c51a8"
+  "version": "a260314985"
  },
  "esquema": {
   "zona": "Europe/Madrid",

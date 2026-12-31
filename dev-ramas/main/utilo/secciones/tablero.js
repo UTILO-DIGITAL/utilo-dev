@@ -47,6 +47,8 @@
   var RAIZ = (function () { var s = typeof document !== 'undefined' && document.currentScript && document.currentScript.src; return s ? s.replace(/utilo\/secciones\/[^/]*$/, '') : '../../'; })();
   var VERSION = (function () { var s = typeof document !== 'undefined' && document.currentScript && document.currentScript.src; var m = s && /[?&]v=([^&]+)/.exec(s); return m ? m[1] : '1'; })();
   var ICO_VOLVER = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>';
+  /** T1207 · La ✕ del móvil: ahí la ficha es una hoja y su barra lleva el ID y la ✕ (estilos/nucleo-2.css); en el ordenador, «‹ Volver a …». */
+  var ICO_X = '<svg class="fx-x" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17"/></svg>';
   // T1195 · El globo de la sesión, el mismo que en Para mí (T1040).
   var ICO_SESION = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg>';
   var ICO_FILTROS = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4"/></svg>';
@@ -1931,6 +1933,7 @@
         fv.classList.remove('abierto');
         document.documentElement.classList.remove('fv-abierta');
         urlFicha('');
+        if (ctx.quitarFondo) ctx.quitarFondo(); // T1207
       }
       function urlFicha(id) {
         try {
@@ -2173,10 +2176,10 @@
         // T0466: qué le falta para llegar a producción y con qué botón (lo calcula entregar.js al fusionar y al publicar).
         var publicar = t.ESTADO === 'Aprobada' ? htmlPorPublicar(t) : '';
         caja.innerHTML =
-          '<div class="barra"><button type="button" class="volver" data-cerrar>' + ICO_VOLVER + texto(vieneDe ? 'Volver a ' + vieneDe.titulo : 'Volver al tablero') + '</button></div>' +
-          '<div class="cab"><div class="id"><span class="n">' + texto(id) + '</span>' +
+          '<div class="barra"><span class="n" aria-hidden="true">' + texto(id) + '</span><button type="button" class="volver" data-cerrar>' + ICO_VOLVER + ICO_X + '<span>' + texto(vieneDe ? 'Volver a ' + vieneDe.titulo : 'Volver al tablero') + '</span></button>' +
             // T1195 · Su sesión de Claude, en toda tarea que la tenga y en cualquier estado (como el globo de Para mí).
             (sesionDe(t) ? '<a class="fses" ' + irSesion(sesionDe(t)) + ' title="Abrir su sesión en Claude" aria-label="Abrir la sesión de ' + texto(id) + ' en Claude">' + ICO_SESION + 'Su sesión</a>' : '') + '</div>' +
+          '<div class="cab"><div class="id"><span class="n">' + texto(id) + '</span></div>' +
             (ab('TITULO') ? '<h1 id="kb-f-tit" class="fed-abierto">' + control(t, 'TITULO') + '</h1>' : '<h1 id="kb-f-tit"' + pulsa(t, 'TITULO') + '>' + texto(t.TITULO) + '</h1>') + '</div>' +
           '<div class="fmeta">' + tags.join('') + '</div>' + estado +
           publicar + (motivo.length ? '<div class="bloque">' + motivo.join('') + '</div>' : '') + revision + htmlGithub(t) +
@@ -2222,8 +2225,10 @@
         pintarFiltros(); pintarTablero();
         var pedida = new URLSearchParams(location.search).get('t');
         if (pedida && tarea(pedida)) { vieneDe = ctx.desde || null; abrirFicha(pedida, true); }
+        else if (ctx.quitarFondo) ctx.quitarFondo(); // T1207: no hay ficha que abrir encima: el tablero
       }, function (e) {
         leido = true;
+        if (ctx.abierta() && ctx.quitarFondo) ctx.quitarFondo();
         tab.innerHTML = '<p class="u-error kb-vacio">No se han podido leer las tareas.</p><p class="u-nota kb-vacio">' + texto(String(e.message).replace(/^\w+:\s*/, '')) + ' Vuelve a abrir la sección.</p>';
       });
       gente().catch(function () {});

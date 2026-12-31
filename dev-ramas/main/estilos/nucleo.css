@@ -400,6 +400,9 @@ body.sx-otra > *:not(.sx):not(#sx-panel):not(script):not(style):not(link):not(.v
 /* T0270 · Todas las secciones usan el ancho que deja el menú, con un tope para pantallas muy grandes (en el móvil no llega).
  * Ninguna sección lo quita por su cuenta: la que tiene sitio lo reparte en columnas o rejillas, no estirándose. */
 .u .n-main { max-width: 1600px; }
+/* T1207 · Una ficha abierta desde otra sección: detrás, esa sección (.n-fondo); de la suya, solo sus ventanas. */
+.u #n-sec.n-sobre { padding: 0; max-width: none; }
+.u #n-sec.n-sobre > :not(.n-fondo):not(.fv-velo):not(#alta-velo) { display: none !important; }
 .u .n-main > .kz-centro { padding: var(--e6) 0; text-align: center; }
 .u .n-ayuda { margin: 0 0 var(--e4); }
 .u .n-grupo { font-size: var(--letra-m); margin: var(--e5) 0 var(--e2); color: var(--color-principal-oscuro); }

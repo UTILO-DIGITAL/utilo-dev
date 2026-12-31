@@ -283,7 +283,7 @@
           var lim = abiertos.cifra ? ids.length : POR_GRUPO;
           h = ids.slice(0, lim).map(function (id) {
             var t = r.tareas[id];
-            return '<a class="av-fi" href="?s=tablero&amp;t=' + encodeURIComponent(id) + '" data-sx="TABLERO"><span><b>' + texto(t.titulo || id) + '</b><small>' + texto(CALC.estadoTxt(t.estado)) + '</small></span>' +
+            return '<a class="av-fi" href="?s=tablero&amp;t=' + encodeURIComponent(id) + '" data-sx="TABLERO" data-encima><span><b>' + texto(t.titulo || id) + '</b><small>' + texto(CALC.estadoTxt(t.estado)) + '</small></span>' +
               '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></a>';
           }).join('') + (ids.length > lim ? '<button type="button" class="av-fi av-fi-mas" data-av-mas="cifra">Ver las ' + ids.length + '</button>' : '');
         }
@@ -369,7 +369,7 @@
           var l = por[i].slice(0, lim - n); n += l.length;
           if (!ini && r.inis.length > 1) h += '<div class="av-ini">' + texto(nombreIni(i)) + ' · ' + por[i].length + '</div>';
           h += l.map(function (id) {
-            return '<a class="av-t ' + (clase || '') + '" href="?s=tablero&amp;t=' + encodeURIComponent(id) + '" data-sx="TABLERO"><span class="id">' + texto(id) + '</span>' +
+            return '<a class="av-t ' + (clase || '') + '" href="?s=tablero&amp;t=' + encodeURIComponent(id) + '" data-sx="TABLERO" data-encima><span class="id">' + texto(id) + '</span>' +
               '<span class="ti">' + texto((r.tareas[id] || {}).titulo || '') + '</span></a>';
           }).join('');
         });

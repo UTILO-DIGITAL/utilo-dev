@@ -213,6 +213,8 @@
   var ICO_FILTROS = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4"/></svg>';
   var ICO_CERRAR = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
   var ICO_VOLVER = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>';
+  /** T1207 · La ✕ del móvil: ahí la ficha es una hoja y su barra lleva el ID y la ✕ (estilos/nucleo-2.css); en el ordenador, «‹ Volver a …». */
+  var ICO_X = '<svg class="fx-x" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17"/></svg>';
   var ICO = {
     tel: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/></svg>',
     mail: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16v12H4zM4 7l8 6 8-6"/></svg>',
@@ -516,7 +518,7 @@
         }).join('') + '</ul>' : '<p class="u-nota">Ninguna todavía.</p>') + '<button type="button" class="fmas" data-nueva-propuesta>+ Nueva propuesta</button>';
 
         fcaja.innerHTML =
-          '<div class="barra"><button type="button" class="volver" data-cerrar>' + ICO_VOLVER + 'Volver a Comercial</button></div>' +
+          '<div class="barra"><span class="n" aria-hidden="true">' + texto(id) + '</span><button type="button" class="volver" data-cerrar>' + ICO_VOLVER + ICO_X + '<span>Volver a Comercial</span></button></div>' +
           '<div class="cab"><div class="id"><span class="n">' + texto(id) + '</span></div>' +
             (pc && cambiando === 'NOMBRE' ? '<h1 id="ucm-f-tit" class="fed-abierto">' + control(n, 'NOMBRE') + '</h1>' : '<h1 id="ucm-f-tit" data-ed="NOMBRE" tabindex="0" title="Nombre: pulsa para cambiar">' + texto(n.NOMBRE) + '</h1>') + '</div>' +
           '<div class="est ' + (CLS_FASE[n.FASE] || 's-x') + '"><label for="ucm-f-fase">Fase</label><select id="ucm-f-fase">' + opciones(fases, n.FASE) + '</select>' +

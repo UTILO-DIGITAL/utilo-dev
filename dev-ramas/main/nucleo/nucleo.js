@@ -1580,21 +1580,22 @@
    * URL; href, si el enlace lleva algo más para la sección (T0269: ?s=kanban&asignado=…).
    * T1085: al volver a una sección, sigue donde se dejó (cuánto se había bajado y lo que ella recuerda: ctx.recordar). Un
    * enlace que lleva algo más manda: esa vez no se pone nada de lo recordado.
+   * T1207: con encima (un enlace con data-encima, el de la ficha de una tarea), detrás se sigue viendo la sección de la que se
+   * viene, quieta y donde estaba, con su título y su sitio en el menú; de la nueva solo se ven sus ventanas (.n-sobre).
    */
-  function abrir(id, push, href) {
+  function abrir(id, push, href, encima) {
     var s = seccion(id) || menu()[0], antes = actual, yDeja = dejarSitio() ? sitios[antes].y : bajado();
     soltarSitio();
+    var fondo = encima && push && abierta && antes !== s.id ? fondoDe($('n-sec')) : null;
     var sitio = (!push || !conMas(href)) && sitios[s.id] || null;
     if (abierta && abierta.def && abierta.def.cerrar) { try { abierta.def.cerrar(); } catch (e) {} }
     abierta = null;
     oyentes[actual] = [];
     actual = s.id;
-    marcarMenu(s.enPerfil ? 'PERFIL' : s.id); // una sección de dentro de Perfil marca Perfil en el menú (T0269)
+    if (!fondo) marcarMenu(s.enPerfil ? 'PERFIL' : s.id); // una sección de dentro de Perfil marca Perfil en el menú (T0269)
     verMas(false);
     usar(function (u) { u.seccion(s.id, s.tituloUso || s.titulo); }); // T0682; T1119: con el título de siempre
-    $('n-titulo').textContent = s.titulo;
-    ponerAviso(s);
-    document.title = s.titulo + ' · ' + (C.nombreApp || cred.negocio || '');
+    if (!fondo) rotular(s);
     if (push) {
       // T0420: cuánto habías bajado donde estabas y de qué sección vienes, para que «atrás» (o «Volver a …» de la ficha de
       // una tarea abierta desde Para mí o Entregas) te deje donde estabas.
@@ -1602,24 +1603,57 @@
       history.pushState({ s: s.id, desde: antes && antes !== s.id ? antes : '' }, '', href && /^\?s=/.test(href) ? href : '?s=' + s.id.toLowerCase());
     }
     var st = history.state || {}, y = (!push && st.y !== undefined ? st.y : sitio && sitio.y) || 0;
-    window.scrollTo(0, 0); document.body.scrollTop = 0;
+    if (!fondo) { window.scrollTo(0, 0); document.body.scrollTop = 0; }
     // T0292: cada sección recibe un <main> nuevo, sin los oyentes que le pusieron las de antes (si no, un clic en otra
     // sección también lo atendía la anterior, y volver a una le duplicaba los suyos).
     var viejo = $('n-sec'), el = viejo.cloneNode(false);
+    el.classList.remove('n-sobre');
+    if (fondo) { el.classList.add('n-sobre'); el.appendChild(fondo); }
     viejo.parentNode.replaceChild(el, viejo);
+    if (fondo) bajarA(yDeja);
     if (s.propia) { el.innerHTML = htmlPerfil(); perfilSecciones(); correosPerfil(); avisosPerfil(); if (y) alSitio(s.id, y); return; }
     // T0229: mientras llega el JS de la sección, su esqueleto (una lista, lo más común); la hoja lo enseña pasados 150 ms.
-    el.innerHTML = esqueleto('lista');
+    if (!fondo) el.innerHTML = esqueleto('lista');
     cargar(s).then(function (def) {
       if (actual !== s.id) return;
       el.innerHTML = '';
       abierta = { id: s.id, def: def, recuerda: [], sitio: sitio };
       def.abrir(el, ctxDe(s));
+      // Al final y no al principio: si comparten algún id, el primero es el de la sección abierta.
+      if (fondo && el.classList.contains('n-sobre')) { el.appendChild(fondo); bajarA(yDeja); }
       if (y) alSitio(s.id, y);
     }, function () {
+      if (actual === s.id) quitarFondo();
       if (actual === s.id) el.innerHTML = '<p>No se ha podido cargar ' + texto(s.titulo) + '.</p><p class="u-nota">Comprueba la conexión y vuelve a abrir la sección.</p>';
     });
   }
+
+  /** El título de la sección, en la cabecera y en la pestaña, y su aviso. */
+  function rotular(s) {
+    $('n-titulo').textContent = s.titulo;
+    ponerAviso(s);
+    document.title = s.titulo + ' · ' + (C.nombreApp || cred.negocio || '');
+  }
+  /** T1207 · Lo que se ve de una sección, quieto (ni se toca ni se lee), para dejarlo detrás de una ficha; sin sus ventanas. */
+  function fondoDe(sec) {
+    var f = document.createElement('div');
+    f.className = sec.className + ' n-fondo';
+    f.setAttribute('aria-hidden', 'true'); f.setAttribute('inert', '');
+    f.innerHTML = sec.innerHTML;
+    [].forEach.call(f.querySelectorAll('.abierto'), function (x) { x.classList.remove('abierto'); });
+    return f;
+  }
+  /** T1207 · La sección abierta encima de otra pasa a verse entera (se ha cerrado su ficha sin volver atrás, o no la hay). */
+  function quitarFondo() {
+    var el = $('n-sec'), s = seccion(actual), f = el && el.querySelector('.n-fondo');
+    if (!s || !el || !el.classList.contains('n-sobre')) return;
+    el.classList.remove('n-sobre');
+    if (f) f.remove();
+    marcarMenu(s.enPerfil ? 'PERFIL' : s.id);
+    rotular(s);
+    bajarA(0);
+  }
+  function bajarA(y) { window.scrollTo(0, y); document.body.scrollTop = y; } // T0722 (R49): en el iPhone quien se desplaza es body
 
   function bajado() { return window.scrollY || document.documentElement.scrollTop || document.body.scrollTop || 0; }
   /**
@@ -1770,6 +1804,7 @@
       // T0420: la sección de la que vienes ({ id, titulo }, o null si se ha entrado directo) y volver a ella como estaba.
       desde: (function () { var d = history.state && history.state.desde, x = d && seccion(d); return x ? { id: x.id, titulo: x.titulo } : null; })(),
       volver: function () { history.back(); },
+      quitarFondo: function () { if (actual === s.id) quitarFondo(); }, // T1207
       recordar: function (de, claves) { return recordar(s.id, de, claves); }, // T1085
       disenoNuevo: NUEVO, // T1087
       alDia: function () { return alDia; }, // T0749: si el menú (secciones) ya lo ha dicho el motor en esta carga
@@ -2301,7 +2336,7 @@
     // T1085: la sección en la que ya se está, tocada en el menú, sube al principio (si no llegó a cargar, se vuelve a abrir).
     var ya = a.getAttribute('data-sx') === actual && a.closest('.sx') && !conMas(a.getAttribute('href'));
     if (ya && (abierta || (seccion(actual) || {}).propia)) { alPrincipio(); return; }
-    abrir(a.getAttribute('data-sx'), true, a.getAttribute('href'));
+    abrir(a.getAttribute('data-sx'), true, a.getAttribute('href'), a.hasAttribute('data-encima'));
   });
   // T0685: ⌘K (Ctrl+K fuera del Mac) abre la búsqueda desde cualquier sección.
   document.addEventListener('keydown', function (e) {

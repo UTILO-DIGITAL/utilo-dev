@@ -273,7 +273,7 @@
           (s.ENLACE ? '<a class="bjp-enlace" href="' + texto(s.ENLACE) + '" target="_blank" rel="noopener">' + ICO_FUERA + 'Ver la captura</a>' : '');
         // Lo que se ha hecho, en palabras.
         var hecho = [];
-        if (s.TAREA) hecho.push('<a class="bjp-tarea" href="?s=tablero&amp;t=' + encodeURIComponent(s.TAREA) + '" data-sx="TABLERO"><b>' + texto(s.TAREA) + '</b> ' +
+        if (s.TAREA) hecho.push('<a class="bjp-tarea" href="?s=tablero&amp;t=' + encodeURIComponent(s.TAREA) + '" data-sx="TABLERO" data-encima><b>' + texto(s.TAREA) + '</b> ' +
           texto(s.TAREA_TITULO || '') + (s.TAREA_ESTADO ? ' <span class="bjp-est">' + texto(s.TAREA_ESTADO) + '</span>' : '') + '</a>');
         // T0427 · La conversación; las de antes, sin ella, con su respuesta como entonces.
         var ms = mensajes(id);

@@ -555,18 +555,20 @@ body.ver-entregas .filtros, body.ver-entregas #tablero, body.ver-entregas .bj { 
 
 /* ===================== Ficha de tarea ===================== */
 .u .barra { position: sticky; top: var(--tope, 0px); z-index: 30; background: var(--color-principal); padding: var(--e3) var(--e4) 0; }
-.u .volver { display: inline-flex; align-items: center; gap: var(--e2); min-height: 44px; padding: 0 var(--e4); border-radius: var(--radio);
+.u .volver { border: 0; cursor: pointer; display: inline-flex; align-items: center; gap: var(--e2); min-height: 44px; padding: 0 var(--e4); border-radius: var(--radio);
   background: var(--color-fondo); color: var(--color-principal-oscuro); font: 700 var(--letra-m) var(--fuente-texto); text-decoration: none; }
+.u .barra:has(> .fses) { display: flex; align-items: center; gap: var(--e3); } /* T1207: volver a la izquierda, su sesión a la derecha */
+.u .barra > .n, .u .volver .fx-x { display: none; }
 .u .volver svg { width: 18px; height: 18px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .u .cont { max-width: 860px; margin: 0 auto; }
 .u.k-ficha .cab { align-items: flex-start; }
 .u .cab .id { flex: 1 1 100%; display: flex; align-items: center; gap: var(--e2); }
 .u .cab .id .n { display: inline-block; padding: 0 var(--e2); border-radius: var(--radio-peq); background: var(--color-fondo);
   color: var(--color-principal-oscuro); font: 600 var(--letra-m)/1.6 var(--fuente-titulos); font-variant-numeric: tabular-nums; }
-.u .cab .id .fses { margin-left: auto; display: inline-flex; align-items: center; gap: var(--e1); min-height: 44px; padding: 0 var(--e3); border-radius: var(--radio);
+.u .barra .fses { margin-left: auto; display: inline-flex; align-items: center; gap: var(--e1); min-height: 44px; padding: 0 var(--e3); border-radius: var(--radio);
   background: var(--color-fondo); color: var(--color-principal-oscuro); font: 700 var(--letra) var(--fuente-texto); text-decoration: none; }
-.u .cab .id .fses:focus-visible { outline: 2px solid var(--color-accion); outline-offset: 1px; }
-.u .cab .id .fses svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.u .barra .fses:focus-visible { outline: 2px solid var(--color-accion); outline-offset: 1px; }
+.u .barra .fses svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .u .cab .chip { display: inline-block; padding: 0 var(--e2); border-radius: var(--radio-peq); background: var(--color-fondo) !important; color: var(--color-texto); font: 700 var(--letra)/1.7 var(--fuente-texto); }
 .u .fmeta { display: flex; flex-wrap: wrap; align-items: center; gap: var(--e2); padding: var(--e3) var(--e4); border-bottom: 1px solid var(--color-linea); }
 .u .ftag { display: inline-flex; align-items: center; padding: 0 var(--e2); border-radius: var(--radio-peq); background: var(--color-bloque);
@@ -788,6 +790,9 @@ body.ver-entregas .filtros, body.ver-entregas #tablero, body.ver-entregas .bj { 
 
 /* ===================== Ficha en una ventana sobre el tablero (FICHA_VENTANA_WEB · T0172) ===================== */
 html.fv-abierta, html.fv-abierta body { overflow: hidden; }
+/* T1207: con la página bajada, la cabecera sigue a la vista detrás de la ficha (con hidden, el body deja de sujetarla). En la app
+   instalada quien se desplaza es el body: ahí se queda hidden. */
+html.fv-abierta:not(.n-fija) body { overflow: clip; }
 .u .fv-velo { position: fixed; inset: var(--tope, 0px) 0 0; z-index: 60; background: var(--color-velo); display: none;
   align-items: center; justify-content: center; padding: var(--e5) var(--e4); }
 .u .fv-velo.abierto { display: flex; }

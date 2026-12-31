@@ -669,7 +669,7 @@
         if (tarde) dentro += '<span class="pm-meta"><span class="pm-dl vencida">' + tarde + '</span></span>';
         return '<li class="pm-c ' + clase + (ses ? ' con-ses' : '') + '" data-tarjeta="' + texto(t.ID) + '"' + (/data-desliza-boton/.test(despues || '') ? ' data-desliza="Mañana"' : '') + '>' +
           (ses ? '<a class="pm-ses" ' + irSesion(ses) + ' title="Abrir su sesión en Claude" aria-label="Abrir la sesión de ' + texto(t.ID) + ' en Claude">' + ICO_SESION + '</a>' : '') +
-          '<a class="pm-t" href="' + ficha(t) + '" data-sx="TABLERO">' +
+          '<a class="pm-t" href="' + ficha(t) + '" data-sx="TABLERO" data-encima>' +
           '<span class="pm-top"><span class="pm-id">' + texto(t.ID) + '</span>' +
             (t.ENTREGA_CORTA ? '<span class="pm-ent">' + texto(t.ENTREGA_CORTA) + '</span>' : '') +
             (varias ? '<span class="pm-ini">' + texto((ini && ini.NOMBRE) || t.INICIATIVA) + '</span>' : '') + '</span>' +
@@ -680,7 +680,7 @@
       function acciones(t, fuera) {
         var id = texto(t.ID), no = enviando[t.ID] ? ' disabled' : '';
         return '<div class="u-accs">' + (fuera ? '<a class="u-acc" href="' + texto(fuera.url) + '" target="_blank" rel="noopener" aria-label="' + texto(fuera.que) + '">' + ICO_FUERA + texto(fuera.txt) + '</a>' : '') +
-          '<a class="u-acc" href="' + ficha(t) + '" data-sx="TABLERO" aria-label="Abrir la ficha de ' + id + '">' + ICO_FICHA + 'Ficha</a>' +
+          '<a class="u-acc" href="' + ficha(t) + '" data-sx="TABLERO" data-encima aria-label="Abrir la ficha de ' + id + '">' + ICO_FICHA + 'Ficha</a>' +
           '<button type="button" class="u-acc" data-desliza-boton data-manana="' + id + '"' + no + ' aria-label="Dejar ' + id + ' para mañana">' + ICO_MANANA + 'Mañana</button>' +
           '<button type="button" class="u-acc" data-otro-dia="' + id + '"' + no + ' aria-label="Dejar ' + id + ' para otro día">' + ICO_CAL + 'Otro día</button></div>';
       }
@@ -772,7 +772,7 @@
         return porCliente(ts).map(function (g) {
           var ini = ctx.tablas.fila(TI, g.ini);
           return plegable(clave + g.ini, (ini && ini.NOMBRE) || g.ini || 'Sin iniciativa', g.ts.length, '<ul>' + g.ts.map(function (t) {
-            return '<li><a href="' + ficha(t) + '" data-sx="TABLERO">' + texto(t.TITULO) + '</a></li>'; }).join('') + '</ul>', abre);
+            return '<li><a href="' + ficha(t) + '" data-sx="TABLERO" data-encima>' + texto(t.TITULO) + '</a></li>'; }).join('') + '</ul>', abre);
         }).join('');
       }
       /** Quien lleva una iniciativa (responsable o admin) cierra sus entregas: como en Entregas; la base lo vuelve a mirar. */
@@ -831,7 +831,7 @@
           cifra('pm-sig', r.enCola, 'en tu cola', r.autonomas ? uno(r.autonomas, 'autónoma', 'autónomas') : '') + '</div>';
         if (lanzarId) h += '<div class="pm-lanzar" role="status"><p><b>' + texto(lanzarId) + '</b> vuelve a la cola y es autónoma. Para que el agente la haga ya, ' +
           'pulsa «Que lo haga Claude» en su ficha; si no, espera a que alguien la empiece.</p>' +
-          '<div class="pm-lanzar-b"><a class="u-btn" href="?s=tablero&amp;t=' + encodeURIComponent(lanzarId) + '" data-sx="TABLERO">Abrir la ficha</a>' +
+          '<div class="pm-lanzar-b"><a class="u-btn" href="?s=tablero&amp;t=' + encodeURIComponent(lanzarId) + '" data-sx="TABLERO" data-encima>Abrir la ficha</a>' +
           '<button type="button" class="u-btn u-btn-texto" data-lanzar-no>Ahora no</button></div></div>';
 
         // T0412 · Las solicitudes de los clientes, delante: lo que pide un cliente lleva su tiempo esperando.
@@ -853,8 +853,8 @@
             (cuanto ? '<span class="pm-hace">' + texto(cuanto) + '</span>' : '') + '</span>' +
             (pedido ? '<span class="pm-q">' + texto(pedido.length > 160 ? pedido.slice(0, 159).replace(/\s+\S*$/, '') + '…' : pedido) + '</span>' : '');
           var despues = '<div class="pm-acc">' + (t.AUTONOMA
-            ? '<a class="u-btn" href="' + ficha(t) + '" data-sx="TABLERO">Que lo rehaga Claude</a>'
-            : '<a class="u-btn" href="' + ficha(t) + '" data-sx="TABLERO">Abrir la ficha</a><span class="pm-orden">En una sesión: /empezar ' + texto(t.ID) + '</span>') + '</div>';
+            ? '<a class="u-btn" href="' + ficha(t) + '" data-sx="TABLERO" data-encima>Que lo rehaga Claude</a>'
+            : '<a class="u-btn" href="' + ficha(t) + '" data-sx="TABLERO" data-encima>Abrir la ficha</a><span class="pm-orden">En una sesión: /empezar ' + texto(t.ID) + '</span>') + '</div>';
           return tarjeta(t, 's-pr', dentro, despues, varias);
         });
         // T0924 · Las Aplazadas que ya toca volver a mirar, en su propio apartado de Te espera: cuándo tocaba, por qué se
@@ -1007,11 +1007,11 @@
             (lMaquetas.length ? bloque('pm-maquetas', 'Maquetas para ver', lMaquetas.length, '<ul class="pm-l">' + lMaquetas.join('') + '</ul>') : '') + izq;
         }
         if (ar.length) izq += bloque('pm-arregla', 'Lo arregla Claude', 0, '<ul class="pm-arr">' + ar.map(function (t) {
-          return '<li data-tarjeta="' + texto(t.ID) + '"><a href="' + ficha(t) + '" data-sx="TABLERO"><b>' + texto(t.ID + ' ' + t.TITULO) + '</b><span>' + texto(loArregla(t, GH[t.ID])) + '</span></a></li>';
+          return '<li data-tarjeta="' + texto(t.ID) + '"><a href="' + ficha(t) + '" data-sx="TABLERO" data-encima><b>' + texto(t.ID + ' ' + t.TITULO) + '</b><span>' + texto(loArregla(t, GH[t.ID])) + '</span></a></li>';
         }).join('') + '</ul>');
         // T1193 · Una fila por propuesta: la tarea y qué acerca. Sin hueco, se dice en una línea y salen igual.
         var filaSig = function (p) {
-          return '<li><a class="pc-f" href="' + ficha(p.t) + '" data-sx="TABLERO"><span><b>' + texto(p.t.TITULO) + (p.t.AUTONOMA ? ' ' + ICO_AUTO : '') + '</b><span class="pc-s">' + texto(p.t.ID + ' · ' + p.porque) + '</span></span>' + ICO_SIGUE + '</a></li>';
+          return '<li><a class="pc-f" href="' + ficha(p.t) + '" data-sx="TABLERO" data-encima><span><b>' + texto(p.t.TITULO) + (p.t.AUTONOMA ? ' ' + ICO_AUTO : '') + '</b><span class="pc-s">' + texto(p.t.ID + ' · ' + p.porque) + '</span></span>' + ICO_SIGUE + '</a></li>';
         };
         var cuerpoSig;
         if (!r.enCola) cuerpoSig = '<p class="pm-vacio">No tienes nada en cola.</p>';
@@ -1022,7 +1022,7 @@
           else if (sg.despues.length) cuerpoSig += '<p class="pm-vacio">Todo lo de tu cola choca con algo que ya está abierto: mira abajo con qué.</p>';
           else cuerpoSig += '<p class="pm-vacio">Nada de tu cola se puede empezar todavía.</p>';
           if (sg.despues.length) cuerpoSig += '<h3 class="pm-h3">Después, en serie</h3><ul class="pm-serie">' + sg.despues.map(function (d) {
-            return '<li><a href="' + ficha(d.t) + '" data-sx="TABLERO"><b>' + texto(d.t.ID) + '</b> ' + texto(d.t.TITULO) + '</a>' +
+            return '<li><a href="' + ficha(d.t) + '" data-sx="TABLERO" data-encima><b>' + texto(d.t.ID) + '</b> ' + texto(d.t.TITULO) + '</a>' +
               '<span>Cuando acabe ' + texto(d.tras.ID) + ': las dos tocan ' + texto(d.zona) + '.</span></li>';
           }).join('') + '</ul>';
           cuerpoSig += '<a class="pm-mas" href="?s=tablero" data-sx="TABLERO">Ver toda tu cola en Tareas (' + r.enCola + ')</a>';
@@ -1050,7 +1050,7 @@
         var mt = masTarde(fs, yo, hoy);
         if (mt.length) der += '<section class="pm-b tb-luego" id="pm-tarde"><button type="button" class="tb-luego-h" data-tarde aria-expanded="' + TARDE_VER + '">Más tarde <span class="n">' + mt.length + '</span><svg class="u-icono" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>' +
           (TARDE_VER ? '<ul class="pm-tarde-l">' + mt.map(function (t) {
-            return '<li data-tarjeta="' + texto(t.ID) + '"><a href="' + ficha(t) + '" data-sx="TABLERO"><b>Vuelve el ' + texto(diaLargo(t.REVISAR_LUEGO)) + '</b><span>' + texto(t.ID + ' ' + t.TITULO) + '</span>' +
+            return '<li data-tarjeta="' + texto(t.ID) + '"><a href="' + ficha(t) + '" data-sx="TABLERO" data-encima><b>Vuelve el ' + texto(diaLargo(t.REVISAR_LUEGO)) + '</b><span>' + texto(t.ID + ' ' + t.TITULO) + '</span>' +
               (t.REVISAR_LUEGO_POR ? '<span>«' + texto(t.REVISAR_LUEGO_POR) + '»</span>' : '') + '</a>' +
               '<button type="button" class="u-acc u-acc-fila" data-traer="' + texto(t.ID) + '"' + (enviando[t.ID] ? ' disabled' : '') + ' aria-label="Traer ya ' + texto(t.ID) + '">Traerla ya</button></li>';
           }).join('') + '</ul>' : '') + '</section>';

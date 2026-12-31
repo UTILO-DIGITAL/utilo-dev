@@ -196,7 +196,7 @@
   function texto(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function leerLocal(k) { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } }
   function guardarLocal(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
-  function enlaceTarea(id) { return id ? '<a href="?s=tablero&amp;t=' + encodeURIComponent(id) + '" data-sx="TABLERO">' + texto(id) + '</a>' : ''; }
+  function enlaceTarea(id) { return id ? '<a href="?s=tablero&amp;t=' + encodeURIComponent(id) + '" data-sx="TABLERO" data-encima>' + texto(id) + '</a>' : ''; }
 
   window.UN.registrar('LECCIONES', {
     abrir: function (el, ctx) {

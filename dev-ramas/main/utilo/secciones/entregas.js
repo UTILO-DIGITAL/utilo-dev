@@ -514,6 +514,8 @@
   var ICO_BANDERA = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V4"/><path d="M5 4h11l-2 4 2 4H5"/></svg>';
   var ICO_CERRAR = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
   var ICO_VOLVER = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>';
+  /** T1207 · La ✕ del móvil: ahí la ficha es una hoja y su barra lleva el ID y la ✕ (estilos/nucleo-2.css); en el ordenador, «‹ Volver a …». */
+  var ICO_X = '<svg class="fx-x" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17"/></svg>';
   var ICO_FILTROS = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4"/></svg>';
 
   function texto(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
@@ -698,7 +700,7 @@
       function tareaLi(x, hoy) {
         var v = !CERRADA[x.ESTADO] && x.ESTADO !== 'Aplazada' && dia(x.DEADLINE) && dia(x.DEADLINE) < hoy;
         var bajo = [x.EN_MANOS_NOMBRE || '', v ? 'venció el ' + fechaEs(x.DEADLINE).slice(0, 5) : ''].filter(Boolean);
-        return '<li><a href="?s=tablero&amp;t=' + encodeURIComponent(x.ID) + '" data-sx="TABLERO"><span class="id">' + texto(x.ID) + '</span> ' + texto(x.TITULO) + '</a>' +
+        return '<li><a href="?s=tablero&amp;t=' + encodeURIComponent(x.ID) + '" data-sx="TABLERO" data-encima><span class="id">' + texto(x.ID) + '</span> ' + texto(x.TITULO) + '</a>' +
           (bajo.length ? '<small' + (v ? ' class="mp-rojo"' : '') + '>' + texto(bajo.join(' · ')) + '</small>' : '') + '</li>';
       }
 
@@ -808,7 +810,7 @@
               if (!de.length) return '';
               de.sort(function (a, b) { return s === 'Entregada' ? String(b.FECHA_CIERRE || '').localeCompare(String(a.FECHA_CIERRE || '')) : String(a.ID).localeCompare(String(b.ID)); });
               return '<h4 class="' + CLS[s] + '">' + texto(s === 'Entregada' ? 'Publicada' : s) + ' · ' + de.length + '</h4><ul>' + de.map(function (t) {
-                return '<li><a href="?s=tablero&amp;t=' + encodeURIComponent(t.ID) + '" data-sx="TABLERO"><span class="id">' + texto(t.ID) + '</span> ' + texto(t.TITULO) + '</a>' +
+                return '<li><a href="?s=tablero&amp;t=' + encodeURIComponent(t.ID) + '" data-sx="TABLERO" data-encima><span class="id">' + texto(t.ID) + '</span> ' + texto(t.TITULO) + '</a>' +
                   (t.EN_MANOS_NOMBRE ? '<span class="en-quien">' + texto(t.EN_MANOS_NOMBRE) + '</span>' : '') + '</li>';
               }).join('') + '</ul>';
             }).join('') + '</details>';
@@ -1164,7 +1166,7 @@
         });
 
         fcaja.innerHTML =
-          '<div class="barra"><button type="button" class="volver" data-cerrar>' + ICO_VOLVER + 'Volver a Entregas</button></div>' +
+          '<div class="barra"><span class="n" aria-hidden="true">' + texto(corto) + '</span><span class="n">' + texto(id) + '</span><button type="button" class="volver" data-cerrar>' + ICO_VOLVER + ICO_X + '<span>Volver a Entregas</span></button></div>' +
           '<div class="cab"><div class="id"><span class="n">' + texto(corto) + '</span><span class="n">' + texto(id) + '</span></div>' +
             (ab('NOMBRE') ? '<h1 id="en-f-tit" class="fed-abierto">' + control(e, 'NOMBRE') + '</h1>' : '<h1 id="en-f-tit"' + pulsa('NOMBRE') + '>' + texto(e.NOMBRE) + '</h1>') + '</div>' +
           '<div class="fmeta"><span class="ftag">' + texto((i && i.NOMBRE) || e.INICIATIVA) + '</span></div>' + estado +
