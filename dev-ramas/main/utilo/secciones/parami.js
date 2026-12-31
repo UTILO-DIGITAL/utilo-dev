@@ -27,7 +27,7 @@
  *   mañana) y «Descartar» (con el motivo). El día que toca, además, un aviso al móvil (avisos.aplazadas_que_tocan).
  * - T0412 · Te espera también lleva las solicitudes Nuevas de los clientes que puede atender (vista BANDEJA, si tiene la
  *   Bandeja en su menú): las urgentes delante y, entre ellas, la más antigua arriba. Cada una abre la Bandeja con ella a la vista.
- * - T0433 · Incidencias, debajo de Te espera: lo que falla en Utilo (avisos.registro: el latido, las copias, el agente, el
+ * - T0433 · Incidencias (T1201: debajo de En curso, en una línea): lo que falla en Utilo (avisos.registro: el latido, las copias, el agente, el
  *   vigilante de main), con cuántas veces ha pasado y un botón para cerrarla; las cerradas de esta semana, plegadas. Solo
  *   quien administra Utilo (la base no se las da a nadie más). No van en directo: se leen al abrir y al volver a la pestaña.
  * - T1076 · Por publicar: lo aprobado que aún no está en producción, con un botón que lo publica todo en orden (la función del
@@ -43,6 +43,9 @@
  * T1102 · Con el diseño nuevo (ctx.disenoNuevo), arriba sale una sola cosa, lo primero que toca (primero): lo que
  * más lleva esperándote (antes, un cliente con prisa); si nada te espera, lo más atrasado; si no, la primera de Lo siguiente. Justo debajo y en rojo, lo
  * atrasado (atrasadas y los pasos comerciales vencidos). Sin saludo ni cifras. Lo de arriba no se repite más abajo.
+ * T1201 · Lo pendiente y lo que está en curso, arriba: en el móvil, En curso va justo detrás de lo que te espera. Las incidencias,
+ * debajo de En curso y en una línea (la última y cuántas más) que se abre al tocarla; sin ninguna abierta, no hay bloque. El aviso
+ * «Toca publicar» no sale entre ellas si ya está el bloque Por publicar. En curso, en filas juntas.
  * T0427: kanban.css se pide con la versión de esta sección: cambia con ella (las etiquetas de la Bandeja que saltan de línea).
  */
 (function () {
@@ -333,10 +336,12 @@
 
   /**
    * T0433 · Las incidencias de Utilo (incidencias() de la base, solo para quien administra Utilo): las abiertas y las cerradas
-   * de esta semana, como llegan (lo último arriba). Sin lista (no las ve), null.
+   * de esta semana, como llegan (lo último arriba). Sin lista (no las ve), null. T1201 · sinPublicar: sin el aviso «Toca publicar»
+   * (herramientas/entregar.js, TOCA), que repite el bloque Por publicar cuando se ve.
    */
-  function incidencias(lista) {
+  function incidencias(lista, sinPublicar) {
     if (!Array.isArray(lista)) return null;
+    if (sinPublicar) lista = lista.filter(function (i) { return !(i && i.origen === 'Por publicar'); });
     return { abiertas: lista.filter(function (i) { return i && i.abierta; }), cerradas: lista.filter(function (i) { return i && !i.abierta; }) };
   }
 
@@ -926,24 +931,27 @@
         });
         if (mq.length && !NUEVO) izq += bloque('pm-maquetas', 'Maquetas para ver', mq.length, '<ul class="pm-l">' + lMaquetas.join('') + '</ul>');
 
-        // T0433 · Las incidencias de Utilo, junto a Te espera: solo quien administra Utilo (la base no se las da a nadie más).
-        var inc = incidencias(INC);
-        if (inc) {
-          izq += bloque('pm-inc', 'Incidencias', inc.abiertas.length, (inc.abiertas.length ? '<ul class="pm-l">' + inc.abiertas.map(function (i) {
-            var en = enlaceDe(i.url), txt = String(i.texto || '').split('\n').filter(function (l) { return !/^Míralo: https:/.test(l); }).join('\n').trim();
-            return '<li class="pm-c s-bl"><div class="pm-t"><span class="pm-top"><span class="pm-id">' + texto(i.origen) + '</span></span>' +
-              '<span class="pm-tit">' + texto(String(i.titulo || '').replace(/^⚠️\s*/, '').replace(/:$/, '')) + '</span>' +
-              (txt ? '<span class="pm-q pm-inc-txt">' + texto(txt) + '</span>' : '') +
-              '<span class="pm-meta"><span class="pm-hace">' + texto(veces(i, ahora)) + '</span></span></div>' +
-              '<div class="pm-acc">' + (en ? '<a class="u-btn u-btn-texto" href="' + texto(en.url) + '" target="_blank" rel="noopener">' + ICO_FUERA + texto(en.texto) + '</a>' : '') +
-              '<button type="button" class="u-btn" data-cerrar="' + texto(i.id) + '"' + (cerrando[i.id] ? ' disabled' : '') + '>' + (cerrando[i.id] ? 'Cerrando…' : 'Cerrar') + '</button></div></li>';
-          }).join('') + '</ul>' : '<div class="pm-libre">' + ICO_BIEN + '<p><b>Nada falla.</b> Ninguna incidencia abierta.</p></div>') +
-          (inc.cerradas.length ? '<details class="pm-inc-cerradas"><summary>' + texto(uno(inc.cerradas.length, 'cerrada', 'cerradas')) + ' esta semana</summary><ul class="pm-l">' +
-            inc.cerradas.map(function (i) {
-              return '<li class="pm-c"><div class="pm-t"><span class="pm-top"><span class="pm-id">' + texto(i.origen) + '</span></span>' +
-                '<span class="pm-tit">' + texto(String(i.titulo || '').replace(/^⚠️\s*/, '').replace(/:$/, '')) + '</span>' +
-                '<span class="pm-meta"><span>' + texto('cerrada ' + hace(i.cerrada, ahora).replace(/^desde ayer$/, 'ayer') + (i.cierre ? ' · ' + String(i.cierre).charAt(0).toLowerCase() + String(i.cierre).slice(1) : '')) + '</span></span></div></li>';
-            }).join('') + '</ul></details>' : ''), ' pm-avisos');
+        // T0433, T1201 · Las incidencias de Utilo, en una línea que se abre: solo quien administra Utilo (la base no se las da a
+        // nadie más) y solo si hay alguna abierta.
+        var tanda = htmlTanda(fs), inc = incidencias(INC, !!tanda), hInc = '';
+        if (inc && inc.abiertas.length) {
+          var tituloInc = function (i) { return String(i.titulo || i.origen || '').replace(/^⚠️\s*/, '').replace(/:$/, ''); };
+          var i1 = inc.abiertas[0], nInc = inc.abiertas.length, abInc = !!ABIERTO.inc;
+          hInc = bloque('pm-inc', 'Incidencias', 0, '<div class="pc"><button type="button" class="pc-f" data-inc aria-expanded="' + abInc + '"><span><b>' +
+            texto(abInc ? uno(nInc, 'abierta', 'abiertas') : tituloInc(i1)) + '</b>' + (abInc ? '' : '<span class="pc-s">' + texto(nInc > 1 ? 'y ' + (nInc - 1) + ' más' : [i1.origen, hace(i1.ultima, ahora)].filter(Boolean).join(' · ')) + '</span>') + '</span>' + ICO_SIGUE + '</button>' +
+            (!abInc ? '' : '<ul class="pm-l pm-filas">' + inc.abiertas.map(function (i) {
+              var en = enlaceDe(i.url), txt = String(i.texto || '').split('\n').filter(function (l) { return !/^Míralo: https:/.test(l); }).join('\n').trim();
+              return '<li class="pm-c"><div class="pm-t"><span class="pm-tit">' + texto(tituloInc(i)) + '</span>' +
+                (txt ? '<span class="pm-q pm-inc-txt">' + texto(txt) + '</span>' : '') +
+                '<span class="pm-meta"><span class="pm-hace">' + texto([i.origen, veces(i, ahora)].filter(Boolean).join(' · ')) + '</span></span></div>' +
+                '<div class="pm-acc">' + (en ? '<a class="u-btn u-btn-texto" href="' + texto(en.url) + '" target="_blank" rel="noopener">' + ICO_FUERA + texto(en.texto) + '</a>' : '') +
+                '<button type="button" class="u-btn" data-cerrar="' + texto(i.id) + '"' + (cerrando[i.id] ? ' disabled' : '') + '>' + (cerrando[i.id] ? 'Cerrando…' : 'Cerrar') + '</button></div></li>';
+            }).join('') + '</ul>' +
+            (inc.cerradas.length ? '<details class="pm-inc-cerradas" data-pliega="inc-cerradas"' + (ABIERTO['inc-cerradas'] ? ' open' : '') + '><summary>' + texto(uno(inc.cerradas.length, 'cerrada', 'cerradas')) + ' esta semana</summary><ul class="pm-l pm-filas">' +
+              inc.cerradas.map(function (i) {
+                return '<li class="pm-c"><div class="pm-t"><span class="pm-tit">' + texto(tituloInc(i)) + '</span>' +
+                  '<span class="pm-meta"><span>' + texto(i.origen + ' · cerrada ' + hace(i.cerrada, ahora).replace(/^desde ayer$/, 'ayer') + (i.cierre ? ' · ' + String(i.cierre).charAt(0).toLowerCase() + String(i.cierre).slice(1) : '')) + '</span></span></div></li>';
+              }).join('') + '</ul></details>' : '')) + '</div>');
         }
 
         // T0890 · «Siguiente»: con qué ponerse ahora (siguiente()), con el porqué, el hueco y lo que va en serie.
@@ -1022,20 +1030,22 @@
         var cen = bloque('pm-sig', 'Lo siguiente', 0, cuerpoSig);
         var der = '';
         if (cm.length) der += bloque('pm-comercial', 'Comercial', cm.length, '<ul class="pm-l">' + cm.map(negocio).join('') + '</ul>');
-        // T1076 · En el móvil, lo primero; en el ordenador, arriba de la segunda columna.
-        if (esEstrecha()) izq = NUEVO ? izq + htmlTanda(fs) : htmlTanda(fs) + htmlListas(fs) + izq; else cen = htmlListas(fs) + htmlTanda(fs) + cen; // T1193: y las entregas por cerrar
+        // T1201 · En curso y, debajo, las incidencias: en el móvil, detrás de lo que te espera; en el ordenador, en la tercera columna.
+        var hCurso = bloque('pm-curso', 'En curso', ec.length, ec.length ? '<ul class="pm-l pm-filas">' + ec.map(function (t) {
+          var dl = dia(t.DEADLINE), q = dl ? diasEntre(hoy, dl) : null;
+          return tarjeta(t, 's-ec', '<span class="pm-meta">' + (t.FASE ? '<span class="n-estado n-e-ec">' + texto(t.FASE) + '</span>' : '') +
+            (t.EMPLEADO ? '<span>la lleva ' + texto(deQuien(t)) + '</span>' : '') +
+            (dl ? '<span class="pm-dl' + (q <= 7 ? ' pronto' : '') + '">para el ' + fechaEs(dl) + '</span>' : '') + '</span>', '', varias);
+        }).join('') + '</ul>' : '<p class="pm-vacio">' + ((NUEVO ? at : av).length ? 'Nada más en curso.' : 'No tienes nada en curso.') + '</p>');
+        // T1076 · Por publicar: en el móvil, después; en el ordenador, arriba de la segunda columna. T1193: y las entregas por cerrar.
+        if (esEstrecha()) izq = (NUEVO ? '' : htmlListas(fs)) + izq + hCurso + hInc + tanda;
+        else cen = htmlListas(fs) + tanda + cen;
         if (av.length && !NUEVO) der += bloque('pm-avisos', 'Avisos', av.length, '<ul class="pm-l">' + av.map(function (t) {
           var n = diasEntre(dia(t.DEADLINE), hoy);
           return tarjeta(t, 's-bl', '<span class="pm-meta"><span class="pm-dl vencida">Deadline el ' + fechaEs(t.DEADLINE) + ' · ' +
             (n === 1 ? 'venció ayer' : 'venció hace ' + n + ' días') + '</span></span>', '', varias);
         }).join('') + '</ul>', ' pm-avisos');
-        der += bloque('pm-curso', 'En curso', ec.length, ec.length ? '<ul class="pm-l">' + ec.map(function (t) {
-          var dl = dia(t.DEADLINE), q = dl ? diasEntre(hoy, dl) : null;
-          return tarjeta(t, 's-ec', '<span class="pm-meta">' + (t.FASE ? '<span class="n-estado n-e-ec">' + texto(t.FASE) + '</span>' : '') +
-            (t.EMPLEADO ? '<span>la lleva ' + texto(deQuien(t)) + '</span>' : '') +
-            (dl ? '<span class="pm-dl' + (q <= 7 ? ' pronto' : '') + '">para el ' + fechaEs(dl) + '</span>' : '') +
-            (t.ESTADO_DESDE ? '<span>empezada ' + texto(hace(t.ESTADO_DESDE, ahora)) + '</span>' : '') + '</span>', '', varias);
-        }).join('') + '</ul>' : '<p class="pm-vacio">' + ((NUEVO ? at : av).length ? 'Nada más en curso.' : 'No tienes nada en curso.') + '</p>');
+        if (!esEstrecha()) der += hCurso + hInc;
         // T1154 · Más tarde: lo que has dejado para otro día, plegado, con cuándo vuelve cada una y «Traerla ya».
         var mt = masTarde(fs, yo, hoy);
         if (mt.length) der += '<section class="pm-b tb-luego" id="pm-tarde"><button type="button" class="tb-luego-h" data-tarde aria-expanded="' + TARDE_VER + '">Más tarde <span class="n">' + mt.length + '</span><svg class="u-icono" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>' +
@@ -1095,6 +1105,11 @@
           aplazar[aid] = aplazar[aid] === que ? '' : que; pintar();
           var caja = cont.querySelector('form[data-apl-form][data-id="' + aid.replace(/[^\w-]/g, '') + '"] input, form[data-apl-form][data-id="' + aid.replace(/[^\w-]/g, '') + '"] textarea');
           if (caja) caja.focus();
+          return;
+        }
+        if (e.target.closest('[data-inc]')) {   // T1201
+          ABIERTO.inc = !ABIERTO.inc; pintar();
+          var binc = cont.querySelector('[data-inc]'); if (binc) binc.focus();
           return;
         }
         var cer = e.target.closest('[data-cerrar]');
