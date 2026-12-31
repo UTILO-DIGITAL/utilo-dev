@@ -4086,10 +4086,10 @@
    "tarea": "T1215",
    "titulo": "El dinero de un vistazo y la capitana con brazalete",
    "pr": 873,
-   "commit": "94552970",
-   "ultimo": "Merge remote-tracking branch 'origin/main' into T1215-dinero-y-capitana",
+   "commit": "edd1576c",
+   "ultimo": "T1215: GE-03, en cuarentena con la T1224",
    "quien": "Javi Canela",
-   "fecha": "2026-12-31T20:39:49.625Z",
+   "fecha": "2026-12-31T21:09:55.980Z",
    "toca": [
     "konamigas"
    ],
