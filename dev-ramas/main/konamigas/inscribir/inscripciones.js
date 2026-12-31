@@ -6,12 +6,11 @@
  * aprobada): la autorización del padre, la madre o el tutor de las jugadoras de 15 a 17 (?autorizar=<clave>, desde su correo),
  * los textos legales de la base (se cambian sin tocar código: inscribir.textos), los avisos de la base al enviar (cerrada,
  * dorsal, limite, edad) y las competiciones que aún no abren, en gris. Pantallas, con su dirección para volver y compartirlas:
- * - portada (sin nada): para la capitana, que entra a inscribir a su equipo (Javi; las jugadoras llegan con el enlace que
- *   ella les pasa): cada competición abierta en su tarjeta (precio, lo que incluye, días y sedes con sus plazas) con su
- *   botón; el banco; las dudas frecuentes y el contacto; abajo, pequeño, el enlace para la jugadora;
- * - ?f=equipo (&c=COM…): la capitana inscribe al equipo; al acabar, el enlace para sus jugadoras;
+ * - portada (sin nada; T1197): con quién vienes (amigas, +23, empresa o sola), las noches con sus plazas, que se tocan, y una
+ *   barra abajo con lo elegido y su botón; después, los pasos, las dudas frecuentes y el contacto;
+ * - ?f=equipo (&c=COM…&d=Lunes,Martes: las noches de la portada): la capitana inscribe al equipo; al acabar, el enlace para sus jugadoras;
  * - ?f=jugadora (&c=COM…&e=IE…: el enlace de la capitana, que ya trae el equipo; &i=IE…: «Me interesa» del banco): cada
- *   jugadora en su equipo, o «busco equipo» (el formulario corto);
+ *   jugadora en su equipo, o «busco equipo» (el formulario corto; &sin=1, ya marcado);
  * - ?f=banco: equipos que buscan jugadoras y jugadoras que buscan equipo (sin nada que las identifique);
  * - ?f=color&e=IE…&k=… (T0343): la capitana elige el color de su equipo entre los libres de su liga, con el enlace que le
  *   manda Konamigas (la clave k es solo de su equipo), a la hora en que se abren los colores de su liga;
@@ -450,10 +449,17 @@
 
   /* ---------- pantallas ---------- */
 
+  /** T1197 · La portada va a todo lo ancho y en azul; el resto de páginas, en su columna. Se dice al arrancar, para que el hueco de la carga ya sea el suyo. */
+  function marco(p) {
+    var es = !p.f && !/[?&](autorizar|confirmar)=/.test(location.search);
+    raiz.classList.toggle('es-portada', es);
+    raiz.setAttribute('aria-live', es ? 'off' : 'polite'); // en la portada solo se lee la barra, no todo cada vez que se toca una noche
+  }
   function pintar() {
     if (!datos) return;
     cabecera();
     var p = parametros();
+    marco(p);
     if (p.autorizar || /[?&]autorizar=/.test(location.search)) return pintarTutor(p); // vacío también: «no es válido», no la portada
     if (p.confirmar || /[?&]confirmar=/.test(location.search)) return pintarConfirmarEquipo(p);
     if (p.f === 'equipo') return pintarEquipo(p);
@@ -472,52 +478,170 @@
     return (c.incluye || []).map(function (x) { return typeof x === 'string' ? x : t('incluye.' + x.que, { N: x.n, X: x.nombre }); });
   }
 
-  /** Una competición, en su tarjeta: nombre, precio, lo que incluye, días y sedes (con sus plazas) y su botón. */
-  function tarjetaCompeticion(c) {
-    var dias = {}, sedes = {}, orden = { completo: 0, ultimas: 1, libre: 2 };
+  /* ----- T1197 · la portada: con quién vienes, qué noches hay plaza y lo elegido, siempre a mano ----- */
+
+  /** El trazo de rotulador que rodea lo elegido (se dibuja al tocarlo). */
+  var TRAZO = '<svg class="ins-trazo" viewBox="0 0 100 60" preserveAspectRatio="none" aria-hidden="true"><path pathLength="1" vector-effect="non-scaling-stroke" d="M84 8C58-3 13 1 4 25-3 47 28 59 57 57 88 55 103 40 97 23 91 8 62 2 36 6"/></svg>';
+  var SOLA = 'sola';
+  /** Lo tocado en la portada (vale al volver del formulario): el grupo, las noches y lo último, que es lo que se anima. */
+  var elec = { g: '', dias: [], ya: '' };
+
+  /** El nombre como se dice fuera: sin la temporada delante («26-27: ») ni lo que va entre paréntesis. */
+  function nombreCorto(n) { return String(n || '').replace(/^\s*\d{2,4}-\d{2,4}\s*:\s*/, '').replace(/\s*\([^)]*\)/g, '').trim() || String(n || ''); }
+  function sedeTxt(s) { var x = (TT.es.sedes || {})[s]; return x || s; }
+  function enMinuscula(x) { return LANG === 'en' ? x : x.charAt(0).toLowerCase() + x.slice(1); } // en inglés, los días con mayúscula
+  function enMayuscula(x) { return x.charAt(0).toUpperCase() + x.slice(1); }
+  /** «los miércoles», «los sábados», «on Mondays»: el día, en plural y dentro de una frase. */
+  function diasDe(d) { var x = enMinuscula(dia(d)); return /s$/.test(x) ? x : x + 's'; }
+  /** «lunes, martes o jueves». */
+  function oTxt(ds) { var x = ds.map(function (d) { return enMinuscula(dia(d)); }); return x.length > 1 ? x.slice(0, -1).join(', ') + ' ' + t('general.o') + ' ' + x[x.length - 1] : x.join(''); }
+
+  /**
+   * Las noches de una competición, de lunes a domingo: [{ d, ops, est, quedan }]. Una noche con varias sedes suma sus plazas.
+   * est: libre, ultimas, completo o abierto (se juega, pero aún no se sabe cuántos equipos caben). Sin noches ([]) si es de
+   * un día o un fin de semana, o si aún no tiene días.
+   */
+  function nochesDe(c) {
+    if (corta(c)) return [];
+    var ns = [];
     (c.opciones || []).forEach(function (o) {
-      var x = o.split(' · '), pl = (c.plazas || {})[o];
-      if (!(x[0] in dias)) dias[x[0]] = '';
-      if (pl && (!dias[x[0]] || orden[pl.estado] > orden[dias[x[0]]])) dias[x[0]] = pl.estado;
-      if (x[1]) sedes[x[1]] = 1;
+      var d = o.split(' · ')[0], n = ns.filter(function (x) { return x.d === d; })[0], pl = (c.plazas || {})[o] || (c.plazas || {})[d];
+      if (!n) ns.push(n = { d: d, ops: [], est: '', quedan: 0 });
+      n.ops.push(o);
+      if (!pl) { if (n.est !== 'libre') n.est = 'abierto'; return; }
+      n.quedan += pl.quedan || 0;
+      if (pl.estado === 'libre' || !n.est) n.est = pl.estado;
+      else if (pl.estado === 'ultimas') n.est = n.est === 'ultimas' || n.est === 'completo' ? 'ultimas' : n.est;
     });
-    var nota = { ultimas: t('plazas.ultimasCorto'), completo: t('plazas.completoCorto') };
-    var q = 'f=equipo&c=' + encodeURIComponent(c.id);
-    var diasHtml = Object.keys(dias).map(function (d, i) { var x = dia(d); x = i && LANG !== 'en' ? x.charAt(0).toLowerCase() + x.slice(1) : x; return esc(x) + (nota[dias[d]] ? '<span class="ins-est es-' + dias[d] + '">' + esc(nota[dias[d]]) + '</span>' : ''); });
-    diasHtml = diasHtml.length > 1 ? diasHtml.slice(0, -1).join(', ') + ' ' + esc(t('general.y')) + ' ' + diasHtml[diasHtml.length - 1] : diasHtml.join('');
-    return '<article class="ins-comp"><h3>' + esc(c.nombre) + '</h3>' +
-      '<p class="ins-precio">' + (c.precio ? esc(euros(c.precio.importe)) + '<small>' + esc((c.precio.iva && c.precio.iva !== '0%' ? t('general.iva') + ' ' : '') + t('general.porEquipo')) + '</small>' : '<small>' + esc(t('general.precioConfirmar')) + '</small>') + '</p>' +
-      '<ul>' + incluye(c).map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul>' +
-      '<p class="ins-comp-d">' + (corta(c) ? '<b>' + esc(fechasCorta(c)) + '</b>' : '<b>' + diasHtml + '</b>') +
-        (Object.keys(sedes).length ? '<br>' + esc(Object.keys(sedes).join(', ')) : '') +
-        (!corta(c) && c.inicio ? '<br>' + esc(t('detalle.del', { A: fechaLarga(c.inicio), B: c.fin ? fechaLarga(c.fin) : '…' })) : '') + '</p>' +
-      '<a class="ins-boton" href="?' + q + '" data-ir="' + esc(q) + '">' + esc(t('portada.boton')) + '</a></article>';
+    return ns;
+  }
+  function conSitio(ns) { return ns.filter(function (n) { return n.est !== 'completo'; }); }
+  function llena(c) { var ns = nochesDe(c); return ns.length > 0 && !conSitio(ns).length; }
+  /** La única noche posible (solo se juega una, o solo queda sitio en una): no se pregunta, ya sale elegida. */
+  function unica(ns) { var s = conSitio(ns); return ns.length === 1 ? ns[0].d : s.length === 1 ? s[0].d : ''; }
+
+  /** Con quién se viene a cada competición: { id, c, txt, para }. Lo que no es de amigas, +23 o empresa (la Kopa, un torneo), por su nombre. */
+  function gruposDe(cs) {
+    var usados = {}, ORDEN = ['amigas', 'mayores', 'empresa', ''];
+    function de(c) {
+      var n = c.nombre || '';
+      return /business|empresa/i.test(n) ? 'empresa' : /s[eé]nior|\+ ?23/i.test(n) ? 'mayores' : c.tipo === 'Liga' && n.indexOf('+') < 0 ? 'amigas' : '';
+    }
+    // Dos ligas del mismo grupo abiertas a la vez (la de este año, llena, y la siguiente): el grupo es la que tiene sitio; la otra, por su nombre.
+    var xs = cs.filter(function (c) { return !llena(c); }).concat(cs.filter(llena)).map(function (c) {
+      var g = de(c);
+      if (usados[g]) g = '';
+      if (g) usados[g] = true;
+      var x = g ? t('portada.grupos.' + g) : [nombreCorto(c.nombre || ''), ''];
+      return { id: c.id, c: c, g: g, txt: x[0], para: x[1] };
+    });
+    return [].concat.apply([], ORDEN.map(function (g) { return xs.filter(function (x) { return x.g === g; }); }));
+  }
+  /** El grupo que se ve: el tocado; si no, amigas si tiene sitio; si no, el primero que lo tenga. */
+  function grupoVisto(gs) {
+    function primero(f) { return gs.filter(f)[0]; }
+    return primero(function (g) { return g.id === elec.g; }) || primero(function (g) { return g.g === 'amigas' && !llena(g.c); }) || primero(function (g) { return !llena(g.c); }) || gs[0];
   }
 
-  /** T0816 · Las competiciones que aún no abren (COMPETICIONES.INSCRIPCION_DESDE en el futuro), en gris con cuándo abren. */
-  function proximas() {
-    return (datos.proximas || []).map(function (c) {
-      return '<article class="ins-comp luego"><h3>' + esc(c.nombre) + '</h3><p class="ins-comp-d">' + esc(t('portada.abre', { F: fechaLarga(c.abre) })) + '</p></article>';
-    }).join('');
+  function fichaNoche(n, sola) {
+    var si = elec.dias.indexOf(n.d) >= 0, P = 'portada.', est;
+    if (si && !sola) est = esc(n.est === 'completo' ? t(P + 'bienEspera') : n.est !== 'ultimas' ? t(P + 'bien') : n.quedan === 1 ? t(P + 'bienUna') : t(P + 'bienQuedan', { N: n.quedan }));
+    else if (n.est === 'ultimas') est = '<b>' + n.quedan + '</b><span>' + esc(t(P + (n.quedan === 1 ? 'ultima' : 'ultimas'))) + '</span>';
+    else est = n.est === 'completo' ? esc(t(P + 'completo')) + '<br>' + esc(t(P + 'espera')) : esc(t(P + (n.est === 'abierto' ? 'abierto' : 'hayPlazas')));
+    var dentro = '<span class="ins-dn">' + esc(dia(n.d)) + TRAZO + '</span><span class="ins-ne">' + est + '</span>', cl = 'ins-noche es-' + n.est + (elec.ya === n.d ? ' ya' : '');
+    if (sola) return '<div class="' + cl + ' sola">' + dentro + '</div>'; // la única que hay: ya es la suya, no se toca
+    return '<button type="button" class="' + cl + '" id="ins-n-' + esc(n.d) + '" data-noche="' + esc(n.d) + '" aria-pressed="' + si + '">' + dentro + '</button>';
   }
+  function precioTxt(c) { return c.precio ? precio(c.precio) + (corta(c) ? '' : ', ' + t('portada.temporadaEntera')) : t('general.precioConfirmar'); }
+  /** Las noches de la competición del grupo que se ve, con su pregunta, su precio (en pequeño) y sus fechas. */
+  function nochesHtml(g) {
+    var c = g.c, ns = nochesDe(c), u = unica(ns), P = 'portada.', V = { D: u ? diasDe(u) : '' }, sola = ns.length === 1;
+    var pide = !ns.length ? ['enCorto', 'enCortoPara'] : !u ? ['noches', 'nochesPara'] : sola ? ['unaNoche', 'unaNochePara'] : ['haySitio', 'haySitioPara'];
+    var sedes = [];
+    (corta(c) ? [] : c.opciones || []).forEach(function (o) { var s = o.split(' · ')[1]; s = s && sedeTxt(s); if (s && sedes.indexOf(s) < 0) sedes.push(s); });
+    var fechas = !c.inicio ? '' : corta(c) ? fechasCorta(c) : t('detalle.del', { A: fechaLarga(c.inicio), B: c.fin ? fechaLarga(c.fin) : '…' });
+    var hay = conSitio(ns).length;
+    return '<h2>' + esc(t(P + pide[0], V)) + '</h2><p class="ins-para">' + esc(t(P + pide[1], V)) + '</p>' +
+      '<p class="ins-que">' + (g.para ? '<span>' + esc(g.para) + '</span> ' : '') + '<small>' + esc(precioTxt(c)) + '</small></p>' +
+      (ns.length ? '<div class="ins-noches' + (sola ? ' una' : '') + '" style="--k:' + ns.map(function (n) { return n.est === 'completo' && hay ? '.7fr' : '1fr'; }).join(' ') + '">' + ns.map(function (n) { return fichaNoche(n, sola); }).join('') + '</div>' : '') +
+      '<p class="ins-fechas">' + esc([fechas && fechas + '.', sedes.length ? t(P + 'seJuega', { S: sedes.length > 1 ? sedes.slice(0, -1).join(', ') + ' ' + t('general.y') + ' ' + sedes[sedes.length - 1] : sedes[0] }) : '',
+        incluye(c).length ? t('detalle.incluye') + ': ' + incluye(c).map(enMinuscula).join(', ') + '.' : '', ns.length ? horario(c) : ''].filter(Boolean).join(' ')) + '</p>';
+  }
+  function solaHtml() {
+    var cs = datos.competiciones || [], q = 'f=jugadora&sin=1' + (cs.length === 1 ? '&c=' + encodeURIComponent(cs[0].id) : '');
+    return '<h2>' + esc(t('portada.solaCorto')) + '</h2><p class="ins-para">' + esc(t('portada.solaPara')) + '</p><div class="ins-solas">' +
+      boton('?' + q, t('portada.solaBoton'), 'lima', ' data-ir="' + esc(q) + '"') + boton('?f=banco', t('portada.solaBanco'), 'linea', ' data-ir="f=banco"') + '</div>';
+  }
+  /** Las que aún no abren (COMPETICIONES.INSCRIPCION_DESDE en el futuro), con su día. */
+  function proximas() {
+    var xs = datos.proximas || [];
+    return xs.length ? '<div class="ins-proximas"><h2>' + esc(t('portada.proximas')) + '</h2>' + xs.map(function (c) {
+      return '<p><b>' + esc(nombreCorto(c.nombre)) + '</b> ' + esc(t('portada.abre', { F: fechaLarga(c.abre) })) + '</p>';
+    }).join('') + '</div>' : '';
+  }
+
+  /** Lo que cambia al tocar: el grupo, sus noches y la barra. */
+  function pintarNoches() {
+    var caja = document.getElementById('ins-elige'), barra = document.getElementById('ins-lleva');
+    if (!caja || !barra) return;
+    var gs = gruposDe(datos.competiciones || []), sola = elec.g === SOLA, g = gs.length && !sola ? grupoVisto(gs) : null;
+    if (!gs.length) {
+      caja.innerHTML = '<h2>' + esc(t('portada.cerrado')) + '</h2>' + proximas() + (TT.WHATSAPP ? '<p class="ins-para">' + esc(t('portada.cerradoPara')) + '</p><div class="ins-solas"><a class="ins-boton lima" href="' + esc(wa(TT.WHATSAPP, '')) + '" target="_blank" rel="noopener">' + esc(t('general.contacto')) + '</a></div>' : '');
+      barra.hidden = true; barra.innerHTML = '';
+      return;
+    }
+    if (g) {
+      var ns = nochesDe(g.c), u = unica(ns);
+      elec.dias = ns.map(function (n) { return n.d; }).filter(function (d) { return elec.dias.indexOf(d) >= 0; }); // en orden, y solo las que siguen
+      if (u && !elec.dias.length && (ns.length === 1 || !elec.quitada)) { elec.dias = [u]; elec.ya = elec.ya || u; }
+    }
+    caja.innerHTML = '<h2 id="ins-quien">' + esc(t('portada.quien')) + '</h2><div class="ins-quienes" role="group" aria-labelledby="ins-quien">' + gs.map(function (x) {
+      var no = llena(x.c);
+      return '<button type="button" id="ins-g-' + esc(x.id) + '" data-grupo="' + esc(x.id) + '"' + (elec.ya === x.id ? ' class="ya"' : '') + ' aria-pressed="' + (x === g) + '"><span class="ins-dn">' + esc(x.txt) + TRAZO + '</span><small' + (no ? '' : ' class="hay"') + '>' + esc(t(no ? 'portada.completo' : 'portada.hayPlazas')) + '</small></button>';
+    }).join('') + '<button type="button" id="ins-g-' + SOLA + '" data-grupo="' + SOLA + '"' + (elec.ya === SOLA ? ' class="ya"' : '') + ' aria-pressed="' + sola + '"><span class="ins-dn">' + esc(t('portada.sola')) + TRAZO + '</span><small class="hay">' + esc(t('portada.solaCorto')) + '</small></button></div>' +
+      '<div class="ins-parte">' + (sola ? solaHtml() : nochesHtml(g)) + '</div>' + proximas();
+    var lleva = g && (elec.dias.length || !nochesDe(g.c).length);
+    barra.hidden = !lleva;
+    barra.innerHTML = lleva ? barraHtml(g) : '';
+    elec.ya = '';
+  }
+  /** La barra de abajo: las noches, la liga, el precio y el botón, que abre el formulario con todo eso ya puesto. */
+  function barraHtml(g) {
+    var ns = nochesDe(g.c), P = 'portada.', nom = nombreCorto(g.c.nombre);
+    var de = function (lleno) { return ns.filter(function (n) { return elec.dias.indexOf(n.d) >= 0 && (n.est === 'completo') === lleno; }).map(function (n) { return n.d; }); };
+    var si = de(false), no = de(true), espera = !si.length && no.length;
+    var q = 'f=equipo&c=' + encodeURIComponent(g.id) + (elec.dias.length ? '&d=' + encodeURIComponent(elec.dias.join(',')) : '');
+    return '<div><strong>' + esc(ns.length ? enMayuscula(oTxt(si.length ? si : no)) : nom) + '</strong>' +
+      (ns.length ? '<small>' + esc(nom + (espera ? ', ' + t(P + 'soloEspera') : no.length ? ', ' + t(P + 'yEspera', { D: oTxt(no) }) : '')) + '</small>' : '') + '</div>' +
+      (g.c.precio ? '<span class="ins-lleva-p">' + esc(precio(g.c.precio)) + '</span>' : '') + boton('?' + q, t(P + (espera ? 'entrarLista' : 'apuntar')), '', ' data-ir="' + esc(q) + '"');
+  }
+  raiz.addEventListener('click', function (ev) {
+    var b = ev.target.closest && (ev.target.closest('[data-grupo]') || ev.target.closest('[data-noche]'));
+    if (!b) return;
+    var g = b.getAttribute('data-grupo'), d = b.getAttribute('data-noche');
+    if (g) { elec = { g: g, dias: [], ya: g }; }
+    else {
+      var gs = gruposDe(datos.competiciones || []), visto = grupoVisto(gs), estaba = elec.dias.indexOf(d) >= 0;
+      elec.g = visto.id;
+      elec.dias = estaba ? elec.dias.filter(function (x) { return x !== d; }) : elec.dias.concat(d);
+      elec.quitada = estaba;
+      elec.ya = estaba ? '' : d;
+    }
+    pintarNoches();
+    if (!ev.detail) { var x = document.getElementById(b.id); if (x) x.focus({ preventScroll: true }); } // con teclado, el foco sigue en lo tocado
+  });
 
   function pintarPortada() {
-    var cs = datos.competiciones || [];
-    var tem = cs.map(function (c) { return c.temporada; }).filter(Boolean)[0] || '';
     var faq = t('portada.preguntas') || [];
-    // La cabecera, solo con la marca (Javi: sin dibujos): la temporada en lima, el título y el logo grande y suave detrás.
-    raiz.innerHTML = '<header class="ins-portada">' + (tem ? '<p class="ins-temp">' + esc(t('general.temporada', { T: tem })) + '</p>' : '') +
-      '<h1>' + esc(t('portada.titulo')) + '</h1><p class="ins-sup">' + esc(t('portada.sup')) + '</p><p>' + esc(t('portada.para')) + '</p>' +
-      // T0951 · Quien ya juega llega con un toque al calendario y la clasificación (la consulta pública, hermana de esta página).
-      '<p class="ins-ligas"><a href="../competiciones/">' + esc(t('portada.ligas')) + ' ›</a></p>' +
-      '<img class="ins-logo-fondo" src="' + esc(AQUI) + '../icono-512.png" alt="" aria-hidden="true"></header>' +
-      (cs.length ? '<div class="ins-comps">' + cs.map(tarjetaCompeticion).join('') + proximas() + '</div><p class="ins-ayuda">' + esc(horario(null)) + '</p>'
-        : '<p class="ins-aviso">' + esc(t('general.sinCompeticiones')) + '</p>' + (proximas() ? '<div class="ins-comps">' + proximas() + '</div>' : '')) +
-      '<section class="ins-banco-portada"><div><h2>' + esc(t('portada.banco')) + '</h2><p>' + esc(t('portada.bancoPara')) + '</p></div>' +
-        '<a class="ins-boton secundario" href="?f=banco" data-ir="f=banco">' + esc(t('portada.bancoBoton')) + '</a></section>' +
+    raiz.innerHTML = '<header class="ins-portada"><svg class="ins-ka" viewBox="0 0 751 842" aria-hidden="true"><path d="M394.79 841.75H0V.26L309.79 0l-94.53 343.27L437.27.37h313.24S459.72 365.3 362.26 530.65s32.54 311.1 32.54 311.1Z"/><circle cx="571.79" cy="664" r="178"/></svg>' +
+      '<div class="ins-lema"><h1 lang="en">Cool girls <i>play football</i></h1><p>' + esc(t('portada.entrada')) + '</p></div></header>' +
+      '<section class="ins-elige" id="ins-elige"></section>' +
+      '<section class="ins-pasos-p"><h2>' + esc(t('portada.pasosTitulo')) + '</h2><ol>' + t('portada.pasos').map(function (x) { return '<li><h3>' + esc(x[0]) + '</h3><p>' + esc(x[1]) + '</p></li>'; }).join('') + '</ol>' +
+        '<p class="ins-ya">' + esc(t('portada.jugadora')) + ' <a href="?f=jugadora" data-ir="f=jugadora">' + esc(t('portada.jugadoraBoton')) + ' ›</a></p></section>' +
       '<section class="ins-faq"><h2>' + esc(t('portada.faq')) + '</h2>' + faq.map(function (x) { return '<details><summary>' + esc(x[0]) + '</summary><p>' + esc(x[1]) + '</p></details>'; }).join('') +
         (TT.WHATSAPP ? '<div class="ins-contacto"><a class="ins-boton secundario" href="' + esc(wa(TT.WHATSAPP, '')) + '" target="_blank" rel="noopener">' + esc(t('general.contacto')) + '</a></div>' : '') + '</section>' +
-      '<p class="ins-ya">' + esc(t('portada.jugadora')) + ' <a href="?f=jugadora" data-ir="f=jugadora">' + esc(t('portada.jugadoraBoton')) + ' ›</a></p>';
+      '<div class="ins-lleva" id="ins-lleva" role="status" hidden></div>';
+    pintarNoches();
   }
 
   /** La competición: fichas (marcada la única si solo hay una) y, debajo, el detalle de la elegida. */
@@ -525,7 +649,7 @@
     var cs = datos.competiciones || [];
     if (cs.length === 1) sel = cs[0].id;
     return grupo('ID_COMPETICION', t('equipo.competicion'), '<div class="ins-opciones lista ins-rejilla">' + cs.map(function (c) {
-      return ficha('radio', 'ID_COMPETICION', c.id, esc(c.nombre) + pequenas([c.temporada ? t('general.temporada', { T: c.temporada }) : '', !sinPrecio && c.precio ? precio(c.precio) : '']), c.id === sel);
+      return ficha('radio', 'ID_COMPETICION', c.id, esc(nombreCorto(c.nombre)) + pequenas([c.temporada ? t('general.temporada', { T: c.temporada }) : '', !sinPrecio && c.precio ? precio(c.precio) : '']), c.id === sel);
     }).join('') + '</div><div id="ins-detalle">' + detalleCompeticion(comp(sel), sinPrecio) + '</div>', ayuda);
   }
   /** Lo que conviene saber de una competición (también a las jugadoras): precio, lo que incluye, fechas, días y horario. */
@@ -617,6 +741,16 @@
     marcarMal(f, ['SELECCION'], mensaje(e), { SELECCION: mensaje(e) });
   }
 
+  /** T1197 · Las casillas de las noches que llegan de la portada (&d=Lunes,Martes): en una noche con varias sedes, las que tienen sitio (o todas, si no hay). */
+  function deLaPortada(c, ds) {
+    var xs = String(ds).split(','), ops = [];
+    nochesDe(c).forEach(function (n) {
+      if (xs.indexOf(n.d) < 0) return;
+      var con = n.ops.filter(function (o) { var pl = (c.plazas || {})[o]; return !pl || pl.estado !== 'completo'; });
+      ops = ops.concat(con.length ? con : n.ops);
+    });
+    return ops;
+  }
   function pintarEquipo(p) {
     raiz.innerHTML = conResumen(t('equipo.titulo'), '<p>' + esc(t('equipo.para')) + '</p><div id="ins-aviso-borrador"></div>',
       '<form id="ins-form" novalidate>' + elegirCompeticion(p.c || '', t('equipo.competicionAyuda')) +
@@ -657,13 +791,14 @@
         esc(legal('capitana_factura', t('equipo.capitanaConfirma'))) + '</span></label></div>' +
       infoBasica() + '<div id="ins-error"></div><button class="ins-boton" type="submit" id="ins-enviar">' + esc(t('equipo.boton')) + '</button></div></form>');
     COD.p = p;
-    var f = document.getElementById('ins-form'), b = borrador(f, 'equipo' + (p.c ? '_' + p.c : ''), p.c ? ['ID_COMPETICION'] : []);
+    var f = document.getElementById('ins-form'), b = borrador(f, 'equipo' + (p.c ? '_' + p.c : ''), (p.c ? ['ID_COMPETICION'] : []).concat(p.d ? ['DISPONIBILIDAD'] : []));
     document.getElementById('ins-aviso-borrador').innerHTML = avisoBorrador(b);
     function elegida() { return comp(marcadas(f, 'ID_COMPETICION')[0] || ''); }
     function dep() {
       var c = elegida(), d = document.getElementById('ins-dep');
       if (!c) { d.innerHTML = ''; return; }
       var antes = marcadas(f, 'DISPONIBILIDAD');
+      if (!antes.length && p.d && c.id === p.c) antes = deLaPortada(c, p.d); // T1197 · las noches tocadas en la portada, ya marcadas
       var completos = Object.keys(c.plazas || {}).some(function (k) { return c.plazas[k].estado === 'completo'; });
       var espera = completos ? '<p class="ins-ayuda">' + esc(t('equipo.esperaAyuda')) + '</p>' : '';
       if (esKopa(c)) { // T0855 · la Kopa: selección, cómo os veis (si sois nuevas) y los días que podéis (jugaréis uno)
@@ -1252,9 +1387,9 @@
       '<div class="ins-trampa" aria-hidden="true"><label>Web <input name="web" tabindex="-1" autocomplete="off"></label></div>' +
       infoBasica() + '<div id="ins-error"></div><button class="ins-boton" type="submit" id="ins-enviar">' + esc(t('jugadora.boton')) + '</button></form>');
     var f = document.getElementById('ins-form');
-    var b = borrador(f, 'jugadora_' + [p.c, p.e, p.i].filter(Boolean).join('_'), (p.c ? ['ID_COMPETICION'] : []).concat(p.e || p.i ? ['ID_INSCRIPCION_EQUIPO', 'TIENE'] : []));
+    var b = borrador(f, 'jugadora_' + [p.c, p.e, p.i].filter(Boolean).join('_'), (p.c ? ['ID_COMPETICION'] : []).concat(p.e || p.i || p.sin ? ['ID_INSCRIPCION_EQUIPO', 'TIENE'] : []));
     document.getElementById('ins-aviso-borrador').innerHTML = avisoBorrador(b);
-    var quiere = p.e || (interes.length ? 'SIN' : ''), verTodos = false;
+    var quiere = p.e || (interes.length || p.sin ? 'SIN' : ''), verTodos = false;
     function pintarInteres() {
       var d = document.getElementById('ins-interes');
       if (!d) return;
@@ -1475,7 +1610,7 @@
     f.addEventListener('change', function (ev) {
       var n = ev.target.name;
       if (n === 'ID_COMPETICION') {
-        quiere = ''; equipos(); document.getElementById('ins-detalle').innerHTML = detalleCompeticion(elegida(), true);
+        quiere = p.sin ? 'SIN' : ''; equipos(); document.getElementById('ins-detalle').innerHTML = detalleCompeticion(elegida(), true);
         // Los equipos del banco son de una competición: al cambiarla, fuera (revisión, 9).
         var cc = marcadas(f, 'ID_COMPETICION')[0];
         if (interes.length && interes.some(function (e) { return !(comp(cc) && comp(cc).equipos.some(function (x) { return x.id === e.id; })); })) { interes = []; pintarInteres(); }
@@ -2023,6 +2158,7 @@
   window.addEventListener('popstate', pintar);
 
   cabecera();
+  marco(parametros());
   llamar('inscripcionesDatos').then(function (d) { datos = d; if (Number(d && d.edad_minima) > 0) EDAD_MIN = Number(d.edad_minima); pintar(); }).catch(function (e) {
     var m = String((e && e.message) || '');
     raiz.innerHTML = '<p class="ins-aviso">' + esc(/^PUBLICO: esta página todavía no está abierta/.test(m) ? t('general.noAbierta') : mensaje(e)) + '</p>' +

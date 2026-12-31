@@ -4,10 +4,10 @@
    "tarea": "",
    "titulo": "Lo fusionado (aún no publicado)",
    "pr": null,
-   "commit": "0e959702",
-   "ultimo": "Registro de instalaciones y CHANGELOG · supabase-utilo-20261231-1359 (acción Publicar)",
+   "commit": "f38f3748",
+   "ultimo": "Merge pull request #862 from UTILO-DIGITAL/T1197-plazas-inscripciones",
    "quien": "",
-   "fecha": "2026-12-31T13:01:26.025Z",
+   "fecha": "2026-12-31T13:09:07.235Z",
    "toca": [],
    "comun": false,
    "paginas": [
@@ -666,7 +666,8 @@
      "20261229213000_permiso_grupo_capitanas.sql",
      "20261229213100_capitana_menor_grupo.sql",
      "20261229234500_hoy_equipos_margen.sql",
-     "20261230100000_mi_equipo_una_pagina.sql"
+     "20261230100000_mi_equipo_una_pagina.sql",
+     "20261231110000_plazas_sin_repetir.sql"
     ],
     "telas": [
      "20261105150000_latido.sql",

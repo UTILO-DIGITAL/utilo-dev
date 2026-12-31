@@ -35,22 +35,8 @@ h3 { font-size: var(--letra-m); margin: 0 0 4px; }
 .ins-aviso { background: var(--color-bloque); border-radius: var(--radio); padding: 12px 14px; margin: 12px 0; }
 .ins-error { background: color-mix(in srgb, var(--color-error) 9%, var(--color-superficie)); color: var(--color-error); border-radius: var(--radio); padding: 12px 14px; margin: 16px 0; font-weight: 600; }
 
-/* Portada (para la capitana): cada competición en su tarjeta con su precio y su botón; abajo, el enlace de la jugadora */
-.ins-sup { margin: 0 0 4px; font-weight: 700; color: var(--color-accion); font-size: var(--letra); }
-.ins-comps { display: grid; gap: 16px; margin-bottom: 12px; }
-/* Cada tarjeta, cinco filas (título, precio, lo que incluye, días y botón) que comparte con las de su fila de tarjetas
-   (subgrid): así los precios y los botones quedan alineados aunque un nombre ocupe más líneas (Javi). */
-.ins-comp { display: grid; grid-template-rows: auto auto 1fr auto auto; row-gap: 8px; background: var(--color-tarjeta); border-radius: var(--radio); padding: 18px; border-top: 6px solid var(--color-principal); }
-@supports (grid-template-rows: subgrid) { .ins-comp { grid-row: span 5; grid-template-rows: subgrid; } }
-.ins-comp h3 { font-size: var(--letra-g); margin: 0; }
-.ins-comp .ins-precio { margin: 0; font-size: var(--tam-display); line-height: 1.1; }
-.ins-comp .ins-precio small { display: block; font: 600 var(--letra)/1.4 var(--fuente-texto); opacity: .8; }
-.ins-comp ul { margin: 0; padding-left: 20px; font-size: var(--letra-m); }
-.ins-comp-d { margin: 0; font-size: var(--letra); }
-.ins-comp .ins-boton { margin: 8px 0 0; }
-/* T1008 · Un rosa a la vez: en la portada hay un botón por competición, así que van en el azul de la marca. */
-.ins-comp .ins-boton, .ins-banco-c .ins-boton:not(.secundario) { background: var(--color-principal); color: var(--color-sobre-principal); }
-.ins-comps { row-gap: 16px; }
+/* T1008 · Un rosa a la vez: en el banco hay un botón por equipo, así que van en el azul de la marca. */
+.ins-banco-c .ins-boton:not(.secundario) { background: var(--color-principal); color: var(--color-sobre-principal); }
 .ins-ya { margin: 28px 0 0; padding-top: 16px; border-top: 2px solid var(--color-tarjeta-cab); font-size: var(--letra-m); }
 .ins-ya a { font-weight: 700; }
 /* Detalle de la competición elegida y las ya inscritas del equipo */
@@ -198,7 +184,6 @@ h3 { font-size: var(--letra-m); margin: 0 0 4px; }
 @media (min-width: 900px) {
   .ins { max-width: 1100px; padding: 32px 32px 64px; }
   h1 { font-size: var(--tam-display); }
-  .ins-comps { grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); }
   .ins-dos-col { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 40px; align-items: start; }
   .ins-col-form { max-width: 700px; }
   .ins-rejilla { display: grid !important; grid-template-columns: 1fr 1fr; }
@@ -216,21 +201,7 @@ h3 { font-size: var(--letra-m); margin: 0 0 4px; }
   .ins-hecho { max-width: 640px; margin: 0 auto; }
 }
 
-/* T0335 (Javi, la revisión): idioma, portada con ilustración, banco, dudas, borrador, barra del móvil, fecha y envío */
-.ins-portada { position: relative; overflow: hidden; background: var(--color-principal); color: var(--color-sobre-principal); border-radius: var(--radio); padding: 28px 22px; margin-bottom: 24px; }
-.ins-portada h1 { color: var(--color-sobre-principal); margin: 6px 0 10px; font-size: var(--tam-display); position: relative; }
-.ins-portada p { position: relative; max-width: 620px; margin: 0 0 8px; }
-.ins-portada .ins-sup { color: var(--color-destacado); font-weight: 700; text-transform: none; letter-spacing: 0; font-size: var(--letra-m); }
-/* T0951 · El enlace a Ligas, en la cabecera: en lima y subrayado, sin competir con los botones de inscribir */
-.ins-portada .ins-ligas { margin: 12px 0 0; font-size: var(--letra-m); }
-.ins-portada .ins-ligas a { color: var(--color-destacado); font-weight: 700; display: inline-block; padding: 10px 0; margin: -10px 0; }
-.ins-temp { display: inline-block; margin: 0; font: 700 var(--letra)/1 var(--fuente-texto); letter-spacing: .12em; text-transform: uppercase; color: var(--color-destacado); position: relative; }
-.ins-logo-fondo { position: absolute; right: -40px; bottom: -50px; width: 260px; height: auto; opacity: .08; pointer-events: none; }
-@media (min-width: 900px) { .ins-portada { padding: 44px 48px; } .ins-portada h1 { font-size: var(--tam-display); } .ins-logo-fondo { width: 340px; right: 24px; top: 50%; bottom: auto; transform: translateY(-50%); } }
-.ins-banco-portada { display: grid; gap: 12px; align-items: center; background: var(--color-bloque); border-radius: var(--radio); padding: 16px 18px; margin: 24px 0; }
-.ins-banco-portada h2 { margin: 0 0 4px; }
-.ins-banco-portada p { margin: 0; }
-@media (min-width: 700px) { .ins-banco-portada { grid-template-columns: minmax(0, 1fr) auto; } .ins-banco-portada .ins-boton { margin: 0; width: auto; padding: 0 28px; } }
+/* T0335 (Javi, la revisión): idioma, banco, dudas, borrador, barra del móvil, fecha y envío */
 .ins-faq details { border-top: 1px solid var(--color-tarjeta-cab); padding: 4px 0; }
 .ins-faq summary { cursor: pointer; font-weight: 700; padding: 10px 0; min-height: 44px; }
 .ins-faq details p { margin: 0 0 12px; }
@@ -271,6 +242,7 @@ body:has(.ins-barra:not([hidden])) .ins-pie { padding-bottom: 80px; }
 .ins-banco-c h3 { margin: 0; }
 .ins-banco-n { margin: 0; font: var(--peso-titulos) var(--letra-g)/1.3 var(--fuente-titulos); color: var(--color-principal); }
 .ins-banco-c .ins-boton { margin: auto 0 0; padding-top: 0; min-height: 44px; }
+.ins-comp-d { margin: 0; font-size: var(--letra); }
 .ins-banco-c .ins-comp-d { margin-bottom: 10px; }
 .ins-cam-grande { width: 200px; margin: 8px auto 0; }
 .ins-banco-c.marcado { outline: 3px solid var(--color-accion); }
@@ -330,8 +302,6 @@ body:has(.ins-barra.siempre:not([hidden])) .ins-pie { padding-bottom: 96px; }
 .ins-color small { font-size: var(--letra-p); }
 
 /* T0816 · Lo nuevo de la página sobre Supabase (maqueta aprobada) */
-.ins-comp.luego { background: var(--color-fondo); border: 1.5px dashed var(--linea-btn); border-top: 6px solid var(--linea-btn); color: var(--color-suave); grid-template-rows: auto auto; }
-.ins-comp.luego h3 { color: var(--color-suave); }
 .ins-tutor { border-top: 2px solid var(--color-tarjeta-cab); padding-top: 12px; }
 .ins-tutor > legend { font-family: var(--fuente-titulos); font-weight: var(--peso-titulos); color: var(--color-principal); font-size: var(--letra-m); }
 .ins-legal-cita { margin: 0 0 8px; padding: 8px 12px; border-left: 3px solid var(--color-tarjeta-cab); font-size: var(--letra); }
@@ -476,3 +446,115 @@ div.ins-campo > .ins-ayuda, .ins-fila .ins-campo > .ins-ayuda { order: 3; margin
 .ins-norma li[hidden] { display: none; }
 /* T0872 · El lema de Konamigas, al final: en mayúsculas, en su letra de títulos y en azul marino (excepción a su ficha de estilo). */
 p.ins-hecho > b { display: block; font: var(--peso-titulos) var(--letra-g)/1.3 var(--fuente-titulos); color: var(--color-principal); margin-top: 10px; }
+
+/*
+ * T1197 · La portada: a todo lo ancho, en el azul de la marca. El lema, con quién vienes, las noches con sus plazas y, abajo,
+ * siempre a mano, lo elegido con su botón (el único rosa). Lo que se quiere llenar, en lima o rosa; lo completo, plano.
+ */
+.ins.es-portada { max-width: none; padding: 0; --lado: max(16px, calc((100% - 1048px) / 2)); --tam-pintada: clamp(24px, 3vw, 34px); overflow-x: clip; }
+/* Las cifras grandes de la portada (plazas que quedan y pasos), de 48 a 68 px según el ancho, como el lema. */
+.es-portada { --tam-cifra: clamp(48px, 5.4vw, 68px); }
+.es-portada h2 { font-size: var(--tam-pintada); letter-spacing: -.02em; margin: 0; text-wrap: balance; }
+.ins-portada, .ins-elige { background: var(--color-principal); color: var(--color-sobre-principal); padding-inline: var(--lado); }
+.ins-portada { position: relative; overflow: hidden; }
+.ins-ka { position: absolute; right: calc(var(--lado) - 40px); top: -8%; height: 128%; fill: var(--color-menu-elegido); opacity: .55; }
+.ins-lema { position: relative; display: flex; align-items: center; gap: 24px 56px; padding: 24px 0 26px; }
+.ins-lema h1 { flex: none; margin: 0; color: inherit; font-size: clamp(44px, 5.4vw, 68px); line-height: .92; text-transform: uppercase; letter-spacing: -.035em; }
+.ins-lema i { display: block; width: max-content; font: 400 .86em/1.1 var(--fuente-destacar); letter-spacing: 0; color: var(--color-destacado); transform: rotate(-3deg); transform-origin: 0 50%; animation: ins-pinta .9s cubic-bezier(.6, 0, .2, 1); }
+@keyframes ins-pinta { from { clip-path: inset(-10% 100% -10% 0); } to { clip-path: inset(-10% -5% -10% 0); } }
+.ins-lema p { margin: 0; max-width: 34em; }
+.ins-elige { margin-top: -1px; padding-block: 20px 56px; }
+.ins-elige h2 { color: inherit; }
+.ins-para { margin: 6px 0 0; max-width: 36em; color: var(--color-sobre-menu); }
+.ins-parte { margin-top: 32px; }
+.ins-dn { position: relative; display: inline-block; font-family: var(--fuente-titulos); font-weight: var(--peso-titulos); letter-spacing: -.02em; line-height: 1.2; }
+.ins-trazo { position: absolute; left: -12px; top: -11px; width: calc(100% + 24px); height: calc(100% + 22px); overflow: visible; fill: none; stroke: var(--color-accion); stroke-width: 3; stroke-linecap: round; opacity: 0; pointer-events: none; }
+[aria-pressed=true] > .ins-dn > .ins-trazo { opacity: 1; }
+.ya .ins-trazo path { animation: ins-traza .5s ease-out; }
+@keyframes ins-traza { from { stroke-dasharray: 1.5; stroke-dashoffset: 1.5; } to { stroke-dasharray: 1.5; stroke-dashoffset: 0; } }
+/* Con quién vienes: botones con su borde, y debajo si hay sitio */
+.ins-quienes { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 10px; margin-top: 16px; }
+.ins-quienes button { min-height: 84px; padding: 12px 18px; border: 2px solid var(--color-sobre-principal); border-radius: var(--radio); background: none; text-align: left; cursor: pointer; transition: background .2s, color .2s, transform .15s; }
+.ins-quienes .ins-dn { font-size: var(--letra-g); }
+.ins-quienes small { display: block; margin-top: 12px; color: var(--color-sobre-menu); }
+.ins-quienes small.hay { color: var(--color-destacado); font-weight: 600; }
+.ins-quienes [aria-pressed=true] { background: var(--color-superficie); color: var(--color-principal); }
+.ins-quienes [aria-pressed=true] small { color: var(--color-principal); }
+.ins-quienes button:active, .ins-noche:not(.sola):active { transform: scale(.98); }
+.es-portada button:focus-visible, .es-portada .ins-elige a:focus-visible { outline: 3px solid var(--color-accion); outline-offset: 3px; }
+/* Las noches */
+.ins-que { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 16px; margin: 14px 0; }
+.ins-que small { color: var(--color-sobre-menu); }
+.ins-noches { --k: 1fr; display: grid; grid-template-columns: var(--k); gap: 10px; }
+.ins-noches.una { max-width: 560px; }
+.ins-noche { display: flex; flex-direction: column; justify-content: space-between; align-items: flex-start; gap: 12px; min-width: 0; min-height: 168px; padding: 20px; border: 0; border-radius: var(--radio); background: var(--color-destacado); color: var(--color-principal); text-align: left; line-height: 1.3; }
+button.ins-noche { cursor: pointer; transition: background .2s, color .2s, transform .15s; }
+.ins-noche .ins-dn { font-size: clamp(20px, 2.4vw, 30px); }
+.ins-ne { font: var(--peso-titulos) var(--letra-g)/1.15 var(--fuente-titulos); }
+.ins-noche.es-ultimas { background: var(--color-accion); color: var(--color-sobre-accion); }
+.es-ultimas .ins-ne { display: flex; align-items: flex-end; gap: 10px; font: 600 var(--letra-m)/1.15 var(--fuente-texto); }
+.es-ultimas .ins-ne span { max-width: 5em; }
+.es-ultimas .ins-ne b { font: var(--peso-titulos) var(--tam-cifra)/.8 var(--fuente-titulos); letter-spacing: -.04em; }
+.ins-noche.es-completo { background: var(--color-menu-elegido); color: var(--color-sobre-menu); }
+.es-completo .ins-ne, .ins-noche[aria-pressed=true] .ins-ne { display: block; font: 600 var(--letra)/1.35 var(--fuente-texto); }
+.ins-noche[aria-pressed=true] { background: var(--color-superficie); color: var(--color-principal); }
+.ins-fechas { margin: 20px 0 0; max-width: 60em; font-size: var(--letra); color: var(--color-sobre-menu); }
+@media (hover: hover) {
+  .ins-quienes button:not([aria-pressed=true]):hover { background: var(--color-menu-elegido); }
+  .ins-quienes button:not([aria-pressed=true]):hover, button.ins-noche:not(.es-completo):not([aria-pressed=true]):hover { transform: translateY(-4px); }
+  .ins-noche.es-completo:not([aria-pressed=true]):hover { color: var(--color-sobre-principal); }
+}
+.ins-solas { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 22px; }
+.ins-solas .ins-boton { width: auto; margin: 0; padding: 8px 28px; }
+.ins-boton.lima { background: var(--color-destacado); color: var(--color-principal); }
+.ins-boton.linea { background: none; color: var(--color-sobre-principal); border: 2px solid var(--color-sobre-principal); }
+.ins-proximas { margin-top: 40px; }
+.ins-elige > h2 + .ins-proximas { margin: 24px 0; }
+.ins-proximas p { margin: 8px 0 0; color: var(--color-sobre-menu); }
+.ins-proximas b { display: block; color: var(--color-sobre-principal); }
+/* Cómo se hace y las dudas */
+.ins-pasos-p { padding: 56px var(--lado) 0; }
+.ins-pasos-p ol { list-style: none; counter-reset: paso; display: grid; grid-template-columns: repeat(3, 1fr); gap: 32px 48px; margin: 32px 0 0; padding: 0; }
+.ins-pasos-p li { counter-increment: paso; border-top: 4px solid var(--color-principal); padding-top: 18px; }
+.ins-pasos-p li::before { content: counter(paso); display: block; margin-bottom: 14px; font: var(--peso-titulos) var(--tam-cifra)/1 var(--fuente-titulos); letter-spacing: -.05em; }
+.ins-pasos-p h3 { font-size: var(--letra-g); margin-bottom: 6px; }
+.ins-pasos-p li p { margin: 0; }
+.es-portada .ins-faq { padding: 48px var(--lado) 56px; }
+.es-portada .ins-faq h2 { margin-bottom: 16px; }
+/* Lo elegido, siempre a mano */
+.ins-lleva { position: fixed; z-index: 95; left: 0; right: 0; bottom: var(--dev-abajo, 0); display: flex; align-items: center; gap: 4px 32px; padding: 14px max(16px, calc((100% - 1048px) / 2)) max(14px, env(safe-area-inset-bottom)); background: var(--color-superficie); color: var(--color-principal); box-shadow: 0 -8px 32px color-mix(in srgb, var(--color-principal) 35%, transparent); animation: ins-sube .25s ease-out; }
+.ins-lleva[hidden] { display: none; }
+@keyframes ins-sube { from { transform: translateY(100%); } }
+.ins-lleva div { margin-right: auto; line-height: 1.35; min-width: 0; }
+.ins-lleva strong { display: block; font: var(--peso-titulos) var(--letra-g)/1.2 var(--fuente-titulos); }
+.ins-lleva-p { font-size: var(--letra); white-space: nowrap; }
+.ins-lleva .ins-boton { width: auto; margin: 0; padding: 8px 28px; }
+body:has(.ins-lleva:not([hidden])) .ins-pie { padding-bottom: 120px; }
+/* El hueco de la carga, ya en azul */
+.es-portada .ins-esqueleto { min-height: 80vh; padding: 24px var(--lado) 0; background: var(--color-principal); }
+.es-portada .ins-esq-portada, .es-portada .ins-esq-comp { height: 150px; border: 0; background: var(--color-menu-elegido); }
+.es-portada .ins-esq-comp i { display: none; }
+@media (max-width: 760px) {
+  .ins-ka { right: -30%; top: 0; height: 100%; }
+  .ins-lema { flex-direction: column; align-items: stretch; gap: 14px; padding: 14px 0 20px; }
+  .ins-lema h1 { font-size: 13vw; }
+  .ins-elige { padding-bottom: 40px; }
+  .ins-quienes { grid-template-columns: 1fr; gap: 8px; }
+  .ins-quienes button { display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 64px; }
+  .ins-quienes small { margin: 0; text-align: right; }
+  .ins-noches { grid-template-columns: 1fr; gap: 8px; }
+  .ins-noche { min-height: 124px; padding: 16px; }
+  .ins-noche.es-completo { order: 1; flex-direction: row; align-items: center; min-height: 72px; }
+  .es-completo .ins-ne { text-align: right; }
+  .ins-solas .ins-boton { width: 100%; }
+  .ins-pasos-p { padding-top: 44px; }
+  .ins-pasos-p ol { grid-template-columns: 1fr; gap: 24px; margin-top: 24px; }
+  .ins-pasos-p li { display: grid; grid-template-columns: 52px 1fr; }
+  .ins-pasos-p li::before { grid-row: span 2; margin: 0; }
+  .ins-lleva { flex-wrap: wrap; }
+  .ins-lleva div { flex: 1 1 100%; }
+  .ins-lleva .ins-boton { flex: 1 1 100%; margin-top: 8px; }
+  body:has(.ins-lleva:not([hidden])) .kn-nav { display: none; } /* abajo, una sola cosa: la barra ocupa el sitio del menú */
+  body:has(.ins-lleva:not([hidden])) .ins-pie { padding-bottom: 150px; }
+}
+@media (prefers-reduced-motion: reduce) { .ins-lema i, .ya .ins-trazo path, .ins-lleva { animation: none; } .ins-quienes button, .ins-noche { transition: none; } }
