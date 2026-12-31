@@ -22,13 +22,13 @@
     { id: 'hoy-gestora', titulo: 'Qué ves en Hoy', roles: ['gestor'], cuando: 'Es lo primero que sale al entrar.',
       pasos: [
         { que: 'La primera vez, acepta tu compromiso.', mas: 'Léelo, marca «Lo he leído y lo acepto» y toca «Aceptar el compromiso». Solo sale una vez.' },
-        { que: 'Empieza por «Lo primero».', mas: 'Es lo de hoy y mañana de tu liga: un partido sin árbitro, por ejemplo. El botón te lleva a arreglarlo.' },
-        { que: 'Sigue con lo atrasado.', mas: 'En «Atrasado» están las actas sin cerrar, los aplazados sin fecha y las multas sin pagar.' }
+        { que: 'Empieza por «Lo primero».', mas: 'Es lo de hoy y mañana de tu liga (un partido sin árbitro, por ejemplo) o, si no hay nada, lo que más lleva esperando. El botón te lleva a arreglarlo.' },
+        { que: 'Sigue con lo atrasado.', mas: 'Debajo, por secciones: las actas sin cerrar, los aplazados sin fecha y las multas por cobrar, con cuántas son.' }
       ], ir: { s: 'hoy', texto: 'Ir a Hoy' } },
     { id: 'hoy-socia', titulo: 'Qué ves en Hoy', roles: ['socio'], cuando: 'Es lo primero que sale al entrar.',
       pasos: [
-        { que: 'Empieza por «Lo primero».', mas: 'Es lo de hoy y mañana de todas las ligas. El botón te lleva a arreglarlo.' },
-        { que: 'Sigue con lo atrasado.', mas: 'En «Atrasado» está lo que se ha pasado de fecha, por secciones.' }
+        { que: 'Empieza por «Lo primero».', mas: 'Es lo de hoy y mañana de todas las ligas o, si no hay nada, lo que más lleva esperando. El botón te lleva a arreglarlo.' },
+        { que: 'Sigue con lo atrasado.', mas: 'Debajo, lo que se ha pasado de fecha, por secciones y con cuántas cosas son. El dinero, en «Por cobrar».' }
       ], ir: { s: 'hoy', texto: 'Ir a Hoy' } },
 
     { id: 'acta', titulo: 'Cerrar un acta', roles: ['arbitro', 'gestor'], cuando: 'Al acabar el partido. Un minuto.',

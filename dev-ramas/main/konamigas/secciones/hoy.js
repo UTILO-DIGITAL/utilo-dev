@@ -18,6 +18,9 @@
  * - T0875 · A las socias, los premios por entregar: una fila por competición («Kopa di Mondo 2026: 3 premios por entregar»),
  *   en «Atrasado» si la competición acabó («Acabó hace 14 días»); si sigue, en «Más adelante». Lleva a
  *   Ligas › Premios de esa competición (maqueta aprobada por Javi el 13/12/2026, opción A).
+ * - T1192 (maqueta aprobada por Javi el 31/12/2026): una sola cosa en grande, siempre: lo que para algo de hoy o mañana o, si no
+ *   hay nada, lo que más lleva esperando. Lo atrasado, una caja por sección (Ligas, Equipos, Por cobrar…), una fila por tipo con
+ *   la cifra delante y el dinero a la derecha; dos o tres iguales se abren ahí mismo. En rojo, solo el cuándo de lo primero.
  * Todo lo calcula la base (public.hoy, 20261207123317_hoy.sql); aquí solo se ordena y se pinta. Se pinta al momento con lo
  * guardado en este dispositivo y se pone al día por detrás. Prueba: herramientas/probar-hoy.js.
  */
@@ -60,7 +63,14 @@
   var BLOQUEA = { sin_arbitro: 'Buscar árbitro', doble_arbitro: 'Cambiar el árbitro', doble_equipo: 'Mover el partido', sin_gestor: 'Poner gestor',
     avisar_cambio: 'Avisar del cambio', no_puede_dia: 'Mover el partido', arbitro_no_puede: 'Cambiar el árbitro' };
   /** T1007 · El orden de las secciones en lo atrasado y cómo se llaman. */
-  var SECCIONES = [['LIGAS', 'Ligas'], ['EQUIPOS', 'Equipos'], ['CAMISETAS', 'Camisetas'], ['ECONOMIA', 'Economía'], ['TEMPORADA', 'Temporada'], ['TAREAS', 'Tareas']];
+  var SECCIONES = [['LIGAS', 'Ligas'], ['EQUIPOS', 'Equipos'], ['COBRAR', 'Por cobrar'], ['CAMISETAS', 'Camisetas'], ['ECONOMIA', 'Economía'], ['TEMPORADA', 'Temporada'], ['TAREAS', 'Tareas']];
+  /** T1192 · Lo que se cobra va en «Por cobrar», no en Equipos (lo que hay que devolver, no: es al revés). */
+  var COBRAR = /^(cobro_(?!de_mas|devolver)|sancion$)/;
+  /** T1192 · Lo atrasado que se dice con su cifra también cuando es uno («1 acta sin cerrar»); lo demás, con su título. */
+  var CON_CIFRA = /^(acta|aplazado|sancion|cobro_.*|equipos_.*)$/;
+  /** T1192 · El botón de lo atrasado cuando va en grande: [uno, varios]. */
+  var BOTON = [[/^aplazado$/, 'Ponerle fecha', 'Ponerles fecha'], [/^acta$/, 'Cerrar el acta', 'Cerrar las actas'], [/^sancion$/, 'Ver la sanción', 'Ver las sanciones'],
+    [/^cobro_/, 'Ver el cobro', 'Ver los cobros'], [/^equipos_/, 'Ver el equipo', 'Ver los equipos'], [/^tarea$/, 'Abrir la tarea', 'Ver las tareas']];
   /** Adónde lleva un montón (la lista de su sección). */
   var LISTA = { EQUIPOS: { seccion: 'EQUIPOS', vista: 'cobros' } };
 
@@ -120,6 +130,76 @@
     return { id: a.id, tipo: a.tipo, titulo: tit, detalle: a.detalle || '', der: c.texto, rojo: c.rojo, ir: a.ir || null, cuando: a.cuando || '' };
   }
 
+  function minus(s) { s = String(s || ''); return s.charAt(0).toLowerCase() + s.slice(1); }
+  /** El equipo o la jugadora de un aviso de Equipos, o la competición de unos premios: lo de antes de «: » en su título. */
+  function deQuien(a) { return String(a.titulo).split(': ')[0]; }
+  /** Varias cosas iguales (xs, del mismo tipo) en una fila: su cifra (n), cómo se llaman, cuánto suman y desde cuándo. */
+  function monton(xs, h) {
+    var t = xs[0].tipo, nom = MONTON[t] || [xs[0].titulo, xs[0].titulo];
+    var total = xs.reduce(function (s, a) { return s + (a.importe != null ? Number(a.importe) : 0); }, 0);
+    var con = xs.some(function (a) { return a.importe != null; });
+    var sec = (xs[0].ir || {}).seccion;
+    var ir = LISTA[sec] && /^cobro_/.test(t) ? LISTA[sec] : t === 'premio' ? { seccion: 'LIGAS', pestana: 'premios' } : (sec ? { seccion: sec } : null);
+    // T0875 · De los premios, el nombre de la competición; T1120 · de los avisos de Equipos, el del equipo o la jugadora; de lo
+    // demás, lo primero del detalle.
+    var nombres = xs.slice(0, 2).map(function (a) { return t === 'premio' || /^equipos_/.test(t) ? deQuien(a) : a.detalle ? String(a.detalle).split(',')[0] : a.titulo; });
+    return {
+      id: 'monton:' + t + ':' + xs[0].grupo, tipo: t, monton: xs.length, n: xs.length, nombre: xs.length === 1 ? nom[0] : nom[1], importe: con ? total : null,
+      titulo: mayus(plural(xs.length, nom[0], nom[1])) + (con ? ': ' + euros(total) : ''),
+      detalle: nombres.join(', ') + (xs.length > 2 ? ' y ' + (xs.length - 2) + ' más' : ''),
+      der: desde(xs, h), rojo: xs.some(function (a) { return a.rojo; }), ir: ir, cuando: xs[0].cuando || ''
+    };
+  }
+
+  /**
+   * T1192 · Lo atrasado, una fila por tipo: con más de JUNTAR, su montón (lleva a la lista); con dos o tres, el montón con ellas
+   * dentro (filas), que se abre ahí mismo y cada una lleva a su ficha; con una, ella. Cada fila, con su sección (sec) y con lo
+   * que hace falta para elegir la que va en grande (primera: la fecha más antigua).
+   */
+  function atrasados(avisos, h) {
+    var por = {}, orden = [], r = [];
+    avisos.forEach(function (a) { if (!por[a.tipo]) { por[a.tipo] = []; orden.push(a.tipo); } por[a.tipo].push(a); });
+    orden.forEach(function (t) {
+      var xs = por[t], f, cobrar = COBRAR.test(t);
+      var poner = function (y, ys) {
+        y.rojo = false; y.primera = ys.map(function (a) { return a.cuando; }).filter(Boolean).sort()[0] || '';
+        y.clave = cobrar ? 'COBRAR' : String(((ys[0].ir || {}).seccion) || '').toUpperCase();
+        if (cobrar && y.n) y.nombre = y.nombre.replace(/ (sin pagar|por cobrar)$/, ''); // lo dice la sección
+        r.push(y);
+      };
+      if (xs.length > 1 && (xs.length > JUNTAR || MONTON[t])) {
+        f = monton(xs, h);
+        f.detalle = '';
+        if (xs.length <= JUNTAR) f.filas = xs.map(function (a) { var y = fila(a, h); y.rojo = false; return y; });
+        poner(f, xs);
+        return;
+      }
+      xs.forEach(function (a) {
+        var y = fila(a, h);
+        if (CON_CIFRA.test(t)) {
+          var eq = /^equipos_/.test(t);
+          y.n = 1; y.importe = a.importe == null ? null : Number(a.importe);
+          y.nombre = eq && MONTON[t] ? MONTON[t][0] : minus(a.titulo);
+          y.detalle = eq ? [deQuien(a), a.detalle].filter(Boolean).join('. ') : a.detalle || '';
+        }
+        poner(y, [a]);
+      });
+    });
+    return porSeccion(r);
+  }
+
+  /** T1192 · De lo atrasado, lo que va en grande si no hay nada de hoy: lo que más lleva esperando (sin fechas, lo primero que hay). */
+  function masEspera(fs) {
+    return fs.filter(function (f) { return f.ir || f.filas; }).reduce(function (m, f) {
+      return !m || (f.primera && (!m.primera || f.primera < m.primera)) ? f : m;
+    }, null);
+  }
+  /** El botón de una fila de lo atrasado, en grande. */
+  function botonDe(f) {
+    var b = BOTON.filter(function (x) { return x[0].test(f.tipo); })[0];
+    return !b ? 'Abrir' : b[f.n > 1 ? 2 : 1];
+  }
+
   /**
    * Junta en una fila las cosas iguales de un grupo cuando pasan de JUNTAR: «102 señales sin pagar: 5.100 €», con las dos
    * primeras de detalle y la más urgente a la derecha; lleva a la lista de su sección (Equipos › Cobros) o a la sección.
@@ -132,21 +212,7 @@
       var ix = porTipo[t];
       if (ix.length <= JUNTAR) return;
       ix.forEach(function (i) { fuera[i] = true; });
-      var xs = ix.map(function (i) { return avisos[i]; }), primera = filas[ix[0]];
-      var nom = MONTON[t] || [xs[0].titulo, xs[0].titulo];
-      var total = xs.reduce(function (s, a) { return s + (a.importe != null ? Number(a.importe) : 0); }, 0);
-      var con = xs.some(function (a) { return a.importe != null; });
-      var sec = (xs[0].ir || {}).seccion;
-      var ir = LISTA[sec] && /^cobro_/.test(t) ? LISTA[sec] : t === 'premio' ? { seccion: 'LIGAS', pestana: 'premios' } : (sec ? { seccion: sec } : null);
-      // T0875 · De los premios, el nombre de la competición (lo de antes de «: »); T1120 · de los avisos de Equipos, el del equipo o la
-      // jugadora, igual; de lo demás, lo primero del detalle.
-      var nombres = xs.slice(0, 2).map(function (a) { return t === 'premio' || /^equipos_/.test(t) ? String(a.titulo).split(': ')[0] : a.detalle ? String(a.detalle).split(',')[0] : a.titulo; });
-      juntas[ix[0]] = {
-        id: 'monton:' + t + ':' + xs[0].grupo, tipo: t, monton: xs.length,
-        titulo: mayus(plural(xs.length, nom[0], nom[1])) + (con ? ': ' + euros(total) : ''),
-        detalle: nombres.join(', ') + (xs.length > 2 ? ' y ' + (xs.length - 2) + (xs.length - 2 === 1 ? ' más' : ' más') : ''),
-        der: desde(xs, h), rojo: xs.some(function (a) { return a.rojo; }), ir: ir, cuando: primera.cuando
-      };
+      juntas[ix[0]] = monton(ix.map(function (i) { return avisos[i]; }), h);
     });
     var r = [];
     filas.forEach(function (f, i) { if (juntas[i]) r.push(juntas[i]); else if (!fuera[i]) r.push(f); });
@@ -197,14 +263,10 @@
   /** T1007 · Las filas de lo atrasado, por sección (en el orden de SECCIONES; lo demás, al final), cada una con su `sec`. */
   function porSeccion(fs) {
     var orden = SECCIONES.map(function (s) { return s[0]; });
-    var nom = {}; SECCIONES.forEach(function (s) { nom[s[0]] = s[1]; });
-    var xs = fs.map(function (f, i) {
-      var k = String((f.ir || {}).seccion || '').toUpperCase(), j = orden.indexOf(k);
-      return { f: Object.assign({}, f, { rojo: false, sec: nom[k] || 'Otras' }), j: j < 0 ? orden.length : j, i: i };
-    });
-    xs.sort(function (a, b) { return a.j - b.j || a.i - b.i; });
-    var varias = xs.some(function (x) { return x.f.sec !== xs[0].f.sec; });
-    return xs.map(function (x) { if (!varias) delete x.f.sec; return x.f; });
+    return fs.map(function (f, i) {
+      var j = orden.indexOf(f.clave);
+      return { f: Object.assign({}, f, { sec: j < 0 ? 'Otras' : SECCIONES[j][1] }), j: j < 0 ? orden.length : j, i: i };
+    }).sort(function (a, b) { return a.j - b.j || a.i - b.i; }).map(function (x) { return x.f; });
   }
 
   /**
@@ -224,7 +286,7 @@
         return (BLOQUEA[b.tipo] ? 1 : 0) - (BLOQUEA[a.tipo] ? 1 : 0) || String(a.cuando).localeCompare(String(b.cuando)) ||
           String(a.hora || '99').localeCompare(String(b.hora || '99')) || String(a.id).localeCompare(String(b.id));
       });
-      r.push({ id: 'primero', titulo: 'Lo primero', cifra: plural(pri.length, 'cosa de hoy y mañana', 'cosas de hoy y mañana'), plegado: false,
+      r.push({ id: 'primero', titulo: 'Lo primero', plegado: false,
         boton: BLOQUEA[pri[0].tipo] || 'Abrir', filas: pri.map(function (a) { var f = fila(a, h); f.rojo = true; return f; }) });
     }
     GRUPOS.forEach(function (g) {
@@ -237,9 +299,15 @@
         // T1007 · En lo atrasado ya no manda el rojo (lo urgente está en «Lo primero»): lo más reciente primero.
         return (atr ? 0 : (b.rojo ? 1 : 0) - (a.rojo ? 1 : 0)) || (atr ? -f : f) || String(a.id).localeCompare(String(b.id));
       });
-      var fs = juntar(xs.map(function (a) { return fila(a, h); }), xs, h);
-      // T1007 · Lo atrasado, sin rojo y por sección (Ligas, Equipos…), con el nombre de la sección encima si hay más de una.
-      if (atr) fs = porSeccion(fs);
+      var fs = atr ? atrasados(xs, h) : juntar(xs.map(function (a) { return fila(a, h); }), xs, h);
+      // T1192 · Sin nada de hoy ni mañana, en grande va lo atrasado que más lleva esperando, y no se repite debajo.
+      if (atr && !pri.length) {
+        var uno = masEspera(fs);
+        if (uno) {
+          fs = fs.filter(function (f) { return f !== uno; });
+          r.push({ id: 'primero', titulo: 'Lo primero', plegado: false, boton: botonDe(uno), filas: [Object.assign({}, uno, { rojo: true })] });
+        }
+      }
       var cifra = '';
       if (g[0] === 'semana') {
         var ag = (d.semana || []).slice().sort(function (a, b) { return String(a.cuando).localeCompare(String(b.cuando)) || String(a.hora || '').localeCompare(String(b.hora || '')); })
@@ -392,7 +460,7 @@
       (l.length > 3 ? ' y ' + (l.length - 3) + ' más' : '') + '. Si guardas, se avisa a tu gestor para que busque otro árbitro.';
   }
 
-  var CALC = { htmlFranja: htmlFranja, htmlMenu: htmlMenu, vistasDe: vistasDe, franja: franja, franjas: franjas, avisoFuera: avisoFuera, SEMANA: SEMANA, htmlCompromiso: htmlCompromiso, grupos: grupos, esPrimero: esPrimero, porSeccion: porSeccion, BLOQUEA: BLOQUEA, fila: fila, cuando: cuando, juntar: juntar, filaSemana: filaSemana, cobroMes: cobroMes, nivel: nivel, porQue: porQue,
+  var CALC = { htmlFranja: htmlFranja, htmlMenu: htmlMenu, vistasDe: vistasDe, franja: franja, franjas: franjas, avisoFuera: avisoFuera, SEMANA: SEMANA, htmlCompromiso: htmlCompromiso, grupos: grupos, esPrimero: esPrimero, porSeccion: porSeccion, atrasados: atrasados, BLOQUEA: BLOQUEA, fila: fila, cuando: cuando, juntar: juntar, filaSemana: filaSemana, cobroMes: cobroMes, nivel: nivel, porQue: porQue,
     papeles: papeles, mensajeCobro: mensajeCobro, enlaceWhatsApp: enlaceWhatsApp, euros: euros, diaCorto: diaCorto, nombreMes: nombreMes, JUNTAR: JUNTAR };
   if (typeof window === 'undefined' || !window.UN) { if (typeof module !== 'undefined') module.exports = CALC; return; }
 
@@ -441,44 +509,58 @@
     Object.keys(ir).forEach(function (k) { if (k !== 'seccion') q += '&' + encodeURIComponent(k) + '=' + encodeURIComponent(ir[k]); });
     return q;
   }
+  /** T1192 · Una fila con la cifra delante, el cuándo debajo y el dinero a la derecha. */
+  function htmlCifra(f, icono) {
+    var bajo = [f.detalle, f.detalle ? minus(f.der) : f.der].filter(Boolean).join(', ');
+    return '<span class="hy-n">' + f.n + '</span><span class="hy-tx"><b>' + texto(f.nombre) + '</b>' + (bajo ? '<span>' + texto(bajo) + '</span>' : '') + '</span>' +
+      (f.importe != null ? '<span class="hy-imp">' + euros(f.importe) + '</span>' : '') + (icono || '');
+  }
   function htmlFila(f, ves) {
+    // T1192 · Dos o tres iguales: la fila las cuenta y se abre ahí mismo; cada una lleva a su ficha.
+    if (f.filas) return '<li><details class="hy-varias"><summary class="hy-fila hy-con-n">' + htmlCifra(f, '<span class="hy-abajo">' + ICO_ABAJO + '</span>') + '</summary><ul class="hy-lista">' +
+      f.filas.map(function (x) { return htmlFila(x, ves); }).join('') + '</ul></details></li>';
     // T1103 · f.completar: el código de su tarea; el círculo la completa, y deslizar la fila lo pulsa.
     var ci = f.completar ? '<button type="button" class="tk-hecha" data-desliza-boton data-hy-completar="' + texto(f.completar) + '" data-antes="' + texto(f.antes) + '" data-titulo="' + texto(f.titulo) + '" aria-label="Completar: ' + texto(f.titulo) + '">' + window.UN.icono('ok') + '</button>' : '';
     var li = ci ? '<li class="hy-f" data-desliza="Completada">' + ci : '<li>';
-    var dentro = (f.rojo ? '<span class="hy-marca" aria-hidden="true"></span>' : '') +
-      '<span class="hy-tx"><b>' + texto(f.titulo) + '</b>' + (f.detalle ? '<span>' + texto(f.detalle) + '</span>' : '') + '</span>' +
-      (f.der ? '<span class="hy-der' + (f.rojo ? ' hy-rojo' : '') + '">' + texto(f.der) + '</span>' : '');
+    // T1192 · En rojo, solo el cuándo de lo que va en grande.
+    var cl = 'hy-fila' + (f.n ? ' hy-con-n' : '');
+    var dentro = f.n ? htmlCifra(f) : '<span class="hy-tx"><b>' + texto(f.titulo) + '</b>' + (f.detalle ? '<span>' + texto(f.detalle) + '</span>' : '') + '</span>' +
+      (f.der ? '<span class="hy-der">' + texto(f.der) + '</span>' : '');
     var sec = f.ir && f.ir.seccion;
     // T1125 · Mirando lo que ve otra persona (ves.mira): lo de Ligas se abre dentro de su vista, no en la de quien mira.
-    if (ves.mira) return li + (sec && ves(sec) ? '<button type="button" class="hy-fila" data-hy-abre="' + texto(f.ir.partido || '') + '">' + dentro + ICO_IR + '</button>' : '<div class="hy-fila">' + dentro + '</div>') + '</li>';
-    if (sec && ves(sec)) return li + '<a class="hy-fila" href="' + texto(href(f.ir)) + '" data-sx="' + texto(sec) + '">' + dentro + ICO_IR + '</a></li>';
-    return li + '<div class="hy-fila">' + dentro + '</div></li>';
+    if (ves.mira) return li + (sec && ves(sec) ? '<button type="button" class="' + cl + '" data-hy-abre="' + texto(f.ir.partido || '') + '">' + dentro + ICO_IR + '</button>' : '<div class="' + cl + '">' + dentro + '</div>') + '</li>';
+    if (sec && ves(sec)) return li + '<a class="' + cl + '" href="' + texto(href(f.ir)) + '" data-sx="' + texto(sec) + '">' + dentro + ICO_IR + '</a></li>';
+    return li + '<div class="' + cl + '">' + dentro + '</div></li>';
   }
   function htmlGrupo(g, ves) {
     var cab = '<span>' + texto(g.titulo) + '</span>' + (g.cifra && !g.plegado ? '<span class="hy-cifra">' + texto(g.cifra) + '</span>' : '');
-    var ult = '';
-    var lista = '<ul class="hy-lista">' + g.filas.map(function (f) {
-      // T1007 · El nombre de la sección encima de sus filas (lo atrasado, con más de una sección).
-      var cab = f.sec && f.sec !== ult ? '<li class="hy-sec">' + texto(f.sec) + '</li>' : '';
-      if (f.sec) ult = f.sec;
-      return cab + htmlFila(f, ves);
-    }).join('') + '</ul>';
+    var lista = '<ul class="hy-lista">' + g.filas.map(function (f) { return htmlFila(f, ves); }).join('') + '</ul>';
     if (g.plegado) return '<details class="hy-grupo hy-plegado"><summary class="hy-grupo-t">' + cab + '<span class="hy-abajo">' + ICO_ABAJO + '</span></summary>' + lista + '</details>';
     return '<section class="hy-grupo" aria-label="' + texto(g.titulo) + '"><h2 class="hy-grupo-t">' + cab + '</h2>' + lista + '</section>';
   }
+  /** T1192 · Lo atrasado: una caja por sección (Ligas, Equipos, Por cobrar…), con su nombre encima. */
+  function htmlAtrasado(g, ves) {
+    var secs = [];
+    g.filas.forEach(function (f) { var u = secs[secs.length - 1]; if (!u || u.titulo !== f.sec) secs.push(u = { id: g.id, titulo: f.sec, filas: [] }); u.filas.push(f); });
+    return '<div class="hy-atrasado">' + secs.map(function (x) { return htmlGrupo(x, ves); }).join('') + '</div>';
+  }
   /**
-   * T1007 · «Lo primero»: lo que más para, en grande, con el botón de lo que toca (en el color de acción salvo que la pantalla
-   * ya tenga otro, el del compromiso); debajo, lo demás de hoy y mañana. La palabra (Hoy, Mañana) dice la urgencia sin el rojo.
+   * T1007 · «Lo primero»: una sola cosa en grande, con el botón de lo que toca (en el color de acción salvo que la pantalla ya
+   * tenga otro, el del compromiso). T1192 · Con su cifra delante si son varias; si son dos o tres, cada una debajo. Lo demás de hoy
+   * y mañana, en su caja.
    */
   function htmlPrimero(g, ves, accion) {
-    var f = g.filas[0], sec = f.ir && f.ir.seccion, ir = sec && ves(sec);
-    var uno = '<div class="hy-uno">' + (f.der ? '<span class="hy-uno-c">' + texto(f.der) + '</span>' : '') + '<b>' + texto(f.titulo) + '</b>' +
-      (f.detalle ? '<span class="hy-uno-d">' + texto(f.detalle) + '</span>' : '') +
-      (ir && ves.mira ? '<button type="button" class="u-btn" data-hy-abre="' + texto(f.ir.partido || '') + '">' + (f.ir.partido ? 'Ver el partido' : 'Abrir ' + texto(ves.mira)) + '</button>' :
-        ir ? '<a class="u-btn' + (accion ? ' u-btn-accion' : '') + '" href="' + texto(href(f.ir)) + '" data-sx="' + texto(sec) + '">' + texto(g.boton) + '</a>' : '') + '</div>';
+    var f = g.filas[0], ir = f.filas ? f.filas[f.filas.length - 1].ir : f.ir, sec = ir && ir.seccion, va = sec && ves(sec); // de varias, la más antigua
+    var detalle = f.detalle;
+    var uno = '<div class="hy-uno' + (f.n > 1 ? ' hy-uno-n' : '') + '">' + (f.n > 1 ? '<span class="hy-n">' + f.n + '</span>' : '') +
+      '<div class="hy-uno-t"><b>' + texto(f.n > 1 ? f.nombre : f.n ? mayus(f.nombre) : f.titulo) + (f.n && f.importe != null ? ': ' + euros(f.importe) : '') + '</b>' +
+        (detalle ? '<span class="hy-uno-d">' + texto(detalle) + '</span>' : '') + (f.der ? '<span class="hy-uno-c">' + texto(f.der) + '</span>' : '') + '</div>' +
+      (va && ves.mira ? '<button type="button" class="u-btn" data-hy-abre="' + texto(ir.partido || '') + '">' + (ir.partido ? 'Ver el partido' : 'Abrir ' + texto(ves.mira)) + '</button>' :
+        va ? '<a class="u-btn' + (accion ? ' u-btn-accion' : '') + '" href="' + texto(href(ir)) + '" data-sx="' + texto(sec) + '">' + texto(g.boton) + '</a>' : '') + '</div>';
     var resto = g.filas.slice(1);
-    return '<section class="hy-primero" aria-labelledby="hy-pri-t"><h2 class="hy-primero-t" id="hy-pri-t"><span>' + texto(g.titulo) + '</span><span class="hy-cifra">' + texto(g.cifra) + '</span></h2>' +
-      uno + (resto.length ? '<ul class="hy-lista">' + resto.map(function (x) { return htmlFila(x, ves); }).join('') + '</ul>' : '') + '</section>';
+    return '<section class="hy-primero" aria-labelledby="hy-pri-t"><h2 class="hy-primero-t" id="hy-pri-t">' + texto(g.titulo) + '</h2>' +
+      uno + (f.filas ? '<ul class="hy-lista">' + f.filas.map(function (x) { return htmlFila(x, ves); }).join('') + '</ul>' : '') + '</section>' +
+      (resto.length ? htmlGrupo({ id: 'hoy', titulo: 'También hoy y mañana', cifra: String(resto.length), filas: resto }, ves) : '');
   }
   function esqueleto() {
     return window.UN.esqueleto('bloques', ['t', 52, 52, 't', 52], 'Buscando lo tuyo…'); // T0990: el común del núcleo
@@ -493,7 +575,7 @@
     // T1007 · Lo que hay que hacer, a la izquierda: «Lo primero» y lo atrasado. Lo que se consulta, a la derecha (en el móvil, debajo).
     var primero = gs.filter(function (g) { return g.id === 'primero'; })[0];
     if (primero) izq += htmlPrimero(primero, ves, accion !== false);
-    if (atrasado) izq += htmlGrupo(atrasado, ves); // lo urgente, siempre arriba
+    if (atrasado) izq += htmlAtrasado(atrasado, ves); // lo urgente, siempre arriba
     if (p.arbitro && !pita) {
       var pr = d.proximo;
       html += '<div class="hy-nada"><b>Esta semana no ' + (como ? 'pita' : 'pitas') + '</b><span>' + (pr ?
@@ -533,7 +615,7 @@
         sig.map(function (t) {
           return htmlFila({ titulo: t.titulo, detalle: t.estado + (t.deadline ? ', para el ' + diaCorto(t.deadline) : ''), ir: { seccion: 'TAREAS', t: t.id },
             completar: ctx.disenoNuevo && !como && t.estado !== 'Bloqueada' ? t.id : '', antes: t.estado }, ves);
-        }).join('') + '</ul>' + (ves('TAREAS') ? '<p class="hy-ver"><a href="?s=tareas" data-sx="TAREAS">Ver todas en Tareas' + (Number(ta.total) > sig.length ? ' (' + ta.total + ')' : '') + '</a></p>' : '') + '</section>';
+        }).join('') + (ves('TAREAS') ? htmlFila({ titulo: 'Ver todas en Tareas' + (Number(ta.total) > sig.length ? ' (' + ta.total + ')' : ''), ir: { seccion: 'TAREAS' } }, ves) : '') + '</ul></section>';
     }
     var adelante = gs.filter(function (g) { return g.id === 'adelante'; })[0];
     if (adelante) html += htmlGrupo(adelante, ves);

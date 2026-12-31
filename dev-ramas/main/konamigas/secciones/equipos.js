@@ -1106,6 +1106,14 @@
         if (SOCIO) return M.jug.filter(function (j) { return j.ID_INSCRIPCION_EQUIPO === ie && !si(j.BUSCA_EQUIPO) && !/^(Baja)/.test(String(j.ESTADO || '')); });
         return (M.plant || []).filter(function (j) { return j.ID_INSCRIPCION_EQUIPO === ie; });
       }
+      /** T1192 · Lo que se hace con el equipo, al final de su ficha: filas con su flecha y «Dar de baja», aparte y en rojo. */
+      function accionesEquipo(e, baja) {
+        var f = function (dato, t) { return '<button type="button" class="aj5-per eq5-ir" ' + dato + '="' + texto(e.ID) + '"><span>' + t + '</span><span class="aj5-fin">' + ICO.flecha + '</span></button>'; };
+        var l = (num(e.DEBE) > 0 ? '' : f('data-ir-cobros', 'Sus cobros')) + (!baja && e.ID_LIGA ? f('data-cambiar-liga', 'Cambiar de liga') : '') +
+          (!baja && !e.ID_LIGA && e.ESTADO === 'Confirmada' ? f('data-meter-liga', 'Meter en una liga') : '');
+        return (l ? '<section class="aj5-ap eq5-acciones" aria-label="Más de este equipo">' + l + '</section>' : '') +
+          (baja ? '' : '<section class="aj5-ap eq5-acciones"><button type="button" class="aj5-per eq5-rojo" data-baja="' + texto(e.ID) + '"><span>Dar de baja</span></button></section>');
+      }
       function fichaEquipo(e) {
         var h = hoy(), baja = esBaja(e);
         var avs = avisosEquipo(M.act, e.ID), posp = avisosEquipo(pospuestos(M.avisos, h), e.ID);
@@ -1144,10 +1152,7 @@
           (SOCIO && (e.FACTURA_NOMBRE || e.FACTURA_NIF) ? ap('Factura', '', dl([['A nombre de', texto(e.FACTURA_NOMBRE || '')], ['NIF', texto(e.FACTURA_NIF || '')], ['Dirección', texto(e.FACTURA_DIRECCION || '')], ['Correo', texto(e.FACTURA_EMAIL || '')]])) : '') +
           pospuestosHtml(posp) +
           (SOCIO ? '' : '<p class="aj5-nota">Sin datos personales ni pagos: eso lo llevan las socias.</p>') +
-          (SOCIO ? '<div class="n-botones aj5-pie">' + (num(e.DEBE) > 0 ? '' : '<button type="button" class="u-btn u-btn-texto" data-ir-cobros="' + texto(e.ID) + '">Sus cobros</button>') +
-            (!baja && e.ID_LIGA ? '<button type="button" class="u-btn u-btn-texto" data-cambiar-liga="' + texto(e.ID) + '">Cambiar de liga</button>' : '') +
-            (!baja && !e.ID_LIGA && e.ESTADO === 'Confirmada' ? '<button type="button" class="u-btn u-btn-texto" data-meter-liga="' + texto(e.ID) + '">Meter en una liga</button>' : '') +
-            (!baja ? '<button type="button" class="u-btn u-btn-texto" data-baja="' + texto(e.ID) + '">Dar de baja</button>' : '') + '</div>' : '');
+          (SOCIO ? accionesEquipo(e, baja) : '');
       }
 
       /**
@@ -1295,7 +1300,7 @@
           return '<div class="aj5-per eq5-jeq"><span>' + texto((x.EQUIPO || '') + (x.DORSAL ? ', dorsal ' + x.DORSAL : '')) + (e.ID_CAPITANA && e.ID_CAPITANA === x.ID_JUGADORA ? ' <small class="eq5-peq">capitana</small>' : '') +
             '<small>' + texto([x.LIGA, x.DESDE ? 'desde ' + fecha(x.DESDE, true) : ''].filter(String).join(', ')) + '</small></span>' +
             '<span class="aj5-fin"><button type="button" class="u-btn u-btn-texto" data-dorsal="' + texto(x.ID) + '">Dorsal</button><button type="button" class="u-btn u-btn-texto" data-cambiar="' + texto(x.ID) + '">Cambiar de equipo</button>' +
-            '<span class="eq5-sep" aria-hidden="true"></span><button type="button" class="u-btn u-btn-texto eq5-rojo" data-baja-j="' + texto(x.ID) + '">Dar de baja</button></span></div>';
+            '<button type="button" class="u-btn u-btn-texto eq5-rojo" data-baja-j="' + texto(x.ID) + '">Dar de baja</button></span></div>';
         }).join('');
       }
       function camisetaTxt(j) { var e = M.ixEq[j.ID_INSCRIPCION_EQUIPO]; return [e && e.COLOR, j.DORSAL, j.TALLA ? 'talla ' + j.TALLA : ''].filter(function (x) { return x !== '' && x != null; }).join(', ') || 'Su camiseta'; }
