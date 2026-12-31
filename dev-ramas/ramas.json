@@ -4082,10 +4082,10 @@
    "tarea": "T1200",
    "titulo": "Marcar el IVA que no se recupera y apuntar lo que te devuelven",
    "pr": 865,
-   "commit": "07f95729",
-   "ultimo": "T1200: J-01 espera a que la lista de Jugadoras acabe de pintarse antes de medir",
+   "commit": "7e20546b",
+   "ultimo": "Merge remote-tracking branch 'origin/main' into T1200-iva-y-reembolsos",
    "quien": "Javi Canela",
-   "fecha": "2026-12-31T13:04:23.658Z",
+   "fecha": "2026-12-31T13:39:45.769Z",
    "toca": [
     "utilo"
    ],
@@ -4746,7 +4746,8 @@
      "20261229213000_permiso_grupo_capitanas.sql",
      "20261229213100_capitana_menor_grupo.sql",
      "20261229234500_hoy_equipos_margen.sql",
-     "20261230100000_mi_equipo_una_pagina.sql"
+     "20261230100000_mi_equipo_una_pagina.sql",
+     "20261231110000_plazas_sin_repetir.sql"
     ],
     "telas": [
      "20261105150000_latido.sql",

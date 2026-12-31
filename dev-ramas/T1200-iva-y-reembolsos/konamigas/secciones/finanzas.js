@@ -97,14 +97,14 @@
    * Las cifras del Resumen de una temporada y una competición ('' = todas), de economia_competiciones: { resultado,
    * presupuesto, ingresos, gastos, pctIng, pctGas, avance, jugados, partidos, equipos, frase }.
    */
-  function cifras(filas, temp, comp) {
+  function cifras(filas, temp, comp, falta) {
     var f = (filas || []).filter(function (x) { return x.ID_TEMPORADA === temp && (comp ? x.ID_COMPETICION === comp : si(x.TODAS)); })[0];
     if (!f) return null;
     var d = num(f.DESVIACION_ESPERADA), av = num(f.AVANCE);
-    var frase = isNaN(d) || !num(f.PRESUPUESTO) ? '' : Math.abs(d) < 1 ? 'Vais justo en lo esperado para este punto de la temporada.'
+    var frase = falta || isNaN(d) || !num(f.PRESUPUESTO) ? '' : Math.abs(d) < 1 ? 'Vais justo en lo esperado para este punto de la temporada.'
       : 'Vais ' + euros(Math.abs(d), { sinCent: true }) + (d > 0 ? ' mejor' : ' peor') + ' de lo esperado para este punto de la temporada.';
     return { resultado: num(f.RESULTADO), presupuesto: num(f.PRESUPUESTO), ingresos: num(f.INGRESOS), gastos: num(f.GASTOS),
-      pctIng: pct(f.INGRESOS, f.PRESUPUESTO_INGRESOS), pctGas: pct(f.GASTOS, f.PRESUPUESTO_GASTOS), avance: isNaN(av) ? null : Math.round(av * 100),
+      pctIng: falta ? null : pct(f.INGRESOS, f.PRESUPUESTO_INGRESOS), pctGas: falta ? null : pct(f.GASTOS, f.PRESUPUESTO_GASTOS), completo: !falta, avance: isNaN(av) ? null : Math.round(av * 100),
       jugados: num(f.JUGADOS) || 0, partidos: num(f.PARTIDOS) || 0, equipos: num(f.EQUIPOS) || 0, desviacion: d, frase: frase };
   }
 
@@ -134,6 +134,18 @@
       p.cats = Object.keys(p.cats).map(function (c) { return acabar(p.cats[c]); }).sort(function (a, b) { return b.real - a.real; });
       return p;
     }).sort(function (a, b) { return (a.tipo === 'Ingreso' ? 0 : 1) - (b.tipo === 'Ingreso' ? 0 : 1) || b.previsto - a.previsto || b.real - a.real; });
+  }
+
+  /**
+   * T1192 · El Resumen en listas, de partidas(): los ingresos, los gastos con presupuesto y los que no lo tienen, con sus sumas.
+   * falta: no hay presupuesto de ingresos o algún gasto va sin él; entonces nada se compara con lo previsto (sería con algo a medias).
+   */
+  function repartoPartidas(ps) {
+    var ing = ps.filter(function (p) { return p.tipo === 'Ingreso' && (p.real || p.previsto); })[0] || null;
+    var gas = ps.filter(function (p) { return p.tipo === 'Gasto' && (p.real || p.previsto); });
+    var con = gas.filter(function (p) { return p.previsto > 0; }), sin = gas.filter(function (p) { return !(p.previsto > 0); }).sort(function (a, b) { return b.real - a.real; });
+    var s = function (l, k) { return red(l.reduce(function (t, p) { return t + p[k]; }, 0)); };
+    return { ingresos: ing, con: con, sin: sin, gastado: s(con, 'real'), previsto: s(con, 'previsto'), sinPrevisto: s(sin, 'real'), falta: !(ing && ing.previsto > 0) || sin.length > 0 };
   }
 
   /**
@@ -639,7 +651,7 @@
     return { movimiento: m };
   }
 
-  var CALC = { premiosTemp: premiosTemp, avisoTipo: avisoTipo, euros: euros, gasto: gasto, hace: hace, sinIva: sinIva, conIva: conIva, pct: pct, fecha: fecha, temporadaDe: temporadaDe, cifras: cifras, partidas: partidas,
+  var CALC = { premiosTemp: premiosTemp, avisoTipo: avisoTipo, euros: euros, gasto: gasto, hace: hace, sinIva: sinIva, conIva: conIva, pct: pct, fecha: fecha, temporadaDe: temporadaDe, cifras: cifras, partidas: partidas, repartoPartidas: repartoPartidas,
     pendientes: pendientes, cajas: cajas, categoria: categoria, quien: quien, importe: importe, movimientos: movimientos, staff: staff, niveles: niveles, ligas: ligas, rentabilidades: rentabilidades, otraLiga: otraLiga, frenteMedia: frenteMedia, deDonde: deDonde, presupuesto: presupuesto,
     origen: origen, historico: historico, cuentaHistorica: cuentaHistorica, temporadaHistorica: temporadaHistorica, parte: parte, limpio: limpio, importeBanco: importeBanco, fechaBanco: fechaBanco, filasDeTexto: filasDeTexto,
     lineasExtracto: lineasExtracto, filasXlsx: filasXlsx, hacerDePropuesta: hacerDePropuesta, TABLAS: TABLAS, CAMBIA: CAMBIA, PESTANAS: PESTANAS, VISTAS: VISTAS };
@@ -658,6 +670,7 @@
   var ICO_SUBIR = '<svg class="u-icono" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4M7 9l5-5 5 5M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg>';
   var ICO_BANCO = '<svg class="u-icono" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10l9-6 9 6M5 10v8M9.5 10v8M14.5 10v8M19 10v8M3 21h18"/></svg>';
   var ICO_FILTRO = '<svg class="u-icono" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6.5h16M7 12h10M10 17.5h4"/></svg>';
+  var ICO_IR = '<svg class="u-icono ec5-ir" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>';
   var ICO_ATRAS = '<svg class="u-icono" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>';
   var QUE_SE_VE = [['', 'Todo'], ['entra', 'Entra'], ['sale', 'Sale']];
   var CLAVE = 'konamigas-economia';
@@ -793,40 +806,51 @@
 
       /* ---------- Resumen ---------- */
 
+      /** T1192 · Una fila que lleva a algún sitio: qué, debajo un detalle, la cifra y la flecha. */
+      function filaIr(accion, t, d, cifra) {
+        return '<button type="button" class="ec5-pf ec5-pfi"' + accion + '><span><b>' + texto(t) + '</b>' + (d ? '<small>' + texto(d) + '</small>' : '') + '</span><span class="ec5-im">' + (cifra || '') + '</span>' + ICO_IR + '</button>';
+      }
+      /** T1192 · Una partida: lo que va, su barra y lo que queda (o, sin presupuesto, solo la cifra). Al tocarla, sus categorías; al tocar una, sus movimientos. */
+      function filaPartida(x) {
+        var k = x.tipo + '|' + x.nombre, ab = !!S.abiertas[k], e = function (n) { return euros(n, { sinCent: true }); };
+        var con = x.previsto > 0, ing = x.tipo === 'Ingreso';
+        var queda = function (y) { return y.pasa ? '<span class="ec5-neg">Se pasa ' + e(-y.queda) + '</span>' : '<span>' + (y.queda < 0 ? e(-y.queda) + ' más' : (ing ? 'Faltan ' : 'Quedan ') + e(y.queda)) + '</span>'; };
+        return '<div class="ec5-part' + (ab ? ' ec5-ab' : '') + '"><button type="button" class="ec5-pp" data-partida="' + texto(k) + '" aria-expanded="' + ab + '">' +
+          '<span class="ec5-pp-t"><b>' + texto(x.nombre) + '</b><b class="ec5-im">' + e(x.real) + '</b>' + ICO_IR + '</span>' +
+          (con ? '<span class="ec5-b"><i class="' + (x.pasa ? 'ec5-mal' : '') + '" style="width:' + Math.min(100, Math.max(0, x.pct || 0)) + '%"></i></span><small><span>de ' + e(x.previsto) + '</span>' + queda(x) + '</small>'
+            : ing ? '<small><span>Sin presupuesto</span></small>' : '') + '</button>' +
+          (ab ? '<div class="ec5-pd">' + x.cats.map(function (y) { return filaIr(' data-cat="' + texto(y.id) + '"', y.nombre, y.previsto > 0 ? 'de ' + e(y.previsto) : '', e(y.real)); }).join('') + '</div>' : '') + '</div>';
+      }
       function htmlResumen() {
-        var c = cifras(M.compet, S.temp, S.comp);
+        var e = function (n) { return euros(n, { sinCent: true }); };
+        var q = repartoPartidas(partidas(M.resultado, S.temp, S.comp)), c = cifras(M.compet, S.temp, S.comp, q.falta);
         var sel = '<div class="ec5-sel"><label><span class="u-oculto">Competición</span><select id="ec-comp">' + opciones(M.compsTemp.map(function (x) { return [x.ID, x.NOMBRE_COMERCIAL || x.NOMBRE]; }), S.comp, 'Todas las competiciones') + '</select></label></div>';
         // T1115 · De lo pendiente, una línea que lleva allí: se resuelve en Pendientes.
         var np = loPendiente().total;
-        var pide = np ? '<button type="button" class="ec5-porhacer" data-ir="pendientes|"><b>' + np + (np === 1 ? ' cosa' : ' cosas') + ' por resolver</b><span>Ver</span></button>' : '';
+        var pide = np ? '<div class="ec5-pl"><button type="button" class="ec5-pf ec5-pfi ec5-porhacer" data-ir="pendientes|"><span class="ec5-hn">' + np + '</span><b>' + (np === 1 ? 'cosa' : 'cosas') + ' por resolver</b>' + ICO_IR + '</button></div>' : '';
         if (!c) return pide + sel + vacio('Aún no hay movimientos en ' + M.temp.NOMBRE, 'Apunta el primero con «Apuntar».');
-        var cif = '<div class="ec5-cif">' +
-          '<div><small>Resultado</small><b>' + euros(c.resultado, { sinCent: true }) + '</b><em>Presupuesto ' + euros(c.presupuesto, { sinCent: true }) + '</em></div>' +
-          '<div><small>Ingresos</small><b>' + euros(c.ingresos, { sinCent: true }) + '</b><em>' + (c.pctIng == null ? 'Sin presupuesto' : c.pctIng + ' % de lo previsto') + '</em></div>' +
-          '<div><small>Gastos</small><b>' + euros(c.gastos, { sinCent: true }) + '</b><em>' + (c.pctGas == null ? 'Sin presupuesto' : c.pctGas + ' % de lo previsto') + '</em></div>' +
-          '<div><small>Temporada jugada</small><b>' + (c.avance == null ? '—' : c.avance + ' %') + '</b><em>' + c.jugados + ' de ' + c.partidos + ' partidos, con ' + c.equipos + ' equipos</em></div></div>' +
-          (c.frase ? '<p class="ec5-frase' + (c.desviacion < 0 ? ' ec5-peor' : '') + '">' + texto(c.frase) + '</p>' : '');
-        var ps = partidas(M.resultado, S.temp, S.comp);
-        var t = '<table class="u-tabla aj5-t ec5-t ec5-o4 ec5-partidas"><thead><tr><th>Partida</th><th class="num">Presupuesto</th><th class="num">Real</th><th>Cobrado o gastado</th><th class="num">Queda</th></tr></thead><tbody>' +
-          ps.map(function (x) {
-            var k = x.tipo + '|' + x.nombre, ab = !!S.abiertas[k];
-            return '<tr class="ec5-g' + (x.pasa ? ' ec5-pasa' : '') + '" data-partida="' + texto(k) + '" tabindex="0"><td><span class="ec5-fl">' + (ab ? '▾' : '▸') + '</span>' + texto(x.nombre) + '</td><td class="num">' + euros(x.previsto, { sinCent: true }) +
-              '</td><td class="num">' + euros(x.real, { sinCent: true }) + '</td><td>' + barra(x.pct, x.pasa) + '</td><td class="num">' + euros(x.queda, { sinCent: true }) + '</td></tr>' +
-              (ab ? x.cats.map(function (y) {
-                return '<tr class="ec5-sub" data-cat="' + texto(y.id) + '" tabindex="0"><td>' + texto(y.nombre) + '</td><td class="num">' + euros(y.previsto, { sinCent: true }) + '</td><td class="num">' + euros(y.real, { sinCent: true }) +
-                  '</td><td>' + barra(y.pct, y.tipo === 'Gasto' && y.previsto > 0 && y.real > y.previsto + 0.5) + '</td><td class="num">' + euros(y.queda, { sinCent: true }) + '</td></tr>';
-              }).join('') : '');
-          }).join('') + '</tbody></table>';
-        t = '<div class="aj5-lista">' + t + '</div>';
-        if (!ps.length) t = vacio('Sin partidas', 'Ni presupuesto ni movimientos con categoría en ' + M.temp.NOMBRE + '.');
-        var porComp = M.compet.filter(function (x) { return x.ID_TEMPORADA === S.temp && !si(x.TODAS) && (num(x.INGRESOS) || num(x.GASTOS) || num(x.EQUIPOS)); });
-        var abajo = '<div class="ec5-dos">' + ap('Por competición', '', porComp.map(function (x) {
-            return fila('<b>' + texto(x.ID_COMPETICION ? x.COMPETICION : 'Gastos generales') + '</b>' + (x.ID_COMPETICION ? ' <small>' + num(x.EQUIPOS) + ' equipos</small>' : ''),
-              '<span class="' + (num(x.RESULTADO) < 0 ? 'ec5-neg' : '') + '">' + euros(x.RESULTADO, { sinCent: true }) + '</span>');
-          }).join('') || '<p class="aj5-nota">Nada todavía.</p>') +
-          ap('Beneficio y reparto', '', fila('Beneficio', euros(c.resultado, { sinCent: true })) + fila('Repartido a los socios', euros(repartido(), { sinCent: true })) +
-            '<div class="n-botones"><button type="button" class="u-btn" data-repartir>Repartir…</button></div>') + '</div>';
-        return pide + sel + cif + t + '<p class="aj5-nota">En rojo, un gasto que pasa de lo previsto. Al tocar una partida, sus categorías; al tocar una categoría, sus movimientos.</p>' + abajo;
+        // T1192 · Lo que compara con el presupuesto (la frase, los % y el resultado previsto) sale solo si está completo.
+        var prev = function (p) { return p == null ? '' : '<em>' + p + ' % de lo previsto</em>'; };
+        var res = '<div class="ec5-res"><small>Resultado hasta hoy</small><b>' + e(c.resultado) + '</b>' + (c.completo ? '<em>Presupuesto ' + e(c.presupuesto) + '</em>' : '') +
+          '<div class="ec5-res2"><div><small>Ingresos</small><b>' + e(c.ingresos) + '</b>' + prev(c.pctIng) + '</div><div><small>Gastos</small><b>' + e(c.gastos) + '</b>' + prev(c.pctGas) + '</div></div>' +
+          (c.partidos ? '<p>' + (c.avance == null ? '' : c.avance + ' % de la temporada jugada: ') + c.jugados + ' de ' + c.partidos + ' partidos</p>' : '') +
+          (c.frase ? '<p class="ec5-frase' + (c.desviacion < 0 ? ' ec5-peor' : '') + '">' + texto(c.frase) + '</p>' : '') + '</div>';
+        var bloque = function (t, sub, cifra, h) { return h ? '<section class="ec5-bl"><h3 class="ec5-blt"><span>' + t + '</span>' + (cifra ? '<span class="ec5-im">' + cifra + '</span>' : '') + '</h3>' + (sub ? '<p class="ec5-bls">' + sub + '</p>' : '') + '<div class="ec5-pl">' + h + '</div></section>' : ''; };
+        var lista = function (l) { return l.map(filaPartida).join(''); };
+        var partes = q.ingresos || q.con.length || q.sin.length;
+        var izq = res + (partes ? (q.ingresos ? '<div class="ec5-pl">' + filaPartida(q.ingresos) + '</div>' : '') + bloque('Gastos con presupuesto', e(q.gastado) + ' de ' + e(q.previsto), '', lista(q.con))
+          : vacio('Sin partidas', 'Ni presupuesto ni movimientos con categoría en ' + M.temp.NOMBRE + '.'));
+        var porComp = M.compet.filter(function (x) { return x.ID_TEMPORADA === S.temp && !si(x.TODAS) && (num(x.INGRESOS) || num(x.GASTOS) || num(x.EQUIPOS)); })
+          .sort(function (a, b) { return (a.ID_COMPETICION ? 0 : 1) - (b.ID_COMPETICION ? 0 : 1); }); // los gastos generales, al final
+        // El reparto es de la temporada entera, también mirando una competición.
+        var todo = cifras(M.compet, S.temp, ''), ben = todo ? todo.resultado : 0, rep = repartido();
+        var der = bloque('Gastos sin presupuesto', '', e(q.sinPrevisto), lista(q.sin)) +
+          bloque('Por competición', '', '', porComp.map(function (x) {
+            return filaIr(' data-de-comp="' + texto(x.ID_COMPETICION || '-') + '"', x.ID_COMPETICION ? x.COMPETICION : 'Gastos generales', x.ID_COMPETICION ? num(x.EQUIPOS) + (num(x.EQUIPOS) === 1 ? ' equipo' : ' equipos') : '',
+              '<span class="' + (num(x.RESULTADO) < 0 ? 'ec5-neg' : '') + '">' + e(x.RESULTADO) + '</span>');
+          }).join('')) +
+          bloque('Socios', '', '', filaIr(' data-repartir', 'Repartir beneficio', ben > 0 ? 'Repartido ' + e(rep) + ' de ' + e(ben) : 'Aún no hay beneficio' + (rep ? '; repartido ' + e(rep) : ''), ''));
+        return pide + sel + '<div class="ec5-cols"><div>' + izq + '</div><div>' + der + '</div></div>';
       }
       function repartido() { return suma(M.resultado.filter(function (x) { return x.ID_TEMPORADA === S.temp && si(x.ES_REPARTO); }).map(function (x) { return Math.abs(num(x.HASTA_HOY) || 0); })); }
 
@@ -1924,6 +1948,11 @@
         if ((b = t.closest('[data-lt]'))) { S.lt = b.getAttribute('data-lt'); S.sel = ''; pintar(); return; }
         if ((b = t.closest('[data-hmodo]'))) { S.hmodo = b.getAttribute('data-hmodo'); pintar(); return; }
         if ((b = t.closest('[data-partida]'))) { var k = b.getAttribute('data-partida'); S.abiertas[k] = !S.abiertas[k]; pintar(); return; }
+        if ((b = t.closest('[data-de-comp]'))) { // T1192 · una competición: su resumen; los gastos generales, sus movimientos
+          var dc = b.getAttribute('data-de-comp');
+          if (dc !== '-') { S.comp = dc; pintar(); window.scrollTo(0, 0); return; }
+          S.f = { competicion: '-', desde: 1 }; S.busca = ''; ir('movimientos', 'Movimientos'); return;
+        }
         if ((b = t.closest('[data-cat]'))) { S.f = { categorias: [b.getAttribute('data-cat')], competicion: S.comp, desde: 1 }; S.busca = ''; ir('movimientos', 'Movimientos'); return; }
         if (t.closest('[data-quitar-desde]')) { S.f = {}; ir('resumen'); return; }
         if ((b = t.closest('[data-ftipo]'))) { S.f.ftipo = b.getAttribute('data-ftipo'); S.sel = ''; pintar(); return; }
@@ -1969,7 +1998,7 @@
         if (t.closest('[data-303]') && iv) { form303(iv); return; }
       });
       el.addEventListener('keydown', function (e) {
-        if (e.key === 'Enter' && e.target.matches && e.target.matches('tr[data-sel], tr[data-abre], tr[data-partida], tr[data-cat]')) e.target.click();
+        if (e.key === 'Enter' && e.target.matches && e.target.matches('tr[data-sel], tr[data-abre]')) e.target.click();
         if ((e.key === 'Enter' || e.key === ' ') && e.target.matches && e.target.matches('[data-lt]')) {
           e.preventDefault(); var lt = e.target.getAttribute('data-lt'); S.lt = lt; S.sel = ''; pintar();
           var col = cuerpo.querySelector('[data-lt="' + lt + '"]'); if (col) col.focus();

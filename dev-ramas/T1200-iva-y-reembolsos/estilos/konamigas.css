@@ -1522,7 +1522,12 @@ html.gs-sin-scroll, html.gs-sin-scroll body { overflow: hidden !important; }
 @media (max-width: 899px) { .u .eq5-motivo { display: none; } }
 .u .eq5-tambien { margin-top: var(--e4); }
 .u button.aj5-per, .u a.aj5-per { width: 100%; background: none; border-left: 0; border-right: 0; border-bottom: 0; text-align: left; font: inherit; color: inherit; cursor: pointer; text-decoration: none; }
-.u .eq5-tambien > .aj5-per:first-child { border-top: 0; }
+.u .eq5-tambien > .aj5-per:first-child, .u .eq5-acciones > .aj5-per:first-child { border-top: 0; }
+.u .eq5-acciones .aj5-per { min-height: 52px; font-size: var(--letra-m); font-weight: 600; } /* T1192 */
+/* T1192 · En la ficha, lo que se toca parece un botón: con su borde y sin subrayar (avisos, cobros y los equipos de una jugadora). */
+.u .eq5-arreglo .u-btn-texto, .u .eq5-jeq .u-btn-texto, .u .u-btn-texto.eq5-cambia { padding: 0 var(--e3); border-color: var(--color-linea); background: var(--color-superficie); text-decoration: none; }
+.u .eq5-jeq > .aj5-fin { flex-wrap: wrap; }
+.u .eq5-acciones .aj5-per.eq5-rojo { color: var(--color-error); }
 .u .eq5-ir .u-icono { width: 16px; height: 16px; color: var(--color-suave); vertical-align: middle; }
 .u .eq5-aviso { flex-direction: column; align-items: stretch; border-left-color: var(--estado-pr); }
 .u .eq5-arreglo { gap: var(--e1) var(--e2); flex-wrap: wrap; }
@@ -1541,8 +1546,7 @@ html.gs-sin-scroll, html.gs-sin-scroll body { overflow: hidden !important; }
 /* T0906 · Bajas y cambios de jugadora: en su ficha, cada equipo con sus acciones debajo y «Dar de baja» en rojo, la última;
    la ventana de dar de baja con su botón rojo (lo que no tiene vuelta atrás) y «Lo que pasará» al cambiar de equipo. */
 .u .eq5-jeq { flex-wrap: wrap; }
-.u .eq5-jeq > .aj5-fin { flex: 1 0 100%; justify-content: flex-start; margin: 0 0 0 calc(-1 * var(--e2)); gap: 0; }
-.u .eq5-sep { width: 1px; height: 20px; background: var(--color-linea); margin: 0 var(--e1, 4px); }
+.u .eq5-jeq > .aj5-fin { display: flex; flex: 1 0 100%; justify-content: flex-start; margin: 0; padding: 0; gap: var(--e2); }
 .u .eq5-rojo { color: var(--color-error); }
 .u .eq5-texto { margin: 0 0 var(--e4); font-size: var(--letra); }
 .u .eq5-mal { color: var(--color-error); }
@@ -1846,17 +1850,11 @@ html.gs-sin-scroll, html.gs-sin-scroll body { overflow: hidden !important; }
 .u .ec5-frase { margin: 0 0 var(--e3); font-size: var(--letra); }
 .u .ec5-frase { color: var(--color-bien); }
 .u .ec5-frase.ec5-peor { color: var(--color-error); }
-.u .ec5-partidas tr.ec5-g, .u .ec5-partidas tr.ec5-sub { cursor: pointer; }
-.u .ec5-partidas tr.ec5-g td { font-weight: 600; }
-.u .ec5-partidas tr.ec5-sub td { color: var(--color-suave); }
-.u .ec5-partidas tr.ec5-sub td:first-child { padding-left: 28px; }
 .u tr.ec5-pasa td:first-child { box-shadow: inset 3px 0 0 var(--color-error); }
-.u .ec5-fl { display: inline-block; width: 14px; color: var(--color-suave); }
 .u .ec5-barra { display: inline-flex; align-items: center; gap: var(--e2); font-size: var(--letra-p); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .u .ec5-b { display: block; width: 120px; height: 8px; border-radius: 4px; background: var(--color-linea); overflow: hidden; }
 .u .ec5-b i { display: block; height: 100%; background: var(--color-principal); }
 .u .ec5-b i.ec5-mal { background: var(--color-error); }
-.u .ec5-dos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--e3); margin-top: var(--e3); }
 .u .ec5-neg { color: var(--color-error); }
 .u .ec5-sube { color: var(--color-bien); }
 .u .ec5-mas { color: var(--estado-ec); }
@@ -1899,9 +1897,40 @@ html.gs-sin-scroll, html.gs-sin-scroll body { overflow: hidden !important; }
 }
 .u .aj5-per.ec5-suave { color: var(--color-suave); font-size: var(--letra-p); min-height: 32px; }
 /* T1115 · Pendientes por lo que piden (Dinero, Por decidir y Sin prisa), Movimientos que se entienden sin abrirlos y las cajas plegadas. */
-.u .ec5-porhacer { display: flex; width: 100%; justify-content: space-between; align-items: center; gap: var(--e3); min-height: 48px; margin: 0 0 var(--e3); padding: 0 var(--e3); border: 0; border-radius: var(--radio);
-  background: var(--color-tarjeta); color: var(--color-texto); font: inherit; font-size: var(--letra); text-align: left; cursor: pointer; }
-.u .ec5-porhacer span { text-decoration: underline; text-underline-offset: 3px; }
+/* T1192 · El Resumen: las cifras, y cada partida en una fila que cabe entera, con su barra; lo que lleva a otro sitio, con flecha. */
+.u .ec5-pf.ec5-pfi { grid-template-columns: minmax(0, 1fr) auto auto; }
+.u .ec5-pf.ec5-porhacer { grid-template-columns: auto minmax(0, 1fr) auto; min-height: 56px; font-size: var(--letra-m); }
+.u .ec5-pfi, .u .ec5-pfi small { font-size: var(--letra); }
+.u .ec5-pfi b, .u .ec5-pfi .ec5-im { font-size: var(--letra-m); }
+.u .ec5-pd .ec5-pfi b, .u .ec5-pd .ec5-pfi .ec5-im { font-size: var(--letra); }
+.u .ec5-hn { min-width: 34px; font: 700 var(--letra-g)/1 var(--fuente-titulos); font-variant-numeric: tabular-nums; }
+.u .ec5-ir { flex: none; width: 16px; height: 16px; color: var(--color-suave); }
+.u .ec5-pfi b, .u .ec5-pfi small, .u .ec5-pp b { overflow-wrap: anywhere; }
+.u .ec5-im { overflow-wrap: normal !important; }
+.u .ec5-res { margin: 0 0 var(--e4); }
+.u .ec5-res small, .u .ec5-res em, .u .ec5-res p { display: block; margin: 0; font-size: var(--letra); font-style: normal; color: var(--color-suave); }
+.u .ec5-res > b { display: block; font: 800 var(--tam-display)/1.1 var(--fuente-titulos); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.u .ec5-res2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--e3); margin: var(--e3) 0; }
+.u .ec5-res2 b { display: block; font: 700 var(--letra-g)/1.2 var(--fuente-titulos); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.u .ec5-res p.ec5-frase { margin-top: var(--e1); color: var(--color-bien); }
+.u .ec5-res p.ec5-frase.ec5-peor { color: var(--color-error); }
+.u .ec5-blt { display: flex; justify-content: space-between; align-items: baseline; gap: var(--e3); margin: var(--e5) 2px var(--e2); font: 700 var(--letra-g)/1.25 var(--fuente-titulos); }
+.u .ec5-blt .ec5-im { font: 600 var(--letra) var(--fuente-texto); color: var(--color-suave); }
+.u .ec5-bls { margin: calc(-1 * var(--e1)) 2px var(--e2); font-size: var(--letra); color: var(--color-suave); }
+.u .ec5-pp { display: block; width: 100%; min-height: 52px; padding: var(--e3); border: 0; background: none; color: var(--color-texto); font: inherit; text-align: left; cursor: pointer; }
+.u .ec5-pp:focus-visible { outline-offset: -3px; }
+@media (hover: hover) { .u .ec5-pp:hover { background: var(--color-bloque); } }
+.u .ec5-pp-t { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: var(--e3); align-items: center; font-size: var(--letra-m); }
+.u .ec5-pp-t b { font-weight: 600; }
+.u .ec5-pp-t .ec5-ir { transform: rotate(90deg); }
+.u .ec5-ab .ec5-pp-t .ec5-ir { transform: rotate(-90deg); }
+.u .ec5-pp .ec5-b { width: auto; height: 6px; margin: var(--e2) 0 6px; border-radius: 3px; }
+.u .ec5-pp small { display: flex; justify-content: space-between; gap: var(--e3); font-size: var(--letra); color: var(--color-suave); }
+.u .ec5-pp small .ec5-neg { color: var(--color-error); font-weight: 600; }
+.u .ec5-part .ec5-pd { border-top: 1px solid var(--color-linea); }
+.u .ec5-sel select { max-width: 100%; }
+@media (max-width: 899px) { .u .ec5-sel label, .u .ec5-sel select { width: 100%; } .u .ec5-sel select { min-height: 44px; } }
+@media (min-width: 1000px) { .u .ec5-cols { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--e6); align-items: start; } .u .ec5-cols > div:last-child > .ec5-bl:first-child > .ec5-blt { margin-top: 0; } }
 .u .ec5-cif.ec5-cif3 { grid-template-columns: repeat(3, max-content); gap: var(--e2) var(--e5); margin-bottom: var(--e4); }
 .u .ec5-bt { margin: 0 0 var(--e2); font: 700 var(--letra) var(--fuente-texto); }
 .u .ec5-pl { margin: 0 0 var(--e4); background: var(--color-superficie); border: 1px solid var(--color-linea); border-radius: var(--radio); overflow: hidden; }
@@ -2013,7 +2042,6 @@ html.gs-sin-scroll, html.gs-sin-scroll body { overflow: hidden !important; }
 }
 @media (max-width: 899px) {
   .u .ec5-cif { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--e3); }
-  .u .ec5-dos { grid-template-columns: minmax(0, 1fr); }
   .u .ec5-b { width: 60px; }
   .u .ec5-piden { flex-direction: column; }
   .u .ec5-p { border-left: 0; border-top: 1px solid var(--color-linea); padding: var(--e2) 0; }
@@ -2034,7 +2062,6 @@ html.gs-sin-scroll, html.gs-sin-scroll body { overflow: hidden !important; }
   .u .ec5-piden-t { padding: var(--e1) 0; }
   .u .ec5-preparar .u-btn { white-space: normal; height: auto; text-align: left; }
   .u .ec5-hist td:first-child { white-space: normal; }
-  .u .ec5-partidas tr.ec5-g td:first-child { white-space: nowrap; }
 }
 
 /* T0820 · la Kopa en Temporada: los días con sus campos, el sorteo de los grupos y su calendario */
@@ -2410,8 +2437,8 @@ html.gs-sin-scroll, html.gs-sin-scroll body { overflow: hidden !important; }
 .u .lg-k-dia:first-of-type { border-top: 0; margin-top: var(--e3); padding-top: 0; }
 
 /* ---------- T0823 · Hoy de la plataforma (konamigas/secciones/hoy.js) y «Tu perfil» en el Perfil del marco ----------
-   Como la maqueta de T0813: grupos por urgencia con su título pequeño y su cifra, filas en dos líneas dentro de una caja,
-   rojo solo lo atrasado y lo que vence en 3 días (una marca a la izquierda y el cuándo en rojo, no solo color). */
+   T1192: una cosa en grande con su botón; el resto en cajas con su título, la cifra delante y el dinero a la derecha. En rojo,
+   solo cuándo es o cuánto lleva esperando lo primero. */
 .u .hy-hoy { max-width: 760px; }
 /* T1007 · En el ordenador, dos columnas: lo que hay que hacer («Lo primero» y lo atrasado) y lo que se consulta (semana, caja,
    tareas). En el móvil, una sola, en ese orden. */
@@ -2420,37 +2447,41 @@ html.gs-sin-scroll, html.gs-sin-scroll body { overflow: hidden !important; }
   .u .hy-cols { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: var(--e6); align-items: start; }
 }
 .u .hy-primero { margin: 0 0 var(--e5); background: var(--color-superficie); border: 2px solid var(--color-principal); border-radius: var(--radio); overflow: hidden; }
-.u .hy-primero-t { display: flex; justify-content: space-between; align-items: baseline; gap: var(--e3); margin: 0; padding: var(--e3) var(--e4) 0;
-  font-family: var(--fuente-titulos); font-size: 16px; font-weight: 800; }
-.u .hy-primero-t .hy-cifra { font-family: var(--fuente-texto); font-size: 12px; font-weight: 600; }
-.u .hy-uno { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--e1) var(--e4); align-items: center; padding: var(--e3) var(--e4) var(--e4); }
-.u .hy-uno > b { grid-column: 1; font-size: 18px; font-weight: 700; line-height: 1.25; overflow-wrap: anywhere; }
-.u .hy-uno-c { grid-column: 1 / -1; font-size: 12px; font-weight: 700; color: var(--color-error); }
-.u .hy-uno-c::before, .u .hy-primero .hy-der.hy-rojo::before { content: ""; display: inline-block; width: 8px; height: 8px; margin-right: 6px; border-radius: 1px; background: var(--color-error); }
-.u .hy-uno-d { grid-column: 1; font-size: 14px; color: var(--color-suave); }
-.u .hy-uno .u-btn { grid-column: 2; grid-row: 2 / span 2; white-space: nowrap; }
-@media (max-width: 599px) { .u .hy-uno { grid-template-columns: minmax(0, 1fr); } .u .hy-uno .u-btn { grid-column: 1; grid-row: auto; margin-top: var(--e2); justify-content: center; } }
+.u .hy-primero-t { margin: 0; padding: var(--e3) var(--e4) 0; font: 400 var(--letra)/1.4 var(--fuente-texto); color: var(--color-suave); }
+.u .hy-uno { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--e3) var(--e4); align-items: center; padding: var(--e1) var(--e4) var(--e4); }
+.u .hy-uno-n { grid-template-columns: auto minmax(0, 1fr) auto; }
+.u .hy-uno .hy-n { min-width: 0; font-size: 44px; font-weight: 800; }
+.u .hy-uno-t { min-width: 0; }
+.u .hy-uno-t > * { display: block; overflow-wrap: anywhere; }
+.u .hy-uno-t b { font-size: 18px; font-weight: 600; line-height: 1.25; }
+.u .hy-uno-d { font-size: var(--letra); color: var(--color-suave); }
+.u .hy-uno-c { margin-top: 2px; font-size: var(--letra); font-weight: 600; color: var(--color-error); }
+.u .hy-uno .u-btn { white-space: nowrap; }
+@media (max-width: 599px) { .u .hy-uno .u-btn { grid-column: 1 / -1; min-height: 48px; justify-content: center; } }
 .u .hy-primero .hy-lista { border: 0; border-top: 1px solid var(--color-linea); border-radius: 0; }
-.u .hy-primero .hy-marca { display: none; } /* la palabra y el cuadrado de la derecha ya lo dicen */
-.u .hy-lista > li.hy-sec { padding: var(--e1) var(--e3); background: var(--color-fondo); font-size: 12px; font-weight: 600; color: var(--color-suave); }
-.u .hy-grupo { margin: 0 0 var(--e4); }
+.u .hy-grupo { margin: 0 0 var(--e5); }
 .u .hy-grupo-t { display: flex; justify-content: space-between; align-items: baseline; gap: var(--e3); margin: 0 2px var(--e2);
-  font: 700 12px/1.4 var(--fuente-texto); color: var(--color-suave); text-transform: none; letter-spacing: 0; }
-.u .hy-cifra { font-weight: 700; color: var(--color-suave); font-variant-numeric: tabular-nums; }
+  font: 700 18px/1.25 var(--fuente-titulos); text-transform: none; letter-spacing: 0; }
+.u .hy-cifra { font: 600 var(--letra) var(--fuente-texto); color: var(--color-suave); font-variant-numeric: tabular-nums; }
 .u .hy-dinero { color: var(--color-principal-oscuro); font-size: 14px; }
 .u .hy-lista { list-style: none; margin: 0; padding: 0; background: var(--color-superficie); border: 1px solid var(--color-linea); border-radius: var(--radio); overflow: hidden; }
 .u .hy-lista > li + li { border-top: 1px solid var(--color-linea); }
 .u .hy-fila { display: flex; align-items: center; gap: var(--e3); min-height: 52px; padding: var(--e2) var(--e3); color: var(--color-texto); text-decoration: none; }
 .u a.hy-fila:focus-visible, .u button.hy-fila:focus-visible { outline: 3px solid var(--color-principal-oscuro); outline-offset: -3px; }
 @media (hover: hover) { .u a.hy-fila:hover, .u button.hy-fila:hover { background: var(--color-bloque); } }
-.u .hy-marca { flex: none; align-self: stretch; width: 4px; border-radius: 2px; background: var(--color-error); }
 .u .hy-tx { flex: 1; min-width: 0; }
-.u .hy-tx b { display: block; font-size: 14px; font-weight: 600; line-height: 1.3; overflow-wrap: anywhere; }
-.u .hy-tx span { display: block; font-size: 12px; color: var(--color-suave); line-height: 1.35; overflow-wrap: anywhere; }
-.u .hy-der { flex: none; max-width: 40%; text-align: right; font-size: 12px; color: var(--color-suave); }
-.u .hy-der.hy-rojo { color: var(--color-error); font-weight: 600; }
+.u .hy-tx b { display: block; font-size: var(--letra-m); font-weight: 600; line-height: 1.3; overflow-wrap: anywhere; }
+.u .hy-tx span { display: block; font-size: var(--letra); color: var(--color-suave); line-height: 1.35; overflow-wrap: anywhere; }
+.u .hy-der { flex: none; max-width: 40%; text-align: right; font-size: var(--letra); color: var(--color-suave); }
 .u .hy-ir { flex: none; width: 16px; height: 16px; fill: none; stroke: var(--color-suave); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-.u .hy-mas .hy-tx span { font-size: 12px; }
+.u .hy-con-n { min-height: 60px; }
+.u .hy-n { flex: none; min-width: 46px; font: 700 22px/1 var(--fuente-titulos); font-variant-numeric: tabular-nums; }
+.u .hy-imp { flex: none; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.u .hy-varias > summary { list-style: none; cursor: pointer; }
+.u .hy-varias > summary::-webkit-details-marker { display: none; }
+.u .hy-varias > summary:focus-visible { outline: 3px solid var(--color-principal-oscuro); outline-offset: -3px; }
+.u .hy-varias .hy-lista { border-width: 1px 0 0; border-radius: 0; background: color-mix(in srgb, var(--color-texto) 3%, var(--color-superficie)); }
+.u .hy-varias .hy-lista .hy-fila { padding-left: calc(var(--e3) * 2 + 34px); }
 .u .hy-plegado > summary, .u .hy-por > summary, .u .hy-pagos > summary { list-style: none; cursor: pointer; }
 .u .hy-plegado > summary::-webkit-details-marker, .u .hy-por > summary::-webkit-details-marker, .u .hy-pagos > summary::-webkit-details-marker { display: none; }
 .u .hy-plegado > summary { min-height: 44px; align-items: center; margin: 0; padding: 0 2px; }
@@ -2465,7 +2496,6 @@ html.gs-sin-scroll, html.gs-sin-scroll body { overflow: hidden !important; }
 .u .hy-nada b { font-size: 16px; }
 .u .hy-nada span { font-size: 14px; color: var(--color-suave); max-width: 46ch; }
 .u .hy-nada svg { width: 24px; height: 24px; fill: none; stroke: var(--color-suave); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
-.u .hy-ver { margin: var(--e2) 2px 0; font-size: 14px; }
 /* T0950 · El compromiso de confidencialidad, arriba de Hoy hasta que lo acepta */
 .u .hy-compromiso { padding: var(--e3) var(--e4); border: 2px solid var(--color-principal); border-radius: var(--radio); background: var(--color-superficie); }
 .u .hy-comp-intro { margin: 0 0 var(--e2); font-size: 14px; color: var(--color-suave); }
@@ -2476,7 +2506,6 @@ html.gs-sin-scroll, html.gs-sin-scroll body { overflow: hidden !important; }
 .u .hy-comp-si input { width: 20px; height: 20px; }
 .u .hy-compromiso .u-btn-accion { width: 100%; justify-content: center; }
 @media (min-width: 700px) { .u .hy-compromiso .u-btn-accion { width: auto; } }
-.u .hy-ver a { font-weight: 700; }
 /* T0959 · «Ver su área» (verarea.js): la franja amarilla que no se pasa por alto, su menú en vez del tuyo y, en Equipos,
    solo su área mientras tanto. */
 .u .va-franja { position: sticky; top: 0; z-index: 4; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--e2) var(--e3);
@@ -2528,7 +2557,8 @@ body.va-mirando .sx:not(.va-sx) { display: none; }
 /* En el móvil, el cuándo debajo del texto (no le quita ancho), en la misma columna. */
 @media (max-width: 599px) {
   .u .hy-fila { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; column-gap: 0; row-gap: 2px; }
-  .u .hy-marca { grid-column: 1; grid-row: 1 / span 2; margin-right: var(--e3); }
+  .u .hy-fila.hy-con-n { display: flex; gap: var(--e3); }
+  .u .hy-con-n .hy-ir { margin-left: 0; }
   .u .hy-tx { grid-column: 2; grid-row: 1; }
   .u .hy-der { grid-column: 2; grid-row: 2; max-width: none; text-align: left; }
   .u .hy-ir { grid-column: 3; grid-row: 1 / span 2; align-self: center; margin-left: var(--e2); }
