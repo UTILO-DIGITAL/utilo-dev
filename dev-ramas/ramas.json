@@ -5741,7 +5741,7 @@
   "konamigas": {
    "rama": "T1197-plazas-inscripciones",
    "commit": "c6f14695",
-   "fecha": "2026-12-31T12:44:17.364Z",
+   "fecha": "2026-12-31T12:47:10.042Z",
    "migraciones": [
     "20261105150000_latido.sql",
     "20261105170000_acceso.sql",
