@@ -4919,10 +4919,10 @@
    "tarea": "T1202",
    "titulo": "Revisar la seguridad de Utilo",
    "pr": 874,
-   "commit": "410f4a63",
-   "ultimo": "Merge remote-tracking branch 'origin/main' into T1202-seguridad-utilo",
+   "commit": "8fab6a26",
+   "ultimo": "T1202: Casos de pantalla de aprobar y lanzar desde la ficha, y de Uso con nombres raros",
    "quien": "Javi Canela",
-   "fecha": "2026-12-31T21:14:17.035Z",
+   "fecha": "2026-12-31T21:36:27.696Z",
    "toca": [
     "utilo"
    ],
