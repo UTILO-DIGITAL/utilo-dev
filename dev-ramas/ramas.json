@@ -5919,9 +5919,9 @@
    ]
   },
   "utilo": {
-   "rama": "main y las ramas abiertas",
+   "rama": "T1193-aclarar-para-mi",
    "commit": "bee2fb7c",
-   "fecha": "2026-12-31T11:35:13.032Z",
+   "fecha": "2026-12-31T11:55:39.061Z",
    "migraciones": [
     "20261105150000_latido.sql",
     "20261105170000_acceso.sql",
