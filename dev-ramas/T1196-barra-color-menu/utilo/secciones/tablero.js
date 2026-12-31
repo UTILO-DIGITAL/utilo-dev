@@ -47,6 +47,8 @@
   var RAIZ = (function () { var s = typeof document !== 'undefined' && document.currentScript && document.currentScript.src; return s ? s.replace(/utilo\/secciones\/[^/]*$/, '') : '../../'; })();
   var VERSION = (function () { var s = typeof document !== 'undefined' && document.currentScript && document.currentScript.src; var m = s && /[?&]v=([^&]+)/.exec(s); return m ? m[1] : '1'; })();
   var ICO_VOLVER = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>';
+  // T1195 · El globo de la sesión, el mismo que en Para mí (T1040).
+  var ICO_SESION = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg>';
   var ICO_FILTROS = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4"/></svg>';
   // T1154 · Posponer: mañana, otro día y traerla ya (los dos primeros, como en Para mí).
   var ICO_MANANA = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h13M12 6l6 6-6 6M21 5v14"/></svg>';
@@ -371,11 +373,22 @@
     });
     return out.filter(function (x) { return x.cosas.length; });
   }
-  /** T1001 · El enlace que abre en la app de Claude la sesión de la tarea («Sesión: claude://…» de DOCUMENTOS_RELEVANTES), o ''. */
-  function sesionDe(t) {
-    var m = /^Sesión: (claude:\/\/\S+)\s*$/m.exec(String((t && t.DOCUMENTOS_RELEVANTES) || ''));
-    return m ? m[1] : '';
+  /** T1001 · El enlace que abre la sesión de Claude de la tarea, o ''. En DOCUMENTOS_RELEVANTES, daily.js pone «Sesión: claude://…»
+   *  (la app del Mac) y, T1195, «Sesión en el móvil: https://claude.ai/code/…»: la app del móvil no conoce la primera y decía «No
+   *  se ha podido abrir este enlace». En un móvil, solo la suya; en el ordenador, la del Mac y, si no hay, la otra. */
+  function sesionDe(t, movil) {
+    var d = String((t && t.DOCUMENTOS_RELEVANTES) || '');
+    var mac = /^Sesión: (claude:\/\/\S+)\s*$/m.exec(d), web = /^Sesión en el móvil: (https:\/\/claude\.ai\/code\/\S+)\s*$/m.exec(d);
+    if (movil === undefined) movil = esMovil();
+    return movil ? (web ? web[1] : '') : mac ? mac[1] : web ? web[1] : '';
   }
+  /** T1195 · ¿Es un móvil o una tableta? (El iPad dice que es un Mac, pero con dedos.) */
+  function esMovil() {
+    var n = typeof navigator === 'undefined' ? {} : navigator, ua = String(n.userAgent || '');
+    return /iPhone|iPad|iPod|Android/.test(ua) || (/Macintosh/.test(ua) && n.maxTouchPoints > 1);
+  }
+  /** T1195 · Los atributos del enlace a la sesión: una dirección web, en pestaña nueva (el móvil la pasa a la app de Claude). */
+  function irSesion(url) { return 'href="' + texto(url) + '"' + (/^https:/.test(url) ? ' target="_blank" rel="noopener"' : ''); }
   /** El texto con sus enlaces: cada https://… se puede pulsar y se lee corto. */
   function conEnlaces(s) {
     return texto(s).replace(/https?:\/\/[^\s<]+/g, function (u) {
@@ -2080,13 +2093,12 @@
         if (t.REVISAR_EL) fs.push(fechaCaja(ETIQUETA.REVISAR_EL, fechaEs(t.REVISAR_EL), '', 'pronto'));
         if (cerrada && t.FECHA_CIERRE) fs.push(fechaCaja(ETIQUETA.FECHA_CIERRE, fechaEs(t.FECHA_CIERRE), '', 'ok'));
         var deps = esperaA(id), bloquea = laEsperan(id);
-        var docs = lineas(t.DOCUMENTOS_RELEVANTES).map(function (l) {
-          // T1001 · También «Sesión: claude://…», que abre en la app de Claude la sesión de la tarea (sin pestaña nueva).
-          var m = /((?:https?|claude):\/\/\S+)/.exec(l);
+        // T1195 · Sin las líneas de su sesión: su botón va arriba, junto al ID, con el enlace que vale en este aparato.
+        var docs = lineas(t.DOCUMENTOS_RELEVANTES).filter(function (l) { return !/^Sesión(?: en el móvil)?: (?:claude|https):\/\//.test(l); }).map(function (l) {
+          var m = /(https?:\/\/\S+)/.exec(l);
           if (!m) return '<p>' + texto(l) + '</p>';
           var nom = l.slice(0, m.index).replace(/[:\s]+$/, '') || m[1];
-          var app = /^claude:/.test(m[1]);
-          return '<p><a href="' + texto(m[1]) + '"' + (app ? ' title="Se abre en la app de Claude"' : ' target="_blank" rel="noopener"') + '>' + texto(app ? 'Abrir la sesión de Claude' : nom) + '</a></p>';
+          return '<p><a href="' + texto(m[1]) + '" target="_blank" rel="noopener">' + texto(nom) + '</a></p>';
         });
         var bit = ctx.tablas.filas(TB).filter(function (b) { return b.TAREA === id; }).sort(function (a, b) {
           return String(b.CUANDO || '').localeCompare(String(a.CUANDO || '')) || String(b.ID).localeCompare(String(a.ID));
@@ -2156,13 +2168,15 @@
           (/^https?:\/\//.test(String(t.MAQUETA || '')) || sesionDe(t) ? '<div class="pie">' +
             (/^https?:\/\//.test(String(t.MAQUETA || '')) ? '<a class="u-btn" href="' + texto(t.MAQUETA) + '" target="_blank" rel="noopener">Abrir la maqueta</a>' : '') +
             // T1001 · Y su sesión, que la de la tarea programada no sale en la lista de la app hasta que se escribe en ella.
-            (sesionDe(t) ? '<a class="u-btn" href="' + texto(sesionDe(t)) + '" title="Se abre en la app de Claude">Abrir su sesión</a>' : '') + '</div>' : '') + '</div>';
+            (sesionDe(t) ? '<a class="u-btn" ' + irSesion(sesionDe(t)) + ' title="Se abre en la app de Claude">Abrir su sesión</a>' : '') + '</div>' : '') + '</div>';
         if (t.MOTIVO) motivo.push('<p><b>Motivo:</b> ' + texto(t.MOTIVO) + '</p>');
         // T0466: qué le falta para llegar a producción y con qué botón (lo calcula entregar.js al fusionar y al publicar).
         var publicar = t.ESTADO === 'Aprobada' ? htmlPorPublicar(t) : '';
         caja.innerHTML =
           '<div class="barra"><button type="button" class="volver" data-cerrar>' + ICO_VOLVER + texto(vieneDe ? 'Volver a ' + vieneDe.titulo : 'Volver al tablero') + '</button></div>' +
-          '<div class="cab"><div class="id"><span class="n">' + texto(id) + '</span></div>' +
+          '<div class="cab"><div class="id"><span class="n">' + texto(id) + '</span>' +
+            // T1195 · Su sesión de Claude, en toda tarea que la tenga y en cualquier estado (como el globo de Para mí).
+            (sesionDe(t) ? '<a class="fses" ' + irSesion(sesionDe(t)) + ' title="Abrir su sesión en Claude" aria-label="Abrir la sesión de ' + texto(id) + ' en Claude">' + ICO_SESION + 'Su sesión</a>' : '') + '</div>' +
             (ab('TITULO') ? '<h1 id="kb-f-tit" class="fed-abierto">' + control(t, 'TITULO') + '</h1>' : '<h1 id="kb-f-tit"' + pulsa(t, 'TITULO') + '>' + texto(t.TITULO) + '</h1>') + '</div>' +
           '<div class="fmeta">' + tags.join('') + '</div>' + estado +
           publicar + (motivo.length ? '<div class="bloque">' + motivo.join('') + '</div>' : '') + revision + htmlGithub(t) +

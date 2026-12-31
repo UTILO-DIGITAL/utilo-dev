@@ -555,6 +555,10 @@ body.ver-entregas .filtros, body.ver-entregas #tablero, body.ver-entregas .bj { 
 .u .cab .id { flex: 1 1 100%; display: flex; align-items: center; gap: var(--e2); }
 .u .cab .id .n { display: inline-block; padding: 0 var(--e2); border-radius: var(--radio-peq); background: var(--color-fondo);
   color: var(--color-principal-oscuro); font: 600 var(--letra-m)/1.6 var(--fuente-titulos); font-variant-numeric: tabular-nums; }
+.u .cab .id .fses { margin-left: auto; display: inline-flex; align-items: center; gap: var(--e1); min-height: 44px; padding: 0 var(--e3); border-radius: var(--radio);
+  background: var(--color-fondo); color: var(--color-principal-oscuro); font: 700 var(--letra) var(--fuente-texto); text-decoration: none; }
+.u .cab .id .fses:focus-visible { outline: 2px solid var(--color-accion); outline-offset: 1px; }
+.u .cab .id .fses svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .u .cab .chip { display: inline-block; padding: 0 var(--e2); border-radius: var(--radio-peq); background: var(--color-fondo) !important; color: var(--color-texto); font: 700 var(--letra)/1.7 var(--fuente-texto); }
 .u .fmeta { display: flex; flex-wrap: wrap; align-items: center; gap: var(--e2); padding: var(--e3) var(--e4); border-bottom: 1px solid var(--color-linea); }
 .u .ftag { display: inline-flex; align-items: center; padding: 0 var(--e2); border-radius: var(--radio-peq); background: var(--color-bloque);

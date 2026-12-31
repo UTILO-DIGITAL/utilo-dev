@@ -347,12 +347,22 @@
     return out.join(' ').replace(/\s+/g, ' ').trim();
   }
 
-  /** T1001 · El enlace que abre en la app de Claude la sesión de la tarea («Sesión: claude://…» de DOCUMENTOS_RELEVANTES, que pone
-   *  daily.js al pasarla a Maqueta para ver), o ''. */
-  function sesionDe(t) {
-    var m = /^Sesión: (claude:\/\/\S+)\s*$/m.exec(String((t && t.DOCUMENTOS_RELEVANTES) || ''));
-    return m ? m[1] : '';
+  /** T1001 · El enlace que abre la sesión de Claude de la tarea, o ''. En DOCUMENTOS_RELEVANTES, daily.js pone «Sesión: claude://…»
+   *  (la app del Mac) y, T1195, «Sesión en el móvil: https://claude.ai/code/…»: la app del móvil no conoce la primera y decía «No
+   *  se ha podido abrir este enlace». En un móvil, solo la suya; en el ordenador, la del Mac y, si no hay, la otra. */
+  function sesionDe(t, movil) {
+    var d = String((t && t.DOCUMENTOS_RELEVANTES) || '');
+    var mac = /^Sesión: (claude:\/\/\S+)\s*$/m.exec(d), web = /^Sesión en el móvil: (https:\/\/claude\.ai\/code\/\S+)\s*$/m.exec(d);
+    if (movil === undefined) movil = esMovil();
+    return movil ? (web ? web[1] : '') : mac ? mac[1] : web ? web[1] : '';
   }
+  /** T1195 · ¿Es un móvil o una tableta? (El iPad dice que es un Mac, pero con dedos.) */
+  function esMovil() {
+    var n = typeof navigator === 'undefined' ? {} : navigator, ua = String(n.userAgent || '');
+    return /iPhone|iPad|iPod|Android/.test(ua) || (/Macintosh/.test(ua) && n.maxTouchPoints > 1);
+  }
+  /** T1195 · Los atributos del enlace a la sesión: una dirección web, en pestaña nueva (el móvil la pasa a la app de Claude). */
+  function irSesion(url) { return 'href="' + texto(url) + '"' + (/^https:/.test(url) ? ' target="_blank" rel="noopener"' : ''); }
   /** T1040 · La propuesta de Claude en una pregunta («… (la mía: en junio, como hoy)»), para «Vale la tuya»; o ''. */
   function propuestaDe(pregunta) {
     var m = /\(\s*(?:la m[ií]a|propongo|mi propuesta)\s*[:,]?\s*([^()]+?)\s*\)/i.exec(String(pregunta || ''));
@@ -590,7 +600,7 @@
         var tarde = NUEVO && clase === 's-pr' && t.ESTADO !== 'Aplazada' ? vencio(t.DEADLINE, hoyIso()) : '';
         if (tarde) dentro += '<span class="pm-meta"><span class="pm-dl vencida">' + tarde + '</span></span>';
         return '<li class="pm-c ' + clase + (ses ? ' con-ses' : '') + '" data-tarjeta="' + texto(t.ID) + '"' + (/data-desliza-boton/.test(despues || '') ? ' data-desliza="Mañana"' : '') + '>' +
-          (ses ? '<a class="pm-ses" href="' + texto(ses) + '" title="Abrir su sesión en Claude" aria-label="Abrir la sesión de ' + texto(t.ID) + ' en Claude">' + ICO_SESION + '</a>' : '') +
+          (ses ? '<a class="pm-ses" ' + irSesion(ses) + ' title="Abrir su sesión en Claude" aria-label="Abrir la sesión de ' + texto(t.ID) + ' en Claude">' + ICO_SESION + '</a>' : '') +
           '<a class="pm-t" href="' + ficha(t) + '" data-sx="TABLERO">' +
           '<span class="pm-top"><span class="pm-id">' + texto(t.ID) + '</span>' +
             (t.ENTREGA_CORTA ? '<span class="pm-ent">' + texto(t.ENTREGA_CORTA) + '</span>' : '') +

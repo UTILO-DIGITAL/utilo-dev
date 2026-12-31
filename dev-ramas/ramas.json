@@ -4081,10 +4081,10 @@
    "tarea": "T1196",
    "titulo": "La barra de arriba de la app de Utilo, del mismo color que el menú",
    "pr": 860,
-   "commit": "e8905e22",
-   "ultimo": "T1196: La barra de la app de Utilo en el ordenador, del color del menú",
+   "commit": "14192f1e",
+   "ultimo": "Merge remote-tracking branch 'origin/main' into T1196-barra-color-menu",
    "quien": "Javi Canela",
-   "fecha": "2026-12-31T10:40:10.992Z",
+   "fecha": "2026-12-31T11:47:22.536Z",
    "toca": [
     "utilo"
    ],
