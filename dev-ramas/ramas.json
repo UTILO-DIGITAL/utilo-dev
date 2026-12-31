@@ -4081,10 +4081,10 @@
    "tarea": "T1197",
    "titulo": "Aclarar las plazas en Inscripciones de Konamigas",
    "pr": 862,
-   "commit": "6e1e689e",
-   "ultimo": "T1197: «Vengo sola» conserva «No tengo equipo» al elegir la competición",
+   "commit": "5e2a999b",
+   "ultimo": "Merge remote-tracking branch 'origin/main' into T1197-plazas-inscripciones",
    "quien": "Javi Canela",
-   "fecha": "2026-12-31T12:01:48.678Z",
+   "fecha": "2026-12-31T12:23:20.840Z",
    "toca": [
     "konamigas"
    ],

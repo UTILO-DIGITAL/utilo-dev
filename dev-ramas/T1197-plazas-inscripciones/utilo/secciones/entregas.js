@@ -16,6 +16,7 @@
  *   Una Planificada con tareas que ya se mueven se ve como empezada (desde T0431 la base la pasa sola a En curso).
  * - T0431 · Una entrega en marcha con todas sus tareas hechas avisa «Todo hecho · ¿la marcas entregada?» y, a quien la lleva,
  *   le ofrece «Marcar entregada» (pide el resumen): se entrega cuando se cumple su criterio, así que no se cierra sola.
+ *   T1193: el resumen sale ya escrito (cuántas tareas y cuándo la última) y se puede cambiar; la misma entrega sale también en Para mí.
  * - Lo vencido: una entrega en marcha cuya prevista ya pasó lleva una cola roja hasta Hoy y «Vencida hace N días»; las tareas
  *   abiertas con el DEADLINE pasado se cuentan en la caja. Lo atascado: sus preguntas (Necesita tu respuesta) y bloqueos.
  * - Flechas entre entregas cuando una tarea de una espera a otra de otra que aún no se ha acabado (DEPENDENCIAS: TAREA espera
@@ -86,6 +87,14 @@
   /** T0431 · Una entrega en marcha con todas sus tareas (sin contar las descartadas) hechas: falta marcarla entregada. */
   function todoHecho(e, p) { return enMarcha(e) && !!p && p.total > 0 && p.hechas === p.total; }
   var TODO_HECHO = 'Todo hecho · ¿la marcas entregada?';
+  /** T1193 · El resumen que se propone al entregar una con todo hecho: «6 tareas hechas. La última, el 27/12.»; '' si le queda algo.
+   *  ts: sus tareas. Igual que en Para mí (resumenDe de parami.js). */
+  function resumenHecho(ts) {
+    var l = (ts || []).filter(function (t) { return t.ESTADO !== 'Descartada'; });
+    if (!l.length || l.some(function (t) { return t.ESTADO !== 'Entregada'; })) return '';
+    var u = l.reduce(function (x, t) { return mayor(x, dia(t.FECHA_CIERRE)); }, ''), f = fechaEs(u).slice(0, 5);
+    return l.length === 1 ? '1 tarea hecha' + (f ? ', el ' + f : '') + '.' : l.length + ' tareas hechas.' + (f ? ' La última, el ' + f + '.' : '');
+  }
 
   /** El primer día que se trabajó en cada tarea, de las líneas de la bitácora que la pasan a En curso o más allá: { T0001: 'aaaa-mm-dd' }. */
   function trabajoPorTarea(lineas) {
@@ -494,7 +503,7 @@
   }
   /* ---------- FIN DE LA HOJA DE FILTROS ---------- */
 
-  var CALC = { plano: plano, tramo: tramo, empezada: empezada, trabajoPorTarea: trabajoPorTarea, inicioTrabajo: inicioTrabajo, TRABAJO: TRABAJO, progreso: progreso, marcas: marcas, seVe: seVe, verDe: verDe, coincide: coincide, lista: lista, elegirEn: elegirEn, grupoHoja: grupoHoja, esperas: esperas, enFilas: enFilas, linea: linea,
+  var CALC = { resumenHecho: resumenHecho, plano: plano, tramo: tramo, empezada: empezada, trabajoPorTarea: trabajoPorTarea, inicioTrabajo: inicioTrabajo, TRABAJO: TRABAJO, progreso: progreso, marcas: marcas, seVe: seVe, verDe: verDe, coincide: coincide, lista: lista, elegirEn: elegirEn, grupoHoja: grupoHoja, esperas: esperas, enFilas: enFilas, linea: linea,
     diasEntre: diasEntre, mas: mas, M: M, VER: VER, VISTAS: VISTAS, grupoDe: grupoDe,
     pasosEntrega: pasosEntrega, pideEntrega: pideEntrega, siguienteNumero: siguienteNumero, cambioEntrega: cambioEntrega, nuevaEntrega: nuevaEntrega, candidatas: candidatas, todoHecho: todoHecho, TODO_HECHO: TODO_HECHO };
   if (typeof window === 'undefined' || !window.UN) { if (typeof module !== 'undefined') module.exports = CALC; return; }
@@ -958,7 +967,7 @@
         if (q === 'resumen') {
           if (e.CRITERIO) h += '<div class="campo"><span class="lab">Terminada cuando</span><p class="u-nota">' + texto(e.CRITERIO) + '</p></div>';
           if (ts.length) h += '<p class="u-nota"><b>' + (ts.length === 1 ? 'Le queda 1 tarea sin cerrar' : 'Le quedan ' + ts.length + ' tareas sin cerrar') + '</b>: siguen como están.</p>';
-          h += '<div class="campo"><label class="lab" for="en-d-res">Cómo fue</label><textarea id="en-d-res" rows="4" required>' + texto(e.RESUMEN || '') + '</textarea>' +
+          h += '<div class="campo"><label class="lab" for="en-d-res">Cómo fue</label><textarea id="en-d-res" rows="4" required>' + texto(e.RESUMEN || resumenHecho(ctx.tablas.filas(T).filter(function (t) { return t.ENTREGA === e.ID; }))) + '</textarea>' +
             '<div class="ayuda">Lo que se entregó y lo que quedó fuera, en dos o tres líneas.</div></div>';
         } else {
           h = '<div class="campo"><label class="lab" for="en-d-mo">' + (q === 'corregir' ? 'Qué se marcó por error' : 'Por qué') + '</label><textarea id="en-d-mo" rows="3" required></textarea></div>';
