@@ -4910,10 +4910,10 @@
    "tarea": "T1200",
    "titulo": "Marcar el IVA que no se recupera y apuntar lo que te devuelven",
    "pr": 865,
-   "commit": "9891b07d",
-   "ultimo": "Merge remote-tracking branch 'origin/main' into T1200-iva-y-reembolsos",
+   "commit": "07f95729",
+   "ultimo": "T1200: J-01 espera a que la lista de Jugadoras acabe de pintarse antes de medir",
    "quien": "Javi Canela",
-   "fecha": "2026-12-31T12:46:32.704Z",
+   "fecha": "2026-12-31T13:04:23.658Z",
    "toca": [
     "utilo"
    ],
