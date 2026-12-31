@@ -761,6 +761,7 @@ body.sx-otra > *:not(.sx):not(#sx-panel):not(script):not(style):not(link):not(.v
 /* Ficha de un movimiento */
 .u .eco-dimp { margin: 0 0 var(--e2); font: var(--peso-titulos) var(--tam-display) / 1.2 var(--fuente-titulos); font-variant-numeric: tabular-nums; }
 .u .eco-dl { margin: 0 0 var(--e3); border-top: 1px solid var(--color-linea); }
+.u #m-perdido-c .u-nota { margin: 0 0 0 28px; } /* T1200: bajo el texto de su casilla */
 .u .eco-df { display: flex; justify-content: space-between; gap: var(--e3); padding: var(--e2) 0; border-bottom: 1px solid var(--color-linea); font-size: var(--letra); }
 .u .eco-df > span:first-child { flex: none; color: var(--color-suave); }
 .u .eco-df > span:last-child { text-align: right; font-weight: 600; overflow-wrap: anywhere; }

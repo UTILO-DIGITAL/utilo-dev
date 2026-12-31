@@ -223,7 +223,7 @@ window.NUCLEO_MONTAJE = {
    "titulo": "Economía",
    "icono": "<circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M15.5 8.6a4 4 0 1 0 0 6.8M7.5 10.5h6M7.5 13.5h6\"/>",
    "web": "nucleo/secciones/economia.js",
-   "version": "1e3e6df84d",
+   "version": "81811fcecd",
    "perfiles": [
     "admin"
    ],
@@ -234,6 +234,7 @@ window.NUCLEO_MONTAJE = {
     "NOMBRE_DESGLOSE": "",
     "NOMBRE_VENTA": "",
     "PIDE_CONTRAPARTE": "No",
+    "IVA_NO_RECUPERABLE": "Sí",
     "ALTA_CONTRAPARTE": [
      "Herramienta",
      "Cliente",
@@ -439,6 +440,15 @@ window.NUCLEO_MONTAJE = {
       "nombre": "ID_SUSCRIPCION",
       "tipo": "ref",
       "ref": "SUSCRIPCIONES"
+     },
+     {
+      "nombre": "IVA_NO_RECUPERABLE",
+      "tipo": "booleano"
+     },
+     {
+      "nombre": "ID_DEVUELVE",
+      "tipo": "ref",
+      "ref": "MOVIMIENTOS"
      }
     ],
     "restricciones": {
@@ -474,6 +484,9 @@ window.NUCLEO_MONTAJE = {
      ],
      "movimientos_id_suscripcion_fkey": [
       "ID_SUSCRIPCION"
+     ],
+     "movimientos_id_devuelve_fkey": [
+      "ID_DEVUELVE"
      ]
     }
    },
