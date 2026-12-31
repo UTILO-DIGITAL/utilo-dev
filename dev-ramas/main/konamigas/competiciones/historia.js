@@ -9,6 +9,7 @@
  *                                                equipo, si se sabe), 'clasificacion', 'goleadoras', 'evolucion' (eq) o
  *                                                'temporada' (mia: lo que deja el portal; solo la comparte ella).
  *   KN_HISTORIA.evolucion(M, eq)                 [{ j, pos }]: su puesto tras cada jornada, o [] si no cuadra con la clasificación.
+ *   KN_HISTORIA.invita(M, { id, eq, url })       lo que llega por WhatsApp (T1191): { texto, img (para dibujar, o null) }.
  *   KN_HISTORIA.dibujar(historia)                promesa del canvas.
  *
  * - Con su equipo, habla ella («El lunes jugamos», «¡Ganamos!») y su camiseta va delante; sin él, los dos equipos iguales.
@@ -144,6 +145,30 @@
     if (que === 'temporada') return temporada(M, o.mia);
     if (!M.equipo(o.eq)) return null;
     return que === 'clasificacion' ? clasificacion(M, o.eq) : que === 'goleadoras' ? goleadoras(M, o.eq) : que === 'evolucion' ? laEvolucion(M, o.eq) : null;
+  }
+
+  /** Por WhatsApp: una imagen apaisada con las dos camisetas y un texto que anima. Con su equipo habla ella; sin él, cualquiera. */
+  function invita(M, o) {
+    var p = M.partido(o.id), W = M.L.wa, h = p && partido(M, o.id, o.eq);
+    if (!p) return null;
+    if (h && h.nota) h = partido(M, o.id, ''); // por penaltis, el marcador y los penaltis van como en el acta
+    var url = M.di(W.info, { URL: o.url }), junta = function (bs) { return bs.map(function (b) { return b.filter(Boolean).join('\n'); }).filter(Boolean).concat(url).join('\n\n'); };
+    var dia = function (c, hora) { return hora ? M.di(W.alas, { DIA: c, HORA: hora }) : c; };
+    // Pasado y sin resultado: solo quién y cuándo.
+    if (!h) return { img: null, texto: junta([[M.di(W.dos, { A: M.nombreLado(p, 'l'), B: M.nombreLado(p, 'v') })], [p.FECHA ? M.largo(p.FECHA) : '']]) };
+    var dos = M.di(W.dos, { A: h.a.n, B: h.b.n }), d = h.donde, sitio = d ? [d.sitio].concat(d.lineas[0] && M.campo(p) && d.lineas[0] !== d.sitio && M.instalacion(p) ? baja(d.lineas[0]) : []).join(', ') : '';
+    var img = { que: 'invita', titulo: h.titulo, a: h.a, b: h.b, medio: h.hora || '', pie: [h.cuando, d ? d.sitio : ''], gris: h.que === 'aviso' };
+    if (h.que === 'resultado') {
+      img.medio = h.ga + ' - ' + h.gb; img.pie = [h.sub, h.nota || ''];
+      var m = h.ga + ' - ' + h.gb, prox = h.eq && M.proximo([h.eq]);
+      return { img: img, texto: junta(h.eq ? [[M.di(h.ga > h.gb ? W.ganado : h.ga < h.gb ? W.perdido : W.empatado, { M: m, X: h.b.n }), prox ? W.proximo : '']] : [[h.a.n + ' ' + m + ' ' + h.b.n, h.nota]]) };
+    }
+    if (h.que === 'aviso') {
+      if (h.dice) { img.medio = ''; img.pie = [h.dice, '']; }
+      return { img: img, texto: junta([[h.titulo + ': ' + dos], h.dice ? [h.antes, h.dice] : [dia(h.cuando, h.hora), sitio]]) };
+    }
+    if (!h.eq) img.titulo = W.vienes;
+    return { img: img, texto: junta([h.eq ? [h.titulo + '. ' + W.animar, M.di(W.contra, { X: h.b.n })] : [W.vienesA, dos], [dia(h.cuando, h.hora), sitio]]) };
   }
 
   /* ======================= cómo se ve ======================= */
@@ -315,6 +340,20 @@
     }
   };
 
+  /** Lo de WhatsApp, apaisado (1200 × 960): las dos camisetas enfrentadas y, en medio, la hora o el marcador. */
+  function apaisada(h, logo) {
+    var gris = h.gris, col = gris ? '#E3E4EA' : SUAVE;
+    caja(0, 0, 120, 96, gris ? GRIS : AZ);
+    c.save(); c.globalAlpha = .08; TELA.logoK(c, -30 * U, -20 * U, 150 * U / 842, BLANCO); c.restore();
+    if (logo) c.drawImage(logo, 6 * U, 6 * U, 46 * U, 46 * U * 225.03 / 1940.44); else pon('KONAMIGAS', 6, 6, 5, { peso: 800, fam: TIT });
+    c.save(); c.translate(6 * U, 24 * U); c.rotate(-.035); c.translate(-6 * U, -24 * U);
+    pon(h.titulo, 6, 15.5, 12.5, { peso: 400, fam: ROT, color: gris ? BLANCO : LIMA, min: 6, tamBase: 12, max: 106 }); c.restore();
+    [[h.a, 4], [h.b, 72]].forEach(function (l) { cam(l[0].cam, l[1], 35, 44, gris); nombre(l[0].n, l[1] + 22, 62.5, 5.6, { max: 44, al: 'center' }); });
+    if (h.medio) pon(h.medio, 60, 43, 9.4, { al: 'center', peso: 800, fam: TIT, max: 23 });
+    pon(h.pie[0], 60, h.pie[1] ? 78.5 : 82, 4.8, { al: 'center', max: 108 });
+    if (h.pie[1]) pon(h.pie[1], 60, 85.5, 4.4, { al: 'center', peso: 500, color: col, max: 108 });
+  }
+
   /** El logotipo, con sus medidas puestas (sin ellas, Firefox no lo dibuja en un canvas). */
   var pideLogo = null;
   function logotipo() {
@@ -328,14 +367,16 @@
   function dibujar(h) {
     var todo = JSON.stringify(h), letras = document.fonts && document.fonts.load ? [['800', 'Montserrat'], ['500', 'Poppins'], ['600', 'Poppins'], ['400', '"Permanent Marker"']].map(function (f) { return document.fonts.load(f[0] + ' 40px ' + f[1], todo + 'COOL GIRLS'); }) : [];
     return Promise.all([TELA.lista(), logotipo(), Promise.all(letras).catch(function () { /* con la letra del móvil */ })]).then(function (r) {
-      var lienzo = document.createElement('canvas'); lienzo.width = 1080; lienzo.height = 1920;
+      var lienzo = document.createElement('canvas'); var ancha = h.que === 'invita';
+      lienzo.width = ancha ? 1200 : 1080; lienzo.height = ancha ? 960 : 1920;
       c = lienzo.getContext('2d');
+      if (ancha) { apaisada(h, r[1]); return lienzo; }
       cabecera(h, r[1], h.que === 'aviso'); V[h.que](h);
       return lienzo;
     });
   }
 
-  var API = { crear: crear, evolucion: evolucion, dibujar: dibujar };
+  var API = { crear: crear, invita: invita, evolucion: evolucion, dibujar: dibujar };
   if (typeof module !== 'undefined' && module.exports) { module.exports = API; return; }
   raiz.KN_HISTORIA = API;
 })(typeof window !== 'undefined' ? window : null);

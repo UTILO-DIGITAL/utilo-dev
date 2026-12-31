@@ -12,6 +12,7 @@
   'use strict';
   var DIAS = ['domingo', 'lunes', 'martes', 'miercoles', 'jueves', 'viernes', 'sabado'];
   var LETRA = { F: 'Final', S: 'Semifinal', C: 'Cuartos', O: 'Octavos', D: 'Dieciseisavos', T: 'Tercer puesto' };
+  var METALES = ['oro', 'plata', 'bronce', 'hierro'], SEDES = { BET: 'Betania' }; // en los datos, los colegios van en siglas
   var SIN_CLASIFICACION = ['Copa', 'Supercopa'];
 
   function num(v) { return typeof v === 'number' ? v : String(v == null ? '' : v).trim() === '' ? NaN : Number(v); }
@@ -60,16 +61,40 @@
       var k = Object.keys(L.fases).filter(function (x) { return llano(x) === llano(s); })[0], n = /^nivel (\d+)$/i.exec(s);
       return k ? L.fases[k] : n ? di(L.nivel, { N: n[1] }) : s === s.toUpperCase() && s.length > 3 ? mayus(s.toLowerCase()) : s;
     }
+    /** Lo que dice el nombre de una liga: { dia (0, domingo), nivel, sede }. «SCS - L: ORO» y «Lunes: ORO» dicen lo mismo (T1191); null si es otro nombre. */
+    function partes(l) {
+      var n = String(l.NOMBRE || l.ID).trim(), c = /^([A-ZÀ-Ý]{2,6}) - ([LMXJVSD])(?:\s*:\s*|\s+|$)(.*)$/.exec(n), d = DIAS.indexOf(llano(l.DIA_SEMANA));
+      if (c) return { dia: d >= 0 ? d : 'DLMXJVS'.indexOf(c[2]), nivel: c[3], sede: c[1] };
+      var m = /^(?:liga del )?(lunes|martes|mi[eé]rcoles|jueves|viernes|s[aá]bado|domingo)\s*[:,]?\s*(.*)$/i.exec(n);
+      return m ? { dia: DIAS.indexOf(llano(m[1])), nivel: m[2], sede: '' } : null;
+    }
+    /** Una competición, sin la temporada ni las mayúsculas con que se guarda: { titulo, nota (lo del paréntesis), senior }. */
+    function compDe(c) {
+      var n = String(c && (c.NOMBRE_COMERCIAL || c.NOMBRE || c.ID) || ''), p, edad;
+      if (n.normalize) n = n.normalize('NFKC'); // «𝘴𝘦𝘯𝘪𝘰𝘳» son letras de adorno
+      p = /^(.*?)\s*\(([^)]*)\)$/.exec(n = n.replace(/^\d\d-\d\d:\s*/, '').trim());
+      edad = /\+\s?(\d+)/.exec(p ? p[2] : '');
+      if (p && edad && /senior/.test(llano(p[1]))) return { titulo: L.senior, nota: di(L.masDe, { N: edad[1] }), senior: L.senior + ' +' + edad[1] };
+      return { titulo: (p ? p[1] : n).replace(/[A-ZÀ-Ý]{4,}/g, function (x) { return mayus(x.toLowerCase()); }), nota: p ? p[2] : '', senior: '' };
+    }
+    /** El colegio de una liga, solo si no es el de siempre: el que tiene más ligas esa temporada. */
+    function sedeDe(l, x) {
+      var t = String((com[l.ID_COMPETICION] || {}).ID_TEMPORADA), n = {};
+      if (!x || !x.sede) return '';
+      F('LIGAS').forEach(function (y) { var z = String((com[y.ID_COMPETICION] || {}).ID_TEMPORADA) === t && partes(y); if (z && z.sede) n[z.sede] = (n[z.sede] || 0) + 1; });
+      return Object.keys(n).some(function (k) { return n[k] > n[x.sede]; }) ? SEDES[x.sede] || x.sede : '';
+    }
     function nombreLiga(l) {
-      var n = String(l.NOMBRE || l.ID).trim(), m = /^(liga del )?(lunes|martes|mi[eé]rcoles|jueves|viernes|s[aá]bado|domingo)\s*([:,]?)\s*(.*)$/i.exec(n);
-      if (m) return mayus(!m[4] ? di(L.ligaDe, { DIA: diaDicho(m[2]) }) : diaDicho(m[2]) + (/^nivel/i.test(m[4]) ? ', ' : ' ') + nivel(m[4]));
+      var n = String(l.NOMBRE || l.ID).trim(), x = partes(l), c = compDe(com[l.ID_COMPETICION]);
+      if (x && (x.nivel || x.sede)) { var s = sedeDe(l, x); return mayus(L.dias[x.dia]) + ', ' + (x.nivel ? nivel(x.nivel) : c.senior || c.titulo) + (s ? ' (' + s + ')' : ''); }
+      if (x) return mayus(di(L.ligaDe, { DIA: L.dias[x.dia] }));
       var g = /^grupo (.+)$/i.exec(n);
       if (g) return (o.idioma === 'ca' ? 'Grup ' : o.idioma === 'en' ? 'Group ' : 'Grupo ') + g[1];
       var p = /^(.+): *([^:]+)$/.exec(n);
       if (p) n = p[1] + ' ' + nivel(p[2]);
       return n + (l.DIA_SEMANA && llano(n).indexOf(llano(l.DIA_SEMANA)) < 0 ? ' (' + diaDicho(l.DIA_SEMANA) + ')' : '');
     }
-    M.nombreComp = function (c) { return c ? String(c.NOMBRE_COMERCIAL || c.NOMBRE || c.ID) : ''; };
+    M.nombreComp = function (c) { return compDe(c).titulo; };
     // La Kopa con su cuadro es una sola entrada: la de su eliminatoria, con sus grupos dentro.
     var todas = F('LIGAS').filter(function (l) { return com[l.ID_COMPETICION] && !si(com[l.ID_COMPETICION].OCULTA_WEB); }), kopas = {}, grupoDe = {};
     todas.forEach(function (l) { if (si(l.ELIMINATORIA)) kopas[l.ID] = []; });
@@ -92,6 +117,43 @@
     M.ligas = M.temporada ? C.ligasDe(F('COMPETICIONES'), todas, M.temporada.ID).filter(function (x) { return !grupoDe[x.liga.ID]; }).map(function (x) { return entrada(x.liga, x.comp); }) : [];
     M.comps = [];
     M.ligas.forEach(function (x) { if (M.comps.indexOf(x.comp) < 0) M.comps.push(x.comp); });
+    /** La liga sin su día, para donde el día ya se dice: «Liga Oro», «Sénior +23». */
+    M.sinDia = function (x) {
+      var y = !x.kopa && partes(x.liga), s = y && sedeDe(x.liga, y), c = compDe(x.comp);
+      return !y || (!y.nivel && !y.sede) ? x.nombre : (y.nivel ? mayus(di(L.ligaX, { X: nivel(y.nivel) })) : c.senior || c.titulo) + (s ? ' (' + s + ')' : '');
+    };
+    /**
+     * El cuadro para elegir liga (T1191): los días en columnas y un bloque por competición, con una fila por nivel. Todo sale de los
+     * datos. { dias: [{ dia, fecha (la próxima que se juega) }], bloques: [{ titulo, nota, filas: [[celda o null]], sueltas }], oro }.
+     * Una celda: { x, texto, sede, color, pronto (aún sin equipos) }. Lo que no va por días (la Kopa, un torneo), en sueltas.
+     */
+    // Una Kopa (aunque aún sean solo sus grupos) no es de un día de la semana.
+    function deKopa(x) { return !!(x.kopa || x.copa || /^[kc]opa/i.test(x.comp.TIPO || '')); }
+    M.cuadroLigas = function () {
+      var celdas = M.ligas.map(function (x) {
+        var y = !deKopa(x) && (partes(x.liga) || { dia: DIAS.indexOf(llano(x.liga.DIA_SEMANA)), nivel: '', sede: '' }), c = compDe(x.comp), k = y && llano(y.nivel), n = METALES.indexOf(k), suelta = !y || y.dia < 0;
+        var hay = M.equipos.some(function (e) { return e.ESTADO !== 'Baja' && x.ids.indexOf(String(e.ID_LIGA)) >= 0; }) || M.partidos.some(function (p) { return x.ids.indexOf(String(p.ID_LIGA)) >= 0; });
+        return { x: x, dia: suelta ? -1 : y.dia, texto: suelta ? (x.nombre.indexOf(c.titulo) === 0 && x.nombre.slice(c.titulo.length).replace(/^[\s:,.]+/, '')) || x.nombre : y.nivel ? mayus(nivel(y.nivel)) : c.senior ? c.titulo : partes(x.liga) ? L.liga : String(x.liga.NOMBRE), sede: suelta ? '' : sedeDe(x.liga, y),
+          color: n >= 0 ? k : c.senior ? 'senior' : '', orden: n >= 0 ? n : y && y.nivel ? 10 : 20, pronto: !hay };
+      }).filter(function (c) { return !c.pronto || M.temporada === M.actual; });
+      var hoyD = M.partidosLigas(M.ligas).filter(M.porJugar), dias = [1, 2, 3, 4, 5, 6, 0].filter(function (d) { return celdas.some(function (c) { return c.dia === d; }); });
+      return {
+        oro: celdas.some(function (c) { return c.color === 'oro'; }),
+        dias: dias.map(function (d) { var p = hoyD.filter(function (q) { return deIso(q.FECHA).getDay() === d; }).sort(function (a, b) { return orden(a.FECHA, b.FECHA); })[0]; return { dia: d, fecha: p ? p.FECHA : '' }; }),
+        bloques: M.comps.map(function (c) {
+          var suyas = celdas.filter(function (z) { return z.x.comp === c; }), filas = [], y = compDe(c);
+          // Una fila por nivel; la misma dos veces el mismo día (o en otro colegio), en la suya.
+          suyas.filter(function (z) { return z.dia >= 0; }).sort(function (a, b) { return (a.sede ? 1 : 0) - (b.sede ? 1 : 0) || a.orden - b.orden || orden(a.texto, b.texto); }).forEach(function (z) {
+            var f = filas.filter(function (q) { return q.clave === z.texto + z.sede && !q.en[z.dia]; })[0];
+            if (!f) filas.push(f = { clave: z.texto + z.sede, en: {} });
+            f.en[z.dia] = z;
+          });
+          return { titulo: y.titulo, nota: y.nota, filas: filas.map(function (f) { return dias.map(function (d) { return f.en[d] || null; }); }), sueltas: suyas.filter(function (z) { return z.dia < 0; }) };
+        }).filter(function (b) { return b.filas.length || b.sueltas.length; })
+      };
+    };
+    /** El día de la semana de una liga (0, domingo), o -1. */
+    M.diaDe = function (x) { var y = !deKopa(x) && partes(x.liga); return y ? y.dia : deKopa(x) ? -1 : DIAS.indexOf(llano(x.liga.DIA_SEMANA)); };
     /** La liga de un ID (de cualquier temporada; un grupo de la Kopa, su Kopa). */
     M.liga = function (idL) {
       var id = M.entradaDe(idL), l = lig[id];
