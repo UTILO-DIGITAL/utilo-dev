@@ -5923,9 +5923,9 @@
    ]
   },
   "utilo": {
-   "rama": "T1193-aclarar-para-mi",
-   "commit": "bee2fb7c",
-   "fecha": "2026-12-31T11:55:39.061Z",
+   "rama": "T1200-iva-y-reembolsos",
+   "commit": "c6f14695",
+   "fecha": "2026-12-31T12:47:32.966Z",
    "migraciones": [
     "20261105150000_latido.sql",
     "20261105170000_acceso.sql",
@@ -6010,7 +6010,9 @@
     "20261229150000_github_al_momento.sql",
     "20261229153000_github_sin_enlace.sql",
     "20261229170000_al_dia_persona.sql",
-    "20261229223000_errores_sueltos.sql"
+    "20261229223000_errores_sueltos.sql",
+    "20261231122839_iva_y_devoluciones.sql",
+    "20261231122900_iva_y_devoluciones_reglas.sql"
    ]
   },
   "telas": {
