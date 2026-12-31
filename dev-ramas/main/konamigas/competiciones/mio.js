@@ -209,9 +209,10 @@
   function dentro() { return !!(UG && MA && IR.sesion && IR.sesion()); }
   /** Fuera: ni en la página ni en el dispositivo queda nada suyo. */
   function olvidar() {
-    X.d = null; X.estado = 'fuera'; X.enviando = false; X.cola = null; correo = '';
+    X.d = null; X.estado = 'fuera'; X.enviando = false; X.cola = null; X.antes = null; correo = '';
     if (directo) { directo.cerrar(); directo = null; }
-    try { Object.keys(localStorage).forEach(function (k) { if (k.indexOf('konamigas-miarea:') === 0) localStorage.removeItem(k); }); sessionStorage.removeItem('kn_mi_temporada'); } catch (e) { /* sin guardar */ }
+    if (MA) MA.olvidar(); // también lo que esté por llegar (T1190)
+    try { sessionStorage.removeItem('kn_mi_temporada'); } catch (e) { /* sin guardar */ }
     if (CAB && CAB.yo) CAB.yo();
   }
   var ctx = {
