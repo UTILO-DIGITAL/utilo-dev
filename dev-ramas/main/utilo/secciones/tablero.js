@@ -8,7 +8,8 @@
  *   que va a Supabase con la sesión de quien ha entrado: lo que se ve lo dicen sus roles (reglas por fila).
  * - Vista (arriba): «8 columnas» (todas menos Aplazada y Descartada), «Todas» (los diez estados) o «Agrupadas» (Necesita tu
  *   respuesta con Bloqueada; el estado exacto, en la tarjeta). T0440: Aprobada se llama «Por publicar», en su columna. La primera vez, la de
- *   config.VISTA; después, la última de este dispositivo. Entregadas y Descartadas, solo las de los últimos días (Filtros).
+ *   config.VISTA; después, la última de este dispositivo. Entregadas y Descartadas, solo las de los últimos días
+ *   (Filtros). T1208: con los cuatro grupos, en Hechas: hoy, 7 días o todas, lo último cerrado arriba y por días.
  * - En directo: con Supabase, lo que cambie otra persona (o el agente) sale solo en un segundo (Realtime); sin ↻ (T0422).
  * - Ordenar a mano: arrastrada dentro de su columna, la tarjeta se queda donde se suelta (el mismo orden para todos; las que no
  *   se han tocado, debajo, con el de siempre). Al cambiar de estado, vuelve al de siempre. Las cerradas, por fecha.
@@ -51,6 +52,7 @@
   var ICO_X = '<svg class="fx-x" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17"/></svg>';
   // T1195 · El globo de la sesión, el mismo que en Para mí (T1040).
   var ICO_SESION = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg>';
+  var ICO_ATRAS = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>'; // T1208
   var ICO_FILTROS = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4"/></svg>';
   // T1154 · Posponer: mañana, otro día y traerla ya (los dos primeros, como en Para mí).
   var ICO_MANANA = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h13M12 6l6 6-6 6M21 5v14"/></svg>';
@@ -207,8 +209,9 @@
   function leerLocal(k, d) { try { var v = JSON.parse(localStorage.getItem(k) || 'null'); return v == null ? d : v; } catch (e) { return d; } }
   function guardarLocal(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
   /* ---------- T0423 · LA HOJA DE FILTROS: igual en tablero.js y entregas.js (probar-plataforma.js comprueba que no se separan) ----------
-   * Cada filtro es un grupo de botones. Los de «varias» (iniciativa, entrega, persona…) dejan elegir más de uno: «Todas» quita
-   * lo elegido. Un grupo con más de HOJA_MAX opciones enseña las primeras (y las elegidas), «Ver las otras N» y un buscador; las
+   * Cada filtro es un grupo de botones. Los de «varias» (iniciativa, entrega, persona…) dejan elegir más de uno: «Todas» quita lo
+   * elegido (con sinTodas, T1208, sin ese botón: sin ninguno elegido, todas). Un filtro largo (entrega, épica) es una línea con lo elegido y «›»
+   * (lineaHoja), que abre su lista dentro de la hoja (listaHoja; abiertos.sub dice cuál). Un grupo con más de HOJA_MAX opciones enseña las primeras (y las elegidas), «Ver las otras N» y un buscador; las
    * opciones «al buscar» (p. ej. las entregas ya cerradas) solo salen buscándolas. */
   var HOJA_MAX = 8;
   function sinTildes(s) { return String(s == null ? '' : s).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, ''); }
@@ -222,7 +225,7 @@
     if (i >= 0) l.splice(i, 1); else l.push(String(v));
     return l;
   }
-  /** Un grupo de la hoja. o: { k, t, vs: [[valor, texto, alBuscar]], sel, varias, abierto, buscar }. */
+  /** Un grupo de la hoja. o: { k, t, vs: [[valor, texto, alBuscar]], sel, varias, sinTodas, abierto, buscar }. */
   function grupoHoja(o) {
     var sel = o.varias ? lista(o.sel) : [String(o.sel)];
     var larga = o.vs.filter(function (x) { return !x[2]; }).length > HOJA_MAX, mas = 0, k = 0;
@@ -234,7 +237,7 @@
       return '<button type="button" class="en-chip" data-g="' + texto(o.k) + '" data-v="' + texto(x[0]) + '" data-txt="' + texto(sinTildes(x[1])) + '"' +
         ' aria-pressed="' + p + '"' + (oculta ? ' data-oculta hidden' : '') + '>' + texto(x[1]) + '</button>';
     });
-    if (o.varias) bs.unshift('<button type="button" class="en-chip" data-g="' + texto(o.k) + '" data-v="" aria-pressed="' + !sel.length + '">Todas</button>');
+    if (o.varias && !o.sinTodas) bs.unshift('<button type="button" class="en-chip" data-g="' + texto(o.k) + '" data-v="" aria-pressed="' + !sel.length + '">Todas</button>');
     var buscador = larga || vs.some(function (x) { return x[2]; });
     return '<div class="en-grupo" data-grupo="' + texto(o.k) + '"><h3 class="en-hoja-h">' + texto(o.t) +
         (o.varias && sel.length ? ' <span class="en-hoja-cu">' + (sel.length === 1 ? '1 elegida' : sel.length + ' elegidas') + '</span>' : '') + '</h3>' +
@@ -243,10 +246,27 @@
       (mas ? '<button type="button" class="en-hoja-mas" data-gmas="' + texto(o.k) + '">' + (mas === 1 ? 'Ver otra' : 'Ver las otras ' + mas) + '</button>' : '') +
       '<p class="en-hoja-nada" hidden>Ninguna con ese nombre.</p></div>';
   }
+  /** T1208 · Un filtro largo, en una línea: su nombre, lo elegido («Todas», una por su nombre o «2 elegidas») y «›». o: { k, t, vs, sel }. */
+  function lineaHoja(o) {
+    var sel = lista(o.sel), una = o.vs.filter(function (x) { return String(x[0]) === sel[0]; })[0];
+    return '<button type="button" class="en-linea" data-sub="' + texto(o.k) + '"><span>' + texto(o.t) + '</span><span class="en-linea-v' + (sel.length ? ' puesto' : '') + '">' +
+      texto(!sel.length ? 'Todas' : sel.length > 1 ? sel.length + ' elegidas' : una ? una[1] : sel[0]) + '</span><span class="en-linea-f" aria-hidden="true">›</span></button>';
+  }
+  /** T1208 · La lista de un filtro largo: una casilla por opción, con su dato a la derecha. o: { k, t, vs: [[valor, texto, alBuscar, dato]], sel, buscar }. */
+  function listaHoja(o) {
+    var sel = lista(o.sel), buscador = o.vs.length > HOJA_MAX || o.vs.some(function (x) { return x[2]; });
+    return '<div class="en-grupo en-sub" data-grupo="' + texto(o.k) + '">' +
+      (buscador ? '<input type="search" class="en-hoja-busca" data-gbusca="' + texto(o.k) + '" placeholder="' + texto(o.buscar || 'Buscar') + '" aria-label="' + texto(o.buscar || 'Buscar') + '" autocomplete="off">' : '') +
+      '<div role="group" aria-label="' + texto(o.t) + '">' + o.vs.map(function (x) {
+        var p = sel.indexOf(String(x[0])) >= 0;
+        return '<button type="button" class="en-op" data-g="' + texto(o.k) + '" data-v="' + texto(x[0]) + '" data-txt="' + texto(sinTildes(x[1])) + '" aria-pressed="' + p + '"' + (x[2] && !p ? ' data-oculta hidden' : '') + '>' +
+          '<span class="en-op-t">' + texto(x[1]) + '</span><span class="en-op-n">' + texto(x[3] == null ? '' : x[3]) + '</span><span class="en-op-c" aria-hidden="true"></span></button>';
+      }).join('') + '</div><p class="en-hoja-nada" hidden>Ninguna con ese nombre.</p></div>';
+  }
   /** Buscar dentro de un grupo: salen las que coinciden (también las «al buscar») y las elegidas. */
   function buscarEnGrupo(input) {
     var q = sinTildes(input.value.trim()), g = input.closest('.en-grupo'), n = 0;
-    [].forEach.call(g.querySelectorAll('.en-chip[data-txt]'), function (b) {
+    [].forEach.call(g.querySelectorAll('[data-txt]'), function (b) {
       var ve = q ? b.getAttribute('aria-pressed') === 'true' || q.split(/\s+/).every(function (p) { return b.getAttribute('data-txt').indexOf(p) >= 0; }) : !b.hasAttribute('data-oculta');
       b.hidden = !ve; if (ve) n++;
     });
@@ -268,7 +288,14 @@
       if (!velo.classList.contains('en-hoja')) return;
       var m = ev.target.closest('[data-gmas]');
       if (m) { var g = m.getAttribute('data-gmas'); o.abiertos[g] = 1; repintarHoja(form, o.pintar, ''); return; }
-      var b = ev.target.closest('.en-chip[data-g]');
+      var sub = ev.target.closest('[data-sub]'), atras = ev.target.closest('[data-atras]');
+      if (sub || atras) { // T1208: entrar en la lista de un filtro, o volver a los filtros
+        var de = o.abiertos.sub; o.abiertos.sub = sub ? sub.getAttribute('data-sub') : '';
+        o.pintar(); form.scrollTop = 0;
+        var f = form.querySelector(sub ? '[data-atras]' : '[data-sub="' + de + '"]'); if (f) f.focus();
+        return;
+      }
+      var b = ev.target.closest('.en-chip[data-g], .en-op[data-g]');
       if (b) {
         var k = b.getAttribute('data-g'), v = b.getAttribute('data-v');
         o.elegir(k, v);
@@ -298,6 +325,23 @@
     return Math.round((f - h) / 864e5);
   }
   var DIAS_CORTOS = 'do,lu,ma,mi,ju,vi,sá'.split(','), DIAS_LARGOS = 'domingo,lunes,martes,miércoles,jueves,viernes,sábado'.split(',');
+  /** T1208 · Si lo cerrado ese día entra en el periodo: 1 (hoy), 7 (hoy y los seis de antes) o 0 (todas). Sin fecha, siempre. */
+  function enPeriodo(fecha, periodo) { var d = dias(fecha); return !periodo || d === null || -d < periodo; }
+  /** T1208 · El día, como título en Hechas: «Hoy», «Ayer» o «Martes, 29 de diciembre» (con el año, si no es este). */
+  function diaTitulo(s) {
+    var m = /^(\d{4})-(\d\d)-(\d\d)/.exec(String(s || '')), d = dias(s);
+    if (!m) return 'Sin fecha';
+    if (d === 0 || d === -1) return d ? 'Ayer' : 'Hoy';
+    var l = DIAS_LARGOS[new Date(+m[1], +m[2] - 1, +m[3]).getDay()];
+    return l.charAt(0).toUpperCase() + l.slice(1) + ', ' + +m[3] + ' de ' + 'enero,febrero,marzo,abril,mayo,junio,julio,agosto,septiembre,octubre,noviembre,diciembre'.split(',')[+m[2] - 1] +
+      (+m[1] === new Date().getFullYear() ? '' : ' de ' + m[1]);
+  }
+  /** T1208 · A qué hora se cerró («15:29»): cuándo entró en su estado, si fue el día de su cierre; si no, ''. */
+  function horaCierre(t) {
+    var d = new Date(t.ESTADO_DESDE || NaN), dos = function (n) { return ('0' + n).slice(-2); };
+    if (isNaN(d) || d.getFullYear() + '-' + dos(d.getMonth() + 1) + '-' + dos(d.getDate()) !== String(t.FECHA_CIERRE || '').slice(0, 10)) return '';
+    return dos(d.getHours()) + ':' + dos(d.getMinutes());
+  }
   /** T0933 · aaaa-mm-dd de hoy + n días. */
   function enDias(n) { var d = new Date(); d.setHours(12, 0, 0, 0); d.setDate(d.getDate() + n); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
   /** T0933 · «lu 21/12» (corto) o «lunes 21/12» de aaaa-mm-dd. */
@@ -682,7 +726,7 @@
     return (d ? d + '\n' : '') + 'Está bien hecho cuando ' + c.charAt(0).toLowerCase() + c.slice(1);
   }
 
-  var CALC = { GRUPOS: GRUPOS, grupoDe: grupoDe, tramoDe: tramoDe, aroDe: aroDe, quienLleva: quienLleva, nombresCortos: nombresCortos, estadoFila: estadoFila, ESTADOS: ESTADOS, PASOS: PASOS, descripcionConCriterio: descripcionConCriterio, desbloquea: desbloquea, fraseDesbloquea: fraseDesbloquea, frases: frases, numerada: numerada, partesTexto: partesTexto, htmlTexto: htmlTexto, conEnlaces: conEnlaces, sesionDe: sesionDe, motivoClaude: motivoClaude, ANTES_DE_EMPEZAR: ANTES_DE_EMPEZAR,
+  var CALC = { enPeriodo: enPeriodo, diaTitulo: diaTitulo, horaCierre: horaCierre, GRUPOS: GRUPOS, grupoDe: grupoDe, tramoDe: tramoDe, aroDe: aroDe, quienLleva: quienLleva, nombresCortos: nombresCortos, estadoFila: estadoFila, ESTADOS: ESTADOS, PASOS: PASOS, descripcionConCriterio: descripcionConCriterio, desbloquea: desbloquea, fraseDesbloquea: fraseDesbloquea, frases: frases, numerada: numerada, partesTexto: partesTexto, htmlTexto: htmlTexto, conEnlaces: conEnlaces, sesionDe: sesionDe, motivoClaude: motivoClaude, ANTES_DE_EMPEZAR: ANTES_DE_EMPEZAR,
     enlaceDev: enlaceDev, COMPROBAR: COMPROBAR, EN_REVISION: EN_REVISION, VER_EN_DEV: VER_EN_DEV, SIN_CODIGO: SIN_CODIGO,
     porPublicar: porPublicar, gruposPorPublicar: gruposPorPublicar, enlaceBoton: enlaceBoton, botonesQuePulsar: botonesQuePulsar, sitioTexto: sitioTexto,
     conGithub: conGithub, conAviso: conAviso, lineasGithub: lineasGithub, ghEnMarcha: ghEnMarcha, haceGh: haceGh, desdeGh: desdeGh };
@@ -734,6 +778,7 @@
       var F = leerLocal(CLAVE + '_f', {});           // filtros y vista de este dispositivo
       if (!VISTAS[F.vista]) F.vista = VISTAS[C.VISTA] ? C.VISTA : 'ocho';
       if (typeof F.dias !== 'number') F.dias = DIAS;
+      if ([1, 7, 0].indexOf(F.periodo) < 0) F.periodo = 7; // T1208: lo cerrado que se ve en Hechas (hoy, 7 días o todas)
       F.busca = '';
       if (ctx.recordar) ctx.recordar(F, ['busca']); // T1085
       var GENTE = leerLocal(CLAVE + '_gente', {});   // id de persona → nombre (personas_gestion)
@@ -757,6 +802,7 @@
           '<label class="busca" data-cab-buscar><span class="u-oculto">Buscar tareas</span><input type="search" id="kb-busca" placeholder="Buscar tareas" autocomplete="off"></label>' +
           '<button id="kb-fil" class="sec en-filtros" data-cab-filtrar type="button" aria-haspopup="dialog">' + ICO_FILTROS + '<span>Filtros</span><span id="kb-fil-n" class="k-fil-n" hidden></span></button>' +
         '</div>' +
+        '<div id="kb-puestos" class="tb-puestos" role="group" aria-label="Filtros puestos" hidden></div>' + // T1208
         '<div id="kb-tab" class="tablero">' + UN.esqueleto('tablero') + '</div>' + // T0229
         (SOLO_LEE ? '' : '<button id="alta-btn" class="en-mas" data-barra-mas type="button" aria-label="Nueva tarea" title="Nueva tarea"><span class="en-mas-mas" aria-hidden="true">+</span><span class="en-mas-t">Nueva tarea</span></button>') +
         '<div class="fv-velo" id="kb-fv"><div class="fv-caja kb-ficha" role="dialog" aria-modal="true" aria-labelledby="kb-f-tit" id="kb-ficha"></div></div>' +
@@ -790,7 +836,11 @@
       // T0423: en los de «varias» se eligen varias opciones (una lista; sin ninguna, todas).
       var FILTROS = [
         { k: 'INICIATIVA', t: 'Iniciativa', buscar: 'Buscar iniciativa', vs: function () { return ctx.tablas.filas(TI).map(function (i) { return [i.ID, i.NOMBRE || i.ID]; }); } },
-        { k: 'ENTREGA', t: 'Entrega', buscar: 'Buscar entrega', vs: function () {
+        { k: 'PERSONA', t: 'Persona', buscar: 'Buscar persona', vs: function () {
+          var cortos = nombresCortos(GENTE);
+          return Object.keys(GENTE).map(function (id) { return [id, cortos[id]]; }).sort(function (a, b) { return a[1].localeCompare(b[1]); });
+        } },
+        { k: 'ENTREGA', t: 'Entrega', larga: true, buscar: 'Buscar entrega, también cerradas', vs: function () {
           // Con iniciativas elegidas, solo sus entregas. Las entregadas y descartadas no salen a la vista: se buscan.
           var ini = lista(F.INICIATIVA), usadas = {};
           tareas().forEach(function (t) { if (t.ENTREGA && (!ini.length || ini.indexOf(t.INICIATIVA) >= 0)) usadas[t.ENTREGA] = t.ENTREGA_CORTA || t.ENTREGA; });
@@ -799,41 +849,66 @@
           });
           return [['-', 'Sin entrega']].concat(es.map(function (e) { return [e.ID, usadas[e.ID] + ' · ' + (e.NOMBRE || ''), CERRADOS.indexOf(e.ESTADO) >= 0]; }));
         } },
-        { k: 'PERSONA', t: 'Persona', buscar: 'Buscar persona', vs: function () {
-          return Object.keys(GENTE).map(function (id) { return [id, GENTE[id]]; }).sort(function (a, b) { return a[1].localeCompare(b[1]); });
-        } },
-        { k: 'EPICA', t: 'Épica', buscar: 'Buscar épica', vs: function () {
+        { k: 'EPICA', t: 'Épica', larga: true, buscar: 'Buscar épica', vs: function () {
           var vs = []; tareas().forEach(function (t) { if (t.EPICA && vs.indexOf(t.EPICA) < 0) vs.push(t.EPICA); });
-          return vs.sort().map(function (v) { return [v, v]; });
+          return vs.sort().map(function (v) { return [v, epicaFila(v)]; });
         } },
         { k: 'P', t: 'Prioridad', vs: function () { return ['!!!!', '!!!', '!!', '!'].map(function (v) { return [v, v]; }); } },
-        // T0319: las que puede hacer el agente autónomo (en la tarjeta, el robot junto al ID).
-        { k: 'AUTONOMA', t: 'Agente autónomo', vs: function () { return [['si', 'Autónomas'], ['no', 'No autónomas']]; } }
+        // T0319: las que puede hacer el agente autónomo (en la tarjeta, el robot junto al ID). T1208: solo si hay alguna abierta.
+        { k: 'AUTONOMA', t: 'Agente autónomo', vs: function () { return !lista(F.AUTONOMA).length && !tareas().some(function (t) { return t.AUTONOMA && CERRADOS.indexOf(t.ESTADO) < 0; }) ? [] : [['si', 'Autónomas'], ['no', 'No autónomas']]; } }
       ];
       FILTROS.forEach(function (f) { F[f.k] = lista(F[f.k]); }); // lo guardado antes de T0423, un texto
       /** T0422 · Los filtros, en una hoja que sube desde abajo (como en Entregas): las columnas, cada filtro y las cerradas, en
        *  botones. Cambian el tablero al momento; «Ver N tareas» cierra. T0423: la hoja, con atenderHoja (igual en Entregas). */
       var DIAS_OP = [7, 30, 90], ABIERTOS = {};
       function pintarFiltros() { cuenta(); if (altaVelo.classList.contains('en-hoja')) repintarHoja(altaForm, pintarHoja, ''); }
+      /** Cuántas opciones hay elegidas: el número de «Filtros». Con el diseño nuevo, el periodo y las descartadas van en Hechas. */
       function cuenta() {
-        var k = FILTROS.filter(function (f) { return lista(F[f.k]).length; }).length + (F.dias !== DIAS ? 1 : 0) + (NUEVO && F.descartadas ? 1 : 0);
+        var k = FILTROS.reduce(function (n, f) { return n + lista(F[f.k]).length; }, 0) + (!NUEVO && F.dias !== DIAS ? 1 : 0);
         var s = $('kb-fil-n'); s.textContent = k ? String(k) : ''; s.hidden = !k;
         $('kb-fil').title = k ? k + (k === 1 ? ' filtro puesto' : ' filtros puestos') : 'Sin filtros';
         return k;
       }
+      /** T1208 · Lo elegido, debajo del buscador, con × para quitarlo. Buscando no sale: se busca en todas, sin filtros. */
+      function pintarPuestos() {
+        var h = F.busca ? '' : FILTROS.map(function (f) {
+          var sel = lista(F[f.k]), vs = sel.length ? f.vs() : [];
+          return sel.map(function (v) {
+            var x = vs.filter(function (y) { return String(y[0]) === v; })[0], n = x ? x[1] : v;
+            return '<button type="button" data-fuera="' + f.k + '" data-v="' + texto(v) + '" aria-label="Quitar ' + texto(f.t + ': ' + n) + '"><span>' + texto(n) + '</span>' + ICO_CERRAR + '</button>';
+          }).join('');
+        }).join('');
+        $('kb-puestos').innerHTML = h; $('kb-puestos').hidden = !h;
+      }
+      $('kb-puestos').onclick = function (ev) {
+        var b = ev.target.closest('[data-fuera]'); if (!b) return;
+        elegirFiltro(b.getAttribute('data-fuera'), b.getAttribute('data-v'));
+        (this.querySelector('button') || $('kb-fil')).focus();
+      };
+      /** T1208 · Las opciones de un filtro largo, con cuántas abiertas tiene cada una (con los demás filtros puestos), de más a
+       *  menos. Las que no tienen ninguna, solo buscándolas. */
+      function conCuantas(f) {
+        var n = {};
+        tareas().forEach(function (t) { if (CERRADOS.indexOf(t.ESTADO) < 0 && enFiltros(t, f.k)) { var v = t[f.k] || '-'; n[v] = (n[v] || 0) + 1; } });
+        return f.vs().map(function (x, i) { return { x: [x[0], x[1], !n[x[0]], n[x[0]] || (x[2] ? 'cerrada' : 0)], n: n[x[0]] || 0, i: i }; })
+          .sort(function (a, b) { return b.n - a.n || a.i - b.i; }).map(function (y) { return y.x; });
+      }
       function pintarHoja() {
-        var n = tareas().filter(pasa).length, dias = DIAS_OP.indexOf(DIAS) < 0 ? DIAS_OP.concat([DIAS]).sort(function (a, b) { return a - b; }) : DIAS_OP;
+        var ts = tareas().filter(pasa), n = NUEVO ? ts.filter(function (t) { return CERRADOS.indexOf(t.ESTADO) < 0; }).length : ts.length;
+        var dias = DIAS_OP.indexOf(DIAS) < 0 ? DIAS_OP.concat([DIAS]).sort(function (a, b) { return a - b; }) : DIAS_OP;
         if (dias.indexOf(F.dias) < 0) dias = dias.concat([F.dias]).sort(function (a, b) { return a - b; });
-        altaForm.innerHTML = '<div class="en-hoja-cab"><h2>Filtros</h2><button type="button" class="en-hoja-x" data-cancelar-alta aria-label="Cerrar" title="Cerrar">' + ICO_CERRAR + '</button></div>' +
+        var sub = FILTROS.filter(function (f) { return f.k === ABIERTOS.sub; })[0];
+        altaForm.innerHTML = '<div class="en-hoja-cab">' + (sub ? '<button type="button" class="en-hoja-x" data-atras aria-label="Volver a los filtros" title="Volver a los filtros">' + ICO_ATRAS + '</button>' : '') +
+          '<h2>' + (sub ? texto(sub.t) : 'Filtros') + '</h2><button type="button" class="en-hoja-x" data-cancelar-alta aria-label="Cerrar" title="Cerrar">' + ICO_CERRAR + '</button></div>' +
+          (sub ? listaHoja({ k: sub.k, t: sub.t, vs: conCuantas(sub), sel: F[sub.k], buscar: sub.buscar }) :
           (NUEVO ? '' : grupoHoja({ k: 'vista', t: 'Columnas', vs: Object.keys(VISTAS).map(function (k) { return [k, VISTAS[k].titulo]; }), sel: F.vista })) +
           FILTROS.map(function (f) {
             var vs = f.vs();
-            return vs.length ? grupoHoja({ k: f.k, t: f.t, vs: vs, sel: F[f.k], varias: true, abierto: ABIERTOS[f.k], buscar: f.buscar }) : '';
+            return !vs.length ? '' : f.larga ? lineaHoja({ k: f.k, t: f.t, vs: vs, sel: F[f.k] }) : grupoHoja({ k: f.k, t: f.t, vs: vs, sel: F[f.k], varias: true, sinTodas: true, abierto: ABIERTOS[f.k], buscar: f.buscar });
           }).join('') +
-          (NUEVO ? grupoHoja({ k: 'descartadas', t: 'Descartadas', vs: [['', 'No enseñarlas'], ['si', 'Enseñarlas en Hechas']], sel: F.descartadas || '' }) : '') +
-          grupoHoja({ k: 'dias', t: 'Publicadas y descartadas', vs: dias.map(function (d) { return [d, 'Últimos ' + d + ' días']; }), sel: F.dias }) +
+          (NUEVO ? '' : grupoHoja({ k: 'dias', t: 'Publicadas y descartadas', vs: dias.map(function (d) { return [d, 'Últimos ' + d + ' días']; }), sel: F.dias }))) +
           '<div class="botones"><button type="button" class="sec" data-quitar-filtros' + (cuenta() ? '' : ' disabled') + '>Quitar filtros</button>' +
-          '<button type="submit" class="pri">' + (n === 1 ? 'Ver 1 tarea' : 'Ver ' + n + ' tareas') + '</button></div>';
+          '<button type="submit" class="pri">' + (NUEVO ? (n === 1 ? 'Ver 1 abierta' : 'Ver ' + n + ' abiertas') : n === 1 ? 'Ver 1 tarea' : 'Ver ' + n + ' tareas') + '</button></div>';
       }
       function abrirHoja() {
         Object.keys(ABIERTOS).forEach(function (k) { delete ABIERTOS[k]; });
@@ -841,24 +916,24 @@
         altaForm.onsubmit = function (ev) { ev.preventDefault(); cerrarVelo(); };
         altaVelo.classList.add('en-hoja');
         abrirVelo();
-        var b = altaForm.querySelector('.en-chip[aria-pressed=true]'); if (b) b.focus();
+        var b = altaForm.querySelector('.en-chip[aria-pressed=true]') || altaForm.querySelector('.en-chip'); if (b) b.focus();
       }
       $('kb-fil').onclick = abrirHoja;
       atenderHoja(altaForm, altaVelo, {
         abiertos: ABIERTOS, pintar: pintarHoja,
-        elegir: function (k, v) {
-          if (k === 'vista') F.vista = v;
-          else if (k === 'dias') F.dias = Number(v);
-          else if (k === 'descartadas') F.descartadas = v; // T1102
-          else {
-            F[k] = elegirEn(F[k], v, true);
-            // Otras iniciativas: fuera las entregas elegidas que no son suyas.
-            if (k === 'INICIATIVA' && F.INICIATIVA.length) F.ENTREGA = F.ENTREGA.filter(function (id) { var e = id === '-' ? null : ctx.tablas.fila(TE, id); return !e || F.INICIATIVA.indexOf(e.INICIATIVA) >= 0; });
-          }
-          guardarLocal(CLAVE + '_f', F); pintarTablero(); cuenta();
-        },
-        quitar: function () { FILTROS.forEach(function (f) { F[f.k] = []; }); F.dias = DIAS; if (NUEVO) F.descartadas = ''; guardarLocal(CLAVE + '_f', F); pintarTablero(); cuenta(); }
+        elegir: elegirFiltro,
+        quitar: function () { FILTROS.forEach(function (f) { F[f.k] = []; }); F.dias = DIAS; guardarLocal(CLAVE + '_f', F); pintarTablero(); cuenta(); }
       });
+      function elegirFiltro(k, v) {
+        if (k === 'vista') F.vista = v;
+        else if (k === 'dias') F.dias = Number(v);
+        else {
+          F[k] = elegirEn(F[k], v, true);
+          // Otras iniciativas: fuera las entregas elegidas que no son suyas.
+          if (k === 'INICIATIVA' && F.INICIATIVA.length) F.ENTREGA = F.ENTREGA.filter(function (id) { var e = id === '-' ? null : ctx.tablas.fila(TE, id); return !e || F.INICIATIVA.indexOf(e.INICIATIVA) >= 0; });
+        }
+        guardarLocal(CLAVE + '_f', F); pintarTablero(); cuenta();
+      }
       $('kb-busca').value = F.busca; // T1085
       var tBusca = 0;
       $('kb-busca').addEventListener('input', function () { var v = this.value; clearTimeout(tBusca); tBusca = setTimeout(function () { F.busca = v.trim().toLowerCase(); pintarTablero(); }, 120); });
@@ -868,12 +943,16 @@
           var hay = [t.ID, t.TITULO, t.DESCRIPCION, t.EPICA, t.ENTREGA_CORTA, enManos(t), nombre(t.ASIGNADO)].join(' ').toLowerCase();
           return F.busca.split(/\s+/).every(function (p) { return hay.indexOf(p) >= 0; });
         }
-        var en = function (k, v) { return !F[k].length || F[k].indexOf(String(v)) >= 0; }; // T0423: cualquiera de las elegidas
-        if (!en('INICIATIVA', t.INICIATIVA) || !en('ENTREGA', t.ENTREGA || '-') || !en('EPICA', t.EPICA) || !en('P', t.P) || !en('AUTONOMA', t.AUTONOMA ? 'si' : 'no')) return false;
-        if (F.PERSONA.length && ![t.EN_MANOS_TIPO === 'persona' ? t.EN_MANOS_DE : '', t.ASIGNADO, t.PIDE, t.REVISA].some(function (p) { return p && F.PERSONA.indexOf(String(p)) >= 0; })) return false;
+        if (!enFiltros(t)) return false;
         if (NUEVO && t.ESTADO === 'Descartada' && !F.descartadas) return false; // T1102: no están hechas; buscándolas, sí salen
-        if (CERRADOS.indexOf(t.ESTADO) >= 0) { var d = dias(t.FECHA_CIERRE); return d === null || -d <= F.dias; }
+        if (!NUEVO && CERRADOS.indexOf(t.ESTADO) >= 0) return enPeriodo(t.FECHA_CIERRE, F.dias + 1); // T1208: con el nuevo, el periodo es de Hechas
         return true;
+      }
+      /** Si una tarea cumple los filtros puestos; menos: uno que no se mira (para contar cuántas tiene cada una de sus opciones). */
+      function enFiltros(t, menos) {
+        var en = function (k, v) { return k === menos || !F[k].length || F[k].indexOf(String(v)) >= 0; }; // T0423: cualquiera de las elegidas
+        if (!en('INICIATIVA', t.INICIATIVA) || !en('ENTREGA', t.ENTREGA || '-') || !en('EPICA', t.EPICA) || !en('P', t.P) || !en('AUTONOMA', t.AUTONOMA ? 'si' : 'no')) return false;
+        return menos === 'PERSONA' || !F.PERSONA.length || [t.EN_MANOS_TIPO === 'persona' ? t.EN_MANOS_DE : '', t.ASIGNADO, t.PIDE, t.REVISA].some(function (p) { return p && F.PERSONA.indexOf(String(p)) >= 0; });
       }
 
       /* ---------- tablero ---------- */
@@ -881,7 +960,7 @@
       /** Primero lo urgente (!!!!) y lo que vence en 7 días, después la prioridad, la fecha límite y la más antigua (como la 4.x).
        *  T0319 (decidido por Javi): lo urgente es la prioridad !!!!; la casilla Urgente ya no existe. */
       function ordenar(ts, cerradas) {
-        if (cerradas) return ts.sort(function (a, b) { return String(b.FECHA_CIERRE || '').localeCompare(String(a.FECHA_CIERRE || '')) || String(b.ID).localeCompare(String(a.ID)); });
+        if (cerradas) return ts.sort(function (a, b) { return String(b.FECHA_CIERRE || '').localeCompare(String(a.FECHA_CIERRE || '')) || (Date.parse(b.ESTADO_DESDE) || 0) - (Date.parse(a.ESTADO_DESDE) || 0) || String(b.ID).localeCompare(String(a.ID)); });
         var dl = function (t) { var d = dias(t.DEADLINE); return d === null ? 1e9 : d; };
         var ur = function (t) { return t.P === '!!!!' || dl(t) <= 7 ? 1 : 0; };
         var pn = function (t) { return String(t.P || '').length; };
@@ -909,7 +988,8 @@
         if (t.ENTREGA_CORTA) m.push({ t: t.ENTREGA_CORTA, ancho: 1 });
         if (t.EPICA && !NUEVO) m.push({ t: epicaFila(t.EPICA), ancho: 1 });
         if (t.P) m.push({ t: t.P, ancho: 1 });
-        if (NUEVO) x.push('<div class="x tb-est">' + texto(estadoFila(t, { grupo: col.id, manos: t.EN_MANOS_TIPO === 'persona' ? corto(t.EN_MANOS_DE) || enManos(t) : enManos(t), aplazada: fechaFila(t.REVISAR_EL) })) + '</div>');
+        if (NUEVO && t.ESTADO === 'Entregada') { /* T1208: en Hechas ya se sabe que está publicada */ }
+        else if (NUEVO) x.push('<div class="x tb-est">' + texto(estadoFila(t, { grupo: col.id, manos: t.EN_MANOS_TIPO === 'persona' ? corto(t.EN_MANOS_DE) || enManos(t) : enManos(t), aplazada: fechaFila(t.REVISAR_EL) })) + '</div>');
         else if (col.estados.length > 1) x.push('<div class="x"><b>' + texto(nom(t.ESTADO)) + '</b></div>');
         if (t.ESTADO === 'Necesita tu respuesta' && t.PREGUNTA) x.push('<div class="x">Pregunta: ' + texto(t.PREGUNTA) + '</div>');
         if (t.ESTADO === 'Aplazada' && t.REVISAR_EL) x.push(dias(t.REVISAR_EL) <= 0 ? '<div class="x tb-vuelve">Toca volver a mirarla</div>'   // T0924
@@ -920,7 +1000,7 @@
         // T0449: con cambios pedidos que nadie ha cogido todavía.
         if (t.CAMBIOS_PEDIDOS && (t.ESTADO === 'En cola' || t.ESTADO === 'Esperando')) x.push('<div class="x tb-cambios">Cambios pedidos</div>');
         // T1086: la fecha es el dato de la derecha («19 dic», vencida); en rojo, solo lo atrasado.
-        var cerrada = CERRADOS.indexOf(t.ESTADO) >= 0, d = cerrada ? null : dias(t.DEADLINE), fecha = cerrada ? t.FECHA_CIERRE : d === null ? '' : t.DEADLINE;
+        var cerrada = CERRADOS.indexOf(t.ESTADO) >= 0, d = cerrada ? null : dias(t.DEADLINE), fecha = cerrada ? (NUEVO ? '' : t.FECHA_CIERRE) : d === null ? '' : t.DEADLINE;
         if (t._nueva) id = '';
         var pasos = PASOS[t.ESTADO] || [], puede = id && !SOLO_LEE && !t._pendiente && pasos.length;
         // T1086: con el dedo, el estado se cambia tocando su círculo (el desplegable va encima, transparente).
@@ -933,11 +1013,12 @@
         return '<div class="card ' + cls(t.ESTADO) + '-b' + (t._pendiente ? ' guardando' : '') + (esLuego(t) ? ' tb-tarde' : '') + (NUEVO ? ' tb-a-' + aroDe(t.ESTADO) : '') + '"' + (puede && !TACTIL ? ' draggable="true"' : '') + (man ? ' data-desliza="Mañana"' : '') + ' data-id="' + texto(id) + '">' +
           '<a class="card-link" href="?s=' + texto(ctx.id.toLowerCase()) + '&amp;t=' + encodeURIComponent(id) + '" data-abrir="' + texto(id) + '">' +
           UN.fila({ imagen: '<span class="tb-aro">' + (cerrada ? UN.icono(t.ESTADO === 'Descartada' ? 'x' : 'ok') : '') + '</span>', nombre: texto(t.TITULO), linea: linea, mas: x.join(''),
-            dato: fecha ? texto(fechaFila(fecha)) : '', bajo: cerrada ? 'Cerrada' : d < 0 ? 'Vencida' : d === 0 ? 'Vence hoy' : 'Vence', tono: !cerrada && d < 0 ? 'tarde' : '' }) + '</a>' + mover +
+            dato: cerrada && NUEVO ? horaCierre(t) : fecha ? texto(fechaFila(fecha)) : '', bajo: cerrada ? (NUEVO ? '' : 'Cerrada') : d < 0 ? 'Vencida' : d === 0 ? 'Vence hoy' : 'Vence', tono: !cerrada && d < 0 ? 'tarde' : '' }) + '</a>' + mover +
           (man ? '<button type="button" class="u-acc u-acc-fila tb-manana" data-desliza-boton data-manana="' + texto(t.ID) + '"' + (MANANA[t.ID] ? ' disabled' : '') + ' aria-label="Dejar ' + texto(t.ID) + ' para mañana">Mañana</button>' : '') + '</div>';
       }
       function pintarTablero() {
         var todas = tareas();
+        pintarPuestos(); // T1208
         if (!todas.length && !leido) { tab.innerHTML = UN.esqueleto('tablero'); return; } // T0229
         if (!todas.length) { tab.innerHTML = '<p class="u-vacio kb-vacio">No ves ninguna tarea todavía. Si esperabas ver alguna, pide que te den un rol en su iniciativa.</p>'; return; }
         var lista = todas.filter(pasa);
@@ -964,38 +1045,47 @@
       }
 
       /* T1102 · Los cuatro grupos. De lo cerrado se enseñan las últimas y un botón con las demás: en un mes se publican cientos. */
-      var CERRADAS_VER = 20, cerradasTodas = false;
+      var CERRADAS_VER = 20, cerradasTodas = false, verPorPublicar = false; // verPorPublicar (T1208): su línea de Hechas, plegada al abrir
       function grupoEs(t) { return grupoDe(t, YO, hoyISO()); }
-      /** Las tareas de un grupo, en su orden: por tramos y, en cada uno, el de siempre (lo cerrado, por fecha). */
+      /** Las tareas de un grupo, en su orden: por tramos y, en cada uno, el de siempre. */
       function ordenGrupo(ts, g) {
         return [0, 1, 2].reduce(function (r, n) {
-          return r.concat(ordenar(ts.filter(function (t) { return tramoDe(t, g) === n; }), g === 'hechas' && n > 0));
+          return r.concat(ordenar(ts.filter(function (t) { return tramoDe(t, g) === n; }), false));
         }, []);
       }
-      /** Las filas de un grupo; en Hechas, lo que falta publicar sigue agrupado por los botones que le faltan (T0466). */
-      function filasGrupo(ts, g) {
-        var fila = function (t) { return tarjeta(t, g); }, pp = ts.filter(function (t) { return t.ESTADO === 'Aprobada'; });
-        return (pp.length ? gruposPorPublicar(pp).map(function (x) {
-          return '<div class="tb-pp" title="' + texto(x.nota) + '"><b>' + texto(x.titulo) + '</b><span>' + texto(x.nota) + '</span></div>' + x.ts.map(fila).join('');
-        }).join('') : '') + ts.filter(function (t) { return t.ESTADO !== 'Aprobada'; }).map(fila).join('');
+      /** T1208 · Hechas: cuánto se mira (hoy, 7 días o todas, con su cuenta), lo que falta publicar en una línea plegada (T0466: dentro,
+       *  por los botones que le faltan) y lo cerrado, lo último arriba y por días. Buscando, sin periodo y todo a la vista. */
+      function hechas(ts, g) {
+        var fila = function (t) { return tarjeta(t, g); }, pp = ordenar(ts.filter(function (t) { return t.ESTADO === 'Aprobada'; }), false);
+        var todas = ts.filter(function (t) { return t.ESTADO !== 'Aprobada'; }), de = function (p) { return todas.filter(function (t) { return enPeriodo(t.FECHA_CIERRE, p); }); };
+        var cs = ordenar(F.busca ? todas : de(F.periodo), true), vistas = cerradasTodas || F.busca ? cs : cs.slice(0, CERRADAS_VER), mas = cs.length - vistas.length, dia = null;
+        var abierto = verPorPublicar || !!F.busca;
+        var h = F.busca ? '' : '<div class="tb-per" role="group" aria-label="Cerradas">' + [[1, 'Hoy'], [7, '7 días'], [0, 'Todas']].map(function (p) {
+          return '<button type="button" data-periodo="' + p[0] + '" aria-pressed="' + (F.periodo === p[0]) + '">' + p[1] + ' <span>' + de(p[0]).length + '</span></button>'; }).join('') + '</div>';
+        if (pp.length) h += '<button type="button" class="tb-luego-h tb-pub" data-por-publicar aria-expanded="' + abierto + '">Por publicar <span class="n">' + pp.length + '</span><span class="fl"></span></button>' +
+          (abierto ? gruposPorPublicar(pp).map(function (x) {
+            return '<div class="tb-pp" title="' + texto(x.nota) + '"><b>' + texto(x.titulo) + '</b><span>' + texto(x.nota) + '</span></div>' + x.ts.map(fila).join('');
+          }).join('') : '');
+        h += vistas.map(function (t) {
+          var d = String(t.FECHA_CIERRE || '').slice(0, 10), tit = d === dia ? '' : '<h3 class="tb-dia">' + texto(diaTitulo(d)) + '</h3>';
+          dia = d; return tit + fila(t);
+        }).join('');
+        if (!cs.length && !(F.busca && pp.length)) h += '<div class="vacio">' + (F.busca ? 'Ninguna tarea con lo que buscas.' : 'Nada cerrado' + (F.periodo === 1 ? ' hoy' : F.periodo ? ' en 7 días' : '') + (cuenta() ? ' con estos filtros.' : '.')) + '</div>';
+        if (mas) h += '<button type="button" class="tb-otras" data-cerradas>' + (mas === 1 ? 'Ver otra' : 'Ver las otras ' + mas) + '</button>';
+        if (!F.busca) h += '<button type="button" class="tb-otras" data-descartadas>' + (F.descartadas ? 'Ocultar las descartadas' : 'Ver también las descartadas') + '</button>';
+        return { n: cs.length + (F.busca ? pp.length : 0), html: h };
       }
       function pintarGrupos(lista) {
         CORTOS = nombresCortos(GENTE);
         var de = { hacer: [], curso: [], espera: [], hechas: [] };
         lista.forEach(function (t) { de[grupoEs(t)].push(t); });
         tab.innerHTML = GRUPOS.map(function (g) {
-          var ts = ordenGrupo(de[g.id], g.id), pl = !!PLG[g.id] && !F.busca, mas = 0, vistas = ts;
-          if (g.id === 'hechas' && !cerradasTodas && !F.busca) {
-            var k = 0;
-            vistas = ts.filter(function (t) { return CERRADOS.indexOf(t.ESTADO) < 0 || k++ < CERRADAS_VER; });
-            mas = ts.length - vistas.length;
-          }
+          var ts = g.id === 'hechas' ? null : ordenGrupo(de[g.id], g.id), h = ts ? null : hechas(de.hechas, g), pl = !!PLG[g.id] && !F.busca;
           return '<section class="col' + (pl ? ' plegada' : '') + '" data-est="' + g.id + '">' +
             '<h2 class="ch" title="' + texto(g.que) + '" role="button" tabindex="0" aria-expanded="' + (pl ? 'false' : 'true') + '" data-plegar="' + g.id + '">' + texto(g.titulo) +
-            '<span class="n">' + ts.length + '</span><span class="fl"></span></h2>' +
-            '<div class="lista">' + (vistas.length ? filasGrupo(vistas, g) :
-              '<div class="vacio">' + (g.id === 'espera' && !F.busca && !cuenta() ? 'Nada te espera.' : F.busca || cuenta() ? 'Ninguna tarea con estos filtros.' : 'Ninguna tarea.') + '</div>') +
-            (mas ? '<button type="button" class="tb-otras" data-cerradas>' + (mas === 1 ? 'Ver otra' : 'Ver las otras ' + mas) + '</button>' : '') + '</div></section>';
+            '<span class="n">' + (h ? h.n : ts.length) + '</span><span class="fl"></span></h2>' +
+            '<div class="lista">' + (h ? h.html : ts.length ? ts.map(function (t) { return tarjeta(t, g); }).join('') :
+              '<div class="vacio">' + (g.id === 'espera' && !F.busca && !cuenta() ? 'Nada te espera.' : F.busca || cuenta() ? 'Ninguna tarea con estos filtros.' : 'Ninguna tarea.') + '</div>') + '</div></section>';
         }).join('');
       }
 
@@ -1008,6 +1098,12 @@
         if (e.target.closest('[data-luego-col]')) { LUEGO_VER = !LUEGO_VER; pintarTablero(); return; }
         var man = e.target.closest('[data-manana]'); if (man) { manana(man.getAttribute('data-manana')); return; } // T1103
         if (e.target.closest('[data-cerradas]')) { cerradasTodas = true; pintarTablero(); return; } // T1102
+        // T1208: lo de Hechas.
+        var per = e.target.closest('[data-periodo]'), foco = '';
+        if (per) { F.periodo = Number(per.getAttribute('data-periodo')); cerradasTodas = false; foco = '[data-periodo="' + F.periodo + '"]'; }
+        else if (e.target.closest('[data-descartadas]')) { F.descartadas = F.descartadas ? '' : 'si'; foco = '[data-descartadas]'; }
+        else if (e.target.closest('[data-por-publicar]')) { verPorPublicar = !verPorPublicar; foco = '[data-por-publicar]'; }
+        if (foco) { guardarLocal(CLAVE + '_f', F); pintarTablero(); var ff = tab.querySelector(foco); if (ff) ff.focus({ preventScroll: true }); return; }
         var h = e.target.closest('[data-plegar]');
         if (h) { plegar(h.getAttribute('data-plegar')); return; }
         var a = e.target.closest('[data-abrir]');

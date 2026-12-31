@@ -430,8 +430,9 @@
   }
 
   /* ---------- T0423 · LA HOJA DE FILTROS: igual en tablero.js y entregas.js (probar-plataforma.js comprueba que no se separan) ----------
-   * Cada filtro es un grupo de botones. Los de «varias» (iniciativa, entrega, persona…) dejan elegir más de uno: «Todas» quita
-   * lo elegido. Un grupo con más de HOJA_MAX opciones enseña las primeras (y las elegidas), «Ver las otras N» y un buscador; las
+   * Cada filtro es un grupo de botones. Los de «varias» (iniciativa, entrega, persona…) dejan elegir más de uno: «Todas» quita lo
+   * elegido (con sinTodas, T1208, sin ese botón: sin ninguno elegido, todas). Un filtro largo (entrega, épica) es una línea con lo elegido y «›»
+   * (lineaHoja), que abre su lista dentro de la hoja (listaHoja; abiertos.sub dice cuál). Un grupo con más de HOJA_MAX opciones enseña las primeras (y las elegidas), «Ver las otras N» y un buscador; las
    * opciones «al buscar» (p. ej. las entregas ya cerradas) solo salen buscándolas. */
   var HOJA_MAX = 8;
   function sinTildes(s) { return String(s == null ? '' : s).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, ''); }
@@ -445,7 +446,7 @@
     if (i >= 0) l.splice(i, 1); else l.push(String(v));
     return l;
   }
-  /** Un grupo de la hoja. o: { k, t, vs: [[valor, texto, alBuscar]], sel, varias, abierto, buscar }. */
+  /** Un grupo de la hoja. o: { k, t, vs: [[valor, texto, alBuscar]], sel, varias, sinTodas, abierto, buscar }. */
   function grupoHoja(o) {
     var sel = o.varias ? lista(o.sel) : [String(o.sel)];
     var larga = o.vs.filter(function (x) { return !x[2]; }).length > HOJA_MAX, mas = 0, k = 0;
@@ -457,7 +458,7 @@
       return '<button type="button" class="en-chip" data-g="' + texto(o.k) + '" data-v="' + texto(x[0]) + '" data-txt="' + texto(sinTildes(x[1])) + '"' +
         ' aria-pressed="' + p + '"' + (oculta ? ' data-oculta hidden' : '') + '>' + texto(x[1]) + '</button>';
     });
-    if (o.varias) bs.unshift('<button type="button" class="en-chip" data-g="' + texto(o.k) + '" data-v="" aria-pressed="' + !sel.length + '">Todas</button>');
+    if (o.varias && !o.sinTodas) bs.unshift('<button type="button" class="en-chip" data-g="' + texto(o.k) + '" data-v="" aria-pressed="' + !sel.length + '">Todas</button>');
     var buscador = larga || vs.some(function (x) { return x[2]; });
     return '<div class="en-grupo" data-grupo="' + texto(o.k) + '"><h3 class="en-hoja-h">' + texto(o.t) +
         (o.varias && sel.length ? ' <span class="en-hoja-cu">' + (sel.length === 1 ? '1 elegida' : sel.length + ' elegidas') + '</span>' : '') + '</h3>' +
@@ -466,10 +467,27 @@
       (mas ? '<button type="button" class="en-hoja-mas" data-gmas="' + texto(o.k) + '">' + (mas === 1 ? 'Ver otra' : 'Ver las otras ' + mas) + '</button>' : '') +
       '<p class="en-hoja-nada" hidden>Ninguna con ese nombre.</p></div>';
   }
+  /** T1208 · Un filtro largo, en una línea: su nombre, lo elegido («Todas», una por su nombre o «2 elegidas») y «›». o: { k, t, vs, sel }. */
+  function lineaHoja(o) {
+    var sel = lista(o.sel), una = o.vs.filter(function (x) { return String(x[0]) === sel[0]; })[0];
+    return '<button type="button" class="en-linea" data-sub="' + texto(o.k) + '"><span>' + texto(o.t) + '</span><span class="en-linea-v' + (sel.length ? ' puesto' : '') + '">' +
+      texto(!sel.length ? 'Todas' : sel.length > 1 ? sel.length + ' elegidas' : una ? una[1] : sel[0]) + '</span><span class="en-linea-f" aria-hidden="true">›</span></button>';
+  }
+  /** T1208 · La lista de un filtro largo: una casilla por opción, con su dato a la derecha. o: { k, t, vs: [[valor, texto, alBuscar, dato]], sel, buscar }. */
+  function listaHoja(o) {
+    var sel = lista(o.sel), buscador = o.vs.length > HOJA_MAX || o.vs.some(function (x) { return x[2]; });
+    return '<div class="en-grupo en-sub" data-grupo="' + texto(o.k) + '">' +
+      (buscador ? '<input type="search" class="en-hoja-busca" data-gbusca="' + texto(o.k) + '" placeholder="' + texto(o.buscar || 'Buscar') + '" aria-label="' + texto(o.buscar || 'Buscar') + '" autocomplete="off">' : '') +
+      '<div role="group" aria-label="' + texto(o.t) + '">' + o.vs.map(function (x) {
+        var p = sel.indexOf(String(x[0])) >= 0;
+        return '<button type="button" class="en-op" data-g="' + texto(o.k) + '" data-v="' + texto(x[0]) + '" data-txt="' + texto(sinTildes(x[1])) + '" aria-pressed="' + p + '"' + (x[2] && !p ? ' data-oculta hidden' : '') + '>' +
+          '<span class="en-op-t">' + texto(x[1]) + '</span><span class="en-op-n">' + texto(x[3] == null ? '' : x[3]) + '</span><span class="en-op-c" aria-hidden="true"></span></button>';
+      }).join('') + '</div><p class="en-hoja-nada" hidden>Ninguna con ese nombre.</p></div>';
+  }
   /** Buscar dentro de un grupo: salen las que coinciden (también las «al buscar») y las elegidas. */
   function buscarEnGrupo(input) {
     var q = sinTildes(input.value.trim()), g = input.closest('.en-grupo'), n = 0;
-    [].forEach.call(g.querySelectorAll('.en-chip[data-txt]'), function (b) {
+    [].forEach.call(g.querySelectorAll('[data-txt]'), function (b) {
       var ve = q ? b.getAttribute('aria-pressed') === 'true' || q.split(/\s+/).every(function (p) { return b.getAttribute('data-txt').indexOf(p) >= 0; }) : !b.hasAttribute('data-oculta');
       b.hidden = !ve; if (ve) n++;
     });
@@ -491,7 +509,14 @@
       if (!velo.classList.contains('en-hoja')) return;
       var m = ev.target.closest('[data-gmas]');
       if (m) { var g = m.getAttribute('data-gmas'); o.abiertos[g] = 1; repintarHoja(form, o.pintar, ''); return; }
-      var b = ev.target.closest('.en-chip[data-g]');
+      var sub = ev.target.closest('[data-sub]'), atras = ev.target.closest('[data-atras]');
+      if (sub || atras) { // T1208: entrar en la lista de un filtro, o volver a los filtros
+        var de = o.abiertos.sub; o.abiertos.sub = sub ? sub.getAttribute('data-sub') : '';
+        o.pintar(); form.scrollTop = 0;
+        var f = form.querySelector(sub ? '[data-atras]' : '[data-sub="' + de + '"]'); if (f) f.focus();
+        return;
+      }
+      var b = ev.target.closest('.en-chip[data-g], .en-op[data-g]');
       if (b) {
         var k = b.getAttribute('data-g'), v = b.getAttribute('data-v');
         o.elegir(k, v);
@@ -503,7 +528,7 @@
   }
   /* ---------- FIN DE LA HOJA DE FILTROS ---------- */
 
-  var CALC = { resumenHecho: resumenHecho, plano: plano, tramo: tramo, empezada: empezada, trabajoPorTarea: trabajoPorTarea, inicioTrabajo: inicioTrabajo, TRABAJO: TRABAJO, progreso: progreso, marcas: marcas, seVe: seVe, verDe: verDe, coincide: coincide, lista: lista, elegirEn: elegirEn, grupoHoja: grupoHoja, esperas: esperas, enFilas: enFilas, linea: linea,
+  var CALC = { resumenHecho: resumenHecho, plano: plano, tramo: tramo, empezada: empezada, trabajoPorTarea: trabajoPorTarea, inicioTrabajo: inicioTrabajo, TRABAJO: TRABAJO, progreso: progreso, marcas: marcas, seVe: seVe, verDe: verDe, coincide: coincide, lista: lista, elegirEn: elegirEn, grupoHoja: grupoHoja, lineaHoja: lineaHoja, listaHoja: listaHoja, esperas: esperas, enFilas: enFilas, linea: linea,
     diasEntre: diasEntre, mas: mas, M: M, VER: VER, VISTAS: VISTAS, grupoDe: grupoDe,
     pasosEntrega: pasosEntrega, pideEntrega: pideEntrega, siguienteNumero: siguienteNumero, cambioEntrega: cambioEntrega, nuevaEntrega: nuevaEntrega, candidatas: candidatas, todoHecho: todoHecho, TODO_HECHO: TODO_HECHO };
   if (typeof window === 'undefined' || !window.UN) { if (typeof module !== 'undefined') module.exports = CALC; return; }
@@ -1261,8 +1286,8 @@
       function pintarHoja() {
         var IS = ctx.tablas.filas(TI), n = cuantasSeVen();
         altaForm.innerHTML = '<div class="en-hoja-cab"><h2>Filtros</h2><button type="button" class="en-hoja-x" data-cancelar-alta aria-label="Cerrar" title="Cerrar">' + ICO_CERRAR + '</button></div>' +
-          grupoHoja({ k: 'ver', t: 'Ver', vs: GRUPOS_VER.map(function (v) { return [v, v]; }), sel: F.ver, varias: true }) +
-          (IS.length > 1 ? grupoHoja({ k: 'ini', t: 'Iniciativa', vs: IS.map(function (i) { return [i.ID, i.NOMBRE || i.ID]; }), sel: F.ini, varias: true, abierto: ABIERTOS.ini, buscar: 'Buscar iniciativa' }) : '') +
+          grupoHoja({ k: 'ver', t: 'Ver', vs: GRUPOS_VER.map(function (v) { return [v, v]; }), sel: F.ver, varias: true, sinTodas: true }) +
+          (IS.length > 1 ? grupoHoja({ k: 'ini', t: 'Iniciativa', vs: IS.map(function (i) { return [i.ID, i.NOMBRE || i.ID]; }), sel: F.ini, varias: true, sinTodas: true, abierto: ABIERTOS.ini, buscar: 'Buscar iniciativa' }) : '') +
           '<div class="botones"><button type="button" class="sec" data-quitar-filtros' + (filtrosPuestos() ? '' : ' disabled') + '>Quitar filtros</button>' +
           '<button type="submit" class="pri">' + (n === 1 ? 'Ver 1 entrega' : 'Ver ' + n + ' entregas') + '</button></div>';
       }
@@ -1272,7 +1297,7 @@
         altaForm.onsubmit = function (ev) { ev.preventDefault(); cerrarVelo(); };
         altaVelo.classList.add('en-hoja');
         abrirVelo();
-        var b = altaForm.querySelector('.en-chip[aria-pressed=true]'); if (b) b.focus();
+        var b = altaForm.querySelector('.en-chip[aria-pressed=true]') || altaForm.querySelector('.en-chip'); if (b) b.focus();
       }
       atenderHoja(altaForm, altaVelo, {
         abiertos: ABIERTOS, pintar: pintarHoja,

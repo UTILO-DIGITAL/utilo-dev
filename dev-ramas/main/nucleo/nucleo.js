@@ -1606,8 +1606,9 @@
     if (!fondo) { window.scrollTo(0, 0); document.body.scrollTop = 0; }
     // T0292: cada sección recibe un <main> nuevo, sin los oyentes que le pusieron las de antes (si no, un clic en otra
     // sección también lo atendía la anterior, y volver a una le duplicaba los suyos).
+    // T1218: y sin las clases que se puso la anterior: con la de Hoy (su ancho de lectura), Economía se quedaba estrecha.
     var viejo = $('n-sec'), el = viejo.cloneNode(false);
-    el.classList.remove('n-sobre');
+    el.className = 'u-main n-main';
     if (fondo) { el.classList.add('n-sobre'); el.appendChild(fondo); }
     viejo.parentNode.replaceChild(el, viejo);
     if (fondo) bajarA(yDeja);

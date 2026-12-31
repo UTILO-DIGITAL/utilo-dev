@@ -1184,6 +1184,7 @@ html.fv-abierta:not(.n-fija) body { overflow: clip; }
   .u #alta-velo.en-hoja { align-items: flex-end; }
   .u #alta-velo.en-hoja #alta-form { min-height: 0; border-radius: var(--radio) var(--radio) 0 0; padding-bottom: calc(var(--e4) + env(safe-area-inset-bottom, 0px)); }
   .u #alta-velo.en-hoja .botones > * { flex: 1 1 0; }
+  .u .en-sub { min-height: 55vh; }
 }
 .u #alta-btn.en-mas { display: inline-flex; align-items: center; gap: var(--e2); }
 .u #alta-btn.en-mas[hidden] { display: none; }
@@ -1217,6 +1218,44 @@ html.fv-abierta:not(.n-fija) body { overflow: clip; }
 .u .en-hoja-mas { margin-top: var(--e2); min-height: 44px; padding: 0; border: 0; background: none; color: var(--color-principal-oscuro);
   font: 700 var(--letra-m)/1 var(--fuente-texto); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 .u .en-hoja-nada { margin: var(--e2) 0 0; color: var(--color-suave); font-size: var(--letra); }
+/* T1208 · En el móvil, los botones llegan hasta el borde de abajo: antes, en un iPhone sin botón, por debajo asomaba la lista. */
+@media (max-width: 640px) {
+  .u #alta-velo.en-hoja #alta-form .botones { --bajo: calc(var(--e4) + env(safe-area-inset-bottom, 0px)); bottom: calc(-1 * var(--bajo)); margin-bottom: calc(-1 * var(--bajo)); padding-bottom: var(--bajo); }
+}
+/* T1208 · Un filtro largo, en una línea (nombre, lo elegido y ›), y su lista con casillas dentro de la hoja. */
+.u .en-hoja-cab h2 { flex: 1 1 auto; }
+.u .en-linea, .u .en-op { display: flex; align-items: center; gap: var(--e3); width: 100%; min-height: 52px; padding: var(--e2) 0; border: 0; border-bottom: 1px solid var(--color-linea);
+  background: none; color: var(--color-texto); font: 600 var(--letra-m)/1.3 var(--fuente-texto); text-align: left; cursor: pointer; }
+.u .en-op[hidden] { display: none; }
+.u .en-grupo + .en-linea { margin-top: var(--e4); border-top: 1px solid var(--color-linea); }
+.u .en-linea > span:first-child { flex: none; }
+.u .en-linea-v { flex: 1 1 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: right; font-weight: 400; color: var(--color-suave); }
+.u .en-linea-v.puesto { font-weight: 700; color: var(--color-principal-oscuro); }
+.u .en-linea-f { flex: none; font-size: var(--letra-g); line-height: 1; color: var(--color-suave); }
+.u .en-op-t { flex: 1 1 0; min-width: 0; overflow-wrap: anywhere; }
+.u .en-op-n { flex: none; font-weight: 400; color: var(--color-suave); font-variant-numeric: tabular-nums; }
+.u .en-op-c { flex: none; width: 24px; height: 24px; border: 2px solid var(--color-borde-campo); border-radius: var(--radio-peq); }
+.u .en-op[aria-pressed=true] .en-op-c { border-color: var(--color-principal-oscuro); background: var(--color-principal-oscuro); position: relative; }
+.u .en-op[aria-pressed=true] .en-op-c::after { content: ''; position: absolute; inset: 2px; background: var(--color-superficie); -webkit-mask: var(--ico-ok) center / contain no-repeat; mask: var(--ico-ok) center / contain no-repeat; }
+.u .en-linea:focus-visible, .u .en-op:focus-visible, .u .tb-puestos button:focus-visible, .u .tb-per button:focus-visible { outline: 2px solid var(--color-principal-oscuro); outline-offset: -2px; }
+/* T1208 · Lo elegido, bajo el buscador: cada uno se quita tocándolo; en una línea que se desliza. */
+.u .tb-puestos { display: flex; gap: var(--e2); overflow-x: auto; padding: var(--e2) var(--e4) 0; scrollbar-width: none; }
+.u .tb-puestos[hidden] { display: none; }
+.u .tb-puestos button { flex: none; display: inline-flex; align-items: center; gap: var(--e2); max-width: 260px; min-height: 44px; padding: 0 var(--e3) 0 var(--e4); border: 0; border-radius: 22px;
+  background: var(--color-principal-oscuro); color: var(--color-superficie); font: 600 var(--letra)/1.2 var(--fuente-texto); cursor: pointer; }
+.u .tb-puestos button > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.u .tb-puestos svg { flex: none; width: 16px; height: 16px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; }
+@media (min-width: 900px) { .u .tb-puestos { padding-left: var(--e5); padding-right: var(--e5); } }
+/* T1208 · Hechas: el periodo, lo que falta publicar en una línea y el título de cada día. */
+.u .tb-per { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2px; margin: var(--e2); padding: 3px; border-radius: var(--radio); background: var(--color-bloque); }
+.u .tb-per button { min-height: 44px; padding: 0 var(--e1); border: 0; border-radius: var(--radio-peq); background: none; color: var(--color-texto); font: 600 var(--letra)/1.2 var(--fuente-texto); cursor: pointer; }
+.u .tb-per button > span { font-weight: 400; color: var(--color-suave); font-variant-numeric: tabular-nums; }
+.u .tb-per button[aria-pressed=true] { background: var(--color-superficie); box-shadow: inset 0 0 0 1px var(--color-linea); }
+.u .tb-nuevo .tb-pub { padding: 0 var(--e3); }
+.u .tb-pub .fl { margin-left: auto; width: 10px; height: 10px; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: rotate(-45deg); }
+.u .tb-pub[aria-expanded=true] .fl { transform: rotate(45deg); }
+.u .tb-dia { margin: 0; padding: var(--e3) var(--e3) var(--e1); font: 700 var(--letra)/1.3 var(--fuente-texto); color: var(--color-principal-oscuro); }
+@media (max-width: 640px) { .u .tb-nuevo .tb-pub { padding: 0 var(--e4); border-top: 1px solid var(--color-linea); } .u .tb-nuevo .tb-pp { padding-left: var(--e4); padding-right: var(--e4); } .u .tb-dia { padding: var(--e3) var(--e4) var(--e1); border-top: 1px solid var(--color-linea); } .u .tb .tb-dia + .card { border-top: 0; } }
 /* T0423 · En Entregas, Mapa | Lista en la barra, entre buscar y «Filtros» (pedido por Javi). En el móvil no cabe todo con
    texto: «Filtros» se queda en su icono y el número, en Tareas y en Entregas igual. */
 .u .filtros.tb-fil .mp-vistas { flex: none; align-self: center; }
