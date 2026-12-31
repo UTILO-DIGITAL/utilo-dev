@@ -6572,9 +6572,9 @@
  },
  "bases": {
   "konamigas": {
-   "rama": "T1197-plazas-inscripciones",
-   "commit": "c6f14695",
-   "fecha": "2026-12-31T12:47:10.042Z",
+   "rama": "T1199-pagina-real-jugadora",
+   "commit": "f38f3748",
+   "fecha": "2026-12-31T13:57:14.183Z",
    "migraciones": [
     "20261105150000_latido.sql",
     "20261105170000_acceso.sql",
@@ -6752,7 +6752,9 @@
     "20261229213100_capitana_menor_grupo.sql",
     "20261229234500_hoy_equipos_margen.sql",
     "20261230100000_mi_equipo_una_pagina.sql",
-    "20261231110000_plazas_sin_repetir.sql"
+    "20261231110000_plazas_sin_repetir.sql",
+    "20261231120000_talla_de_la_camiseta.sql",
+    "20261231130000_capitana_pagos_y_seguir.sql"
    ]
   },
   "utilo": {
