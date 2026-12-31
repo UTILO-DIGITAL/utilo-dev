@@ -3113,7 +3113,7 @@ window.NUCLEO_MONTAJE = {
       "refs": {
        "ID_ESTADO": "ESTADOS_TELA"
       },
-      "version": "ee6099a06f"
+      "version": "aa19883629"
      },
      {
       "titulo": "Ver en ambientes",
@@ -3126,7 +3126,7 @@ window.NUCLEO_MONTAJE = {
        }
       ],
       "falta": "Pon una foto de la tela para verla en ambientes.",
-      "version": "19e04ca0c4"
+      "version": "741fed1ec1"
      },
      {
       "titulo": "Portada en el catálogo",

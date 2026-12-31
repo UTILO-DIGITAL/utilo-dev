@@ -1320,11 +1320,11 @@
   function atras() {
     if (window.TELAS_ATRAS) return window.TELAS_ATRAS;
     if (!window.history || !window.history.pushState || !window.addEventListener) return null;
-    var capas = [], puestas = 0, volviendo = false, pedido = false;
+    var capas = [], puestas = 0, volviendo = false, pedido = false, puesto = 0;
     function cuadrar() {
       pedido = false;
       if (volviendo) return;
-      while (puestas < capas.length) { puestas++; window.history.pushState(Object.assign({}, window.history.state, { encima: puestas }), ''); }
+      while (puestas < capas.length) { puestas++; puesto = Date.now(); window.history.pushState(Object.assign({}, window.history.state, { encima: puestas }), ''); }
       if (puestas > capas.length) { var n = puestas - capas.length; puestas = capas.length; volviendo = true; window.history.go(-n); }
     }
     function luego() { if (!pedido) { pedido = true; window.setTimeout(cuadrar, 0); } }
@@ -1333,7 +1333,10 @@
       e.stopImmediatePropagation();
       if (volviendo) { volviendo = false; cuadrar(); return; }
       var sinPaso = capas.length > puestas; // T1109: lo último se acaba de abrir y aún no ha puesto su paso: atrás es solo suyo
-      puestas = Math.min(puestas - 1, Number(e.state && e.state.encima) || 0);
+      var quedan = Math.min(puestas - 1, Number(e.state && e.state.encima) || 0);
+      // T1189: atrás tocado con la página ocupada, justo antes de poner el paso: el navegador vuelve uno de más, y sigue siendo solo de lo último
+      if (quedan < puestas - 1 && Date.now() - puesto < 1000) sinPaso = true;
+      puestas = quedan;
       capas.slice(sinPaso ? -1 : puestas).reverse().forEach(function (c) { c.cerrar(); });
       luego();
     }, true);
