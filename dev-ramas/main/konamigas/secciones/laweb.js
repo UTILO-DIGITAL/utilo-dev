@@ -4,7 +4,8 @@
  * Los accesos de los socios a lo que ven las jugadoras (maqueta aprobada por Javi el 27/12/2026, opción A, en el menú:
  * https://claude.ai/artifact/RZFEhi27TKMLsEXmrnsqPf):
  * - La inscripción y la web de Ligas: abrirlas o copiar su enlace. El portal de la jugadora: copiar su enlace.
- * - Buscar a una jugadora por su nombre o su equipo y ver su área, solo para mirar (verarea.js, T0959). Las jugadoras se
+ * - Buscar a una jugadora por su nombre o su equipo y ver lo que ve ella, solo para mirar (T1199: la página de su equipo en
+ *   Competiciones, con ?ver=). Las jugadoras se
  *   leen al ir a buscar, no al abrir la sección.
  */
 (function () {
@@ -87,8 +88,7 @@
       htmlEnlace('Web de Ligas', 'Calendario, resultados y clasificación, sin entrar', d.ligas, true) +
       htmlEnlace('Portal de la jugadora', 'Donde entra ella con su correo', d.entrar, false) +
       '<div class="lw-buscar"><label for="lw-q"><b>Ver el área de una jugadora</b><small>Como la ve ella, solo para mirar</small></label>' +
-      '<input type="search" id="lw-q" autocomplete="off" placeholder="Nombre o equipo" value="' + texto(q) + '"><div id="lw-res" aria-live="polite"></div></div></div>' +
-      '<div class="lw-area" hidden></div>';
+      '<input type="search" id="lw-q" autocomplete="off" placeholder="Nombre o equipo" value="' + texto(q) + '"><div id="lw-res" aria-live="polite"></div></div></div>';
   }
 
   if (typeof module !== 'undefined' && module.exports) {
@@ -96,16 +96,15 @@
     return;
   }
 
-  var SRC = document.currentScript ? document.currentScript.src : '';
   function hoy() { var d = new Date(); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
 
   window.UN.registrar('LAWEB', {
     abrir: function (el, ctx) {
-      var T = ctx.tablas, S = { q: '' }, js = null, leyendo = null, AREA = null, yo = this;
+      var T = ctx.tablas, S = { q: '' }, js = null, leyendo = null;
       if (ctx.recordar) ctx.recordar(S, ['q']);
       el.classList.add('lw');
       el.innerHTML = htmlSeccion(window.DIRECCIONES, S.q);
-      var input = el.querySelector('#lw-q'), res = el.querySelector('#lw-res'), caja = el.querySelector('.lw-area');
+      var input = el.querySelector('#lw-q'), res = el.querySelector('#lw-res');
 
       function preparar() { js = jugadoras(T.filas('JUGADORAS_LISTA'), T.filas('TEMPORADAS'), hoy()); }
       function pintar() { if (js) res.innerHTML = htmlResultados(js, S.q); }
@@ -121,30 +120,8 @@
         leer();
         if (js) pintar(); else res.innerHTML = S.q.trim() ? window.UN.esqueleto('lista', 3, 'Buscando a las jugadoras…') : '';
       }
-      function cerrarArea() { if (AREA) { AREA.cerrar(); AREA = null; } }
-      yo._cerrar = cerrarArea;
-
-      function verArea(id) {
-        var y = window.scrollY, j = js.filter(function (x) { return x.id === id; })[0] || {};
-        function abrir() {
-          if (AREA || !document.body.contains(el)) return;
-          el.classList.add('lw-mirando');
-          caja.hidden = false;
-          window.scrollTo(0, 0);
-          AREA = window.VERAREA.abrir(caja, ctx, { jugadora: id, nombre: j.nombre, textoVolver: 'Volver a ' + ctx.titulo, volver: function () {
-            cerrarArea();
-            caja.hidden = true;
-            el.classList.remove('lw-mirando');
-            window.scrollTo(0, y);
-          } });
-        }
-        if (window.VERAREA) { abrir(); return; }
-        var sc = document.createElement('script');
-        sc.src = SRC.replace(/laweb\.js/, 'verarea.js');
-        sc.onload = abrir;
-        sc.onerror = function () { ctx.aviso('No se ha podido abrir su área. Comprueba la conexión.'); };
-        document.head.appendChild(sc);
-      }
+      /** T1199 · Lo que ve ella es la página de su equipo en Competiciones: se abre esa misma, solo para mirar, y se vuelve aquí. */
+      function verArea(id) { location.href = window.DIRECCIONES.mirar(id, 'laweb'); }
       function copiar(url) {
         function no() { ctx.aviso('No se ha podido copiar: ' + url); }
         try { navigator.clipboard.writeText(url).then(function () { ctx.aviso('Enlace copiado'); }, no); } catch (e) { no(); }
@@ -156,11 +133,10 @@
       // Con onclick (y no otro addEventListener) no se suman al volver a entrar en la sección.
       el.onclick = function (ev) {
         var b = ev.target.closest('[data-lw-copiar], [data-lw-area]');
-        if (!b || caja.contains(b)) return;
+        if (!b) return;
         if (b.hasAttribute('data-lw-copiar')) copiar(b.getAttribute('data-lw-copiar')); else verArea(b.getAttribute('data-lw-area'));
       };
       if (S.q) buscando();
-    },
-    cerrar: function () { if (this._cerrar) this._cerrar(); }
+    }
   });
 })();

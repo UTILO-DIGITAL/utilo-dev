@@ -8,6 +8,7 @@
  * en /konamigas/, así que «../logotipo.svg» da 404. Sale de la carpeta de este archivo, donde están los dos.
  * T1177 · Dos webs: la de jugadoras (portal, en la raíz) y la del staff (/staff/). La raíz, sin sesión, lleva a Competiciones: se
  * entra por entrar (?entrar). Quien vuelve de Google, sale o trae un enlace a una sección se queda.
+ * T1199 · Su perfil (yo) también está en Competiciones; en la plataforma (perfil) quedan sus correos y sus avisos.
  * T1178 · Mi equipo (equipo) es la página del equipo en Competiciones; el perfil y los datos de cada una (perfil), en la plataforma.
  * Lo cargan la plataforma, la página pública de Ligas y, desde T1137, la inscripción (la cabecera común, cabecera.js), antes que lo suyo.
  */
@@ -24,6 +25,7 @@
       inscripcion: new URL(arbol ? 'inscribir/' : 'inscripciones/', raiz).href,
       ligas: new URL('competiciones/', raiz).href,
       equipo: new URL('competiciones/#mi-equipo', raiz).href,
+      yo: new URL('competiciones/#perfil', raiz).href,
       portal: portal,
       perfil: portal + '?s=perfil',
       entrar: portal + '?entrar',
@@ -71,6 +73,8 @@
 
   if (typeof module !== 'undefined' && module.exports) { module.exports = { direcciones: direcciones, arreglar: arreglar, sesion: sesion, aCompeticiones: aCompeticiones }; return; }
   var D = window.DIRECCIONES = direcciones(location.href);
+  /** T1199 · Lo que ve una jugadora, para un socio que mira (competiciones/mio.js, ?ver=); de: la sección del staff a la que se vuelve. */
+  D.mirar = function (jugadora, de) { return new URL('./', D.ligas).href + '?ver=' + encodeURIComponent(jugadora) + '&de=' + de + '#mi-equipo'; };
   /** Se mira cada vez: puede entrar o salir sin cambiar de página. */
   D.sesion = function () { try { return sesion(location.pathname, localStorage, sessionStorage); } catch (e) { return false; } };
   /** T1178 · Se está entrando o saliendo: se mira aquí porque acceso-supabase.js limpia la dirección al cargarse. */

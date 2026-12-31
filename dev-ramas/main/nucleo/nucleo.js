@@ -2358,8 +2358,10 @@
       return;
     }
     // T0386: con la sesión de Supabase guardada pero sin saber aún quién eres (otro dispositivo, otra persona), se entra solo.
-    if (window.UG.supabase && window.UG.tieneSesion() && !(leer() || {}).persona) { cargando('Entrando…'); entrarYa(); return; }
-    if (new URLSearchParams(location.search).get('salir') !== null) {
+    // T1199: salvo si viene a cerrar la sesión (?salir), que si no volvía a entrar.
+    var sale = new URLSearchParams(location.search).get('salir') !== null;
+    if (!sale && window.UG.supabase && window.UG.tieneSesion() && !(leer() || {}).persona) { cargando('Entrando…'); entrarYa(); return; }
+    if (sale) {
       soltarTablas((leer() || {}).correo, true);  // T0275: la copia de quien sale no se queda en el dispositivo (T0273: ni la de «como»)
       borrar(); borrarComo(); window.UG.salir(); history.replaceState(null, '', location.pathname);
     }

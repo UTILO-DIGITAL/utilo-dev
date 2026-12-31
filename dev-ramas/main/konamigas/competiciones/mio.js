@@ -6,6 +6,9 @@
  * capitana, qué le falta a cada una, el enlace para inscribirse, el recordatorio para el grupo y las sanciones.
  * - «Mi equipo» (#mi-equipo) abre esa página; con dos equipos o más, «Mis equipos»: todos sus partidos por fecha y sus equipos.
  *   El mismo equipo en la Liga y en la Kopa cuenta como uno (club).
+ * - T1199 · A todo el equipo, quién va al próximo partido, con nombres, y el recordatorio para el grupo. A la capitana, su panel:
+ *   lo que falta por pagar (por equipo, no por jugadora), las sanciones y a quién le falta algo de la inscripción.
+ * - T1199 · Su perfil (#perfil), los equipos que sigue (mi_area.sigue, en su cuenta) y lo que ve un socio que mira a una (?ver=).
  * - Dos partidos a la vez salen juntos: elige una vez y la base deja el otro en «No puede». Si arbitra a esa hora, se avisa.
  * - La sesión es la de la plataforma (KANBAN.sesion, nucleo/acceso-supabase.js). Lo público se sigue leyendo sin ella
  *   (publica-supabase.js); aquí solo se piden mi_area y asistencia_decir, con la lógica de secciones/miarea.js.
@@ -82,12 +85,19 @@
       (!r ? '' : a.puedo ? '<div role="group" aria-label="' + esc(Y.vasPartido) + '">' + boton(p, true, Y.voy, r === 'voy') + boton(p, false, Y.noPuedo, r === 'no') + '</div>' : '<p>' + esc(r === 'voy' ? Y.dijisteSi : Y.dijisteNo) + '</p>') +
       (c ? '<p>' + esc(c) + '</p>' : '') + (nota ? '<p class="ojo">' + esc(nota) + '</p>' : '') + arbitra(p, L) + '</div>';
   }
-  /** Quién va, quién no puede y quién no lo ha dicho, con sus nombres (la ficha del partido). */
-  function htmlQuien(p, L) {
+  /** Quién va, quién no puede y quién no lo ha dicho, con sus nombres (la ficha del partido y, T1199, la página del equipo).
+   *  o: { cuando (de qué partido es), boton (el recordatorio para el grupo: lo puede mandar cualquiera del equipo) } */
+  function htmlQuien(p, L, o) {
+    o = o || {};
     var a = p && p.asistencia, g = a ? [['van', L.yo.van], ['no', L.yo.no], ['sin', L.yo.sin]].filter(function (x) { return (a[x[0]] || []).length; }) : [];
-    return !g.length ? '' : '<section class="panel quien"><div class="tit"><h2>' + esc(L.yo.quienVa) + '</h2><small>' + esc(L.yo.soloEquipo) + '</small></div>' + g.map(function (x) {
-      return '<h3 class="fe">' + esc(x[1]) + ', ' + a[x[0]].length + '</h3><p>' + a[x[0]].map(function (n) { return '<span class="nj">' + esc(n.nombre) + (n.yo ? ' ' + esc(L.yo.tu) : '') + '</span>'; }).join('') + '</p>';
-    }).join('') + '</section>';
+    return !g.length ? '' : '<section class="panel quien"><div class="tit"><h2>' + esc(L.yo.quienVa) + '</h2><small>' + esc(L.yo.soloEquipo) + '</small></div>' + (o.cuando ? '<p>' + esc(o.cuando) + '</p>' : '') + '<div class="grupos">' + g.map(function (x) {
+      return '<div><h3 class="fe">' + esc(x[1]) + ', ' + a[x[0]].length + '</h3><p>' + a[x[0]].map(function (n) { return '<span class="nj">' + esc(n.nombre) + (n.yo ? ' ' + esc(L.yo.tu) : '') + '</span>'; }).join('') + '</p></div>';
+    }).join('') + '</div>' + (o.boton && (a.sin || []).length ? '<button type="button" class="btn sep" data-recordar="' + esc(p.id) + '">' + esc(L.yo.copiarRec) + '</button>' : '') + '</section>';
+  }
+  /** T1199 · «Quién va» al próximo partido, en la página de su equipo, para todas. */
+  function htmlQuienVa(ids, d, M, L) {
+    var p = MA.proximos(d).filter(function (x) { return ids.indexOf(x.equipo) >= 0 && x.asistencia; })[0];
+    return p ? htmlQuien(p, L, { cuando: di(L.yo.quienCorto, { DIA: dia(p.fecha, M, L), HORA: p.hora || '--:--' }), boton: !d.viendo }) : '';
   }
 
   /** Un partido suyo en una lista: el día y la hora, con qué equipo y contra quién; toca y abre su ficha, si está en la web. */
@@ -134,7 +144,7 @@
   }
   function personas(xs, cap, L) { return '<ul class="gente">' + xs.map(function (x) { return persona(x, cap, L); }).join('') + '</ul>'; }
   function plegada(t, x) { return '<details class="pleg"><summary>' + esc(t) + '</summary>' + x + '</details>'; }
-  function dinero(n, L) { var s = (Math.round(Number(n || 0) * 100) / 100).toFixed(2).replace(/\.00$/, ''); return (L.yo.y === 'and' ? '€' + s : s.replace('.', ',') + ' €'); }
+  function dinero(n, L) { var s = (Math.round(Number(n || 0) * 100) / 100).toFixed(2).replace(/\.00$/, ''); return (L.yo.y === 'and' ? '€' + s : s.replace('.', ',') + '\u00a0€'); }
   /** El día dentro de una frase: «el viernes 1 de enero» (en inglés, con su mayúscula). */
   function dia(f, M, L) { var t = M.largo(f); return L.yo.y === 'and' ? t : t.charAt(0).toLowerCase() + t.slice(1); }
   function carta(e, M, L) {
@@ -143,35 +153,74 @@
   }
   /** Lo de una inscripción suya que solo ve su equipo. h: el nombre de la liga, si el equipo tiene más de una. */
   function htmlInscripcion(e, d, M, L, h) {
-    var Y = L.yo, cap = !!e.soy_capitana, pl = e.plantilla || [], filas = [], wa = e.capitana && ME.whatsapp(e.capitana.telefono), out = h ? '<h3 class="fe">' + esc(h) + '</h3>' : '';
+    var Y = L.yo, cap = !!e.soy_capitana, pl = e.plantilla || [], filas = [], wa = e.capitana && ME.whatsapp(e.capitana.telefono), out = '';
     if (!e.liga) out += '<p class="caja"><b>' + esc(Y.sinLiga) + '.</b> ' + esc(e.estado === 'Solicitada' ? Y.revisando : Y.cuandoCierre) + '</p>';
     else if (!(d.partidos || []).some(function (p) { return p.equipo === e.id; })) out += '<p class="caja"><b>' + esc(Y.sinCalendario) + '</b> ' + esc(Y.preparando) + '</p>';
     if (e.capitana && !e.capitana.yo) filas.push([Y.capitana, esc(e.capitana.nombre) + (wa ? '<br><a href="' + esc(wa) + '" target="_blank" rel="noopener">' + esc(di(Y.whatsapp, { T: ME.telefono(e.capitana.telefono) })) + '</a>' : '')]);
-    if (e.dorsal) filas.push([Y.dorsal, esc(e.dorsal)]);
-    if (e.carta) filas.push([Y.carta, esc(carta(e, M, L))]);
+    if (e.dorsal && !cap) filas.push([Y.dorsal, esc(e.dorsal)]);
+    if (e.carta && !cap) filas.push([Y.carta, esc(carta(e, M, L))]);
     if (filas.length) out += '<dl class="suyos">' + filas.map(function (f) { return '<div><dt>' + esc(f[0]) + '</dt><dd>' + f[1] + '</dd></div>'; }).join('') + '</dl>';
     if (!cap) {
       var otras = pl.filter(function (x) { return !x.yo; });
-      return out + (otras.length ? plegada(di(Y.companeras, { N: otras.length }), personas(otras, false, L)) : '<p class="vacio">' + esc(Y.nadieMas) + '</p>');
+      out += (otras.length ? plegada(di(Y.companeras, { N: otras.length }), personas(otras, false, L)) : '<p class="vacio">' + esc(Y.nadieMas) + '</p>');
     }
-    var p = MA.proximos(d).filter(function (x) { return x.equipo === e.id && x.asistencia; })[0], sin = p ? (p.asistencia.sin || []).length : 0;
-    if (sin) out += '<div class="caja"><p><b>' + esc(di(Y.faltanDecir, { N: sin })) + '</b> ' + esc(di(Y.delDia, { DIA: dia(p.fecha, M, L) })) + '</p><button type="button" class="btn" data-recordar="' + esc(p.id) + '">' + esc(Y.copiarRec) + '</button></div>';
-    var faltan = pl.filter(function (x) { return x.falta; }), bien = pl.filter(function (x) { return !x.falta; });
-    out += '<h3 class="fe">' + esc(pl.length ? faltan.length ? di(Y.lesFalta, { N: faltan.length, T: pl.length }) : Y.completas : Y.nadie) + '</h3>' + (faltan.length ? personas(faltan, true, L) : '') +
-      '<button type="button" class="btn sep" data-enlace="' + esc(e.id) + '">' + esc(Y.copiarEnl) + '</button>' + (bien.length ? plegada(di(Y.listas, { N: bien.length }), personas(bien, true, L)) : '');
-    var ss = e.sanciones || [], debe = ss.reduce(function (s, x) { return s + (x.pagada ? 0 : Number(x.importe || 0)); }, 0);
-    if (ss.length) out += '<h3 class="fe">' + esc(Y.sanciones + (debe ? '. ' + di(Y.debeis, { N: dinero(debe, L) }) : '')) + '</h3><ul class="gente multas">' + ss.map(function (s) {
-      return '<li><span>' + esc(s.tipo || s.motivo || Y.sancion) + '<small>' + esc([s.fecha ? M.corto(s.fecha) : '', s.tipo && s.motivo && s.motivo !== s.tipo ? s.motivo : ''].filter(Boolean).join('. ')) + '</small></span><b>' + (Number(s.importe) ? esc(dinero(s.importe, L)) + '<small>' + esc(s.pagada ? Y.pagada : Y.sinPagar) + '</small>' : '') + '</b></li>';
-    }).join('') + '</ul>';
-    return out;
+    return out ? (h ? '<h3 class="fe">' + esc(h) + '</h3>' : '') + out : ''; // de la capitana, lo demás va en su panel (T1199)
   }
+
+  /* ---------- T1199 · «Para la capitana»: lo que le falta a su equipo ---------- */
+
+  /** Lo que toca a cada una, en céntimos hacia arriba, para que la suma llegue. */
+  function porCabeza(falta, n) { return Math.ceil(Math.round(falta * 100) / n) / 100; }
+  /** Las partes sin pagar y la primera que vence: { ps, t (qué falta), vence }. */
+  function faltaPagar(e, L) {
+    var ps = ((e.pagos && e.pagos.partes) || []).filter(function (x) { return x.falta > 0; });
+    return { ps: ps, t: !ps.length ? '' : di(ps.length === 1 ? L.yo.faltaDe[ps[0].que] : L.yo.faltaTodo, { N: dinero(e.pagos.falta, L) }), vence: ps.map(function (x) { return x.vence; }).filter(Boolean).sort()[0] || '' };
+  }
+  function filaCap(t, x, falta) { return { falta: falta, h: '<li><h3>' + esc(t) + '</h3>' + x + '</li>' }; }
+  function capPagos(e, d, M, L) {
+    if (!e.pagos || !(e.pagos.partes || []).length) return null;
+    var Y = L.yo, f = faltaPagar(e, L), n = (e.plantilla || []).length;
+    var txt = [f.vence ? di(f.vence < d.hoy ? Y.plazo : Y.antesDel, { DIA: dia(f.vence, M, L) }) : '', f.ps.length && n > 1 ? di(Y.porCabeza, { N: n, X: dinero(porCabeza(e.pagos.falta, n), L) }) : ''].filter(Boolean).join(' ');
+    return filaCap(f.t || Y.pagos, (txt ? '<p>' + esc(txt) + '</p>' : '') + '<table><tbody>' + e.pagos.partes.map(function (x) {
+      return '<tr><th scope="row">' + esc(Y.parte[x.que]) + '</th><td>' + esc(dinero(x.importe, L)) + '</td><td' + (x.falta > 0 ? ' class="no"' : '') + '>' + esc(x.falta > 0 ? di(Y.faltaN, { N: dinero(x.falta, L) }) : Y.pagado) + '</td></tr>';
+    }).join('') + '</tbody></table>' + (f.ps.length && !d.viendo ? '<button type="button" class="btn" data-pagar="' + esc(e.id) + '">' + esc(Y.copiarPago) + '</button>' : ''), f.ps.length > 0);
+  }
+  function capSanciones(e, M, L) {
+    var Y = L.yo, ss = e.sanciones || [], debe = ss.reduce(function (s, x) { return s + (x.pagada ? 0 : Number(x.importe || 0)); }, 0);
+    return !ss.length ? null : filaCap(Y.sanciones + (debe ? '. ' + di(Y.debeis, { N: dinero(debe, L) }) : ''), '<ul class="gente multas">' + ss.map(function (s) {
+      return '<li><span>' + esc(s.tipo || s.motivo || Y.sancion) + '<small>' + esc([s.fecha ? M.corto(s.fecha) : '', s.tipo && s.motivo && s.motivo !== s.tipo ? s.motivo : ''].filter(Boolean).join('. ')) + '</small></span><b>' + (Number(s.importe) ? esc(dinero(s.importe, L)) + '<small>' + esc(s.pagada ? Y.pagada : Y.sinPagar) + '</small>' : '') + '</b></li>';
+    }).join('') + '</ul>', debe > 0);
+  }
+  function capInscripciones(e, d, L) {
+    var Y = L.yo, pl = e.plantilla || [], faltan = pl.filter(function (x) { return x.falta; });
+    return filaCap(pl.length ? faltan.length ? di(Y.lesFalta, { N: faltan.length, T: pl.length }) : Y.completas : Y.nadie, (faltan.length ? personas(faltan, true, L) : '') +
+      (d.viendo ? '' : '<button type="button" class="btn" data-enlace="' + esc(e.id) + '">' + esc(Y.copiarEnl) + '</button>'), faltan.length > 0);
+  }
+  /** Lo de sus equipos de esa página que capitanea: primero lo que falta, con cuántas cosas son; si no falta nada, lo dice. */
+  function htmlCapitana(es, d, M, L) {
+    var Y = L.yo, n = 0, x = es.filter(function (e) { return e.soy_capitana; }).map(function (e, i, caps) {
+      var fs = [capPagos(e, d, M, L), capSanciones(e, M, L), capInscripciones(e, d, L), e.carta ? filaCap(Y.carta, '<p>' + esc(carta(e, M, L)) + '</p>', false) : null].filter(Boolean);
+      n += fs.filter(function (f) { return f.falta; }).length;
+      return (caps.length > 1 ? '<h3 class="fe">' + esc(suLiga(e, d, M, L).replace(/\..*$/, '')) + '</h3>' : '') + '<ol>' + fs.filter(function (f) { return f.falta; }).concat(fs.filter(function (f) { return !f.falta; })).map(function (f) { return f.h; }).join('') + '</ol>';
+    }).join('');
+    return !x ? '' : '<section class="panel capi"><div class="tit"><h2>' + esc(Y.paraCap) + '</h2><small>' + esc(Y.soloTu) + '</small></div><p>' + esc(n ? di(Y.resolver, { N: n }) : Y.alDia) + '</p>' + x + '</section>';
+  }
+  /** El texto para el grupo: cuánto falta, a cuánto tocan, hasta cuándo y cómo se paga. */
+  function comoPagar(e, d, M, L) {
+    var Y = L.yo, f = faltaPagar(e, L), n = (e.plantilla || []).length, g = e.pagos;
+    return !f.ps.length ? '' : [di(Y.recPago, { F: f.t, X: e.nombre }), n > 1 ? di(Y.recCabeza, { N: n, X: dinero(porCabeza(g.falta, n), L) }) : '', f.vence && f.vence >= d.hoy ? di(Y.antesDel, { DIA: dia(f.vence, M, L) }) : '',
+      g.iban ? di(Y.recComo, { IBAN: g.iban, C: g.concepto || e.nombre }) : Y.recPide].filter(Boolean).join(' ').replace(/\u00a0/g, ' ');
+  }
+
   /** Lo que solo ve su equipo, en la página del equipo; id: la inscripción que se mira, la primera. */
   function htmlDentro(id, d, M, L) {
     var c = clubes(d).filter(function (x) { return x.es.some(function (e) { return e.id === id; }); })[0];
     if (!c) return '';
     var es = c.es.filter(function (e) { return e.id === id; }).concat(c.es.filter(function (e) { return e.id !== id; }));
-    return '<section class="panel dentro"><div class="tit"><h2>' + esc(L.yo.dentro) + '</h2><small>' + esc(L.yo.soloEquipo) + '</small></div>' +
-      es.map(function (e) { return htmlInscripcion(e, d, M, L, es.length > 1 ? suLiga(e, d, M, L).replace(/\..*$/, '') : ''); }).join('') + '</section>';
+    var por = es.map(function (e) { return htmlInscripcion(e, d, M, L, es.length > 1 ? suLiga(e, d, M, L).replace(/\..*$/, '') : ''); }).join('');
+    return htmlCapitana(es, d, M, L) + htmlQuienVa(es.map(function (e) { return e.id; }), d, M, L) + (!por ? '' :
+      '<section class="panel dentro"><div class="tit"><h2>' + esc(L.yo.dentro) + '</h2><small>' + esc(L.yo.soloEquipo) + '</small></div>' +
+      por + '</section>');
   }
   /** Un equipo suyo que aún no está en la web (sin liga, o su competición no se enseña): solo lo ve ella. */
   function htmlSinWeb(id, d, M, L) {
@@ -180,6 +229,21 @@
     var ps = MA.proximos(d).filter(function (p) { return p.equipo === id; });
     return '<div class="w"><section class="portada oscuro"><h1>' + esc(e.nombre) + '</h1><p>' + esc(e.liga_nombre || e.competicion || '') + '. ' + esc(L.yo.sinWeb) + '</p></section>' +
       (ps.length ? '<section class="panel mios"><div class="tit"><h2>' + esc(L.yo.tusPartidos) + '</h2></div>' + ps.map(function (p) { return htmlGrupo([p], d, M, L); }).join('') + '</section>' : '') + htmlDentro(id, d, M, L) + '</div>';
+  }
+  /** T1199 · Su perfil: quién es, su temporada, las de antes y sus datos. Los correos y los avisos se cambian en la plataforma. */
+  function htmlPerfil(d, M, L, IR) {
+    var Y = L.yo, f = d.ficha, n = MA.numeros(d), cs = clubes(d), una = function (t, xs) { return xs.length ? di(t, { X: lista(xs, L) }) + '.' : ''; };
+    var caps = cs.filter(function (c) { return c.es.some(function (e) { return e.soy_capitana; }); }), otros = cs.filter(function (c) { return caps.indexOf(c) < 0; }), nom = function (c) { return c.nombre; };
+    var antes = (d.temporadas || []).filter(function (t) { return !d.temporada || t.id !== d.temporada.id; });
+    var datos = !f ? [] : [[Y.telefono, ME.telefono(f.telefono)], [Y.correo, f.email], ['Instagram', f.instagram ? '@' + String(f.instagram).replace(/^@/, '') : ''], [Y.documento, f.documento ? (f.tipo_documento || '') + ' •••••' + f.documento : ''], [Y.enWeb, f.publico]].filter(function (x) { return x[1]; });
+    return '<div class="w"><section class="portada oscuro"><h1>' + esc(f ? [f.nombre, f.apellidos].filter(Boolean).join(' ') : Y.perfil) + '</h1>' + (cs.length ? '<p>' + esc([una(Y.capitanaDe, caps.map(nom)), una(Y.juegasEn, otros.map(nom))].filter(Boolean).join(' ')) + '</p>' : '') + '</section>' +
+      (!f ? '' : '<section class="panel"><div class="tit"><h2>' + esc(Y.tuTemp) + '</h2></div><dl class="nums"><div><dt>' + esc(Y.partidosJ) + '</dt><dd>' + esc(n.partidos) + (n.partidos_equipo > n.partidos ? '<small>' + esc(di(Y.deN, { N: n.partidos_equipo })) + '</small>' : '') + '</dd></div><div><dt>' + esc(Y.golesJ) + '</dt><dd>' + esc(n.goles) + '</dd></div></dl>' +
+        (d.viendo ? '' : MA.misTemporadas(d).map(function (t, i, ts) { return '<a class="btn sep" href="#historia-temporada" data-mi-temporada="' + esc(t.equipo) + '">' + esc(ts.length > 1 ? di(Y.compartirTX, { X: t.equipo_nombre }) : Y.compartirT) + '</a>'; }).join(' ')) + '</section>') +
+      (antes.length ? '<section class="panel"><div class="tit"><h2>' + esc(Y.antesT) + '</h2></div><ul class="gente temps">' + antes.map(function (t) {
+        return '<li><span>' + esc(t.nombre) + '<small>' + esc((t.equipos || []).map(function (e) { return e.nombre + (e.liga ? ', ' + e.liga : ''); }).join('. ')) + '</small></span><b>' + esc((t.goles || 0) + ' ' + L.gol[t.goles === 1 ? 0 : 1]) + '</b></li>';
+      }).join('') + '</ul></section>' : '') +
+      (datos.length ? '<section class="panel"><div class="tit"><h2>' + esc(Y.tusDatos) + '</h2><small>' + esc(Y.soloTu) + '</small></div><dl class="suyos">' + datos.map(function (x) { return '<div><dt>' + esc(x[0]) + '</dt><dd>' + esc(x[1]) + '</dd></div>'; }).join('') + '</dl><p class="ej">' + esc(Y.malDato) + '</p>' + (IR.contacto && !d.viendo ? '<a class="btn sep" href="' + esc(IR.contacto) + '" target="_blank" rel="noopener">' + esc(Y.escribir) + '</a>' : '') + '</section>' : '') +
+      (d.viendo ? '' : '<div class="fila sep pfin"><a class="btn" href="' + esc(IR.perfil) + '">' + esc(Y.cuenta) + '</a><a class="btn" href="' + esc(IR.portal) + '?salir">' + esc(Y.salir) + '</a></div>') + '</div>';
   }
   function htmlSinEquipo(d, L, IR) {
     var Y = L.yo;
@@ -197,14 +261,18 @@
     return di(Y.rec, { DIA: dia(p.fecha, M, L), HORA: p.hora || '--:--', X: p.rival_nombre }) + (sin.length ? ' ' + di(Y.recSin, { N: sin.length, Q: lista(sin, L), URL: url }) : '');
   }
 
-  var API = { clubes: clubes, choca: choca, grupos: grupos, cuantas: cuantas, htmlVas: htmlVas, htmlQuien: htmlQuien, htmlMisEquipos: htmlMisEquipos, htmlDentro: htmlDentro,
+  var API = { clubes: clubes, choca: choca, grupos: grupos, cuantas: cuantas, htmlVas: htmlVas, htmlQuien: htmlQuien, htmlQuienVa: htmlQuienVa, htmlCapitana: htmlCapitana, comoPagar: comoPagar, htmlPerfil: htmlPerfil, htmlMisEquipos: htmlMisEquipos, htmlDentro: htmlDentro,
     htmlSinWeb: htmlSinWeb, htmlSinEquipo: htmlSinEquipo, htmlFallo: htmlFallo, htmlEspera: htmlEspera, recordatorio: recordatorio, queFalta: function (f, L) { return queFalta(f, L); } };
   if (nodo) { module.exports = API; return; }
 
   /* ======================= la sesión y los datos ======================= */
 
   var IR = window.DIRECCIONES || {}, CAB = window.KN_CABECERA, UG = window.UG;
-  var X = { d: null, estado: 'fuera', enviando: false }, avisa = null, dice = null, correo = '', directo = null, leido = 0;
+  /** T1199 · ?ver=J00503: un socio mira lo que ve esa jugadora (mi_area_de, que lo apunta). Se pide una vez y no se guarda nada. */
+  if (window.KANBAN && window.KANBAN.contacto) IR.contacto = 'https://wa.me/' + window.KANBAN.contacto.whatsapp;
+  var VER = (/[?&]ver=([\w-]+)/.exec((window.location && location.search) || '') || [])[1] || '';
+  if (VER) ['ligas', 'equipo', 'yo'].forEach(function (k) { if (IR[k]) IR[k] = location.pathname + location.search + (k === 'ligas' ? '#' : k === 'yo' ? '#perfil' : '#mi-equipo'); });
+  var X = { d: null, estado: 'fuera', enviando: false, sigo: 0 }, avisa = null, dice = null, correo = '', directo = null, leido = 0;
 
   function dentro() { return !!(UG && MA && IR.sesion && IR.sesion()); }
   /** Fuera: ni en la página ni en el dispositivo queda nada suyo. */
@@ -233,9 +301,15 @@
     if (!dentro()) { if (correo || X.d) { olvidar(); avisa(); } else olvidar(); return; }
     var c = String(UG.correo() || '').toLowerCase();
     if (c !== correo) { if (correo) olvidar(); correo = c || 'yo'; }
+    if (VER && X.d) return;
     if (!X.d) X.estado = 'pidiendo';
     leido = Date.now();
     var de = correo;
+    if (VER) {
+      ctx.llamar('mi_area_de', [{ jugadora: VER }]).then(function (d) { if (correo === de) { X.d = d; X.estado = 'listo'; avisa(); } },
+        function (e) { if (correo === de) { X.estado = e && (e.acceso || /^ACCESO:/.test(e.message || '')) ? 'caducada' : 'fallo'; avisa(); } });
+      return;
+    }
     MA.pedir(ctx, function (d) { if (correo === de && !X.enviando) poner(d); }, forzar).then(function () {
       if (!directo && correo === de) directo = MA.enDirecto(ctx, function (d) { if (correo === de && !X.enviando) poner(d); });
     }, function (e) {
@@ -249,6 +323,7 @@
   /** o: { avisa (hay algo nuevo que pintar), dice (no se ha podido guardar) } */
   API.abrir = function (o) {
     avisa = o.avisa; dice = o.dice;
+    if (VER && CAB && CAB.yo) CAB.yo(); // con los enlaces de quien se mira
     leer();
     // Ha salido (o ha entrado otra) en otra pestaña o en la plataforma, y vuelve aquí, también con «atrás».
     window.addEventListener('pageshow', function (ev) { if (ev.persisted) leer(true); });
@@ -267,6 +342,30 @@
     ya = false;
     pintar();
   };
+  /** T1199 · Los equipos que sigue (el de siempre); null si no ha entrado, si se mira a otra o si la base aún no lo da. */
+  API.sigue = function () { var d = API.d(); return d && !d.viendo && Array.isArray(d.sigue) ? d.sigue : null; };
+  /** Seguir a un equipo o dejar de seguirlo; pintar: al momento. Si no se puede guardar, vuelve a como estaba y lo dice. */
+  API.seguir = function (club, si, pintar) {
+    var antes = API.sigue(), de = correo, n = ++X.sigo;
+    if (!antes) return;
+    X.d.sigue = antes.filter(function (x) { return x !== club; }).concat(si ? [club] : []);
+    pintar();
+    UG.capa().rpc('equipo_seguir', { equipo: club, seguir: si }).then(function (r) {
+      if (correo !== de || !X.d) return;
+      if (n === X.sigo) X.d.sigue = r; // si no, lo último que ha tocado está por llegar
+      MA.poner(ctx, X.d);
+    }, function () {
+      if (correo !== de || !X.d) return;
+      X.d.sigue = (X.d.sigue || []).filter(function (x) { return x !== club; }).concat(si ? [] : [club]);
+      pintar(); if (dice) dice('sinSeguir');
+    });
+  };
+  /** Deja en este móvil su temporada con ese equipo, para la pantalla de compartir (publica.js, miTemporada). */
+  API.temporada = function (equipo) {
+    var d = API.d(), t = d && MA.misTemporadas(d).filter(function (x) { return x.equipo === equipo; })[0];
+    try { sessionStorage.setItem('kn_mi_temporada', JSON.stringify(t || null)); } catch (e) { /* sin guardar, la pantalla dice que no hay nada */ }
+  };
+  API.viendo = function () { return VER; };
   API.partido = function (id) { return partidoDe(API.d(), id); };
   API.equipo = function (id) { var d = API.d(); return ((d && d.equipos) || []).filter(function (e) { return e.id === String(id); })[0] || null; };
   window.KN_MIO = API;

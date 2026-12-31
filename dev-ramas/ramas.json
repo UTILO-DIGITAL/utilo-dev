@@ -4,10 +4,10 @@
    "tarea": "",
    "titulo": "Lo fusionado (aún no publicado)",
    "pr": null,
-   "commit": "27c97216",
-   "ultimo": "Merge pull request #865 from UTILO-DIGITAL/T1200-iva-y-reembolsos",
+   "commit": "8914355d",
+   "ultimo": "Merge pull request #867 from UTILO-DIGITAL/T1199-pagina-real-jugadora",
    "quien": "",
-   "fecha": "2026-12-31T14:17:52.536Z",
+   "fecha": "2026-12-31T14:21:41.377Z",
    "toca": [],
    "comun": false,
    "paginas": [
@@ -667,7 +667,9 @@
      "20261229213100_capitana_menor_grupo.sql",
      "20261229234500_hoy_equipos_margen.sql",
      "20261230100000_mi_equipo_una_pagina.sql",
-     "20261231110000_plazas_sin_repetir.sql"
+     "20261231110000_plazas_sin_repetir.sql",
+     "20261231120000_talla_de_la_camiseta.sql",
+     "20261231130000_capitana_pagos_y_seguir.sql"
     ],
     "telas": [
      "20261105150000_latido.sql",

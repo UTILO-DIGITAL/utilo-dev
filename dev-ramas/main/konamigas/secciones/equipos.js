@@ -819,7 +819,7 @@
             '<button type="button" class="u-btn u-btn-accion eq5-mas" id="eq-cobro" data-barra-mas data-apuntar="" hidden>' + ICO.mas + '<span>Apuntar cobro</span></button>' : '') +
         '</div><div class="eq5-chips" id="eq-chips"></div>' +
         '<div class="aj5-cuerpo" id="eq-cuerpo">' + window.UN.esqueleto('lista', 8, 'Buscando los equipos…') + '</div>' +
-        '<input type="file" id="eq-subir" accept="image/*" multiple hidden><div id="eq-area" hidden></div>' +
+        '<input type="file" id="eq-subir" accept="image/*" multiple hidden>' +
         '<div class="u-velo" id="eq-velo"><div class="u-ventana" role="dialog" aria-modal="true" aria-labelledby="eq-vt"><div class="n-ventana" id="eq-vent"></div></div></div>';
       var $ = function (id) { return el.querySelector('#' + id); };
       var cuerpo = $('eq-cuerpo'), velo = $('eq-velo'), vent = $('eq-vent');
@@ -1267,7 +1267,7 @@
           : '<div class="aj5-per"><span>' + texto(camisetaTxt(jc)) + '</span><span class="aj5-fin eq5-pr">' + texto(jc.CAMISETA_ESTADO) + '</span></div>' : '';
         return '<div class="aj5-fcab eq5-fcab">' + (si(j.BUSCA_EQUIPO) ? '' : camisetaJ(j)) + '<div><span class="aj5-cod">' + texto(j.ID_JUGADORA || j.ID) + '</span><h2>' + texto(j.NOMBRE) + '</h2>' + (si(j.BUSCA_EQUIPO) ? pill('Busca equipo', 'ni') : '') + '</div>' +
             // T0959 · «Ver su área»: lo que ve ella, para mirar (solo socias; la base tampoco deja a nadie más).
-            '<span class="n-botones eq5-fbot">' + (j.ID_JUGADORA && SOCIO ? '<button type="button" class="u-btn" data-ver-area="' + texto(j.ID_JUGADORA) + '" data-nombre="' + texto(j.NOMBRE) + '">Ver su área</button>' : '') +
+            '<span class="n-botones eq5-fbot">' + (j.ID_JUGADORA && SOCIO ? '<button type="button" class="u-btn" data-ver-area="' + texto(j.ID_JUGADORA) + '">Ver su área</button>' : '') +
             (j.ID_JUGADORA ? '<button type="button" class="u-btn" data-historial="jugadoras:' + texto(j.ID_JUGADORA) + '" aria-label="Quién cambió qué">' + ICO.historial + '</button>' : '') +
             (j.ID_JUGADORA ? '<button type="button" class="u-btn" data-editar-j="' + texto(j.ID_JUGADORA) + '">' + ICO.lapiz + 'Editar la jugadora</button>' : '') + '</span></div>' +
           avs.map(function (a, i) { return avisoHtml(a, i === 0); }).join('') +
@@ -2372,39 +2372,13 @@
 
       /* ---------- eventos ---------- */
 
-      /* ---------- T0959 · «Ver su área» (verarea.js) ---------- */
-
-      var AREA = null;
-      this._cerrarArea = function () { if (AREA) { AREA.cerrar(); AREA = null; } };
-      /** Abre el área de una jugadora tal como la ve ella, en lugar de Equipos; «Volver a Equipos» deja la ficha como estaba. */
-      function verArea(id, nombre) {
-        var y = window.scrollY;
-        var abrir = function () {
-          var caja = $('eq-area');
-          el.classList.add('eq5-mirando');
-          caja.hidden = false;
-          window.scrollTo(0, 0);
-          AREA = window.VERAREA.abrir(caja, ctx, { jugadora: id, nombre: nombre, textoVolver: 'Volver a Equipos', volver: function () {
-            if (AREA) AREA.cerrar();
-            AREA = null;
-            caja.hidden = true;
-            el.classList.remove('eq5-mirando');
-            window.scrollTo(0, y);
-          } });
-        };
-        if (window.VERAREA) { abrir(); return; }
-        var sc = document.createElement('script');
-        sc.src = ((document.querySelector('script[src*="konamigas/secciones/equipos.js"]') || {}).src || '').replace(/equipos\.js/, 'verarea.js');
-        sc.onload = abrir;
-        sc.onerror = function () { ctx.aviso('No se ha podido abrir su área. Comprueba la conexión.'); };
-        document.head.appendChild(sc);
-      }
+      /** T0959 · «Ver su área». T1199 · Es la página de su equipo en Competiciones, solo para mirar; «Volver» trae aquí. */
+      function verArea(id) { location.href = window.DIRECCIONES.mirar(id, 'equipos'); }
 
       el.addEventListener('click', function (ev) {
         var t = ev.target, b;
-        if (AREA && $('eq-area').contains(t)) return; // T0959: lo de «Ver su área» lo lleva verarea.js
         if (t.closest('[data-cob-otra]')) { cobrosFallo = ''; pintar(); return; }
-        if ((b = t.closest('[data-ver-area]'))) { verArea(b.getAttribute('data-ver-area'), b.getAttribute('data-nombre')); return; }
+        if ((b = t.closest('[data-ver-area]'))) { verArea(b.getAttribute('data-ver-area')); return; }
         if (t.closest('[data-cerrar]') && velo.contains(t)) { cerrar(); return; }
         if (t === velo) { cerrar(); return; }
         if (t.closest('[data-quitar-todo]')) { S.F = { que: 'todos', liga: '', sinGrupo: false, sinXporty: false }; S.FJ = { que: 'todas', equipo: '' }; S.FC = { que: 'todo' }; S.busca = ''; if (otraTemp()) ponerTemp(''); cerrar(); pintar(); return; }
@@ -2542,7 +2516,6 @@
 
       ctx.alCambiar(function (t) { if ((TABLAS.indexOf(t) >= 0 || DE_COBROS.indexOf(t) >= 0) && !velo.classList.contains('abierto')) pintar(); });
       T.leer(TABLAS).then(pintar, function (er) { cuerpo.innerHTML = vacio('No se han podido traer los equipos', limpio(er)); });
-    },
-    cerrar: function () { if (this._cerrarArea) this._cerrarArea(); } // T0959: si se sale mirando un área, se cierra y vuelve el menú
+    }
   });
 })();

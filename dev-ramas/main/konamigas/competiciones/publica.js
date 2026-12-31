@@ -107,9 +107,24 @@
     };
     return '<div class="duelo oscuro"><div class="col">' + n('l') + '<div class="cuan"><b>' + esc(c.grande) + '</b><span>' + esc(c.chico) + '</span></div>' + n('v') + '</div></div>';
   }
-  function tuProximo(p) {
-    return '<section class="portada oscuro proximo"><h1>' + esc(L.tuProximo) + '</h1><p class="cuando">' + esc(M.largo(p.FECHA)) + '</p>' + versus(p, true) +
+  /** n: 2 si ya hay otro título principal encima (el buscador, con la sesión abierta). */
+  function tuProximo(p, n) {
+    return '<section class="portada oscuro proximo"><h' + (n || 1) + '>' + esc(L.tuProximo) + '</h' + (n || 1) + '><p class="cuando">' + esc(M.largo(p.FECHA)) + '</p>' + versus(p, true) +
       '<div class="fila c"><a class="btn ac" href="#partido-' + esc(p.ID) + '">' + esc(L.verPartido) + '</a></div></section>';
+  }
+  /** T1199 · Con la sesión abierta, el buscador sigue arriba: para ver también cómo va una amiga. */
+  function buscaOtro() { return '<section class="port oscuro busq"><div class="w"><h1>' + esc(L.yo.buscaT) + '</h1>' + buscador(L.yo.buscaP) + '</div></section>'; }
+  /** T1199 · Los equipos que sigue: cuándo juegan y cómo quedaron. Sin sesión, nada; uno que esta temporada no juega no sale. */
+  function sigues() {
+    var s = MIO.sigue(), Y = L.yo;
+    if (!s) return '';
+    var x = s.filter(function (c) { return !juegaEn((M.inscripciones(c) || [])[0]); }).map(function (c) {
+      var ids = M.inscripciones(c), ps = ids.length ? M.partidosDe(ids) : [], p = ps.filter(M.porJugar)[0], u = ps.filter(function (q) { return M.resultado(q, deEste(q, ids)).hay; }).pop(), r = u && M.resultado(u, deEste(u, ids));
+      var con = function (q) { return M.nombreLado(q, String(q.ID_INSCRIPCION_LOCAL) === deEste(q, ids) ? 'v' : 'l'); };
+      return !ids.length ? '' : '<li><a href="#equipo-' + esc(ids[0]) + '">' + color(ids[0]) + '<span><b>' + esc(M.nombre(ids[0])) + '</b>' + (p ? '<small>' + esc(di(Y.juegaCon, { DIA: M.corto(p.FECHA), HORA: M.hora(p), X: con(p) })) + '</small>' : '') +
+        (r ? '<small>' + esc(di(Y.ultimo, { DIA: M.corto(u.FECHA), M: r.a + ' - ' + r.b, X: con(u) })) + '</small>' : '') + '</span>' + ico('sig', 'p') + '</a></li>';
+    }).join('');
+    return '<div class="w">' + panel(Y.sigues, x ? '<ul>' + x + '</ul>' : '<p>' + esc(Y.siguesTxt) + '</p>', '', 'sigues') + '</div>';
   }
   function puntos(id) { var f = M.fila(id); return f ? f.pts : 0; }
   /** Lo mejor de un día: el partido entre los que van más arriba o, si ya se han jugado, el de más goles. */
@@ -228,7 +243,7 @@
 
   V.inicio = function () {
     var ids = miEquipo(), p = ids.length && !S.temp && M.proximo(ids), todos = M.partidosLigas(M.ligas).filter(M.porJugar), ls = ligas(), ps = S.l || S.w || S.temp ? M.partidosLigas(ls).filter(M.porJugar) : todos, d = ps[0] && ps[0].FECHA, hoy = ps.filter(function (x) { return x.FECHA === d; }), por = porLiga(hoy, ls);
-    return (p ? '<div class="w">' + tuProximo(p) + '</div>' : portada(todos)) +
+    return (p ? (MIO.d() ? buscaOtro() : '') + '<div class="w">' + tuProximo(p, MIO.d() ? 2 : 1) + '</div>' : portada(todos)) + sigues() +
       '<div class="w"><section class="panel prox"><h2 class="t3"><span class="' + (d ? 'oculto' : '') + '">' + esc(L.proxima) + (d ? ': ' : '') + '</span>' + esc(d ? M.largo(d) : '') + '</h2>' + elige() +
       (hoy.length ? '<div class="pars">' + por.map(function (o) { return ligaEn(o, por.length > 1 ? 2 : 6); }).join('') + '</div><a class="btn ancho" href="#partidos">' + esc(hoy.length > 1 ? di(L.verPartidos, { N: hoy.length }) : L.todosPartidos) + '</a>' : nada(S.l || S.w ? L.noHay : L.sinPartidos)) + '</section></div>' + juega(!p);
   };
@@ -406,6 +421,11 @@
     return panel(L.temporada, '<div class="gep">' + s(t.pg, 'g', L.ganados) + s(t.pe, 'e', L.empates) + s(t.pp, 'p', L.perdidos) + '</div><dl class="nums"><div><dt>' + esc(L.aFavor) + '</dt><dd>' + t.gf + '</dd><small>' + esc(n(t.gf)) + '</small></div><div><dt>' + esc(L.enContra) + '</dt><dd>' + t.gc + '</dd><small>' + esc(n(t.gc)) + '</small></div>' +
       (mx && g[mx] ? '<div><dt>' + esc(L.maxima) + '</dt><dd class="tx">' + nomJug(mx) + '</dd><small>' + g[mx] + ' ' + esc(goles(g[mx])) + '</small></div>' : '') + '</dl>');
   }
+  /** T1199 · «Seguir», en la ficha de un equipo que no es suyo; con la sesión abierta. */
+  function seguirlo(id) {
+    var s = MIO.sigue(), si = s && s.indexOf(M.club(id)) >= 0;
+    return s ? '<button type="button" class="btn seg-eq" data-sigue="' + esc(M.club(id)) + '" aria-pressed="' + si + '">' + esc(si ? L.yo.siguiendo : L.yo.seguir) + '</button>' : '';
+  }
   V.equipo = function (id, ij) {
     var e = M.equipo(id), l = e && M.liga(e.ID_LIGA);
     if (!e || !l) return (MIO.equipo(id) && MIO.htmlSinWeb(String(id), MIO.d(), M, L)) || noEsta();
@@ -413,7 +433,7 @@
     var pos = M.puesto(id), va = pos ? ' ' + di(L.va, { P: M.ord(pos), N: t.length, PTS: di(L.puntos, { N: f.pts }) }) : '', inst = p && M.instalacion(p);
     var otro = p && M.lado(p, String(p.ID_INSCRIPCION_LOCAL) === deEste(p, ids) ? 'v' : 'l');
     return pestanas('') + '<div class="w"><section class="portada oscuro"><div class="feq"><div><h1>' + esc(M.nombre(id)) + '</h1><p>' + (M.deQuien(id) ? esc(di(L.juegaDe, { X: M.deQuien(id) })) + ' ' : '') + esc(l.nombre + (l.kopa && e.ID_LIGA !== l.id ? ', ' + M.grupo(e.ID_LIGA) : '') + '.' + va + (e.ESTADO === 'Baja' ? ' ' + L.baja + '.' : '')) + '</p>' +
-      (dentro ? '<p class="ya">' + esc(L.esTuEquipo) + '</p>' : yo ? '<p class="ya">' + esc(L.esTuEquipo) + ' <button type="button" class="lnk" data-dejar>' + esc(L.quitar) + '</button></p>' : e.ESTADO === 'Baja' || clubes().length ? '' : '<button type="button" class="btn" data-seg="' + esc(M.club(id)) + '">' + esc(L.esMio) + '</button><small>' + esc(L.teSaldra) + '</small>') + (e.ESTADO === 'Baja' ? '' : enlaceEq(id, '', 'btn his-eq')) + '</div><div class="cm">' + camiseta(id) + '</div></div>' +
+      (dentro ? '<p class="ya">' + esc(L.esTuEquipo) + '</p>' : yo ? '<p class="ya">' + esc(L.esTuEquipo) + ' <button type="button" class="lnk" data-dejar>' + esc(L.quitar) + '</button></p>' : e.ESTADO === 'Baja' || clubes().length || MIO.sigue() ? seguirlo(id) : '<button type="button" class="btn" data-seg="' + esc(M.club(id)) + '">' + esc(L.esMio) + '</button><small>' + esc(L.teSaldra) + '</small>') + (e.ESTADO === 'Baja' ? '' : enlaceEq(id, '', 'btn his-eq')) + '</div><div class="cm">' + camiseta(id) + '</div></div>' +
       (p ? '<div class="sig"><h2>' + esc(L.proximo) + '</h2><div><p class="gr">' + esc(M.largo(p.FECHA)) + '<br>' + esc(M.hora(p)) + '</p><p class="con">' + di(esc(L.contraX), { X: otro.id ? '<a class="nom" href="#equipo-' + esc(otro.id) + '">' + esc(M.nombre(otro.id)) + '</a>' : '<b class="nom">' + esc(otro.txt) + '</b>' }) +
         '<small>' + (M.pista(p) ? '<a href="#partido-' + esc(p.ID) + '-pista">' + esc(M.campo(p)) + '</a>' + esc(', ' + inst.nombre) : esc([M.campo(p), inst && inst.nombre].filter(Boolean).join(', '))) + '</small></p><a class="btn ac" href="#partido-' + esc(p.ID) + '">' + esc(L.verPartido) + '</a></div></div>' + vas(p.ID) : '') + '</section>' + (dentro ? MIO.htmlDentro(String(id), MIO.d(), M, L) : '') + suTemporada(id) +
       (yo && !MIO.dentro() ? '<section class="invita"><div><h2>' + esc(di(L.juegasEn, { X: M.nombre(id) })) + '</h2><p>' + esc(L.enPortal) + '</p></div><a class="btn" href="' + esc(IR.entrar || '../plataforma/') + '">' + esc(L.entrarPortal) + '</a></section>' : '') +
@@ -601,12 +621,16 @@
     quitaHoja();
   }
 
+  /** T1199 · Lo que ocupa arriba la franja que se queda fija: la de «solo para mirar» o, si no, la de DEV y local. */
+  function mideFranja() {
+    var f = document.getElementById('kn-mira') || document.querySelector('.pub-dev'), a = f ? f.offsetHeight : 0;
+    if (a !== mideFranja.a) { mideFranja.a = a; document.documentElement.style.setProperty('--franja', a + 'px'); }
+  }
   /** La cabecera de la ficha se recoge a la vez que se baja. Su borde de abajo sube justo con la página: no hay salto. */
   function encoge() {
+    mideFranja();
     var d = $('.duelo');
     if (!d) return;
-    var franja = document.querySelector('.pub-dev'), arriba = franja ? franja.offsetHeight : 0;
-    if (arriba !== encoge.a) { encoge.a = arriba; document.documentElement.style.setProperty('--franja', arriba + 'px'); }
     var tope = parseFloat(getComputedStyle(d).top) || 0, cams = d.querySelectorAll('.cam'), noms = d.querySelectorAll('.due > b'), h = d.querySelector('.cuan b'), pi = d.querySelector('.cuan span');
     var H = d.offsetHeight, A = cams[0].parentNode.clientWidth * 316 / 560 + 2, E = A > 100 ? 0.27 : 0.36, N = 0.88;
     var fin = A * E + 5 + Math.max(noms[0].offsetHeight, noms[1].offsetHeight) * N + 8, t = Math.max(0, Math.min(1, (tope - d.previousElementSibling.getBoundingClientRect().bottom) / (H - fin)));
@@ -654,6 +678,10 @@
   function noEsta() { return pestanas('') + '<div class="w"><section class="panel"><h1 class="t3">' + esc(L.noExiste) + '</h1><p>' + esc(L.noExisteTxt) + '</p><a class="btn sep" href="#partidos">' + esc(L.irPartidos) + '</a></section></div>'; }
 
   /** T1178 · «Mi equipo»: con uno, su página (pinta la cambia); con dos o más, Mis equipos. */
+  V.perfil = function () {
+    var d = MIO.d(), e = MIO.estado();
+    return d ? MIO.htmlPerfil(d, M, L, IR) : e === 'fallo' || e === 'caducada' ? MIO.htmlFallo(e === 'caducada', L, IR) : MIO.htmlEspera(L);
+  };
   V.miequipo = function () {
     var d = MIO.d(), e = MIO.estado();
     if (!d) return pestanas('') + (e === 'fallo' || e === 'caducada' ? MIO.htmlFallo(e === 'caducada', L, IR) : MIO.htmlEspera(L));
@@ -678,10 +706,10 @@
     return xs.length < 2 ? '' : '<h2 class="fe">' + esc(t) + '</h2><div class="linea his-op" role="group" aria-label="' + esc(t) + '">' + xs.map(function (x) { return '<button type="button" data-his="' + esc(x[1]) + '" aria-pressed="' + (x[1] === v) + '">' + esc(x[0]) + '</button>'; }).join('') + '</div>';
   }
   V.historia = function (id, ij, x) {
-    var h = historia(x), p = x.que === 'partido' && M.partido(x.id), eq = h ? h.eq : x.eq, yo = location.hash, tx = L.his, R1 = document.referrer.split(/[?#]/)[0], portal = R1 && R1 === IR.portal && /[?&]s=perfil\b/i.test(document.referrer);
+    var h = historia(x), p = x.que === 'partido' && M.partido(x.id), eq = h ? h.eq : x.eq, yo = location.hash, tx = L.his;
     var que = (p ? [[tx[h && h.que === 'resultado' ? 'resultado' : 'partido'], yo]] : x.que === 'temporada' ? [[tx.temporada, yo]] : []).concat(eq && M.equipo(eq) ? hayDe(eq).map(function (y) { return [tx[y[0]], y[1]]; }) : []);
     var de = p && p.ID_INSCRIPCION_LOCAL && p.ID_INSCRIPCION_VISITANTE ? [[M.nombre(p.ID_INSCRIPCION_LOCAL), aHistoria('partido', p.ID, p.ID_INSCRIPCION_LOCAL)], [M.nombre(p.ID_INSCRIPCION_VISITANTE), aHistoria('partido', p.ID, p.ID_INSCRIPCION_VISITANTE)], [tx.losDos, aHistoria('partido', p.ID)]] : [];
-    var volver = portal ? [document.referrer, tx.alPortal] : p ? ['#partido-' + p.ID, tx.alPartido] : eq ? ['#equipo-' + eq, tx.alEquipo] : ['#partidos', L.irPartidos];
+    var volver = x.que === 'temporada' && h ? ['#perfil', tx.alPortal] : p ? ['#partido-' + p.ID, tx.alPartido] : eq ? ['#equipo-' + eq, tx.alEquipo] : ['#partidos', L.irPartidos];
     return pestanas('') + '<div class="w"><section class="panel his"><div class="his-txt"><h1 class="t3">' + esc(tx.compartir) + '</h1>' + (h ? botones(tx.cual, que, yo) + botones(tx.deQue, de, yo) : nada(tx.noHay)) + '</div>' +
       (h ? '<div class="his-img" aria-busy="true"><span class="esq" role="status" aria-label="' + esc(tx.haciendo) + '"></span></div><div class="his-ac"><button type="button" class="btn ac" data-his-comparte hidden>' + esc(tx.compartirImg) + '</button><button type="button" class="btn" data-his-baja disabled>' + esc(tx.bajar) + '</button><button type="button" class="btn" data-his-enlace>' + esc(tx.enlace) + '</button><p class="aviso" role="status"></p><p class="ej">' + esc(tx.truco) + '</p></div>' : '') +
       '<a class="lnk his-vol" href="' + esc(volver[0]) + '">' + esc(volver[1]) + '</a></section></div>';
@@ -764,7 +792,7 @@
     var js = r.jugadoras;
     s.innerHTML = (!r.equipos.length && !js.length ? '<p>' + esc(S.todas === 1 ? L.cargando + '…' : L.nadie) + '</p>' : '') +
       (r.equipos.length ? '<h3>' + esc(L.equipos) + '</h3>' + r.equipos.slice(0, js.length ? 4 : 6).map(function (e) {
-        var p = M.proximo(e.id), t = color(e.id) + '<span><b>' + marca(e.n) + '</b><small>' + esc((M.deQuien(e.id) ? M.deQuien(e.id) + ', ' : '') + liga(e.id) + (p ? '. ' + di(L.juegaEl, { DIA: M.corto(p.FECHA), HORA: M.hora(p) }) : '')) + '</small></span>';
+        var p = M.proximo(e.id), t = color(e.id) + '<span><b>' + marca(e.n) + '</b><small>' + esc((juegaEn(e.id) ? L.yo.tuEquipo + '. ' : (MIO.sigue() || []).indexOf(M.club(e.id)) >= 0 ? L.yo.loSigues + '. ' : '') + (M.deQuien(e.id) ? M.deQuien(e.id) + ', ' : '') + liga(e.id) + (p ? '. ' + di(L.juegaEl, { DIA: M.corto(p.FECHA), HORA: M.hora(p) }) : '')) + '</small></span>';
         return '<a href="#equipo-' + esc(e.id) + '">' + t + '</a>';
       }).join('') : '') +
       (js.length ? '<h3>' + esc(L.jugadoras) + '</h3>' + js.slice(0, 8).map(function (j) { return '<a href="' + enlaceJug(j.eq, j.id) + '">' + color(j.eq) + '<span><b>' + marca(j.n) + '</b><small>' + esc(M.nombre(j.eq) + ', ' + liga(j.eq)) + '</small></span></a>'; }).join('') + (js.length > 8 ? '<p><small>' + esc(di(L.hayMas, { N: js.length - 8 })) + '</small></p>' : '') : '');
@@ -778,6 +806,7 @@
     var s = /^historia-(partido|clasificacion|goleadoras|evolucion|temporada)(?:-(\w+))?(?:-(\w+))?$/.exec(h);
     var pi = /^partido-(\w+)-(pista|compartir)$/.exec(h);
     if (h === 'mi-equipo') return { v: 'miequipo' };
+    if (h === 'perfil') return { v: 'perfil' };
     if (pi) return { v: 'partido', id: pi[1], hoja: pi[2] };
     if (s) return s[1] === 'partido' ? { v: 'historia', que: s[1], id: s[2], eq: s[3] || '' } : { v: 'historia', que: s[1], eq: s[2] || '' };
     if (j) return { v: 'equipo', id: j[1], ij: j[2] };
@@ -785,7 +814,7 @@
     return { v: /^(partidos|clasificacion|goleadoras)$/.test(h) ? h : 'inicio' };
   }
   function titulo(x) {
-    var p = x.v === 'partido' && M.partido(x.id), t = x.v === 'equipo' && M.equipo(x.id) ? M.nombre(x.id) : p ? M.nombreLado(p, 'l') + ' - ' + M.nombreLado(p, 'v') : x.v === 'historia' ? L.his.compartir : x.v === 'miequipo' ? L.yo.misEquipos : L[x.v] && x.v !== 'partido' ? L[x.v] : L.titulo;
+    var p = x.v === 'partido' && M.partido(x.id), t = x.v === 'equipo' && M.equipo(x.id) ? M.nombre(x.id) : p ? M.nombreLado(p, 'l') + ' - ' + M.nombreLado(p, 'v') : x.v === 'historia' ? L.his.compartir : x.v === 'miequipo' ? L.yo.misEquipos : x.v === 'perfil' ? L.yo.perfil : L[x.v] && x.v !== 'partido' ? L[x.v] : L.titulo;
     document.title = t + ' · ' + (K.nombreApp || 'Konamigas');
   }
   function modelo() {
@@ -800,6 +829,14 @@
   }
   var alturas = {}, pulsado = false, antes = null;
   /** igual: se queda donde está (un filtro, un botón, un dato que llega); si no, es otra pantalla y empieza arriba. */
+  /** T1199 · Un socio mira lo que ve una jugadora: la franja que no se pasa por alto, con la vuelta al staff. */
+  function mirando() {
+    if (!MIO.viendo()) return;
+    var f = document.getElementById('kn-mira'), d = MIO.d(), v = d && d.viendo, de = /[?&]de=equipos\b/.test(location.search) ? 'equipos' : 'laweb';
+    if (!f) { f = document.createElement('div'); f.id = 'kn-mira'; f.setAttribute('role', 'status'); document.body.insertAdjacentElement('afterbegin', f); }
+    f.innerHTML = '<span>' + esc(v ? di(L.yo.viendo, { X: v.nombre }) : MIO.estado() === 'fallo' ? L.yo.sinVer : L.cargando + '…') + '</span><a class="btn" href="' + esc(IR.staff) + '?s=' + de + '">' + esc(L.yo.volverStaff) + '</a>';
+    mideFranja();
+  }
   function pinta(igual) {
     var x = vista(), y = window.scrollY, f = igual && firma(document.activeElement), kk = igual && R ? R.js[R.k] : null;
     if (x.v === 'miequipo') {
@@ -807,7 +844,9 @@
       var cs = clubes();
       if (cs.length === 1) { var suyos = miEquipo(); history.replaceState(null, '', '#equipo-' + (suyos[0] || cs[0].es[0].id)); x = vista(); }
     }
-    if (CAB && CAB.activar) CAB.activar(x.v === 'miequipo' || (x.v === 'equipo' && (juegaEn(x.id) || !!MIO.equipo(x.id))) ? 'portal' : 'ligas');
+    if (x.v === 'perfil' && !MIO.dentro() && MIO.estado() !== 'caducada') return location.replace(IR.entrar);
+    mirando();
+    if (CAB && CAB.activar) CAB.activar(x.v === 'perfil' ? 'perfil' : x.v === 'miequipo' || (x.v === 'equipo' && (juegaEn(x.id) || !!MIO.equipo(x.id))) ? 'portal' : 'ligas');
     quitaHoja();
     R = null;
     m.innerHTML = V[x.v](x.id, kk ? kk.ID : x.ij, x);
@@ -866,15 +905,15 @@
   }
 
   /** T1178 · La capitana: el recordatorio de un partido o el enlace para inscribirse en su equipo, para pegarlo en el grupo. */
-  function copiarMio(b, partido, equipo) {
-    var p = partido && MIO.partido(partido), e = equipo && MIO.equipo(equipo);
-    var t = p ? MIO.recordatorio(p, M, L, IR.equipo) : di(L.yo.invita, { X: e.nombre, URL: new URL(window.MIEQUIPO.enlace(e), location.href).href });
+  function copiarMio(b, partido, equipo, pagar) {
+    var p = partido && MIO.partido(partido), e = MIO.equipo(equipo || pagar);
+    var t = pagar ? MIO.comoPagar(e, MIO.d(), M, L) : p ? MIO.recordatorio(p, M, L, IR.equipo) : di(L.yo.invita, { X: e.nombre, URL: new URL(window.MIEQUIPO.enlace(e), location.href).href });
     (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(function () { decir(b, L.yo.copiado); }, function () { decir(b, t); });
   }
   /** No se ha podido guardar: se dice abajo unos segundos; lo que se ve ya ha vuelto a como estaba. */
-  function noGuardado() {
+  function noGuardado(que) {
     var a = document.getElementById('kn-dicho') || document.body.appendChild(document.createElement('p'));
-    a.id = 'kn-dicho'; a.setAttribute('role', 'alert'); a.textContent = L.yo.noGuardado;
+    a.id = 'kn-dicho'; a.setAttribute('role', 'alert'); a.textContent = L.yo[que || 'noGuardado'];
     clearTimeout(noGuardado.t);
     noGuardado.t = setTimeout(function () { a.remove(); }, 7000);
   }
@@ -887,10 +926,12 @@
       var b = ev.target.closest('button, a');
       if (!b) return;
       if (b.hasAttribute('data-wa')) { if (mandaWa(b)) ev.preventDefault(); return; }
+      if (b.hasAttribute('data-mi-temporada')) MIO.temporada(b.getAttribute('data-mi-temporada'));
       if (b.tagName === 'A') { if (/^#/.test(b.getAttribute('href') || '')) { alturas[location.hash] = window.scrollY; pulsado = true; if (b.getAttribute('href') === location.hash) { pulsado = false; pinta(); window.scrollTo(0, 0); } } return; }
       var g = function (k) { return b.getAttribute('data-' + k); }, h = function (k) { return b.hasAttribute('data-' + k); };
       if (h('voy') || h('ninguno')) return MIO.decir(h('ninguno') ? g('ninguno').split(' ') : [g('p')], g('voy') === '1', function () { pinta(true); });
-      if (h('recordar') || h('enlace')) return copiarMio(b, g('recordar'), g('enlace'));
+      if (h('recordar') || h('enlace') || h('pagar')) return copiarMio(b, g('recordar'), g('enlace'), g('pagar'));
+      if (h('sigue')) return MIO.seguir(g('sigue'), b.getAttribute('aria-pressed') !== 'true', function () { pinta(true); });
       if (h('mio-otra')) { MIO.otra(); return pinta(true); }
       if (h('cl')) { limpiar(); S.l = g('cl'); S.kopa = g('kopa') || ''; S.temp = String(M.liga(S.l).comp.ID_TEMPORADA) === String(M.actual.ID) ? '' : String(M.liga(S.l).comp.ID_TEMPORADA); modelo(); if (vista().v === 'clasificacion') { pinta(true); window.scrollTo(0, 0); } else { alturas[location.hash] = window.scrollY; pulsado = true; location.hash = 'clasificacion'; } return; }
       if (h('his')) { history.replaceState(null, '', g('his')); return pinta(true); }

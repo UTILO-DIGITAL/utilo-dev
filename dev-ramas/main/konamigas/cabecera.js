@@ -59,7 +59,7 @@
       return '<a href="' + atr((x === 'portal' && D.entrar) || (x === 'dentro' && D.equipo) || D[k] || './') + '"' + (k === activa ? ' aria-current="page"' : '') + '><svg viewBox="0 0 24 24" aria-hidden="true">' + ICO[x] + '</svg>' + t[x === 'dentro' && mia.n > 1 ? 'varios' : x] + '</a>';
     }).join('');
     if (circulo) circulo.remove();
-    if (dentro && D.perfil) el.insertAdjacentHTML('beforeend', '<a class="kn-yo" href="' + atr(D.perfil) + '" aria-label="' + t.perfil + '">' + (mia.i ? atr(mia.i) : '<svg viewBox="0 0 24 24" aria-hidden="true">' + ICO.portal + '</svg>') + '</a>');
+    if (dentro && (D.yo || D.perfil)) el.insertAdjacentHTML('beforeend', '<a class="kn-yo" href="' + atr(D.yo || D.perfil) + '"' + (activa === 'perfil' ? ' aria-current="page"' : '') + ' aria-label="' + t.perfil + '">' + (mia.i ? atr(mia.i) : '<svg viewBox="0 0 24 24" aria-hidden="true">' + ICO.portal + '</svg>') + '</a>');
     idi.setAttribute('aria-label', t.idioma);
     if (el.getAttribute('data-idioma') !== 'fuera') idi.innerHTML = Object.keys(T).map(function (k) {
       return '<button type="button" data-lang="' + k + '" aria-pressed="' + (k === lang) + '" title="' + NOMBRES[k] + '">' + k.toUpperCase() + '</button>';
@@ -94,7 +94,7 @@
     document.body.insertAdjacentElement('afterbegin', el);
     pintar();
   }
-  /** T1178 · Cuál se ve (ligas, inscripcion o portal, que es Mi equipo): Competiciones cambia sin cambiar de página. */
+  /** T1178 · Cuál se ve (ligas, inscripcion, portal, que es Mi equipo, o perfil, el círculo): Competiciones cambia sin cambiar de página. */
   function activar(k) { if (el && el.getAttribute('data-activa') !== k) { el.setAttribute('data-activa', k); pintar(); } }
   window.KN_CABECERA = { montar: montar, activar: activar, yo: function (x) { yo(x); pintar(); }, idioma: function () { return lang; }, poner: poner, alCambiar: function (f) { oyentes.push(f); } };
 })();

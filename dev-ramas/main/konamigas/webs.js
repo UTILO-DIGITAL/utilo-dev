@@ -117,6 +117,11 @@
 
   try { if (!esDeEsta(JSON.parse(localStorage.getItem(CACHE) || 'null'), WEB)) localStorage.removeItem(CACHE); } catch (e) {}
 
+  // T1199 · Al cerrar la sesión, tampoco queda en el dispositivo lo de «Mi equipo» y el perfil de la web (T1190).
+  if (/[?&]salir\b/.test(location.search)) {
+    try { Object.keys(localStorage).forEach(function (k) { if (k === 'kn_yo' || k.indexOf('konamigas-miarea:') === 0) localStorage.removeItem(k); }); } catch (e) { /* sin guardar */ }
+  }
+
   // Google vuelve a la dirección de la que se sale: sin «?entrar», que es solo para no ir a Competiciones.
   var aGoogle = UG.entrar;
   UG.entrar = function () {
