@@ -4081,10 +4081,10 @@
    "tarea": "T1189",
    "titulo": "Al tocar atrás nada más abrir los ambientes ya no se cierra también la ficha de la tela",
    "pr": 858,
-   "commit": "b53b1a23",
-   "ultimo": "T1189: C-22, en cuarentena con T1194 (falla a ratos también en main, ajena a esta PR)",
+   "commit": "b778f2b8",
+   "ultimo": "Merge remote-tracking branch 'origin/main' into T1189-arreglar-ca-06-y-r-13",
    "quien": "Javi Canela",
-   "fecha": "2026-12-31T09:40:28.048Z",
+   "fecha": "2026-12-31T10:56:51.417Z",
    "toca": [
     "telas"
    ],

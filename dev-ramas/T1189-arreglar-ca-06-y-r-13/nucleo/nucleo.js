@@ -1440,7 +1440,7 @@
       return '<div class="n-dia-atajos">' + (o.atajos || []).map(function (a) {
         var d = de(a.el);
         return '<button type="button" data-dia="' + texto(a.el) + '" aria-pressed="' + (a.el === el) + '">' + texto(a.txt) + '<small>' + SEMANA[d.getDay()].slice(0, 2) + ' ' + d.getDate() + '</small></button>';
-      }).join('') + '</div><div class="n-dia-mes"><button type="button" data-mes="-1" aria-label="Mes anterior"' + (iso(mes) <= hoy ? ' disabled' : '') + '>' + flecha('M15 6l-6 6 6 6') + '</button>' +
+      }).join('') + '</div><div class="n-dia-mes"><button type="button" data-mes="-1" aria-label="Mes anterior"' + (iso(new Date(y, m, 0, 12)) <= hoy ? ' disabled' : '') + '>' + flecha('M15 6l-6 6 6 6') + '</button>' +
         '<b aria-live="polite">' + MESES[m] + ' de ' + y + '</b><button type="button" data-mes="1" aria-label="Mes siguiente">' + flecha('M9 6l6 6-6 6') + '</button></div>' +
         '<div class="n-dia-cal">' + 'lu,ma,mi,ju,vi,sá,do'.split(',').map(function (x) { return '<span aria-hidden="true">' + x + '</span>'; }).join('') + h + '</div>';
     }
