@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Competiciones · Konamigas DEV</title>
+<meta name="dev-ramas" content="Consulta pública"><!-- T0441: su nombre en el selector de la app DEV -->
+<!-- T0395: web de DEV de la consulta pública de Ligas de Konamigas (clientes/konamigas/competiciones de utilo-apps), sin entrar: calendario,
+     resultados, clasificación y goleadoras con su propia pantalla (publica.js, T1137) y los cálculos de la sección Ligas (nucleo/publica-supabase.js). Lee con la clave
+     publishable solo lo que la base deja ver sin entrar, sin el robot de Apps Script. T0337 la pondrá en konamigas.com (K7).
+     En utilo-web/dev-rama/ o dev-ramas/<rama>/ (T0441) va al Supabase de DEV (konamigas-dev, con los datos de ejemplo de seed.sql) con el montaje de la rama. montaje.js lo escribe node herramientas/montar.js konamigas/competiciones --web. Iconos, los de konamigas/. -->
+<link rel="apple-touch-icon" href="../../../konamigas/icono-180.png?v=2">
+<link rel="icon" href="../../../konamigas/icono-192.png?v=2">
+<meta name="theme-color" content="#020252">
+<link rel="stylesheet" href="../../../konamigas/marca.css?v=9a82518974">
+<link rel="stylesheet" href="../../../konamigas/cabecera.css?v=8eab0711bd"><!-- T1137: la cabecera, la misma que en Inscripciones -->
+<link rel="stylesheet" href="../../../konamigas/competiciones/publica.css?v=6b64d091fc">
+<script>
+  window.KANBAN = {
+    clave: 'dev-konamigas-competiciones',
+    sesion: 'dev-konamigas-plataforma', // T1178: la de la plataforma, para lo suyo (mio.js)
+    marca: 'konamigas',
+    nombreApp: 'Konamigas DEV',
+    pantalla: 'KN_PUBLICA', // T1137: la pinta publica.js; la sección Ligas se carga por sus cálculos
+    supabase: true
+  };
+</script>
+</head>
+<body class="kn-web">
+<header id="kn-cab" class="kn-cab" data-activa="ligas"><a class="kn-logo" href="./"><img src="../../../konamigas/logotipo.svg?v=1" alt="Konamigas" width="190" height="22"></a></header>
+<main id="pub" aria-busy="true"><div class="w"><section class="panel" role="status" aria-label="Cargando las competiciones…"><i class="esq esq-fila"></i><i class="esq esq-fila"></i><i class="esq esq-fila"></i></section></div></main>
+<footer id="kn-pie"></footer>
+<script src="../../../konamigas/direcciones.js?v=14437be8b1"></script>
+<script src="../../../konamigas/cabecera.js?v=f7c8063de1"></script>
+<script src="../../../konamigas/camiseta.js?v=5303ee5080"></script>
+<script src="../../../konamigas/competiciones/tela.js?v=c6ea3f33dc"></script>
+<script src="../../../konamigas/competiciones/textos.js?v=e66b4d1a50"></script>
+<script src="../../../konamigas/competiciones/datos.js?v=938274895c"></script>
+<script src="../../../konamigas/competiciones/historia.js?v=f4373ca794"></script><!-- T1138: las historias de Instagram -->
+<script src="../../../konamigas/competiciones/plano.js?v=a6c0fccce5"></script><!-- T1140: el plano del colegio -->
+<script src="../../../konamigas/competiciones/montaje.js?v=eac02f07dd"></script>
+<script src="../../../kanban4/tablas.js?v=d62f86b397"></script>
+<script src="../../../nucleo/supabase.js?v=f327ccd47b"></script>
+<!-- T1178: lo suyo, a quien ha entrado y juega (mio.js), con la sesión de la plataforma. Lo público se lee sin ella -->
+<script src="../../../nucleo/acceso-supabase.js?v=0b50870653"></script>
+<script src="../../../konamigas/secciones/miarea.js?v=86dc2d0dc8"></script>
+<script src="../../../konamigas/secciones/miequipo.js?v=961c7eafa4"></script>
+<script src="../../../konamigas/competiciones/mio.js?v=7d56e38a09"></script>
+<script src="../../../konamigas/competiciones/publica.js?v=e799af25ca"></script>
+<script src="../../../nucleo/publica-supabase.js?v=8027398b4a"></script>
+</body>
+</html>
