@@ -90,7 +90,7 @@
     { id: 'inscribir', titulo: 'Inscribir un equipo', roles: ['socio'], cuando: 'Si la capitana no lo hace desde la web.',
       pasos: [
         { que: 'En Equipos, toca «Añadir equipo».', mas: 'En el móvil es el botón rosa con un +. Se abre el mismo formulario que rellenan las capitanas.' },
-        { que: 'Elige la liga y rellena los datos.', mas: 'Para acabar, «Inscribir al equipo».' },
+        { que: 'Elige la liga y rellena los datos.', mas: 'Va por pasos cortos, con «Seguir». En el último lo repasas todo y tocas «Inscribir al equipo».' },
         { que: 'La capitana lo confirma en su correo.', mas: 'Hasta que no pulse el enlace, el equipo no tiene plaza. El enlace vale 48 horas.', sinFoto: true }
       ], ir: { s: 'equipos', texto: 'Ir a Equipos' } },
     { id: 'cobro', titulo: 'Apuntar un cobro', roles: ['socio'], cuando: 'Cuando un equipo paga la señal o la inscripción.',

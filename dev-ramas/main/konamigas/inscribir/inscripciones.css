@@ -36,7 +36,6 @@ h3 { font-size: var(--letra-m); margin: 0 0 4px; }
 .ins-error { background: color-mix(in srgb, var(--color-error) 9%, var(--color-superficie)); color: var(--color-error); border-radius: var(--radio); padding: 12px 14px; margin: 16px 0; font-weight: 600; }
 
 /* T1008 · Un rosa a la vez: en el banco hay un botón por equipo, así que van en el azul de la marca. */
-.ins-banco-c .ins-boton:not(.secundario) { background: var(--color-principal); color: var(--color-sobre-principal); }
 .ins-ya { margin: 28px 0 0; padding-top: 16px; border-top: 2px solid var(--color-tarjeta-cab); font-size: var(--letra-m); }
 .ins-ya a { font-weight: 700; }
 /* Detalle de la competición elegida y las ya inscritas del equipo */
@@ -112,8 +111,6 @@ h3 { font-size: var(--letra-m); margin: 0 0 4px; }
 .ins-campo input:focus, .ins-campo select:focus, .ins-campo textarea:focus { outline: none; border-color: var(--color-principal); box-shadow: 0 0 0 3px var(--color-tarjeta-cab); }
 .ins-campo.mal input, .ins-campo.mal select, .ins-campo.mal .ins-opciones { border-color: var(--color-error); }
 .ins-nota-mal { color: var(--color-error); font-size: var(--letra); font-weight: 600; margin: 6px 0 0; }
-.ins-cuenta { font-size: var(--letra); text-align: right; opacity: .7; margin-top: 2px; }
-.ins-cuenta.pasa { color: var(--color-error); opacity: 1; font-weight: 700; }
 .ins-fila { display: grid; gap: 12px; }
 @media (min-width: 560px) { .ins-fila { grid-template-columns: 1fr 1fr; } }
 /* En una fila de dos, la ayuda va debajo de la casilla: así las dos casillas quedan a la misma altura (Javi). */
@@ -208,7 +205,7 @@ h3 { font-size: var(--letra-m); margin: 0 0 4px; }
 .ins-contacto { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin-top: 12px; }
 .ins-contacto .ins-boton { width: auto; margin: 0; padding: 0 24px; }
 .ins-borrador { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; justify-content: space-between; background: var(--est-verde-f); color: var(--color-bien); border-radius: var(--radio); padding: 8px 12px; margin: 8px 0; font-size: var(--letra); font-weight: 600; }
-.ins-borrador button { border: 0; background: none; color: inherit; text-decoration: underline; cursor: pointer; font: inherit; padding: 4px 0; }
+.ins-borrador button { border: 0; background: none; color: inherit; text-decoration: underline; cursor: pointer; font: inherit; padding: 4px 0; min-height: 44px; }
 .ins-barra { position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; display: flex; align-items: center; justify-content: space-between; gap: 12px;
   background: var(--color-principal); color: var(--color-sobre-principal); padding: 10px 16px max(10px, env(safe-area-inset-bottom)); font-size: var(--letra); box-shadow: 0 -4px 16px color-mix(in srgb, var(--color-texto) 20%, transparent); }
 .ins-barra span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -229,31 +226,17 @@ body:has(.ins-barra:not([hidden])) .ins-pie { padding-bottom: 80px; }
 .ins-todo { margin: 0 0 4px; }
 .ins-seguro { border-top: 1px dashed var(--color-tarjeta-cab); margin-top: 8px; padding-top: 10px; font-weight: 600; }
 #ins-enviar .ins-punto { display: inline-block; width: 10px; height: 10px; background: currentColor; margin-right: 8px; }
-.ins-tabs { display: flex; gap: 4px; border-bottom: 2px solid var(--color-tarjeta-cab); margin: 16px 0 12px; overflow-x: auto; }
-.ins-tabs a { padding: 10px 14px; text-decoration: none; font-weight: 700; color: var(--color-principal); border-bottom: 3px solid transparent; margin-bottom: -2px; white-space: nowrap; }
-.ins-tabs a[aria-selected=true] { border-bottom-color: var(--color-accion); }
-.ins-tabs em { font-style: normal; background: var(--color-tarjeta-cab); border-radius: var(--radio-peq); padding: 1px 8px; font-size: var(--letra); margin-left: 4px; }
 .ins-filtro { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 14px; }
 .ins-chip { display: inline-flex; align-items: center; min-height: 36px; padding: 0 12px; border: 1.5px solid var(--linea-btn); border-radius: var(--radio); text-decoration: none; color: var(--color-principal); font-size: var(--letra); }
 .ins-chip[aria-pressed=true] { background: var(--color-principal); color: var(--color-sobre-principal); border-color: var(--color-principal); }
 .ins-banco { display: grid; gap: 12px; margin-bottom: 16px; }
 @media (min-width: 700px) { .ins-banco { grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); } }
-.ins-banco-c { display: flex; flex-direction: column; gap: 4px; background: var(--color-tarjeta); border-radius: var(--radio); padding: 14px 16px; border-left: 6px solid var(--color-accion); }
-.ins-banco-c h3 { margin: 0; }
-.ins-banco-n { margin: 0; font: var(--peso-titulos) var(--letra-g)/1.3 var(--fuente-titulos); color: var(--color-principal); }
-.ins-banco-c .ins-boton { margin: auto 0 0; padding-top: 0; min-height: 44px; }
-.ins-comp-d { margin: 0; font-size: var(--letra); }
-.ins-banco-c .ins-comp-d { margin-bottom: 10px; }
 .ins-cam-grande { width: 200px; margin: 8px auto 0; }
-.ins-banco-c.marcado { outline: 3px solid var(--color-accion); }
 .ins-barra.siempre { display: flex; }
 .ins-barra[hidden] { display: none !important; }
 .ins-barra a { flex: none; min-height: 40px; display: inline-flex; align-items: center; padding: 0 18px; border-radius: var(--radio); background: var(--color-destacado); color: var(--color-principal); font: 700 var(--letra)/1 var(--fuente-texto); text-decoration: none; }
 .ins-sub { margin-left: 32px; }
-.ins-salir { margin: 24px 0; border-top: 1px solid var(--color-tarjeta-cab); padding-top: 8px; max-width: 640px; }
-.ins-salir summary { cursor: pointer; font-weight: 700; color: var(--color-principal); min-height: 44px; padding: 10px 0; }
 .ins-sub[hidden] { display: none; }
-.ins-banco-c .ins-boton + .ins-boton { margin-top: 8px; }
 .ins-interes { background: var(--color-bloque); border-radius: var(--radio); padding: 10px 14px; margin: 12px 0; }
 .ins-interes p { margin: 0 0 6px; font-weight: 600; }
 .ins-interes .ins-chip button { border: 0; background: none; color: inherit; font-size: var(--letra-g); line-height: 1; padding: 0 0 0 6px; cursor: pointer; }
@@ -264,11 +247,8 @@ body:has(.ins-barra:not([hidden])) .ins-pie { padding-bottom: 80px; }
 .ins-nota-campo { color: var(--color-error); font-size: var(--letra); font-weight: 600; margin: 6px 0 0; }
 .ins-ver-todos { border: 1.5px dashed var(--linea-btn); border-radius: var(--radio); background: none; min-height: 44px; color: var(--color-principal); font-weight: 700; cursor: pointer; }
 .ins-equipos { max-height: none; overflow: visible; }
-.ins-filtro-movil { display: none; width: 100%; min-height: 44px; padding: 8px 10px; border: 1.5px solid var(--linea-btn); border-radius: var(--radio); margin: 0 0 14px; background: var(--color-superficie); }
 @media (max-width: 699px) {
   .ins-filtro { display: none; }
-  .ins-filtro-movil { display: block; }
-  .ins-tabs a { flex: 1 1 50%; white-space: normal; text-align: center; font-size: var(--letra-m); line-height: 1.25; }
   .ins-cam-fila { grid-template-columns: 110px minmax(0, 1fr); align-items: start; }
   .ins-cam { width: 110px; margin: 30px 0 0; position: sticky; top: 8px; }
 }
@@ -334,8 +314,6 @@ html.dev-app .ins-barra { bottom: var(--dev-abajo); }
 .ins-cod-tarjeta small { display: block; opacity: .8; }
 .ins-cod-tarjeta:hover { border-color: var(--color-principal); }
 .ins-cod-tarjeta.ya { opacity: .6; }
-.ins-cod-linea { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; padding: 8px 0; border-bottom: 1px solid var(--color-tarjeta-cab); }
-.ins-cod-linea b { flex: 1; }
 .ins-cod-lista { border-top: 1px solid var(--color-tarjeta-cab); }
 .ins-cod-jug { display: grid; grid-template-columns: 40px minmax(0, 1fr) 32px; gap: 10px; align-items: center; min-height: 56px; padding: 8px 0; border-bottom: 1px solid var(--color-tarjeta-cab); cursor: pointer; }
 .ins-cod-jug .d { font: var(--peso-titulos) var(--letra-g)/1 var(--fuente-titulos); text-align: right; font-variant-numeric: tabular-nums; }
@@ -349,7 +327,6 @@ html.dev-app .ins-barra { bottom: var(--dev-abajo); }
 .ins-cod-jug input:disabled + .ck { opacity: .55; }
 .ins-cod-jug .ck.no { border-style: dashed; opacity: .4; }
 .ins-cod-jug.off { cursor: default; opacity: .7; }
-.ins-centro { text-align: center; }
 .ins-cod-fin { background: var(--color-principal); color: var(--color-sobre-principal); border-radius: var(--radio); padding: 28px 22px; }
 .ins-cod-fin h1 { color: var(--color-sobre-principal); font-size: var(--tam-display); margin: 0 0 12px; }
 .ins-cod-fin a, .ins-cod-fin .ins-hecho b { color: var(--color-sobre-principal); }
@@ -571,3 +548,73 @@ body:has(.ins-lleva:not([hidden])) .ins-pie { padding-bottom: 120px; }
   body:has(.ins-lleva:not([hidden])) .ins-pie { padding-bottom: 150px; }
 }
 @media (prefers-reduced-motion: reduce) { .ins-lema i, .ya .ins-trazo path, .ins-lleva { animation: none; } .ins-quienes button, .ins-noche { transition: none; } }
+
+/* ---------- T1217 · la inscripción del equipo por pasos y «Buscar equipo» ---------- */
+.ins-una { max-width: 560px; margin-inline: auto; }
+.ins-una.izq { margin-inline: 0; }
+.ins-una h1, .ins-dos-caras h1 { margin: 0 0 8px; text-wrap: balance; overflow-wrap: anywhere; }
+.ins-una h1:focus { outline: none; } /* recibe el foco al cambiar de paso, para el lector de pantalla */
+.ins-una h2, .ins-caras h2 { font-size: var(--letra-g); margin: 28px 0 8px; }
+/* Lo elegido en la portada, en una línea */
+.ins-llevas { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-bottom: 12px; margin-bottom: 20px; border-bottom: 1px solid var(--color-tarjeta-cab); }
+.ins-llevas p { margin: 0; min-width: 0; line-height: 1.4; }
+.ins-llevas b { display: block; }
+.ins-llevas span { font-size: var(--letra); }
+.ins-llevas .ins-enl, .ins-rep .ins-enl { flex: none; }
+.ins-prog { display: flex; gap: 4px; margin-bottom: 8px; }
+.ins-prog i { flex: 1; height: 4px; background: var(--color-tarjeta-cab); }
+.ins-prog i.si { background: var(--color-principal); }
+/* Una respuesta que lleva al paso siguiente */
+.ins-op { display: block; width: 100%; min-height: 84px; margin-top: 12px; padding: 16px; text-align: left; text-decoration: none; cursor: pointer; border: 1.5px solid var(--linea-btn); border-radius: var(--radio); background: var(--color-superficie); color: var(--color-principal); }
+.ins-op b { display: block; margin-bottom: 4px; font: var(--peso-titulos) var(--letra-g)/1.25 var(--fuente-titulos); }
+.ins-op span { display: block; font-size: var(--letra); }
+.ins-op:hover { border-color: var(--color-principal); background: var(--color-tarjeta); }
+.ins-op:focus-visible, .ins-pide:focus-visible, .ins-una .ins-enl:focus-visible, .ins-dos-caras .ins-enl:focus-visible { outline: 3px solid var(--color-principal); outline-offset: 2px; }
+.ins-dos-op2 { display: grid; gap: 0 32px; margin-bottom: 16px; }
+a.ins-enl { display: inline-flex; align-items: center; }
+/* Sí y No, a la mitad; las noches, las que quepan */
+.ins-dos-igual { display: grid; grid-template-columns: 1fr 1fr; }
+.ins-dos-igual .ins-ficha span { min-height: 48px; display: grid; place-items: center; text-align: center; font-weight: 600; }
+.ins-noches-op { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
+.ins-noches-op .ins-ficha span { height: 100%; }
+.ins-una .ins-nivel .ins-ficha span { min-height: 48px; }
+.ins-campo.mal .ins-ficha input:not(:checked) + span { border-color: var(--color-error); }
+.ins-una .ins-tel { grid-template-columns: 152px minmax(0, 1fr); }
+.ins-una .ins-campo:has(.ins-campo:focus-within) > legend { color: inherit; } /* en rosa, solo el campo en el que está */
+#ins-form-salir .ins-aviso { padding: 0; background: none; }
+/* El repaso */
+.ins-rep { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 12px; align-items: start; padding: 12px 0; border-top: 1px solid var(--color-tarjeta-cab); }
+.ins-rep > div:first-child { overflow-wrap: anywhere; }
+.ins-rep small { display: block; }
+.ins-rep b { font-weight: 600; }
+.ins-rep .ins-rep-precio { font: var(--peso-titulos) var(--letra-g)/1.4 var(--fuente-titulos); }
+.ins-rep-mas { grid-column: 1 / -1; }
+/* El pie fijo: «Atrás» y lo que toca, siempre en el mismo sitio */
+.ins-sigue { position: fixed; z-index: 95; left: 0; right: 0; bottom: var(--dev-abajo, 0); padding: 12px 16px max(12px, env(safe-area-inset-bottom)); background: var(--color-superficie); border-top: 1px solid var(--color-tarjeta-cab); }
+.ins-sigue[hidden] { display: none; }
+.ins-sigue > div { display: flex; gap: 8px; max-width: 560px; margin: 0 auto; }
+.ins-sigue .ins-boton { flex: 1; width: auto; min-width: 0; margin: 0; padding: 8px 16px; overflow-wrap: anywhere; }
+.ins-sigue .ins-boton.secundario { flex: none; }
+.ins-sigue .ins-boton[hidden], .entrando > #ins-enviar, .entrando .ins-sigue #ins-enviar { display: none; }
+body:has(.ins-sigue:not([hidden])) .ins-pie { padding-bottom: 110px; }
+html:has(.ins-sigue:not([hidden])) { scroll-padding-bottom: 96px; } /* con el teclado, el campo nunca queda debajo del pie */
+@media (max-width: 760px) { body:has(.ins-sigue:not([hidden])) .kn-nav { display: none; } } /* abajo, una sola cosa */
+/* Antes y después de enviar */
+.ins-una .ins-gracias { margin: 8px 0 12px; font: 400 var(--tam-display)/1 var(--fuente-destacar); color: var(--color-accion); }
+.ins-num { list-style: none; counter-reset: n; margin: 12px 0 16px; padding: 0; }
+.ins-num li { counter-increment: n; position: relative; padding: 6px 0 6px 36px; }
+.ins-num li::before { content: counter(n); position: absolute; left: 0; top: 6px; width: 24px; height: 24px; border-radius: 50%; background: var(--color-principal); color: var(--color-sobre-principal); font: 700 var(--letra)/24px var(--fuente-titulos); text-align: center; }
+/* Las listas de «Buscar equipo», en filas */
+.ins-dos-caras { max-width: 900px; margin-inline: auto; }
+.ins-quienes-l { list-style: none; margin: 0; padding: 0; }
+.ins-quien { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; align-items: center; padding: 14px 0; border-top: 1px solid var(--color-tarjeta-cab); }
+.ins-quien h3 { margin: 0; font: 700 var(--letra-m)/1.4 var(--fuente-texto); overflow-wrap: anywhere; }
+.ins-quien p { margin: 0; font-size: var(--letra); }
+.ins-pide { display: inline-grid; place-items: center; min-height: 44px; max-width: 150px; padding: 4px 14px; text-align: center; text-decoration: none; cursor: pointer; border: 1.5px solid var(--color-principal); border-radius: var(--radio); background: var(--color-superficie); color: var(--color-principal); font: 600 var(--letra)/1.3 var(--fuente-texto); }
+.ins-pide[aria-pressed=true] { background: var(--color-principal); color: var(--color-sobre-principal); }
+.ins-filtra { display: block; width: 100%; min-height: 48px; margin: 0 0 12px; padding: 10px 12px; border: 1.5px solid var(--linea-btn); border-radius: var(--radio); background: var(--color-superficie); }
+@media (min-width: 760px) {
+  .ins-dos-op2 { grid-template-columns: 1fr 1fr; }
+  .ins-caras { display: grid; grid-template-columns: 360px minmax(0, 1fr); gap: 48px; align-items: start; }
+  .ins-caras > div > h2:first-child { margin-top: 0; }
+}
