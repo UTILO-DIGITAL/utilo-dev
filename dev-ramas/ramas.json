@@ -8569,9 +8569,9 @@
    ]
   },
   "telas": {
-   "rama": "T1225-codigo-reunion",
-   "commit": "71a3af87",
-   "fecha": "2027-01-01T08:31:54.396Z",
+   "rama": "main y las ramas abiertas",
+   "commit": "e2a496ec",
+   "fecha": "2027-01-01T11:49:45.165Z",
    "migraciones": [
     "20261105150000_latido.sql",
     "20261105170000_acceso.sql",
