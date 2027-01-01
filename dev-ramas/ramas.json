@@ -8586,9 +8586,9 @@
    ]
   },
   "telas": {
-   "rama": "T1222-firmar-uso",
-   "commit": "d5ffeb64",
-   "fecha": "2027-01-01T15:21:09.274Z",
+   "rama": "T1228-facturas-emitidas",
+   "commit": "e5adc43a",
+   "fecha": "2027-01-01T15:41:13.963Z",
    "migraciones": [
     "20261105150000_latido.sql",
     "20261105170000_acceso.sql",
@@ -8661,7 +8661,8 @@
     "20261231160100_codigo_de_reunion.sql",
     "20261231160200_seguridad_hallazgos.sql",
     "20270101100000_codigo_cerrado.sql",
-    "20270101130000_uso_pase.sql"
+    "20270101130000_uso_pase.sql",
+    "20270101150000_facturas_cerradas.sql"
    ]
   }
  },
