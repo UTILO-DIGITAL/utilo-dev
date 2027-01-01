@@ -43,7 +43,7 @@
     cobro_senal: ['señal sin pagar', 'señales sin pagar'], cobro_resto: ['inscripción por cobrar', 'inscripciones por cobrar'],
     cobro_camisetas: ['camiseta por cobrar', 'camisetas por cobrar'], cobro_sancion: ['sanción sin pagar', 'sanciones sin pagar'],
     cobro_de_mas: ['pago de más', 'pagos de más'], cobro_devolver: ['devolución pendiente', 'devoluciones pendientes'],
-    temporada: ['competición por preparar', 'competiciones por preparar'],
+    temporada: ['cosa por preparar en Temporada', 'cosas por preparar en Temporada'],
     premio: ['competición con premios por entregar', 'competiciones con premios por entregar'], // T0875
     avisar_cambio: ['cambio de hora sin avisar', 'cambios de hora sin avisar'], // T0831
     no_puede_dia: ['equipo que no puede y juega', 'equipos que no pueden y juegan'], // T0832

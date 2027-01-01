@@ -19,7 +19,7 @@ window.NUCLEO_MONTAJE = {
    "titulo": "Hoy",
    "icono": "<rect x=\"3.5\" y=\"5\" width=\"17\" height=\"15.5\" rx=\"2\"/><path d=\"M3.5 9.5h17M8 3v4M16 3v4M9 14.5l2 2 4-4\"/>",
    "web": "konamigas/secciones/hoy.js",
-   "version": "ae3a840604",
+   "version": "5dd2f882ee",
    "perfiles": [
     "socio",
     "gestor",
@@ -106,7 +106,7 @@ window.NUCLEO_MONTAJE = {
    "titulo": "Equipos",
    "icono": "<circle cx=\"9\" cy=\"8\" r=\"3.2\"/><path d=\"M3 19.5c.6-3.3 3-5.2 6-5.2s5.4 1.9 6 5.2\"/><circle cx=\"17\" cy=\"9\" r=\"2.5\"/><path d=\"M16.5 14.3c2.4.1 4 1.7 4.5 4.6\"/>",
    "web": "konamigas/secciones/equipos.js",
-   "version": "616be2609c",
+   "version": "afdc4665ed",
    "perfiles": [
     "socio",
     "gestor"
@@ -299,7 +299,7 @@ window.NUCLEO_MONTAJE = {
    "titulo": "Temporada",
    "icono": "<circle cx=\"5.5\" cy=\"18\" r=\"2\"/><circle cx=\"18.5\" cy=\"6\" r=\"2\"/><path d=\"M7.5 18h7a3 3 0 0 0 0-6h-5a3 3 0 0 1 0-6h7\"/>",
    "web": "konamigas/secciones/temporada.js",
-   "version": "30d4c81ae7",
+   "version": "f166849aa4",
    "perfiles": [
     "socio"
    ],
@@ -333,7 +333,7 @@ window.NUCLEO_MONTAJE = {
    "titulo": "Ajustes",
    "icono": "<path d=\"M4 7h10M18 7h2M4 17h4M12 17h8\"/><circle cx=\"16\" cy=\"7\" r=\"2\"/><circle cx=\"10\" cy=\"17\" r=\"2\"/>",
    "web": "konamigas/secciones/configuracion.js",
-   "version": "914e6e9a4e",
+   "version": "13c837477e",
    "perfiles": [
     "socio"
    ],

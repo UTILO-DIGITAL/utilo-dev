@@ -800,6 +800,9 @@
       var guardada = leerLocal('vista');
       if (SOCIO && (guardada === 'jugadoras' || guardada === 'cobros')) S.vista = guardada;
       if (ctx.recordar) ctx.recordar(S, ['vista', 'temp', 'sel', 'busca', 'todas', 'verDoc', 'buscanDia', 'fotoQ', 'F', 'FJ', 'FC', 'masC']); // T1085
+      // T1212 · Desde Temporada: su temporada y, en Cobros, lo que se pide (?temporada=…&vista=cobros&que=senal).
+      if (url.searchParams.get('temporada')) { S.temp = url.searchParams.get('temporada'); S.sel = ''; S.vista = 'equipos'; url.searchParams.delete('temporada'); history.replaceState(history.state, '', url.pathname + url.search); }
+      if (url.searchParams.get('que')) { S.FC.que = QUE_C.some(function (x) { return x[0] === url.searchParams.get('que'); }) ? url.searchParams.get('que') : 'todo'; url.searchParams.delete('que'); history.replaceState(history.state, '', url.pathname + url.search); }
       if (SOCIO && url.searchParams.get('vista') === 'cobros') { S.vista = 'cobros'; url.searchParams.delete('vista'); history.replaceState(history.state, '', url.pathname + url.search); }
       if (url.searchParams.get('ficha')) { S.sel = url.searchParams.get('ficha'); if (/^(J|JUG|IJ|SE)[0-9]/.test(S.sel) && SOCIO) S.vista = 'jugadoras'; }
       if (url.searchParams.get('liga') || url.searchParams.get('ficha')) {
@@ -1447,7 +1450,7 @@
         if (num(e.SENAL) > 0) lineas += partePer('Señal', 'Sin IVA' + (e.SIN_SENAL ? '. Confirmado sin ella: ' + texto(e.SIN_SENAL) : ''),
           num(e.SENAL_PAGADA) >= num(e.SENAL) ? 'Pagada, ' + texto(euros(e.SENAL)) : esp ? 'Se pide al darle liga' : 'Faltan ' + texto(euros(num(e.SENAL) - num(e.SENAL_PAGADA))) + ' de ' + texto(euros(e.SENAL)),
           num(e.SENAL_PAGADA) >= num(e.SENAL) || esp ? 'aj5-suave' : 'aj5-debe');
-        if (si(e.SIN_TARIFA) || si(e.FALTA_IVA)) lineas += partePer('Inscripción', '', si(e.SIN_TARIFA) ? 'Sin tarifa: dila en Ajustes › Dinero' : 'Falta el IVA de su tarifa (Ajustes › Dinero)', 'eq5-pr');
+        if (si(e.SIN_TARIFA) || si(e.FALTA_IVA)) lineas += partePer('Inscripción', '', si(e.SIN_TARIFA) ? 'Sin precio: ponlo en Temporada, en su competición' : 'Falta el IVA de su precio (en Temporada)', 'eq5-pr');
         else if (num(e.INSCRIPCION) > 0 && lj) lineas += partePer('Inscripción, lo jugado',
           texto(euros(e.JUGADO) + ' de ' + euros(num(e.INSCRIPCION) - num(e.DESCUENTO)) + ': ' + num(e.BAJA_JUGADOS) + ' de ' + num(e.BAJA_PARTIDOS) + ' partidos' + (num(e.DESCUENTO) ? ', con su descuento' : '') + (num(e.SENAL) ? '; la señal, dentro' : '')) +
             '<span class="eq5-jugado" aria-hidden="true"><i style="width:' + Math.round(100 * num(e.BAJA_JUGADOS) / Math.max(1, num(e.BAJA_PARTIDOS))) + '%"></i></span>',
@@ -2195,7 +2198,7 @@
         var e = M.cobEq[ie]; if (!e) return;
         var ya = descuentosDe(ie).reduce(function (t, d) { return t + (num(d.IMPORTE) || 0); }, 0);
         formulario('Descuento a ' + e.NOMBRE, 'Inscripción de ' + euros(e.INSCRIPCION) + ' con IVA' + (e.TIPO_IVA ? ' (' + e.TIPO_IVA + ')' : '') + (num(e.DESCUENTO) ? ', con ' + euros(e.DESCUENTO) + ' ya descontados' : '') + '.',
-          campo('Importe', inp('f-imp', '', 'number', ' step="0.01" min="0.01" inputmode="decimal"'), 'Sin IVA, como la tarifa en Ajustes › Dinero.') +
+          campo('Importe', inp('f-imp', '', 'number', ' step="0.01" min="0.01" inputmode="decimal"'), 'Sin IVA, como el precio de la inscripción en Temporada.') +
           campo('Por qué', inp('f-motivo', '', 'text', ' maxlength="140" autocomplete="off" placeholder="Tercer año seguido con nosotras"')) +
           '<div class="u-campo"><span class="u-etiqueta">Cómo queda</span><div id="eq-cubre" class="eq5-cubre"></div></div>', 'Apuntar el descuento', function () {
             var imp = num(val('f-imp')), t = trasDescuento(e, ya, imp);

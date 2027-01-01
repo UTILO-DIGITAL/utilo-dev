@@ -4,10 +4,10 @@
    "tarea": "",
    "titulo": "Lo fusionado (aún no publicado)",
    "pr": null,
-   "commit": "39244b31",
-   "ultimo": "Merge pull request #893 from UTILO-DIGITAL/T1221-codigos-por-correo",
+   "commit": "55dcab4b",
+   "ultimo": "Merge pull request #895 from UTILO-DIGITAL/T1212-reordenar-temporada",
    "quien": "",
-   "fecha": "2027-01-01T18:03:06.153Z",
+   "fecha": "2027-01-01T18:34:45.955Z",
    "toca": [],
    "comun": false,
    "paginas": [
@@ -693,7 +693,8 @@
      "20270101150000_iva_y_devoluciones_reglas.sql",
      "20270101150100_iva_y_gestoria.sql",
      "20270101170000_codigos_cerrados.sql",
-     "20270101170100_al_dia_sin_contar.sql"
+     "20270101170100_al_dia_sin_contar.sql",
+     "20270101180000_temporada_por_fases.sql"
     ],
     "telas": [
      "20261105150000_latido.sql",
