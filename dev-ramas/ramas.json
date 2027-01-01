@@ -9420,9 +9420,9 @@
    ]
   },
   "telas": {
-   "rama": "main y las ramas abiertas",
-   "commit": "e2a496ec",
-   "fecha": "2027-01-01T11:49:45.165Z",
+   "rama": "T1222-firmar-uso",
+   "commit": "d5ffeb64",
+   "fecha": "2027-01-01T15:21:09.274Z",
    "migraciones": [
     "20261105150000_latido.sql",
     "20261105170000_acceso.sql",
@@ -9494,7 +9494,8 @@
     "20261231160000_sesion_de_claude.sql",
     "20261231160100_codigo_de_reunion.sql",
     "20261231160200_seguridad_hallazgos.sql",
-    "20270101100000_codigo_cerrado.sql"
+    "20270101100000_codigo_cerrado.sql",
+    "20270101130000_uso_pase.sql"
    ]
   }
  },
