@@ -4133,10 +4133,10 @@
    "tarea": "T1249",
    "titulo": "Las inscripciones y los pagos de cada liga, en un solo sitio",
    "pr": 906,
-   "commit": "bd05ba9a",
-   "ultimo": "T1249: Las inscripciones y los pagos de cada liga, en un solo sitio",
+   "commit": "b2d201ef",
+   "ultimo": "T1249: Dos casos de pantalla que dependían de la hora y del día del mes",
    "quien": "Javi Canela",
-   "fecha": "2027-01-01T23:05:47.943Z",
+   "fecha": "2027-01-01T23:42:08.418Z",
    "toca": [
     "konamigas"
    ],
