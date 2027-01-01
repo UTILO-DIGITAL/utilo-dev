@@ -5009,10 +5009,10 @@
    "tarea": "T1223",
    "titulo": "Borrar lo de la persona al cerrar sesión",
    "pr": 900,
-   "commit": "79106a3a",
-   "ultimo": "T1223: Al cerrar la sesión no queda nada de la persona en el dispositivo",
+   "commit": "32ddfe48",
+   "ultimo": "Merge remote-tracking branch 'origin/main' into T1223-borrar-al-salir",
    "quien": "Javi Canela",
-   "fecha": "2027-01-01T20:17:30.658Z",
+   "fecha": "2027-01-01T20:45:14.846Z",
    "toca": [
     "konamigas",
     "telas",
@@ -5785,7 +5785,8 @@
      "20270101130000_uso_pase.sql",
      "20270101150000_facturas_cerradas.sql",
      "20270101170000_codigos_cerrados.sql",
-     "20270101170100_al_dia_sin_contar.sql"
+     "20270101170100_al_dia_sin_contar.sql",
+     "20270101190000_ayuda_sin_averiguar.sql"
     ],
     "utilo": [
      "20261105150000_latido.sql",

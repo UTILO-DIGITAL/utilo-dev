@@ -6415,6 +6415,31 @@ window.NUCLEO_MONTAJE = {
   "ofertas": "OFERTAS",
   "interesados": "INTERESADOS"
  },
+ "directoSenal": [
+  "ajustes",
+  "bases",
+  "categorias",
+  "comparativa",
+  "contrapartes",
+  "cuentas",
+  "disenos",
+  "documentos",
+  "empresa",
+  "factura_lineas",
+  "facturas",
+  "ferias",
+  "interesados",
+  "movimientos",
+  "ofertas",
+  "presupuestos",
+  "productos",
+  "propuestas",
+  "proveedores",
+  "referentes",
+  "telas",
+  "venta_lineas",
+  "ventas"
+ ],
  "buscar": {
   "grupos": [
    {

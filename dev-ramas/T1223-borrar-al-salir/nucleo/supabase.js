@@ -722,7 +722,7 @@
  *                        alCambiar: function (tabla) {}, WebSocket (opcional) });
    *   d.cerrar();
    *
-   * alCambiar(tabla) va por cada cambio (insert, update o delete), con el nombre de la tabla de la base; y alCambiar('*') al volver
+   * alCambiar(tabla, fila) va por cada cambio (insert, update o delete), con el nombre de la tabla de la base (y la fila como queda); y alCambiar('*') al volver
    * a conectar tras un corte (pudo cambiar algo mientras tanto). Se reconecta sola, cada vez esperando más (hasta 30 s), y cada
    * 25 s da señales de vida; la sesión renovada se le pasa sola. T1160: al volver a la app o a tener red, no espera: si se cortó,
    * conecta ya; si parece abierta, pregunta y, sin respuesta en 3 s (el móvil que despierta), abre otra. Sin WebSocket o sin sesión no hace nada (la web sigue con ↻).
@@ -773,7 +773,7 @@
             otra = true;
           } else if (x.event === 'postgres_changes') {
             var d = x.payload && x.payload.data;
-            avisar(String((d && d.table) || '*'));
+            avisar(String((d && d.table) || '*'), (d && d.record) || null);
           } else if (x.event === 'phx_error' || x.event === 'phx_close') {
             try { ws.close(); } catch (e) {}
           }
