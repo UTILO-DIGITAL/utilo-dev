@@ -8474,9 +8474,9 @@
    ]
   },
   "utilo": {
-   "rama": "T1202-seguridad-utilo",
-   "commit": "1fea3a68",
-   "fecha": "2026-12-31T21:15:36.182Z",
+   "rama": "main y las ramas abiertas",
+   "commit": "e2a496ec",
+   "fecha": "2027-01-01T11:51:02.819Z",
    "migraciones": [
     "20261105150000_latido.sql",
     "20261105170000_acceso.sql",
