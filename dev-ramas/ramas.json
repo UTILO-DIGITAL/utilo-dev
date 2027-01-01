@@ -5823,9 +5823,9 @@
  },
  "bases": {
   "konamigas": {
-   "rama": "T1214-iva-gestoria",
-   "commit": "12b28786",
-   "fecha": "2027-01-01T17:36:35.346Z",
+   "rama": "T1212-reordenar-temporada",
+   "commit": "39244b31",
+   "fecha": "2027-01-01T18:06:16.338Z",
    "migraciones": [
     "20261105150000_latido.sql",
     "20261105170000_acceso.sql",
@@ -6016,7 +6016,8 @@
     "20270101150000_iva_y_devoluciones_reglas.sql",
     "20270101150100_iva_y_gestoria.sql",
     "20270101170000_codigos_cerrados.sql",
-    "20270101170100_al_dia_sin_contar.sql"
+    "20270101170100_al_dia_sin_contar.sql",
+    "20270101180000_temporada_por_fases.sql"
    ]
   },
   "utilo": {
