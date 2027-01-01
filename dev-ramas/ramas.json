@@ -5013,9 +5013,9 @@
  },
  "bases": {
   "konamigas": {
-   "rama": "main",
+   "rama": "T1249-inscripciones-por-liga",
    "commit": "50194997",
-   "fecha": "2027-01-01T22:11:53.575Z",
+   "fecha": "2027-01-01T23:07:05.553Z",
    "migraciones": [
     "20261105150000_latido.sql",
     "20261105170000_acceso.sql",
@@ -5213,7 +5213,8 @@
     "20270101190000_faltan_jugadoras.sql",
     "20270101200000_mis_datos_inscripcion.sql",
     "20270101210000_avisar_al_abrir.sql",
-    "20270101210100_privacidad_avisar_al_abrir.sql"
+    "20270101210100_privacidad_avisar_al_abrir.sql",
+    "20270101233000_inscripciones_de_una_liga.sql"
    ]
   },
   "utilo": {
