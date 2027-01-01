@@ -4129,11 +4129,11 @@
   "T1230-quitar-codigo-sin-uso": {
    "tarea": "T1230",
    "titulo": "Quitar el código que ya no usa nadie",
-   "pr": null,
+   "pr": 902,
    "commit": "5a7e6c34",
    "ultimo": "T1230: Quitar el código que ya no usa nadie",
    "quien": "Javi Canela",
-   "fecha": "2027-01-01T19:51:27.618Z",
+   "fecha": "2027-01-01T20:26:09.431Z",
    "toca": [
     "konamigas",
     "telas"
