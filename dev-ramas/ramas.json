@@ -8516,9 +8516,9 @@
  },
  "bases": {
   "konamigas": {
-   "rama": "T1217-inscripcion-por-pasos",
-   "commit": "5a6ca2c5",
-   "fecha": "2027-01-01T19:12:36.910Z",
+   "rama": "T1216-calendario-un-toque",
+   "commit": "89ef8c8b",
+   "fecha": "2027-01-01T20:31:37.644Z",
    "migraciones": [
     "20261105150000_latido.sql",
     "20261105170000_acceso.sql",
