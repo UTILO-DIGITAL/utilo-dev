@@ -6673,9 +6673,9 @@
  },
  "bases": {
   "konamigas": {
-   "rama": "T1221-codigos-por-correo",
-   "commit": "e5adc43a",
-   "fecha": "2027-01-01T16:05:48.928Z",
+   "rama": "T1214-iva-gestoria",
+   "commit": "12b28786",
+   "fecha": "2027-01-01T17:36:35.346Z",
    "migraciones": [
     "20261105150000_latido.sql",
     "20261105170000_acceso.sql",
@@ -6860,8 +6860,11 @@
     "20270101120000_capitana_en_la_plantilla.sql",
     "20270101130000_uso_pase.sql",
     "20270101130100_uso_roles.sql",
+    "20270101141847_iva_y_devoluciones.sql",
     "20270101143034_staff_no_puede_tabla.sql",
     "20270101143500_portal_staff.sql",
+    "20270101150000_iva_y_devoluciones_reglas.sql",
+    "20270101150100_iva_y_gestoria.sql",
     "20270101170000_codigos_cerrados.sql",
     "20270101170100_al_dia_sin_contar.sql"
    ]
