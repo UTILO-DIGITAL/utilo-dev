@@ -5013,10 +5013,10 @@
    "tarea": "T1216",
    "titulo": "Añadir partidos al calendario con un toque",
    "pr": 903,
-   "commit": "7babe283",
-   "ultimo": "Merge remote-tracking branch 'origin/main' into T1216-calendario-un-toque",
+   "commit": "8bcabb2f",
+   "ultimo": "Merge branch 'main' of https://github.com/UTILO-DIGITAL/utilo-apps into T1216-calendario-un-toque",
    "quien": "Javi Canela",
-   "fecha": "2027-01-01T21:00:59.561Z",
+   "fecha": "2027-01-01T21:15:18.496Z",
    "toca": [
     "konamigas"
    ],
@@ -5710,7 +5710,9 @@
      "20270101183000_historial_jugadora.sql",
      "20270101183100_privacidad_historial.sql",
      "20270101190000_faltan_jugadoras.sql",
-     "20270101200000_mis_datos_inscripcion.sql"
+     "20270101200000_mis_datos_inscripcion.sql",
+     "20270101210000_avisar_al_abrir.sql",
+     "20270101210100_privacidad_avisar_al_abrir.sql"
     ],
     "telas": [
      "20261105150000_latido.sql",

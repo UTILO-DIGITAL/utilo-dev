@@ -50,10 +50,20 @@ window.INS_TEXTOS.es = {
     enCorto: 'Estas son sus fechas', enCortoPara: 'Apuntad al equipo y os decimos cuándo jugáis.', temporadaEntera: 'toda la temporada', seJuega: 'Se juega en {S}.',
     apuntar: 'Apuntar al equipo', entrarLista: 'Entrar en la lista', yEspera: 'y lista de espera: {D}', soloEspera: 'en lista de espera: no pagáis nada hasta que haya plaza',
     sola: 'Vengo sola', solaCorto: 'Te buscamos equipo', solaPara: 'Apúntate tú y te ponemos con un equipo de tu nivel al que le falte gente. Si prefieres elegir, mira qué equipos buscan jugadora.', solaBoton: 'Apuntarme sola', solaBanco: 'Ver equipos que buscan',
-    cerrado: 'Ahora no hay ninguna liga abierta', cerradoPara: 'Escríbenos y te avisamos cuando abra. Si vienes sola, también te buscamos equipo.', proximas: 'Lo próximo',
+    cerrado: 'Ahora no hay ninguna liga abierta', proximas: 'Lo próximo',
     pasosTitulo: 'Apuntaros es cosa de minutos',
     pasos: [['La capitana apunta al equipo', 'Elige las noches y rellena el formulario, una sola vez.'], ['Pasa el enlace a sus amigas', 'Cada una se apunta desde su móvil y elige dorsal y talla.'], ['Os confirmamos la noche', 'Reserváis la plaza con la paga y señal, y a jugar.']],
     jugadora: '¿Tu equipo ya está inscrito?', jugadoraBoton: 'Inscríbete como jugadora',
+    // T1198 · Sin ligas abiertas: deja su correo y con quién viene (los nombres, los de «grupos» y «sola»). Y ?borrar=, el enlace de su correo.
+    avisame: {
+      para: 'Déjanos tu correo y te avisamos en cuanto abra la tuya.', quien: '¿Con quién vienes?', correo: 'Tu correo', boton: 'Avisadme',
+      solo: 'Te escribimos solo para esto y puedes borrarte cuando quieras.', privacidad: 'Privacidad',
+      faltaQuien: 'Dinos con quién vienes, para avisarte solo de lo tuyo.', malCorreo: 'Revisa el correo: no parece completo.',
+      hecho: 'Apuntado, te avisamos', hechoPara: 'Escribiremos a {E} en cuanto abra una liga para ti.',
+      borrar: '¿Borramos tu correo?', borrarPara: 'Dejaremos de tenerlo y no te avisaremos cuando abra tu liga.', borrarBoton: 'Borrar mi correo',
+      borrado: 'Borrado', borradoPara: 'Ya no tenemos tu correo y no te avisaremos. Si cambias de idea, vuelve a dejarlo en Inscripciones.',
+      noEsta: 'Este enlace ya no vale', noEstaPara: 'Puede que ya borraras tu correo o que ya te hayamos avisado. Si crees que lo seguimos teniendo, escríbenos.'
+    },
     faq: 'Dudas frecuentes',
     preguntas: [
       ['¿Y si todavía no somos suficientes?', 'Inscribid el equipo igual: se juega con 5 (y hacen falta 4 para empezar). Podéis buscar refuerzos en «Buscar equipo», y os ayudamos.'],
@@ -281,10 +291,19 @@ window.INS_TEXTOS.ca = {
     enCorto: 'Aquestes són les seves dates', enCortoPara: "Apunteu l'equip i us diem quan jugueu.", temporadaEntera: 'tota la temporada', seJuega: 'Es juga a {S}.',
     apuntar: "Apuntar l'equip", entrarLista: 'Entrar a la llista', yEspera: "i llista d'espera: {D}", soloEspera: "en llista d'espera: no pagueu res fins que hi hagi plaça",
     sola: 'Vinc sola', solaCorto: 'Et busquem equip', solaPara: "Apunta't tu i et posem amb un equip del teu nivell on falti gent. Si prefereixes triar, mira quins equips busquen jugadora.", solaBoton: 'Apuntar-me sola', solaBanco: 'Veure equips que busquen',
-    cerrado: 'Ara no hi ha cap lliga oberta', cerradoPara: "Escriu-nos i t'avisem quan s'obri. Si vens sola, també et busquem equip.", proximas: 'El que ve',
+    cerrado: 'Ara no hi ha cap lliga oberta', proximas: 'El que ve',
     pasosTitulo: 'Apuntar-vos és cosa de minuts',
     pasos: [["La capitana apunta l'equip", 'Tria les nits i omple el formulari, una sola vegada.'], ["Passa l'enllaç a les amigues", "Cadascuna s'apunta des del mòbil i tria dorsal i talla."], ['Us confirmem la nit', 'Reserveu la plaça amb la paga i senyal, i a jugar.']],
     jugadora: 'El teu equip ja està inscrit?', jugadoraBoton: "Inscriu-te com a jugadora",
+    avisame: {
+      para: "Deixa'ns el teu correu i t'avisem així que obri la teva.", quien: 'Amb qui véns?', correo: 'El teu correu', boton: "Aviseu-me",
+      solo: "T'escrivim només per a això i et pots esborrar quan vulguis.", privacidad: 'Privacitat',
+      faltaQuien: "Digue'ns amb qui véns, per avisar-te només del que és teu.", malCorreo: 'Revisa el correu: no sembla complet.',
+      hecho: "Apuntat, t'avisem", hechoPara: 'Escriurem a {E} així que obri una lliga per a tu.',
+      borrar: 'Esborrem el teu correu?', borrarPara: "Deixarem de tenir-lo i no t'avisarem quan obri la teva lliga.", borrarBoton: 'Esborrar el meu correu',
+      borrado: 'Esborrat', borradoPara: "Ja no tenim el teu correu i no t'avisarem. Si canvies d'idea, torna a deixar-lo a Inscripcions.",
+      noEsta: 'Aquest enllaç ja no val', noEstaPara: "Pot ser que ja esborressis el teu correu o que ja t'hàgim avisat. Si creus que encara el tenim, escriu-nos."
+    },
     faq: 'Dubtes freqüents',
     preguntas: [
       ['I si encara no som prou?', "Inscriviu l'equip igualment: es juga amb 5 (i en calen 4 per començar). Podeu buscar reforços a «Buscar equip», i us ajudem."],
@@ -511,10 +530,19 @@ window.INS_TEXTOS.en = {
     enCorto: 'These are the dates', enCortoPara: 'Sign up your team and we will tell you when you play.', temporadaEntera: 'the whole season', seJuega: 'Played at {S}.',
     apuntar: 'Sign up our team', entrarLista: 'Join the list', yEspera: 'and waiting list: {D}', soloEspera: 'on the waiting list: you pay nothing until there is a place',
     sola: 'On my own', solaCorto: 'We find you a team', solaPara: 'Sign up yourself and we will match you with a team at your level that needs players. If you would rather choose, see which teams are looking.', solaBoton: 'Sign up on my own', solaBanco: 'See teams looking',
-    cerrado: 'No league is open right now', cerradoPara: 'Message us and we will let you know when one opens. If you are on your own, we will find you a team too.', proximas: 'Coming up',
+    cerrado: 'No league is open right now', proximas: 'Coming up',
     pasosTitulo: 'Signing up takes minutes',
     pasos: [['The captain signs up the team', 'She picks the nights and fills in the form, just once.'], ['She sends the link to her friends', 'Each one signs up on her phone and picks her number and size.'], ['We confirm your night', 'You hold your place with the deposit, and off you play.']],
     jugadora: 'Is your team already registered?', jugadoraBoton: 'Register as a player',
+    avisame: {
+      para: 'Leave us your email and we will let you know as soon as yours opens.', quien: 'Who are you coming with?', correo: 'Your email', boton: 'Let me know',
+      solo: 'We only write to you for this, and you can delete your email whenever you want.', privacidad: 'Privacy',
+      faltaQuien: 'Tell us who you are coming with, so we only write about what you want.', malCorreo: 'Check the email: it looks incomplete.',
+      hecho: 'Done, we will let you know', hechoPara: 'We will write to {E} as soon as a league opens for you.',
+      borrar: 'Delete your email?', borrarPara: 'We will no longer have it and will not tell you when your league opens.', borrarBoton: 'Delete my email',
+      borrado: 'Deleted', borradoPara: 'We no longer have your email and will not write to you. If you change your mind, leave it again in Registration.',
+      noEsta: 'This link no longer works', noEstaPara: 'You may have already deleted your email, or we have already told you. If you think we still have it, message us.'
+    },
     faq: 'FAQ',
     preguntas: [
       ["What if we don't have enough players yet?", 'Register the team anyway: games are 5-a-side (and you need 4 to start). You can look for players in "Find a team", and we will help you.'],

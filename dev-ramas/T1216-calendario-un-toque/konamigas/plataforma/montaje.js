@@ -246,7 +246,7 @@ window.NUCLEO_MONTAJE = {
    "titulo": "Ligas",
    "icono": "<path d=\"M8 4h8v5a4 4 0 0 1-8 0z\"/><path d=\"M8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4\"/><path d=\"M12 13v4M9 20h6\"/>",
    "web": "konamigas/secciones/competicion.js",
-   "version": "53d1540371",
+   "version": "eedea6cdb0",
    "perfiles": [
     "admin",
     "socio",
@@ -299,7 +299,7 @@ window.NUCLEO_MONTAJE = {
    "titulo": "Temporada",
    "icono": "<circle cx=\"5.5\" cy=\"18\" r=\"2\"/><circle cx=\"18.5\" cy=\"6\" r=\"2\"/><path d=\"M7.5 18h7a3 3 0 0 0 0-6h-5a3 3 0 0 1 0-6h7\"/>",
    "web": "konamigas/secciones/temporada.js",
-   "version": "f166849aa4",
+   "version": "aba0739f82",
    "perfiles": [
     "socio"
    ],
@@ -314,6 +314,7 @@ window.NUCLEO_MONTAJE = {
     "temporada_calendario",
     "temporada_calendario_deshacer",
     "temporada_avisar",
+    "temporada_avisar_abierta",
     "temporada_traer_equipos",
     "temporada_horario",
     "temporada_franja",
@@ -593,6 +594,8 @@ window.NUCLEO_MONTAJE = {
    "STAFF_RESUMEN",
    "STAFF_GANADO",
    "TEMPORADA_NIVELES",
+   "TEMPORADA_ESPERAN",
+   "TEMPORADA_AVISOS",
    "EQUIPOS_LISTA",
    "LIGAS_RESUMEN_EQUIPOS",
    "JUGADORAS_LISTA",
@@ -619,6 +622,8 @@ window.NUCLEO_MONTAJE = {
    "STAFF_RESUMEN",
    "STAFF_GANADO",
    "TEMPORADA_NIVELES",
+   "TEMPORADA_ESPERAN",
+   "TEMPORADA_AVISOS",
    "EQUIPOS_LISTA",
    "LIGAS_RESUMEN_EQUIPOS",
    "JUGADORAS_LISTA",
@@ -794,6 +799,8 @@ window.NUCLEO_MONTAJE = {
    "STAFF_RESUMEN",
    "STAFF_PAGOS",
    "TEMPORADA_NIVELES",
+   "TEMPORADA_ESPERAN",
+   "TEMPORADA_AVISOS",
    "EQUIPOS_LISTA",
    "LIGAS_RESUMEN_EQUIPOS",
    "JUGADORAS_LISTA",
@@ -6296,6 +6303,62 @@ window.NUCLEO_MONTAJE = {
      {
       "nombre": "EQUIPOS",
       "tipo": "numero"
+     }
+    ],
+    "restricciones": {}
+   },
+   "TEMPORADA_ESPERAN": {
+    "db": "temporada_esperan",
+    "clave": "GRUPO",
+    "soloLeer": true,
+    "columnas": [
+     {
+      "nombre": "GRUPO",
+      "tipo": "texto"
+     },
+     {
+      "nombre": "ESPERAN",
+      "tipo": "numero"
+     }
+    ],
+    "restricciones": {}
+   },
+   "TEMPORADA_AVISOS": {
+    "db": "temporada_avisos",
+    "clave": "ID_COMPETICION",
+    "soloLeer": true,
+    "columnas": [
+     {
+      "nombre": "ID_COMPETICION",
+      "tipo": "texto"
+     },
+     {
+      "nombre": "GRUPO",
+      "tipo": "texto"
+     },
+     {
+      "nombre": "POR_AVISAR",
+      "tipo": "numero"
+     },
+     {
+      "nombre": "CON_SOLAS",
+      "tipo": "booleano"
+     },
+     {
+      "nombre": "AVISADAS",
+      "tipo": "numero"
+     },
+     {
+      "nombre": "AVISADAS_EL",
+      "tipo": "fecha"
+     },
+     {
+      "nombre": "ASUNTO",
+      "tipo": "texto"
+     },
+     {
+      "nombre": "TEXTO",
+      "tipo": "texto"
      }
     ],
     "restricciones": {}

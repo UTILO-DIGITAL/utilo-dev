@@ -9,12 +9,14 @@
  *                                                equipo, si se sabe), 'clasificacion', 'goleadoras', 'evolucion' (eq) o
  *                                                'temporada' (mia: lo que deja el portal; solo la comparte ella).
  *   KN_HISTORIA.evolucion(M, eq)                 [{ j, pos }]: su puesto tras cada jornada, o [] si no cuadra con la clasificación.
- *   KN_HISTORIA.invita(M, { id, eq, url })       lo que llega por WhatsApp (T1191): { texto, img (para dibujar, o null) }.
- *   KN_HISTORIA.dibujar(historia)                promesa del canvas.
+ *   KN_HISTORIA.invita(M, { id, eq, url })       lo que llega por WhatsApp (T1191): { texto, img (para dibujar como 'publicacion', o null) }.
+ *   KN_HISTORIA.dibujar(historia, formato)       promesa del canvas. formato: 'historia', 'publicacion' (4:5) o 'enlace' (la miniatura).
  *
  * - Con su equipo, habla ella («El lunes jugamos», «¡Ganamos!») y su camiseta va delante; sin él, los dos equipos iguales.
  * - Lo de un partido que no se juega va en gris y sin campo, para que nadie vaya; con fecha nueva, con el suyo.
- * - Instagram tapa el 13 % de arriba y el 17,5 % de abajo: todo va entre la línea 26 y la 158 (una línea, U, son 10 px).
+ * - Instagram tapa el 13 % de arriba y el 17,5 % de abajo de una historia: ahí solo hay fondo y camiseta.
+ * - El aspecto es el de la maqueta aprobada en la T1246 (01/01/2027): pocas camisetas, de cerca; el rotulador, solo en una
+ *   victoria y en el lema.
  * - Los nombres de las jugadoras son los públicos (nombre e inicial, salvo quien quiere el apellido).
  */
 (function (raiz) {
@@ -83,10 +85,12 @@
       h.que = 'resultado';
       h.ga = num(loc ? p.GOLES_LOCAL : p.GOLES_VISITANTE); h.gb = num(loc ? p.GOLES_VISITANTE : p.GOLES_LOCAL);
       h.titulo = mio && g === mio ? H.ganamos : !g ? H.empate : H.final;
+      h.victoria = !!mio && g === mio;
+      if (!mio && g) h.gana = M.di(H.gana, { X: g === 'l' ? h.a.n : h.b.n });
       if (M.penaltis(p)) h.nota = M.penaltis(p);
       if (mio) {
         h.goles = M.goles(p, eq).filter(function (y) { return y.jugadora; }).map(function (y) { var q = quien(M, y.jugadora); return { n: q.n, cam: camiseta(M, eq, q.dorsal), goles: y.goles }; });
-        if (h.goles.length > 5) h.yMas = M.di(H.yMas, { N: h.goles.length - 5 });
+        h.yMas = h.goles.slice(1).map(function (x, i) { return M.di(H.yMas, { N: i + 1 }); }); // «y 1 más», «y 2 más»…: las que no quepan
         // «Subimos» es de la jornada de ahora: en la de hace un mes ya no es verdad.
         var ev = evolucion(M, eq), u = ev[ev.length - 1], an = ev[ev.length - 2];
         if (!p.FASE && !p.CRUCE && an && u.j === num(p.JORNADA) && u.pos < an.pos) h.sube = M.di(H.subimosAl, { N: M.ord(u.pos) });
@@ -96,7 +100,7 @@
     var nuevo = /^(Aplazado|Suspendido)$/.test(p.ESTADO) ? M.partidos.filter(function (y) { return String(y.ID_PARTIDO_ORIGEN) === String(p.ID) && y.ESTADO !== 'Anulado' && y.FECHA; }).pop() : null;
     if (nuevo) {
       if (nuevo.ESTADO !== 'Programado' || String(nuevo.FECHA) < M.hoy) return null; // ya se jugó: se comparte ese
-      return Object.assign(h, { que: 'aviso', titulo: H.cambia, antes: h.cuando + (h.hora ? ', ' + h.hora : ''), cuando: M.largo(nuevo.FECHA), hora: nuevo.HORA ? M.hora(nuevo) : '', donde: dondeEs(M, nuevo) });
+      return Object.assign(h, { que: 'aviso', titulo: H.cambia, antes: h.cuando + (h.hora ? ', ' + h.hora : ''), era: M.di(H.antes, { N: baja(h.cuando) + (h.hora ? ', ' + h.hora : '') }), cuando: M.largo(nuevo.FECHA), hora: nuevo.HORA ? M.hora(nuevo) : '', donde: dondeEs(M, nuevo) });
     }
     if (/^(Aplazado|Suspendido)$/.test(p.ESTADO)) return Object.assign(h, { que: 'aviso', titulo: p.ESTADO === 'Aplazado' ? M.L.aplazado : M.L.suspendido, antes: h.cuando + (h.hora ? ', ' + h.hora : ''), dice: H.sinFecha });
     if (String(p.FECHA) < M.hoy) return null; // ya pasó y no hay resultado
@@ -112,8 +116,8 @@
     var t = M.tabla(e.ID_LIGA).filter(function (x) { return !x.baja; }), ev = evolucion(M, eq), an = ev.length > 1 ? ev[ev.length - 2].pos : 0, sube = an > pos, i = t.map(function (x) { return x.id; }).indexOf(String(eq));
     var n = ev.length || Math.max.apply(null, t.map(function (x) { return x.pj; })), de = Math.max(0, Math.min(i - 6, t.length - 12));
     return { que: 'clasificacion', eq: String(eq), titulo: sube ? H.subimos : H.vamos[pos - 1] || M.di(H.vamosN, { N: M.ord(pos, true) }), sub: l.nombre + (l.kopa ? ', ' + M.grupo(e.ID_LIGA) : '') + ', ' + M.di(H.jornadas, { N: n }),
-      puesto: M.ord(pos), antes: sube ? M.di(H.antes, { N: M.ord(an) }) : '', cam: camiseta(M, eq), th: [M.L.th.pj, M.L.th.dif, M.L.th.pts],
-      filas: t.slice(de, de + 12).map(function (x) { return { pos: x.pos, n: M.nombre(x.id), pj: x.pj, dg: (x.dg > 0 ? '+' : x.dg < 0 ? '−' : '') + Math.abs(x.dg), pts: x.pts, mio: x.id === String(eq) }; }) };
+      nombre: M.nombre(eq), dicho: sube ? M.di(H.subimosAl, { N: M.ord(pos) }) : H.vamos[pos - 1] || M.di(H.vamosN, { N: M.ord(pos, true) }), puntos: H.puntos, puesto: M.ord(pos), antes: sube ? M.di(H.antes, { N: M.ord(an) }) : '', cam: camiseta(M, eq), th: [M.L.th.pj, M.L.th.dif, M.L.th.pts],
+      filas: t.slice(de, de + 12).map(function (x) { return { pos: x.pos, n: M.nombre(x.id), cam: camiseta(M, x.id), pj: x.pj, dg: (x.dg > 0 ? '+' : x.dg < 0 ? '−' : '') + Math.abs(x.dg), pts: x.pts, mio: x.id === String(eq) }; }) };
   }
 
   function goleadoras(M, eq) {
@@ -121,7 +125,7 @@
       .sort(function (a, b) { return b.goles - a.goles || a.n.localeCompare(b.n, 'es'); });
     if (!js.length) return null;
     var de = js.slice(3), caben = de.length > 8 ? 7 : 8;
-    return { que: 'goleadoras', eq: String(eq), titulo: js.length > 1 ? H.nuestrasG : H.nuestraG, sub: M.di(H.estaTemp, { X: M.nombre(eq) }), podio: js.slice(0, 3), tambien: H.tambien, mas: de.slice(0, caben), resto: de.length > caben ? M.di(H.yMas, { N: de.length - caben }) : '' };
+    return { que: 'goleadoras', eq: String(eq), titulo: js.length > 1 ? H.nuestrasG : H.nuestraG, sub: M.di(H.estaTemp, { X: M.nombre(eq) }), dicho: M.nombre(eq) + ', ' + js[0].goles + ' ' + M.di(H.golesTemp, { N: js[0].goles }), podio: js.slice(0, 3), tambien: H.tambien, mas: de.slice(0, caben), resto: de.length > caben ? M.di(H.yMas, { N: de.length - caben }) : '' };
   }
 
   function laEvolucion(M, eq) {
@@ -147,7 +151,7 @@
     return que === 'clasificacion' ? clasificacion(M, o.eq) : que === 'goleadoras' ? goleadoras(M, o.eq) : que === 'evolucion' ? laEvolucion(M, o.eq) : null;
   }
 
-  /** Por WhatsApp: una imagen apaisada con las dos camisetas y un texto que anima. Con su equipo habla ella; sin él, cualquiera. */
+  /** Por WhatsApp: la imagen del partido, en vertical (T1246), y un texto que anima. Con su equipo habla ella; sin él, cualquiera. */
   function invita(M, o) {
     var p = M.partido(o.id), W = M.L.wa, h = p && partido(M, o.id, o.eq);
     if (!p) return null;
@@ -157,201 +161,169 @@
     // Pasado y sin resultado: solo quién y cuándo.
     if (!h) return { img: null, texto: junta([[M.di(W.dos, { A: M.nombreLado(p, 'l'), B: M.nombreLado(p, 'v') })], [p.FECHA ? M.largo(p.FECHA) : '']]) };
     var dos = M.di(W.dos, { A: h.a.n, B: h.b.n }), d = h.donde, sitio = d ? [d.sitio].concat(d.lineas[0] && M.campo(p) && d.lineas[0] !== d.sitio && M.instalacion(p) ? baja(d.lineas[0]) : []).join(', ') : '';
-    var img = { que: 'invita', titulo: h.titulo, a: h.a, b: h.b, medio: h.hora || '', pie: [h.cuando, d ? d.sitio : ''], gris: h.que === 'aviso' };
+    var img = Object.assign({}, h, { duelo: true });
     if (h.que === 'resultado') {
-      img.medio = h.ga + ' - ' + h.gb; img.pie = [h.sub, h.nota || ''];
       var m = h.ga + ' - ' + h.gb, prox = h.eq && M.proximo([h.eq]);
       return { img: img, texto: junta(h.eq ? [[M.di(h.ga > h.gb ? W.ganado : h.ga < h.gb ? W.perdido : W.empatado, { M: m, X: h.b.n }), prox ? W.proximo : '']] : [[h.a.n + ' ' + m + ' ' + h.b.n, h.nota]]) };
     }
     if (h.que === 'aviso') {
-      if (h.dice) { img.medio = ''; img.pie = [h.dice, '']; }
       return { img: img, texto: junta([[h.titulo + ': ' + dos], h.dice ? [h.antes, h.dice] : [dia(h.cuando, h.hora), sitio]]) };
     }
-    if (!h.eq) img.titulo = W.vienes;
     return { img: img, texto: junta([h.eq ? [h.titulo + '. ' + W.animar, M.di(W.contra, { X: h.b.n })] : [W.vienesA, dos], [dia(h.cuando, h.hora), sitio]]) };
   }
 
-  /* ======================= cómo se ve ======================= */
+  /* ======================= cómo se ve (T1246) ======================= */
 
-  var U = 10, IZ = 8, DE = 100, ANCHO = 92; // en líneas: los márgenes y lo que queda en medio
-  var AZ = '#020252', LIMA = '#EAFF59', SUAVE = '#D3D6EC', RAYA = '#3A3A90', BLANCO = '#FFFFFF', GRIS = '#4A4D5A';
-  var TIT = 'Montserrat, sans-serif', TEX = 'Poppins, sans-serif', ROT = '"Permanent Marker", cursive';
+  // En píxeles. El texto va arriba y las camisetas, de cerca, salen por el borde de abajo. El rotulador, solo para una victoria y
+  // para el lema. Y: donde empieza lo que se ve (Instagram tapa lo de arriba en una historia); T, el texto; S, el cuello.
+  var AZ = '#020252', HAZ = '#15155C', LIMA = '#EAFF59', BL = '#FFFFFF', SU = '#C9CDEB', GR = '#C4C7D1', SIN = '#D3D6EC';
+  var MON = 'Montserrat, sans-serif', ROT = '"Permanent Marker", cursive', IZ = 72, DE = 1008, ANCHO = 936;
+  var MEDIDAS = { historia: [1080, 1920, 245, 335, 1036], publicacion: [1080, 1350, 0, 28, 650], enlace: [1200, 630, 0, 0, 0] };
   var AQUI = raiz && document.currentScript ? document.currentScript.src.replace(/[^/]*$/, '') : '';
-  var c = null, TELA = raiz && raiz.KN_TELA;
+  var c = null, W = 0, H1 = 0, Y = 0, T = 0, S = 0, LOGO = null, TELA = raiz && raiz.KN_TELA, KC = raiz && raiz.KN_CAMISETA;
 
-  function letra(tam, peso, fam) { c.font = (peso || 600) + ' ' + tam * U + 'px ' + (fam || TEX); }
-  function mide(t, tam, peso, fam) { letra(tam, peso, fam); return c.measureText(t).width / U; }
-  /** Un texto que no pasa de max: primero se encoge (hasta min) y, si ni así, se corta con «…». arriba: donde empieza su línea. */
-  function pon(t, x, arriba, tam, o) {
-    o = o || {}; t = String(t == null ? '' : t);
-    var max = o.max || ANCHO, min = o.min || tam * .7, w = mide(t, tam, o.peso, o.fam);
-    if (w > max) { tam = Math.max(min, tam * max / w * .995); var u = t; while (u.length > 1 && mide(t, tam, o.peso, o.fam) > max * 1.005) { u = u.slice(0, -1); t = u.replace(/\s+$/, '') + '…'; } }
-    letra(tam, o.peso, o.fam);
-    c.fillStyle = o.color || BLANCO; c.textAlign = o.al || 'left'; c.textBaseline = 'alphabetic';
-    c.fillText(t, x * U, (arriba + (o.tamBase || tam) * .86) * U);
-    return mide(t, tam, o.peso, o.fam);
+  function letra(n, peso, fam) { c.font = (peso || 600) + ' ' + n + 'px ' + (fam || MON); }
+  function mide(t, n, peso, fam) { letra(n, peso, fam); return c.measureText(t).width; }
+  /** El tamaño con el que t cabe en max. */
+  function cabe(t, n, max, peso, fam) { var w = mide(t, n, peso, fam); return w > max ? n * max / w : n; }
+  /** Un texto con su base en y. o: { peso, fam, al }. Devuelve lo que ocupa de ancho. */
+  function pon(t, x, y, n, col, o) { o = o || {}; letra(n, o.peso, o.fam); c.fillStyle = col; c.textAlign = o.al || 'left'; c.textBaseline = 'alphabetic'; c.fillText(t, x, y); return c.measureText(t).width; }
+  function poli(ps, col) { c.fillStyle = col; c.beginPath(); ps.forEach(function (p, i) { c[i ? 'lineTo' : 'moveTo'](p[0] * W, p[1] * H1); }); c.fill(); }
+  /** El fondo de la portada de la web: azul con sus dos haces; en gris, lo que no se juega. */
+  function fondo(g) { c.fillStyle = g ? '#25262F' : AZ; c.fillRect(0, 0, W, H1); var h = g ? '#30313C' : HAZ; poli([[.1, 0], [.3, 0], [.06, 1], [-.12, 1]], h); poli([[.52, 0], [1.02, 0], [.72, 1], [.2, 1]], h); }
+  function marca(x, y, w) { if (LOGO) c.drawImage(LOGO, x, y, w, w * 225.03 / 1940.44); else pon('KONAMIGAS', x, y + w * .116, w * .14, BL, { peso: 800 }); }
+  function colorDe(o) { return KC.color(o && o.hex) || SIN; }
+  function gris(h) { var l = [1, 3, 5].reduce(function (n, i, k) { return n + parseInt(h.slice(i, i + 2), 16) * [.299, .587, .114][k]; }, 0), v = Math.round(62 + l * .5).toString(16).padStart(2, '0'); return '#' + v + v + v; }
+  /** Una camiseta de cerca, con la luz por un lado para que la tela tenga cuerpo. dorsal: por detrás ('' sin número); undefined, por delante. */
+  function cam(o, x, y, w, dorsal, g, izq) {
+    var hex = colorDe(o), q = { hex: g ? gris(hex) : hex, tinta: o && o.tinta, corte: 'entera' }, h = Math.ceil(w * 516 / 560), l = document.createElement('canvas'), k = l.getContext('2d');
+    if (dorsal !== undefined) q.dorsal = String(dorsal);
+    l.width = Math.ceil(w); l.height = h; TELA.pintar(k, q, 0, 0, w);
+    k.globalCompositeOperation = 'source-atop';
+    var luz = k.createLinearGradient(izq ? w : 0, 0, izq ? 0 : w, h * .5);
+    luz.addColorStop(0, 'rgba(255,255,255,.10)'); luz.addColorStop(.45, 'rgba(2,2,40,0)'); luz.addColorStop(1, 'rgba(2,2,40,.42)');
+    k.fillStyle = luz; k.fillRect(0, 0, w, h);
+    c.save(); c.shadowColor = 'rgba(0,0,20,.45)'; c.shadowBlur = 50; c.shadowOffsetY = 14; c.drawImage(l, x, y); c.restore();
+    l.width = l.height = 0; // el iPhone no suelta la memoria de un canvas hasta que se vacía
   }
-  /** Un nombre en una o dos líneas; o.abajo: arriba es donde acaba. Devuelve lo que ocupa. */
-  function nombre(t, x, arriba, tam, o) {
-    o = Object.assign({ peso: 800, fam: TIT }, o);
-    var max = o.max || ANCHO, ls = [t], ps = String(t).split(/\s+/);
-    if (mide(t, tam, o.peso, o.fam) > max && ps.length > 1) {
-      // Partido por donde las dos líneas queden más iguales.
-      ls = ps.slice(1).map(function (z, i) { return [ps.slice(0, i + 1).join(' '), ps.slice(i + 1).join(' ')]; })
-        .sort(function (a, b) { var m = function (q) { return Math.max(mide(q[0], tam, o.peso, o.fam), mide(q[1], tam, o.peso, o.fam)); }; return m(a) - m(b); })[0];
-      var mayor = Math.max(mide(ls[0], tam, o.peso, o.fam), mide(ls[1], tam, o.peso, o.fam));
-      if (mayor > max) tam = Math.max(tam * .5, tam * max / mayor * .995); // las dos líneas, con la misma letra
-    }
-    var alto = ls.length * tam * 1.1, y = o.abajo ? arriba - alto : o.medio ? arriba - alto / 2 : arriba;
-    ls.forEach(function (l, i) { pon(l, x, y + i * tam * 1.1, tam, Object.assign({}, o, { max: max, min: ls.length > 1 ? tam : tam * .6 })); });
-    return alto;
+  /** El titular: una línea grande y, debajo, la que la completa. y: la base de la primera. Devuelve la base de la última. */
+  function titular(t, r, y, n) { n = cabe(t, n, ANCHO, 800); pon(t, IZ, y, n, BL, { peso: 800 }); if (!r) return y; var q = cabe(r, 48, ANCHO, 700); pon(r, IZ, y + 26 + q, q, BL, { peso: 700 }); return y + 26 + q; }
+  /** A rotulador: solo «¡Ganamos!» y el lema. */
+  function rotulo(t, x, y, n, al) { c.save(); c.translate(x, y); c.rotate(-.04); pon(t, 0, 0, n, LIMA, { peso: 400, fam: ROT, al: al }); c.restore(); }
+  function linea(t, y, col) { if (t) pon(t, IZ, y, cabe(t, 36, ANCHO), col || SU); }
+  /** Las goleadoras, en una o dos líneas legibles; las que no caben, contadas al final. */
+  function lista2(gs, yMas, y) {
+    var ls, n = gs.length + 1, pon1 = function (x) { var u = ls.length - 1, t = ls[u] ? ls[u] + ' ' + x : x; if (ls[u] && mide(t, 36) > ANCHO) ls.push(x); else ls[u] = t; };
+    do {
+      n--; ls = [''];
+      gs.slice(0, n).forEach(function (j, i) { pon1(j.n + ' ' + j.goles + (i < n - 1 ? ',' : '')); });
+      if (n < gs.length) pon1(yMas[gs.length - n - 1]);
+    } while (ls.length > 2 && n > 1);
+    ls.slice(0, 2).forEach(function (t, i) { linea(t, y + i * 46); });
   }
-  function caja(x, y, w, h, color) { c.fillStyle = color; c.fillRect(x * U, y * U, w * U, h * U); }
-  function raya(x, y, w) { caja(x, y, w, .2, RAYA); }
-  function bola(x, y, r, color) { c.fillStyle = color; c.beginPath(); c.arc(x * U, y * U, r * U, 0, Math.PI * 2); c.fill(); }
-  function trazo(d, x, y, s, color) { c.save(); c.translate(x * U, y * U); c.scale(s * U, s * U); c.fillStyle = color; c.fill(new Path2D(d), 'evenodd'); c.restore(); }
-  function cam(o, x, y, w, gris) { return TELA.pintar(c, gris ? Object.assign({ apagada: true }, o) : o, x * U, y * U, w * U) / U; }
-  var FLECHA = 'M10 2l8 9h-5v7H7v-7H2z', SITIO = 'M12 0C5.4 0 0 5.3 0 11.9 0 20.4 12 30 12 30s12-9.6 12-18.1C24 5.3 18.6 0 12 0Zm0 16.5a4.7 4.7 0 1 1 0-9.4 4.7 4.7 0 0 1 0 9.4Z';
-
-  function cabecera(h, logo, gris) {
-    caja(0, 0, 108, 192, gris ? GRIS : AZ);
-    c.save(); c.globalAlpha = .08; TELA.logoK(c, -44 * U, -6 * U, 204 * U / 842, BLANCO); c.restore();
-    if (logo) c.drawImage(logo, IZ * U, 26 * U, 50 * U, 50 * U * 225.03 / 1940.44); else pon('KONAMIGAS', IZ, 26, 6, { peso: 800, fam: TIT });
-    pon('@konamigasbarcelona', DE, 26, 2.7, { al: 'right', peso: 500, color: gris ? '#E3E4EA' : SUAVE });
-    pon('app.konamigas.com', DE, 29.6, 2.7, { al: 'right', peso: 500, color: gris ? '#E3E4EA' : SUAVE });
-    pon(h.titulo, IZ, 40, 13.5, { peso: 400, fam: ROT, color: gris ? BLANCO : LIMA, min: 6, tamBase: 12.5, max: ANCHO - 2 });
-    if (h.sub) pon(h.sub, IZ, 54, 4.2, { peso: 500, color: gris ? '#E3E4EA' : SUAVE });
+  /** «Lunes, Oro, jornada 10» → «Lunes Oro, jornada 10». */
+  function deLiga(t) { return String(t || '').replace(/^([^,\s]+), /, '$1 '); }
+  function pista(h) { return h.donde && h.donde.lineas[0] || ''; }
+  function cuandoEs(h) { return [h.cuando, h.hora].filter(Boolean).join(', '); }
+  /** Arriba, el logo y dónde encontrarnos. */
+  function base(g) { fondo(g); marca(IZ, Y + 72, 300); pon('app.konamigas.com', DE, Y + 88, 30, g ? GR : SU, { al: 'right' }); pon('@konamigasbarcelona', DE, Y + 128, 30, g ? GR : SU, { al: 'right' }); }
+  /** Un nombre largo, en dos líneas lo más iguales posible. */
+  function dos(t, n, max) {
+    var ps = String(t).split(/\s+/);
+    if (ps.length < 2 || mide(t, n, 800) <= max) return [String(t)];
+    return ps.slice(1).map(function (z, i) { return [ps.slice(0, i + 1).join(' '), ps.slice(i + 1).join(' ')]; })
+      .sort(function (a, b) { var m = function (q) { return Math.max(mide(q[0], n, 800), mide(q[1], n, 800)); }; return m(a) - m(b); })[0];
   }
-  function cuandoDonde(h, y, gris) {
-    if (h.hora) pon(h.hora, DE, y, 5.4, { al: 'right' });
-    pon(h.cuando, IZ, y, 5.4, { max: h.hora ? 74 : ANCHO });
-    if (!h.donde) return;
-    var n = h.donde.lineas.length, alto = 13.2 + n * 5, col = gris ? '#E3E4EA' : SUAVE;
-    if (!n) alto = 14;
-    y += 8.5;
-    caja(IZ, y, ANCHO, alto, gris ? '#5B5E6B' : '#1E1E78');
-    trazo(SITIO, IZ + 4, y + (alto - 11.25) / 2, 9 / 24, BLANCO);
-    pon(h.donde.sitio, IZ + 17, y + 3.6, 5.8, { peso: 700, fam: TIT, color: BLANCO, max: 72 });
-    h.donde.lineas.forEach(function (l, i) { pon(l, IZ + 17, y + 11.8 + i * 5, 3.9, { peso: 500, color: col, max: 72 }); });
-  }
-  /** Tu camiseta grande delante y la del rival detrás, con los nombres debajo (acaban en la línea y + 63). */
-  function dupla(h, y, gris) {
-    cam(h.b.cam, 46, y + 13, 54, gris); cam(h.a.cam, 4, y, 66, gris);
-    nombre(h.a.n, IZ, y + 63, 8.4, { max: 54, abajo: true });
-    var alto = nombre(h.b.n, DE, y + 63, 4.8, { max: 32, al: 'right', abajo: true });
-    pon(h.contra, DE, y + 63 - alto - 5.6, 4.2, { al: 'right', peso: 500, color: gris ? '#E3E4EA' : SUAVE });
-  }
-  function duo(h, y, gris) {
-    [[h.a, IZ], [h.b, 56]].forEach(function (l) { cam(l[0].cam, l[1], y, 44, gris); nombre(l[0].n, l[1] + 22, y + 27.5, 6.4, { max: 44, al: 'center' }); });
+  /** Las dos camisetas, una junto a otra y cortadas por los bordes, con su nombre encima. */
+  function pareja(h, da, db, g) {
+    cam(h.b.cam, 384, S, 1000, db, g); cam(h.a.cam, -304, S, 1000, da, g, true);
+    var ls = [dos(h.a.n, 50, 440), dos(h.b.n, 50, 440)], n = Math.min.apply(null, ls[0].concat(ls[1]).map(function (t) { return cabe(t, 50, 440, 800); }));
+    ls.forEach(function (l, i) { l.forEach(function (t, k) { pon(t, i ? DE : IZ, S - 34 - (l.length - 1 - k) * n * 1.1, n, BL, { peso: 800, al: i ? 'right' : 'left' }); }); });
   }
 
   var V = {
-    partido: function (h) { if (h.eq) dupla(h, 60); else duo(h, 64); cuandoDonde(h, h.eq ? 127 : 122); },
-    aviso: function (h) {
-      if (h.eq) dupla(h, 60, true); else duo(h, 66, true);
-      var y = h.eq ? 126 : 118, w = pon(h.antes, IZ, h.donde || !h.dice ? y : y + 6, 4.3, { peso: 500, color: '#E3E4EA' });
-      caja(IZ, (h.donde || !h.dice ? y : y + 6) + 2.4, w, .45, '#E3E4EA');
-      if (h.dice) pon(h.dice, IZ, y + 14, 5.8, { peso: 800, fam: TIT }); else cuandoDonde(h, y + 5.8, true);
-    },
-    resultado: function (h) {
-      var con = h.goles && h.goles.length, k = con ? 1 : 1.08, y = con ? 60 : 64, a = h.eq ? 26 * k : 22, b = h.eq ? 16 * k : 22, m = IZ + 32 * k + 4;
-      var g = function (n, arr, t, col) { return pon(n, DE, arr, t, { al: 'right', peso: 800, fam: TIT, color: col, tamBase: t }); };
-      var alto = 18 * k, wa = g(h.ga, y + (alto - a * .74) / 2 - a * .12, a, h.eq ? LIMA : BLANCO);
-      cam(h.a.cam, IZ, y, 32 * k); nombre(h.a.n, m, y + alto / 2, 5.4, { max: DE - wa - 3 - m, medio: true });
-      var y2 = y + alto + 3.5 * k, ab = h.eq ? 11.5 * k : alto; raya(IZ, y2, ANCHO); y2 += 3.5 * k;
-      var wb = g(h.gb, y2 + (ab - b * .74) / 2 - b * .12, b, BLANCO);
-      cam(h.b.cam, IZ, y2, h.eq ? 19 * k : 32 * k); nombre(h.b.n, m, y2 + ab / 2, 4.8, { max: DE - wb - 3 - m, medio: true, peso: h.eq ? 600 : 800, fam: h.eq ? TEX : TIT });
-      var fin = y2 + ab;
-      if (h.nota) { pon(h.nota, IZ, fin + 5, 5); fin += 9; }
-      if (con) {
-        var js = h.goles.slice(0, 5), n = Math.max(3, js.length), w = Math.min(28, (ANCHO - (n - 1) * 4) / n), x0 = IZ, yg = h.nota ? 114 : 109;
-        js.forEach(function (j, i) {
-          var x = x0 + i * (w + (ANCHO - n * w) / (n - 1)), al = cam(j.cam, x, yg, w), r = 1.5, van = Math.min(j.goles, 5);
-          pon(j.n, x + w / 2, yg + al + 1.2, 4.2, { al: 'center', max: w + 3, min: 2.8 });
-          if (j.goles > 5) pon('× ' + j.goles, x + w / 2, yg + al + 6.6, 4.4, { al: 'center', color: LIMA });
-          else for (var z = 0; z < van; z++) bola(x + w / 2 + (z - (van - 1) / 2) * 4, yg + al + 8.4, r, LIMA);
-        });
-        if (h.yMas) pon(h.yMas, DE, yg + 30, 4.2, { al: 'right', peso: 500, color: SUAVE });
+    /** Con su equipo, su camiseta y contra quién; para invitar (h.duelo) o sin equipo, las dos. */
+    partido: function (h) {
+      base();
+      if (h.eq && !h.duelo) {
+        cam(h.a.cam, -35, S - 30, 1150, undefined, false, true);
+        var b = titular(h.a.n, h.contra + ' ' + h.b.n, T + 268, 132);
+        if (h.donde) { var n = cabe(h.donde.sitio, 48, ANCHO, 800); pon(h.donde.sitio, IZ, b + 88, n, BL, { peso: 800 }); b += 54; }
+        return linea([cuandoEs(h), h.donde ? baja(pista(h)) : deLiga(h.sub)].filter(Boolean).join(', '), b + 88);
       }
-      if (h.sube) { var ys = con ? 146 : 134; caja(IZ, ys, ANCHO, 11.4, LIMA); trazo(FLECHA, IZ + 4, ys + 3.2, .25, AZ); pon(h.sube, IZ + 12, ys + 3.2, 5, { color: AZ, max: 76 }); }
+      pareja(h);
+      linea([pista(h), deLiga(h.sub)].filter(Boolean).join('. '), titular(h.donde ? h.donde.sitio : h.titulo, cuandoEs(h), T + 258, 104) + 58);
+    },
+    aviso: function (h) {
+      var g = !!h.dice; base(g); pareja(h, undefined, undefined, g);
+      var b = titular(h.titulo, h.dice || cuandoEs(h), T + 258, 112);
+      linea(g ? deLiga(h.sub) : [h.donde && h.donde.sitio, baja(pista(h))].filter(Boolean).join(', '), b + 58, g ? GR : SU);
+      if (!g) linea(h.era, b + 104);
+    },
+    /** Los goles, en la espalda como un dorsal, y escritos arriba para que nadie los confunda. */
+    resultado: function (h) {
+      base(); pareja(h, h.ga, h.gb);
+      var m = h.ga + '-' + h.gb, b;
+      if (h.victoria) { rotulo(h.titulo, IZ, T + 262, cabe(h.titulo, 116, ANCHO - 20, 400, ROT)); var t = [m, h.sube || h.nota].filter(Boolean).join('. '); b = T + 348; pon(t, IZ, b, cabe(t, 56, ANCHO, 800), BL, { peso: 800 }); }
+      else b = titular(h.titulo + ', ' + m, h.nota || h.sube || h.gana || '', T + 258, 112);
+      if ((h.goles || []).length) lista2(h.goles, h.yMas, b + 58); else linea(deLiga(h.sub), b + 58);
     },
     clasificacion: function (h) {
-      pon(h.puesto, IZ, 60, h.antes ? 19 : 24, { peso: 800, fam: TIT, color: LIMA, max: 50 });
-      if (h.antes) { trazo(FLECHA, IZ, 78.4, .25, LIMA); pon(h.antes, IZ + 6.5, 78.6, 4.2); }
-      cam(h.cam, 62, 60, 38);
-      var n = h.filas.length, a = Math.min(8, 66 / n), t = Math.min(4.2, a * .56), y = 92, cols = [79, 90, DE - 1.5];
-      h.th.forEach(function (x, i) { pon(x, cols[i], 87, 3.2, { al: 'right', peso: 500, color: SUAVE }); });
+      base(); titular(h.nombre, h.dicho, Y + 290, 112); linea(deLiga(h.sub), Y + 422);
+      var n = h.filas.length, F = Math.min(88, 740 / n), y0 = Y + 524, tam = Math.min(38, F * .6);
       h.filas.forEach(function (f, i) {
-        var yy = y + i * a, col = f.mio ? AZ : BLANCO, tt = f.mio ? t * 1.12 : t, ar = yy + (a - tt) / 2, o = { color: col, peso: f.mio ? 600 : 500 };
-        if (f.mio) caja(IZ, yy, ANCHO, a, LIMA); else raya(IZ, yy + a - .1, ANCHO);
-        pon(f.pos, IZ + 5.5, ar, tt, Object.assign({ al: 'right' }, o, f.mio ? {} : { color: SUAVE }));
-        pon(f.n, IZ + 8, ar, tt, Object.assign({ max: 55, min: tt * .85 }, o));
-        [f.pj, f.dg, f.pts].forEach(function (x, k) { pon(x, cols[k], ar, tt, Object.assign({ al: 'right' }, o, k === 2 ? { peso: 600 } : {})); });
+        var y = y0 + i * F, t = y + F / 2 + tam * .36, k = f.mio ? AZ : BL;
+        if (f.mio) { c.fillStyle = BL; c.fillRect(48, y, 984, F); }
+        pon(f.pos, IZ, t, tam, f.mio ? AZ : SU, { peso: 800 }); mini(f.cam, 138, y + F / 2, Math.min(54, F * .84), f.mio);
+        pon(f.n, 218, t, cabe(f.n, tam, 680, f.mio ? 800 : 600), k, { peso: f.mio ? 800 : 600 }); pon(f.pts, DE, t, tam, k, { peso: 800, al: 'right' });
       });
+      pon(h.puntos, DE, y0 - 16, 36, SU, { al: 'right' });
     },
     goleadoras: function (h) {
-      var sitio = [[IZ + 30.4, 31.2, 35, 20], [IZ, 28.4, 25, 12], [IZ + 63.6, 28.4, 20, 10]], suelo = 124;
-      h.podio.forEach(function (j, i) {
-        var s = sitio[i], top = suelo - s[2], al = s[1] * 356 / 560, m = s[0] + s[1] / 2;
-        cam(j.cam, s[0], top - al - 8.5, s[1]);
-        pon(j.n, m, top - 7, 4.6, { al: 'center', peso: 800, fam: TIT, max: s[1] + 1, min: 3 });
-        caja(s[0], top, s[1], s[2], i ? BLANCO : LIMA);
-        var alto = s[3] * .74 + 5; pon(j.goles, m, top + (s[2] - alto) / 2 - s[3] * .12, s[3], { al: 'center', peso: 800, fam: TIT, color: AZ, max: s[1] - 2 });
-        pon(j.dice, m, top + (s[2] + alto) / 2 - 3.8, 3.6, { al: 'center', color: AZ });
-      });
-      if (!h.mas.length) return;
-      pon(h.tambien, IZ, 127.5, 4.2, { peso: 500, color: SUAVE });
-      if (h.mas.length < 3) {
-        h.mas.forEach(function (j, i) { var y = 134 + i * 11; raya(IZ, y, ANCHO); cam(j.cam, IZ, y + 1.6, 13); pon(j.n, IZ + 16, y + 3.4, 4.8, { max: 60 }); pon(j.goles, DE, y + 3.4, 4.8, { al: 'right' }); });
-        return;
-      }
-      var xs = h.mas.concat(h.resto ? [{ n: h.resto, goles: '' }] : []);
-      xs.forEach(function (j, i) { var x = IZ + (i % 2) * 49, y = 134 + Math.floor(i / 2) * 6; raya(x, y, 43); pon(j.n, x, y + 1.3, 4, { max: 35 }); pon(j.goles, x + 43, y + 1.3, 4, { al: 'right' }); });
-    },
-    evolucion: function (h) {
-      var ps = h.puntos, n = Math.max(h.n, 2), x0 = IZ + 5, x1 = DE - 5, y0 = 72, y1 = 124, X = function (i) { return x0 + i * (x1 - x0) / (ps.length - 1); }, Y = function (p) { return y0 + (p - 1) * (y1 - y0) / (n - 1); }, u = ps.length - 1;
-      for (var p = 1; p <= n; p++) raya(IZ, Y(p) - .1, ANCHO);
-      c.strokeStyle = LIMA; c.lineWidth = 1.2 * U; c.lineJoin = 'round'; c.beginPath();
-      ps.forEach(function (q, i) { c[i ? 'lineTo' : 'moveTo'](X(i) * U, Y(q.pos) * U); }); c.stroke();
-      ps.forEach(function (q, i) { if (i < u) bola(X(i), Y(q.pos), ps.length > 14 ? 1 : 1.5, LIMA); });
-      bola(X(u), Y(ps[u].pos), 4.4, LIMA);
-      pon(h.fin, X(u), Y(ps[u].pos) - 2.2, 4.2, { al: 'center', peso: 800, fam: TIT, color: AZ, max: 7.6 });
-      pon(h.ini, X(0), Y(ps[0].pos) + (ps[0].pos === 1 || (ps[1].pos < ps[0].pos && ps[0].pos < n) ? 2.6 : -7), 4.2, { al: 'center', peso: 800, fam: TIT });
-      var cada = Math.ceil(ps.length / 9);
-      ps.forEach(function (q, i) { if ((u - i) % cada === 0) pon(h.j + q.j, X(i), 129, 3.4, { al: 'center', peso: 500, color: SUAVE }); });
-      h.racha.forEach(function (r, i) {
-        var x = IZ + i * 12;
-        if (r.r === 'G') caja(x, 140, 10, 10, LIMA); else if (r.r === 'P') caja(x, 140, 10, 10, BLANCO); else { c.strokeStyle = BLANCO; c.lineWidth = .4 * U; c.strokeRect((x + .2) * U, 140.2 * U, 9.6 * U, 9.6 * U); }
-        pon(r.t, x + 5, 142.6, 5, { al: 'center', peso: 800, fam: TIT, color: r.r === 'E' ? BLANCO : AZ });
-      });
-      if (h.racha.length) pon(h.ultimos, IZ + h.racha.length * 12 + 1, 143, 4, { peso: 500, color: SUAVE, max: ANCHO - h.racha.length * 12 - 1 });
+      base(); var j = h.podio[0]; cam(j.cam, 15, S + 30, 1050, j.cam.dorsal || '', false, true);
+      var b = titular(j.n, h.dicho, T + 258, 120);
+      h.podio.slice(1).concat(h.mas).slice(0, 3).forEach(function (x, i) { var y = b + 78 + i * 56; pon(x.n, IZ, y, cabe(x.n, 40, 780, 700), BL, { peso: 700 }); pon(x.goles, DE, y, 40, BL, { peso: 800, al: 'right' }); });
     },
     temporada: function (h) {
-      cam(h.cam, IZ, 58, 46); var al = nombre(h.n, 59, 66, 7.4, { max: 41 }); nombre(h.de, 59, 67.5 + al, 4.2, { max: 41, peso: 500, fam: TEX, color: SUAVE });
-      var ps = h.partidos, n = ps.length, hueco = n > 10 ? 1.4 : 2, w = Math.min(9.8, (ANCHO - (n - 1) * hueco) / n), base = 122;
-      ps.forEach(function (p, i) {
-        var x = IZ + i * (w + hueco), max = Math.max.apply(null, ps.map(function (q) { return q.goles; })), d = Math.min(w, 26 / max - 1);
-        if (!p.goles) caja(x, base - .6, w, .6, '#5B5FAE');
-        for (var g = 0; g < p.goles; g++) bola(x + w / 2, base - d / 2 - g * (d + 1), d / 2, LIMA);
-        if (p.j && (n < 11 || (n - 1 - i) % 2 === 0)) pon(p.j, x + w / 2, base + 2, 3.2, { al: 'center', peso: 500, color: SUAVE, max: w + 3 });
+      base(); cam(h.cam, 15, S, 1050, h.cam.dorsal || '', false, true);
+      linea(h.de, titular(h.n, h.total + ' ' + h.dice, T + 272, 140) + 60);
+    },
+    /** Su puesto, jornada a jornada, con los últimos cinco resultados debajo. */
+    evolucion: function (h) {
+      base(); titular(h.titulo, h.sub, Y + 290, 104);
+      var ps = h.puntos, n = Math.max(h.n, 2), u = ps.length - 1, x0 = IZ + 110, x1 = DE - 50, y0 = Y + 490, y1 = Y + 960;
+      var X = function (i) { return x0 + i * (x1 - x0) / u; }, P = function (p) { return y0 + (p - 1) * (y1 - y0) / (n - 1); };
+      for (var p = 1; p <= n; p++) { c.fillStyle = 'rgba(255,255,255,.16)'; c.fillRect(x0, P(p) - 1, DE - x0, 2); }
+      c.strokeStyle = BL; c.lineWidth = 10; c.lineJoin = 'round'; c.beginPath(); ps.forEach(function (q, i) { c[i ? 'lineTo' : 'moveTo'](X(i), P(q.pos)); }); c.stroke();
+      c.fillStyle = BL; ps.forEach(function (q, i) { if (i < u) { c.beginPath(); c.arc(X(i), P(q.pos), ps.length > 14 ? 9 : 13, 0, 7); c.fill(); } });
+      c.fillStyle = LIMA; c.beginPath(); c.arc(X(u), P(ps[u].pos), 46, 0, 7); c.fill();
+      pon(h.fin, X(u), P(ps[u].pos) + 14, cabe(h.fin, 40, 76, 800), AZ, { peso: 800, al: 'center' });
+      pon(h.ini, X(0) - 30, P(ps[0].pos) + 14, 40, BL, { peso: 800, al: 'right' });
+      var cada = Math.ceil(ps.length / 9); ps.forEach(function (q, i) { if ((u - i) % cada === 0) pon(h.j + q.j, X(i), Y + 1052, 34, SU, { al: 'center' }); });
+      h.racha.forEach(function (q, i) {
+        var x = IZ + i * 104, y = Y + 1120, e = q.r === 'E'; if (e) { c.strokeStyle = BL; c.lineWidth = 4; c.strokeRect(x + 2, y + 2, 84, 84); } else { c.fillStyle = q.r === 'G' ? LIMA : BL; c.fillRect(x, y, 88, 88); }
+        pon(q.t, x + 44, y + 61, 48, e ? BL : AZ, { peso: 800, al: 'center' });
       });
-      var a = pon(h.total, IZ, 134, 20, { peso: 800, fam: TIT, color: LIMA, max: 40 });
-      pon(h.dice, IZ + a + 3, 145.8, 5.4, { max: ANCHO - a - 3 });
+      if (h.racha.length) { var xr = IZ + h.racha.length * 104 + 12; pon(h.ultimos, xr, Y + 1176, cabe(h.ultimos, 36, DE - xr), SU); }
+    },
+    /**
+     * La miniatura de un enlace (1200 × 630): lo que dice, en el centro, que WhatsApp a veces la recorta en un cuadrado.
+     * h: { ls: [una o dos líneas], liga, lema, a, b (las camisetas), gris }. Las hace herramientas/enlaces-konamigas.js.
+     */
+    enlace: function (h) {
+      fondo(h.gris); cam(h.b, 912, 60, 700, '', h.gris); cam(h.a, -412, 60, 700, '', h.gris, true); marca(490, 92, 220);
+      var pc = function (t, y, n, col) { pon(t, 600, y, n, col, { peso: 800, al: 'center' }); }, k = h.ls.length;
+      if (h.lema) { pc(h.ls[0], 345, cabe(h.ls[0], 130, 540, 800), BL); return rotulo(h.ls[1], 600, 435, cabe(h.ls[1], 104, 520, 400, ROT), 'center'); }
+      var m = Math.min.apply(null, h.ls.map(function (t) { return cabe(t, 112, 540, 800); })), y = (h.liga ? 318 : 340) - (k - 2) * m * .54;
+      h.ls.forEach(function (t, i) { pc(t, y + i * m * 1.06, m, BL); });
+      if (h.liga) pc(h.liga, y + (k - 1) * m * 1.06 + 88, cabe(h.liga, 56, 540, 800), LIMA);
     }
   };
-
-  /** Lo de WhatsApp, apaisado (1200 × 960): las dos camisetas enfrentadas y, en medio, la hora o el marcador. */
-  function apaisada(h, logo) {
-    var gris = h.gris, col = gris ? '#E3E4EA' : SUAVE;
-    caja(0, 0, 120, 96, gris ? GRIS : AZ);
-    c.save(); c.globalAlpha = .08; TELA.logoK(c, -30 * U, -20 * U, 150 * U / 842, BLANCO); c.restore();
-    if (logo) c.drawImage(logo, 6 * U, 6 * U, 46 * U, 46 * U * 225.03 / 1940.44); else pon('KONAMIGAS', 6, 6, 5, { peso: 800, fam: TIT });
-    c.save(); c.translate(6 * U, 24 * U); c.rotate(-.035); c.translate(-6 * U, -24 * U);
-    pon(h.titulo, 6, 15.5, 12.5, { peso: 400, fam: ROT, color: gris ? BLANCO : LIMA, min: 6, tamBase: 12, max: 106 }); c.restore();
-    [[h.a, 4], [h.b, 72]].forEach(function (l) { cam(l[0].cam, l[1], 35, 44, gris); nombre(l[0].n, l[1] + 22, 62.5, 5.6, { max: 44, al: 'center' }); });
-    if (h.medio) pon(h.medio, 60, 43, 9.4, { al: 'center', peso: 800, fam: TIT, max: 23 });
-    pon(h.pie[0], 60, h.pie[1] ? 78.5 : 82, 4.8, { al: 'center', max: 108 });
-    if (h.pie[1]) pon(h.pie[1], 60, 85.5, 4.4, { al: 'center', peso: 500, color: col, max: 108 });
+  /** La camiseta pequeña de una fila, lisa y con la K. */
+  function mini(o, x, y, w, claro) {
+    var s = w / 560, hex = colorDe(o), p = new Path2D(TELA.CUERPO);
+    c.save(); c.translate(x, y - 282 * s); c.scale(s, s); c.fillStyle = hex; c.fill(p); c.strokeStyle = claro ? '#9CA3C7' : 'rgba(255,255,255,.55)'; c.lineWidth = 9; c.stroke(p);
+    TELA.logoK(c, 212, 170, .18, KC.tinta(hex, o && o.tinta)); c.restore();
   }
 
   /** El logotipo, con sus medidas puestas (sin ellas, Firefox no lo dibuja en un canvas). */
@@ -364,15 +336,15 @@
       });
     }).catch(function () { pideLogo = null; return null; })); // sin él, el nombre escrito
   }
-  function dibujar(h) {
-    var todo = JSON.stringify(h), letras = document.fonts && document.fonts.load ? [['800', 'Montserrat'], ['500', 'Poppins'], ['600', 'Poppins'], ['400', '"Permanent Marker"']].map(function (f) { return document.fonts.load(f[0] + ' 40px ' + f[1], todo + 'COOL GIRLS'); }) : [];
+  /** formato: 'historia' (1080 × 1920), 'publicacion' (1080 × 1350, también para WhatsApp) o 'enlace' (1200 × 630). */
+  function dibujar(h, formato) {
+    var f = h.que === 'enlace' ? 'enlace' : formato || 'historia', todo = JSON.stringify(h);
+    var letras = document.fonts && document.fonts.load ? [['600', 'Montserrat'], ['700', 'Montserrat'], ['800', 'Montserrat'], ['400', '"Permanent Marker"']].map(function (x) { return document.fonts.load(x[0] + ' 40px ' + x[1], todo + 'COOL GIRLS'); }) : [];
     return Promise.all([TELA.lista(), logotipo(), Promise.all(letras).catch(function () { /* con la letra del móvil */ })]).then(function (r) {
-      var lienzo = document.createElement('canvas'); var ancha = h.que === 'invita';
-      lienzo.width = ancha ? 1200 : 1080; lienzo.height = ancha ? 960 : 1920;
-      c = lienzo.getContext('2d');
-      if (ancha) { apaisada(h, r[1]); return lienzo; }
-      cabecera(h, r[1], h.que === 'aviso'); V[h.que](h);
-      return lienzo;
+      var l = document.createElement('canvas'), m = MEDIDAS[f];
+      W = l.width = m[0]; H1 = l.height = m[1]; Y = m[2]; T = m[3]; S = m[4]; LOGO = r[1]; c = l.getContext('2d');
+      V[h.que](h);
+      return l;
     });
   }
 

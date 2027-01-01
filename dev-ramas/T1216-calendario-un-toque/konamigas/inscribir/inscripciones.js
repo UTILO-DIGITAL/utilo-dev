@@ -146,6 +146,9 @@
     // T0946 · El equipo sin entrar se confirma con el enlace al correo de la capitana.
     inscripcionesPorConfirmar: ['inscripciones_por_confirmar', ['clave']],
     inscripcionesConfirmar: ['inscripciones_confirmar', ['v']],
+    // T1198 · Sin ligas abiertas, el correo para avisarla; y borrarlo con el enlace de ese correo.
+    inscripcionesAvisadme: ['inscripciones_avisadme', ['v']],
+    inscripcionesBorrarAviso: ['inscripciones_borrar_aviso', ['v']],
     // T0836 · Con la sesión de la capitana que ha entrado con su código (sin ella, la base no deja llamarlas).
     inscripcionesMisEquipos: ['inscripciones_mis_equipos', ['comp', 'web'], true],
     inscripcionesReinscribir: ['inscripciones_reinscribir', ['v'], true],
@@ -474,6 +477,7 @@
     marco(p);
     if (p.autorizar || /[?&]autorizar=/.test(location.search)) return pintarTutor(p); // vacío también: «no es válido», no la portada
     if (p.confirmar || /[?&]confirmar=/.test(location.search)) return pintarConfirmarEquipo(p);
+    if (!p.f && /[?&]borrar=/.test(location.search)) return pintarBorrarAviso(p); // T1198
     if (p.f === 'equipo') return pintarEquipo(p);
     if (p.f === 'jugadora') return pintarJugadora(p);
     if (p.f === 'banco') return pintarBanco(p);
@@ -603,13 +607,66 @@
     }).join('') + '</div>' : '';
   }
 
+  /* ----- T1198 · sin ligas abiertas: deja su correo y la avisamos cuando abra la suya ----- */
+
+  /** Con quién viene (lo tocado) y, ya apuntada, su correo. Dura lo que la página. */
+  var ESP = { g: '', correo: '' };
+  function pintarEspera(caja) {
+    var A = 'portada.avisame.', g = function (id, txt) { return '<button type="button" id="ins-e-' + id + '" data-espera="' + id + '" aria-pressed="' + (ESP.g === id) + '"><span class="ins-dn">' + esc(txt) + TRAZO + '</span></button>'; };
+    caja.innerHTML = '<h2>' + esc(t('portada.cerrado')) + '</h2>' + (ESP.correo
+      ? '<div class="ins-apuntada" role="status"><h3 id="ins-apuntada" tabindex="-1">' + esc(t(A + 'hecho')) + '</h3><p>' + esc(t(A + 'hechoPara')).replace('{E}', '<b>' + esc(ESP.correo) + '</b>') + '</p></div>'
+      : '<p class="ins-para">' + esc(t(A + 'para')) + '</p><form id="ins-form-espera" class="ins-espera" novalidate><h3 id="ins-con">' + esc(t(A + 'quien')) + '</h3>' +
+        '<div class="ins-quienes" role="group" aria-labelledby="ins-con">' + ['amigas', 'mayores', 'empresa'].map(function (x) { return g(x, t('portada.grupos.' + x)[0]); }).join('') + g(SOLA, t('portada.sola')) + '</div>' +
+        '<div class="ins-trampa" aria-hidden="true"><label>Web <input name="web" tabindex="-1" autocomplete="off"></label></div>' +
+        '<label for="ins-e-correo">' + esc(t(A + 'correo')) + '</label><input id="ins-e-correo" name="EMAIL" type="email" inputmode="email" autocomplete="email" maxlength="255" aria-describedby="ins-error">' +
+        '<div id="ins-error"></div><button class="ins-boton lima" type="submit" id="ins-enviar">' + esc(t(A + 'boton')) + '</button>' +
+        '<p class="ins-espera-p">' + esc(t(A + 'solo')) + ' <a href="?f=privacidad" target="_blank" rel="noopener">' + esc(t(A + 'privacidad')) + '</a></p></form>') + proximas();
+    var f = ESP.correo ? null : document.getElementById('ins-form-espera');
+    if (!f) return;
+    f.addEventListener('submit', function (ev) {
+      ev.preventDefault();
+      var v = { GRUPO: ESP.g, EMAIL: valor(f, 'EMAIL'), IDIOMA: LANG, web: valor(f, 'web') };
+      if (!v.GRUPO) return avisar(t(A + 'faltaQuien'));
+      if (!EMAIL.test(v.EMAIL)) { avisar(t(A + 'malCorreo')); document.getElementById('ins-e-correo').focus(); return; }
+      enviar(f, t('general.enviando'), llamar('inscripcionesAvisadme', [v]).then(function () {
+        ESP.correo = v.EMAIL;
+        pintarNoches();
+        document.getElementById('ins-apuntada').focus();
+      }));
+    });
+  }
+  // Con quién viene se marca sin repintar: lo que ya ha escrito en el correo sigue ahí.
+  raiz.addEventListener('click', function (ev) {
+    var b = ev.target.closest && ev.target.closest('[data-espera]');
+    if (!b) return;
+    ESP.g = b.getAttribute('data-espera');
+    [].forEach.call(raiz.querySelectorAll('[data-espera]'), function (x) { x.setAttribute('aria-pressed', x === b ? 'true' : 'false'); x.classList.toggle('ya', x === b); });
+    avisar('');
+  });
+  /** ?borrar=<clave>, desde su correo: pregunta y borra al tocar (abrir el enlace no borra: los correos los abren también robots). */
+  function pintarBorrarAviso(p) {
+    var A = 'portada.avisame.', di = function (k, mas) {
+      raiz.innerHTML = '<section class="ins-elige ins-borrar"><h1 id="ins-borrar" tabindex="-1">' + esc(t(A + k)) + '</h1><p class="ins-para">' + esc(t(A + k + 'Para')) + '</p>' + (mas || '') + '</section>';
+    };
+    di('borrar', '<form id="ins-form" class="ins-espera" novalidate><div id="ins-error"></div><button class="ins-boton lima" type="submit" id="ins-enviar">' + esc(t(A + 'borrarBoton')) + '</button></form>');
+    var f = document.getElementById('ins-form');
+    f.addEventListener('submit', function (ev) {
+      ev.preventDefault();
+      enviar(f, t('general.enviando'), llamar('inscripcionesBorrarAviso', [{ clave: p.borrar || '' }]).then(function (r) {
+        if (r && r.borrado) di('borrado');
+        else di('noEsta', TT.WHATSAPP ? '<div class="ins-solas"><a class="ins-boton lima" href="' + esc(wa(TT.WHATSAPP, '')) + '" target="_blank" rel="noopener">' + esc(t('general.contacto')) + '</a></div>' : '');
+        document.getElementById('ins-borrar').focus();
+      }));
+    });
+  }
+
   /** Lo que cambia al tocar: el grupo, sus noches y la barra. */
   function pintarNoches() {
     var caja = document.getElementById('ins-elige'), barra = document.getElementById('ins-lleva');
     if (!caja || !barra) return;
     var gs = gruposDe(datos.competiciones || []), sola = elec.g === SOLA, g = gs.length && !sola ? grupoVisto(gs) : null;
     if (!gs.length) {
-      caja.innerHTML = '<h2>' + esc(t('portada.cerrado')) + '</h2>' + proximas() + (TT.WHATSAPP ? '<p class="ins-para">' + esc(t('portada.cerradoPara')) + '</p><div class="ins-solas"><a class="ins-boton lima" href="' + esc(wa(TT.WHATSAPP, '')) + '" target="_blank" rel="noopener">' + esc(t('general.contacto')) + '</a></div>' : '');
+      pintarEspera(caja);
       barra.hidden = true; barra.innerHTML = '';
       return;
     }

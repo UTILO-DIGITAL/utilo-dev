@@ -494,6 +494,22 @@ button.ins-noche { cursor: pointer; transition: background .2s, color .2s, trans
 .ins-elige > h2 + .ins-proximas { margin: 24px 0; }
 .ins-proximas p { margin: 8px 0 0; color: var(--color-sobre-menu); }
 .ins-proximas b { display: block; color: var(--color-sobre-principal); }
+/* T1198 · Sin ligas abiertas: deja su correo; y la página para borrarlo */
+.ins-espera { max-width: 560px; }
+.ins-espera h3 { margin: 26px 0 0; color: inherit; font-size: var(--letra-g); }
+.ins-espera .ins-quienes { grid-template-columns: 1fr 1fr; }
+.ins-espera .ins-quienes button { display: block; min-height: 64px; }
+.ins-espera > label { display: block; margin: 24px 0 8px; font-weight: 600; }
+.ins-espera input[type=email] { width: 100%; min-height: 56px; padding: 0 16px; border: 0; border-radius: var(--radio); background: var(--color-superficie); color: var(--color-principal); }
+.ins-espera .ins-boton { width: 100%; margin: 12px 0 0; }
+.ins-espera-p { margin: 12px 0 0; font-size: var(--letra); color: var(--color-sobre-menu); }
+.ins-espera-p a { color: inherit; }
+.ins-apuntada { max-width: 560px; margin-top: 24px; padding: 20px; border-radius: var(--radio); background: var(--color-destacado); color: var(--color-principal); }
+.ins-apuntada h3 { margin: 0; color: inherit; font-size: var(--letra-g); }
+.ins-apuntada p { margin: 6px 0 0; overflow-wrap: anywhere; }
+.ins-apuntada h3:focus, .ins-borrar h1:focus { outline: 0; }
+.ins-borrar { margin: 0; padding-block: 48px 64px; }
+.ins-borrar h1 { margin: 0; color: inherit; font-size: var(--tam-pintada); letter-spacing: -.02em; }
 /* Cómo se hace y las dudas */
 .ins-pasos-p { padding: 56px var(--lado) 0; }
 .ins-pasos-p ol { list-style: none; counter-reset: paso; display: grid; grid-template-columns: repeat(3, 1fr); gap: 32px 48px; margin: 32px 0 0; padding: 0; }
@@ -525,6 +541,7 @@ body:has(.ins-lleva:not([hidden])) .ins-pie { padding-bottom: 120px; }
   .ins-quienes button { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 2px 12px; min-height: 64px; }
   .ins-quienes .ins-debajo { grid-column: 1 / -1; grid-row: 2; margin: 0; }
   .ins-quienes small { margin: 0; text-align: right; }
+  .ins-espera .ins-quienes { grid-template-columns: 1fr; }
   .ins-noches { grid-template-columns: 1fr; gap: 8px; }
   .ins-noche { min-height: 124px; padding: 16px; }
   .ins-noche.es-completo { order: 1; flex-direction: row; align-items: center; min-height: 72px; }

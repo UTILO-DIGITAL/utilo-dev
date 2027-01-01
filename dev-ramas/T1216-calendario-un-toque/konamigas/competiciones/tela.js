@@ -108,5 +108,5 @@
   }
   function color(hex) { return '<i class="co' + (K.color(hex) ? '' : ' co-sin') + '"' + (K.color(hex) ? ' style="background:' + K.color(hex) + '"' : '') + '></i>'; }
 
-  raiz.KN_TELA = { camiseta: camiseta, mini: mini, color: color, pintar: pintar, lista: lista, logoK: logoK };
+  raiz.KN_TELA = { camiseta: camiseta, mini: mini, color: color, pintar: pintar, lista: lista, logoK: logoK, CUERPO: CUERPO };
 })(window);

@@ -62,13 +62,8 @@
       var k = Object.keys(L.fases).filter(function (x) { return llano(x) === llano(s); })[0], n = /^nivel (\d+)$/i.exec(s);
       return k ? L.fases[k] : n ? di(L.nivel, { N: n[1] }) : s === s.toUpperCase() && s.length > 3 ? mayus(s.toLowerCase()) : s;
     }
-    /** Lo que dice el nombre de una liga: { dia (0, domingo), nivel, sede }. «SCS - L: ORO» y «Lunes: ORO» dicen lo mismo (T1191); null si es otro nombre. */
-    function partes(l) {
-      var n = String(l.NOMBRE || l.ID).trim(), c = /^([A-ZÀ-Ý]{2,6}) - ([LMXJVSD])(?:\s*:\s*|\s+|$)(.*)$/.exec(n), d = DIAS.indexOf(llano(l.DIA_SEMANA));
-      if (c) return { dia: d >= 0 ? d : 'DLMXJVS'.indexOf(c[2]), nivel: c[3], sede: c[1] };
-      var m = /^(?:liga del )?(lunes|martes|mi[eé]rcoles|jueves|viernes|s[aá]bado|domingo)\s*[:,]?\s*(.*)$/i.exec(n);
-      return m ? { dia: DIAS.indexOf(llano(m[1])), nivel: m[2], sede: '' } : null;
-    }
+    /** Lo que dice el nombre de una liga (T1191): con direcciones.js, que también hace sus enlaces (T1246). */
+    function partes(l) { return (typeof require === 'function' && typeof module !== 'undefined' ? require('../direcciones.js') : raiz.DIRECCIONES).partesLiga(l); }
     /** Una competición, sin la temporada ni las mayúsculas con que se guarda: { titulo, nota (lo del paréntesis), senior }. */
     function compDe(c) {
       var n = String(c && (c.NOMBRE_COMERCIAL || c.NOMBRE || c.ID) || ''), p, edad;
