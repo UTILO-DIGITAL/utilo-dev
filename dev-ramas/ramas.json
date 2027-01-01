@@ -6774,9 +6774,9 @@
  },
  "bases": {
   "konamigas": {
-   "rama": "T1249-inscripciones-por-liga",
+   "rama": "T1250-goles-iniciales-barra",
    "commit": "50194997",
-   "fecha": "2027-01-01T23:43:15.450Z",
+   "fecha": "2027-01-01T23:45:33.243Z",
    "migraciones": [
     "20261105150000_latido.sql",
     "20261105170000_acceso.sql",
@@ -6975,7 +6975,8 @@
     "20270101200000_mis_datos_inscripcion.sql",
     "20270101210000_avisar_al_abrir.sql",
     "20270101210100_privacidad_avisar_al_abrir.sql",
-    "20270101233000_inscripciones_de_una_liga.sql"
+    "20270101233000_inscripciones_de_una_liga.sql",
+    "20270102003000_goles_no_presentados.sql"
    ]
   },
   "utilo": {
