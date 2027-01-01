@@ -11878,9 +11878,9 @@
    ]
   },
   "utilo": {
-   "rama": "T1222-firmar-uso",
-   "commit": "d5ffeb64",
-   "fecha": "2027-01-01T15:21:20.800Z",
+   "rama": "T1221-codigos-por-correo",
+   "commit": "e5adc43a",
+   "fecha": "2027-01-01T16:05:46.988Z",
    "migraciones": [
     "20261105150000_latido.sql",
     "20261105170000_acceso.sql",
@@ -11971,7 +11971,9 @@
     "20261231170000_seguridad.sql",
     "20261231180000_seguridad_analisis.sql",
     "20270101130000_uso_pase.sql",
-    "20270101130200_uso_firmado.sql"
+    "20270101130200_uso_firmado.sql",
+    "20270101170000_codigos_cerrados.sql",
+    "20270101170100_al_dia_sin_contar.sql"
    ]
   },
   "telas": {
