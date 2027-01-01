@@ -169,7 +169,7 @@ window.NUCLEO_MONTAJE = {
    "titulo": "Economía",
    "icono": "<path d=\"M17.5 6.2A7 7 0 1 0 17.5 17.8\"/><path d=\"M4.5 10.5h9M4.5 13.5h9\"/>",
    "web": "konamigas/secciones/finanzas.js",
-   "version": "e54771d413",
+   "version": "3265cd9348",
    "perfiles": [
     "socio"
    ],
@@ -194,7 +194,9 @@ window.NUCLEO_MONTAJE = {
     "economia_extracto_apuntar",
     "economia_extracto_completar",
     "economia_extracto_deshacer",
-    "economia_sin_factura"
+    "economia_sin_factura",
+    "economia_devolver",
+    "economia_iva_no_recupero"
    ],
    "servidor": [
     "factura"
@@ -1005,6 +1007,9 @@ window.NUCLEO_MONTAJE = {
   "equipos": [
    "ECONOMIA_EQUIPOS",
    "POR_REVISAR"
+  ],
+  "gestoria_envios": [
+   "ECONOMIA_IVA"
   ],
   "staff_no_puede": [
    "STAFF_AUSENCIAS"
@@ -3177,6 +3182,15 @@ window.NUCLEO_MONTAJE = {
       ]
      },
      {
+      "nombre": "IVA_NO_RECUPERABLE",
+      "tipo": "booleano"
+     },
+     {
+      "nombre": "ID_DEVUELVE",
+      "tipo": "ref",
+      "ref": "MOVIMIENTOS"
+     },
+     {
       "nombre": "LOG",
       "tipo": "log"
      }
@@ -3226,6 +3240,9 @@ window.NUCLEO_MONTAJE = {
      ],
      "movimientos_sin_factura_valores": [
       "SIN_FACTURA"
+     ],
+     "movimientos_id_devuelve_fkey": [
+      "ID_DEVUELVE"
      ],
      "movimientos_id_cobro_parte_key": [
       "ID_COBRO",
@@ -5851,6 +5868,30 @@ window.NUCLEO_MONTAJE = {
      {
       "nombre": "ESTADO",
       "tipo": "texto"
+     },
+     {
+      "nombre": "FALTAN",
+      "tipo": "numero"
+     },
+     {
+      "nombre": "COMPENSAR",
+      "tipo": "numero"
+     },
+     {
+      "nombre": "COMPENSAR_DE",
+      "tipo": "texto"
+     },
+     {
+      "nombre": "COMPENSAR_DEL",
+      "tipo": "fecha"
+     },
+     {
+      "nombre": "FINAL",
+      "tipo": "numero"
+     },
+     {
+      "nombre": "MANDADO",
+      "tipo": "fecha"
      }
     ],
     "restricciones": {}

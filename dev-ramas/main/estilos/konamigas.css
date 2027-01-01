@@ -1417,8 +1417,30 @@ html.gs-sin-scroll, html.gs-sin-scroll body { overflow: hidden !important; }
 .u .aj5-check input { width: 20px; height: 20px; accent-color: var(--color-principal); }
 /* T0904 · El papel de una factura emitida: una hoja en pequeño, su nombre, «Ver el PDF», «Mandar al equipo» y a quién se mandó */
 /* T1051 · Para la gestoría: lo que falta y los botones, con el margen del apartado. */
-.u .ec5-gest { padding: var(--e2) var(--e3) 0; }
-.u .ec5-gest .aj5-toca { margin: 0 0 var(--e2); }
+/* T1214 · Gestoría: lo que sale del trimestre, lo que falta y el 303. */
+.u .ec5-trim { justify-content: space-between; }
+.u .ec5-trim select { font-weight: 600; }
+.u .ec5-ges { margin: 0 0 var(--e4); padding: var(--e4); background: var(--color-superficie); border: 1px solid var(--color-linea); border-radius: var(--radio); font-size: var(--letra); }
+.u .ec5-ges > small { display: block; font-size: var(--letra); color: var(--color-suave); }
+.u .ec5-ges-n { display: block; font: 800 var(--tam-display)/1.15 var(--fuente-titulos); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.u .ec5-ges p { margin: var(--e1) 0 0; }
+.u .ec5-ges p b { white-space: nowrap; }
+.u .n-ventana .ec5-dl { margin-top: 0; }
+.u .ec5-ges p.ec5-mand { margin-top: var(--e3); }
+.u .ec5-ges .n-botones { margin-top: var(--e3); }
+.u .ec5-ges .aj5-dl { margin-top: var(--e3); }
+.u .ec5-ges .aj5-dl, .u .n-ventana .ec5-dl { display: block; margin-bottom: 0; margin-inline: 0; padding: 0; border-top: 1px solid var(--color-linea); }
+.u .ec5-ges .aj5-dl > div, .u .n-ventana .ec5-dl > div { display: flex; justify-content: space-between; gap: var(--e3); padding: 7px 0; border-bottom: 1px solid var(--color-linea); }
+.u .ec5-ges .aj5-dl dt, .u .n-ventana .ec5-dl dt { font-size: var(--letra); }
+.u .ec5-ges .aj5-dl dt small { display: block; font-size: var(--letra-p); }
+.u .ec5-ges .aj5-dl dd, .u .n-ventana .ec5-dl dd { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.u .ec5-cambios { margin: var(--e3) 0 0; }
+.u .ec5-cambios ul { margin: var(--e1) 0 0; padding: 0; list-style: none; }
+.u .ec5-cambios li { overflow-wrap: anywhere; }
+.u .ec5-nr { padding: var(--e2) var(--e3); font-weight: 600; align-items: flex-start; }
+.u .ec5-nr input { flex: none; }
+.u .ec5-nr small { display: block; font-weight: 400; font-size: var(--letra-p); color: var(--color-suave); }
+.u .ec5-303 .n-botones { padding: var(--e2) var(--e3); }
 .u .ec5-papel { display: grid; grid-template-columns: 64px minmax(0, 1fr); gap: var(--e3); align-items: start; }
 .u .ec5-papel b { display: block; }
 .u .ec5-papel small { display: block; color: var(--color-suave); font-size: var(--letra); }

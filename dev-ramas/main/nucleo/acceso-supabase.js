@@ -254,7 +254,13 @@
       if (!correoValido(c)) return Promise.reject(new Error('Escribe el correo entero (nombre@dominio.com).'));
       return capa().rpc('anadir_correo', { correo: c });
     },
-    confirmar: function (c, k) { return capa().rpc('confirmar_correo', { correo: bajo(c), codigo: String(k == null ? '' : k).replace(/\s+/g, '') }); },
+    // T1221 · Dos pasos: la base apunta el intento y da un turno; con él, dice si el código vale (o lo dice ya, si no hay nada que probar).
+    confirmar: function (c, k) {
+      c = bajo(c);
+      return capa().rpc('confirmar_correo', { correo: c, codigo: String(k == null ? '' : k).replace(/\s+/g, '') }).then(function (r) {
+        return r && r.turno ? capa().rpc('confirmar_correo', { correo: c, turno: r.turno }) : r;
+      });
+    },
     quitar: function (c) { return capa().rpc('quitar_correo', { correo: bajo(c) }); }
   };
 

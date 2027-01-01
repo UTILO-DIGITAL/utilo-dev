@@ -4,10 +4,10 @@
    "tarea": "",
    "titulo": "Lo fusionado (aún no publicado)",
    "pr": null,
-   "commit": "12b28786",
-   "ultimo": "Merge pull request #886 from UTILO-DIGITAL/T1213-disenos-dorsal",
+   "commit": "39244b31",
+   "ultimo": "Merge pull request #893 from UTILO-DIGITAL/T1221-codigos-por-correo",
    "quien": "",
-   "fecha": "2027-01-01T17:26:06.922Z",
+   "fecha": "2027-01-01T18:03:06.153Z",
    "toca": [],
    "comun": false,
    "paginas": [
@@ -687,8 +687,13 @@
      "20270101120000_capitana_en_la_plantilla.sql",
      "20270101130000_uso_pase.sql",
      "20270101130100_uso_roles.sql",
+     "20270101141847_iva_y_devoluciones.sql",
      "20270101143034_staff_no_puede_tabla.sql",
-     "20270101143500_portal_staff.sql"
+     "20270101143500_portal_staff.sql",
+     "20270101150000_iva_y_devoluciones_reglas.sql",
+     "20270101150100_iva_y_gestoria.sql",
+     "20270101170000_codigos_cerrados.sql",
+     "20270101170100_al_dia_sin_contar.sql"
     ],
     "telas": [
      "20261105150000_latido.sql",
@@ -763,7 +768,9 @@
      "20261231160200_seguridad_hallazgos.sql",
      "20270101100000_codigo_cerrado.sql",
      "20270101130000_uso_pase.sql",
-     "20270101150000_facturas_cerradas.sql"
+     "20270101150000_facturas_cerradas.sql",
+     "20270101170000_codigos_cerrados.sql",
+     "20270101170100_al_dia_sin_contar.sql"
     ],
     "utilo": [
      "20261105150000_latido.sql",
@@ -855,7 +862,9 @@
      "20261231170000_seguridad.sql",
      "20261231180000_seguridad_analisis.sql",
      "20270101130000_uso_pase.sql",
-     "20270101130200_uso_firmado.sql"
+     "20270101130200_uso_firmado.sql",
+     "20270101170000_codigos_cerrados.sql",
+     "20270101170100_al_dia_sin_contar.sql"
     ]
    },
    "rama": "main"
