@@ -4,10 +4,10 @@
    "tarea": "",
    "titulo": "Lo fusionado (aún no publicado)",
    "pr": null,
-   "commit": "e5adc43a",
-   "ultimo": "Merge pull request #887 from UTILO-DIGITAL/T1245-filtro-su-liga",
+   "commit": "6cd2f34b",
+   "ultimo": "Merge pull request #891 from UTILO-DIGITAL/T1243-sin-gesto-atras",
    "quien": "",
-   "fecha": "2027-01-01T15:34:41.339Z",
+   "fecha": "2027-01-01T17:20:51.478Z",
    "toca": [],
    "comun": false,
    "paginas": [
@@ -41,6 +41,7 @@
       "web/konamigas/secciones/temporada.js",
       "web/konamigas/webs.js",
       "web/nucleo/acceso-supabase.js",
+      "web/nucleo/bordes.js",
       "web/nucleo/nucleo.js",
       "web/nucleo/secciones/pedir.js",
       "web/nucleo/supabase.js"
@@ -93,6 +94,7 @@
       "web/konamigas/secciones/temporada.js",
       "web/konamigas/webs.js",
       "web/nucleo/acceso-supabase.js",
+      "web/nucleo/bordes.js",
       "web/nucleo/nucleo.js",
       "web/nucleo/secciones/pedir.js",
       "web/nucleo/supabase.js"
@@ -129,6 +131,7 @@
       "web/estilos/nucleo.css",
       "web/kanban4/tablas.js",
       "web/nucleo/acceso-supabase.js",
+      "web/nucleo/bordes.js",
       "web/nucleo/nucleo.js",
       "web/nucleo/secciones/economia.js",
       "web/nucleo/supabase.js",
@@ -172,6 +175,7 @@
       "web/estilos/nucleo.css",
       "web/kanban4/tablas.js",
       "web/nucleo/acceso-supabase.js",
+      "web/nucleo/bordes.js",
       "web/nucleo/elegir.js",
       "web/nucleo/nucleo.js",
       "web/nucleo/secciones/ajustes.js",
@@ -211,6 +215,7 @@
      "proyecto": "telas/plataforma",
      "carga": [
       "web/nucleo/acceso-supabase.js",
+      "web/nucleo/bordes.js",
       "web/nucleo/secciones/ajustes.js",
       "web/nucleo/secciones/economia.js",
       "web/nucleo/secciones/listado.js",
@@ -259,6 +264,7 @@
      "proyecto": "telas/plataforma",
      "carga": [
       "web/nucleo/acceso-supabase.js",
+      "web/nucleo/bordes.js",
       "web/nucleo/secciones/ajustes.js",
       "web/nucleo/secciones/economia.js",
       "web/nucleo/secciones/listado.js",
@@ -296,6 +302,7 @@
      "iniciativa": "telas",
      "proyecto": "telas/plataforma",
      "carga": [
+      "web/nucleo/bordes.js",
       "web/nucleo/secciones/ajustes.js",
       "web/nucleo/secciones/economia.js",
       "web/nucleo/secciones/listado.js",
@@ -331,6 +338,7 @@
       "web/konamigas/marca.css",
       "web/konamigas/secciones/mificha.js",
       "web/nucleo/acceso-supabase.js",
+      "web/nucleo/bordes.js",
       "web/nucleo/nucleo.js",
       "web/nucleo/supabase.js"
      ],
@@ -381,6 +389,7 @@
       "web/konamigas/secciones/miarea.js",
       "web/konamigas/secciones/miequipo.js",
       "web/nucleo/acceso-supabase.js",
+      "web/nucleo/bordes.js",
       "web/nucleo/publica-supabase.js",
       "web/nucleo/supabase.js"
      ],
@@ -410,7 +419,8 @@
       "web/konamigas/inscribir/inscripciones.js",
       "web/konamigas/inscribir/montaje.js",
       "web/konamigas/inscribir/textos.js",
-      "web/konamigas/marca.css"
+      "web/konamigas/marca.css",
+      "web/nucleo/bordes.js"
      ],
      "clave": "dev-konamigas-inscribir",
      "supabase": {
@@ -433,6 +443,7 @@
       "web/estilos/nucleo-2.css",
       "web/estilos/nucleo.css",
       "web/kanban4/tablas.js",
+      "web/nucleo/bordes.js",
       "web/nucleo/nucleo.js",
       "web/nucleo/secciones/listado.js"
      ],
@@ -463,6 +474,7 @@
       "web/estilos/nucleo.css",
       "web/kanban4/google.js",
       "web/kanban4/tablas.js",
+      "web/nucleo/bordes.js",
       "web/nucleo/elegir.js",
       "web/nucleo/nucleo.js",
       "web/telas/marca.css",
@@ -479,6 +491,7 @@
      "proyecto": "",
      "carga": [
       "web/kanban4/google.js",
+      "web/nucleo/bordes.js",
       "web/telas/catalogo/catalogo.css",
       "web/telas/catalogo/catalogo.js",
       "web/telas/catalogo/idioma.js",
@@ -671,7 +684,11 @@
      "20261231120000_talla_de_la_camiseta.sql",
      "20261231130000_capitana_pagos_y_seguir.sql",
      "20261231170000_arbitro_en_el_partido.sql",
-     "20270101120000_capitana_en_la_plantilla.sql"
+     "20270101120000_capitana_en_la_plantilla.sql",
+     "20270101130000_uso_pase.sql",
+     "20270101130100_uso_roles.sql",
+     "20270101143034_staff_no_puede_tabla.sql",
+     "20270101143500_portal_staff.sql"
     ],
     "telas": [
      "20261105150000_latido.sql",
@@ -744,7 +761,9 @@
      "20261231160000_sesion_de_claude.sql",
      "20261231160100_codigo_de_reunion.sql",
      "20261231160200_seguridad_hallazgos.sql",
-     "20270101100000_codigo_cerrado.sql"
+     "20270101100000_codigo_cerrado.sql",
+     "20270101130000_uso_pase.sql",
+     "20270101150000_facturas_cerradas.sql"
     ],
     "utilo": [
      "20261105150000_latido.sql",
@@ -834,7 +853,9 @@
      "20261231122839_iva_y_devoluciones.sql",
      "20261231122900_iva_y_devoluciones_reglas.sql",
      "20261231170000_seguridad.sql",
-     "20261231180000_seguridad_analisis.sql"
+     "20261231180000_seguridad_analisis.sql",
+     "20270101130000_uso_pase.sql",
+     "20270101130200_uso_firmado.sql"
     ]
    },
    "rama": "main"

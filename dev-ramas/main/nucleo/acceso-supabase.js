@@ -578,6 +578,18 @@
     avisos: avisos,
     llamar: llamar,
     mirar: mirar, // T1125
+    /** T1222 · El pase del uso: lo firma la base de esta app con la sesión de quien entra y lo da por bueno el Supabase de Utilo
+     *  (functions/uso_pase). u: { app, url, clave }. → { pase, hasta (ms) }, o falla y el uso va sin firmar. */
+    usoPase: function (u) {
+      return capa().rpc('uso_pase', {}).then(function (pase) {
+        return fetch(String(u.url).replace(/\/$/, '') + '/functions/v1/uso_pase', {
+          method: 'POST', headers: { apikey: u.clave, 'Content-Type': 'application/json' }, body: JSON.stringify({ app: u.app, pase: pase })
+        }).then(function (r) {
+          if (!r.ok) throw new Error('El pase del uso no vale (' + r.status + ').');
+          return r.json();
+        }).then(function (j) { return { pase: pase, hasta: Date.parse(j.hasta) }; });
+      });
+    },
     seccion: function (api, cuerpo, clave) {
       var quien = (leer() || {}).correo || ''; // T1186: de antes de pedir, que si no se puede renovar la sesión ya no está
       return llamar(api, cuerpo).catch(function (e) {

@@ -248,7 +248,39 @@
 
   /* ---------- T1103 · deslizar una fila a la izquierda ---------- */
   var des = null, tragar = { hasta: 0, x: 0, y: 0 };
-  function quitar() { if (des && des.tira) des.tira.remove(); des = null; }
+  function quitar() {
+    if (!des) return;
+    if (des.tira) des.tira.remove();
+    des.ob.disconnect();
+    TOQUES.forEach(function (x) { des.toca.removeEventListener(x[0], suelta); });
+    des = null;
+  }
+  /* T1224 · La sección se puede repintar con el dedo puesto (acaba de guardarse la anterior, o alguien ha cambiado algo): el gesto
+   * sigue en la fila nueva de lo mismo (su botón, con los mismos data-*: también el estado que se veía). Si ya no está, no hace nada. */
+  function datos(b) {
+    return [].filter.call(b.attributes, function (a) { return a.name.indexOf('data-') === 0; }).map(function (a) { return a.name + '=' + a.value; }).sort().join('\n');
+  }
+  function seguir() {
+    if (!des || des.fila.isConnected) return;
+    var suyo = datos(des.boton), que = des.fila.getAttribute('data-desliza');
+    var b = [].filter.call(doc.querySelectorAll('[data-desliza-boton]'), function (x) { return x.getClientRects().length && datos(x) === suyo; })[0];
+    var fila = b && b.closest('[data-desliza]');
+    if (!fila || b.disabled || fila.getAttribute('data-desliza') !== que) { quitar(); return; }
+    des.fila = fila; des.boton = b;
+    if (des.modo === 'fila') { fila.style.transition = 'none'; fila.style.transform = 'translateX(' + des.dx + 'px)'; }
+    if (des.tira) alturaTira();
+  }
+  /** La tira de color, a la altura de su fila. */
+  function alturaTira() {
+    var r = des.fila.getBoundingClientRect(), t = des.tira.style; // lo que se corre a la izquierda no cuenta
+    t.top = r.top + 'px'; t.height = r.height + 'px'; t.right = Math.max(0, raiz.innerWidth - (r.right - des.dx)) + 'px';
+  }
+  var TOQUES = [['touchmove', mover], ['touchend', soltar], ['touchcancel', soltar]];
+  /** Lo que se tocó, ya fuera de la página: el navegador le sigue mandando el dedo a él, y de ahí no sube al documento. */
+  function suelta(e) {
+    if (e.currentTarget.isConnected) return;
+    TOQUES.forEach(function (x) { if (x[0] === e.type) x[1](e); });
+  }
   /** La fila vuelve a su sitio. */
   function vuelve(fila) {
     fila.style.transition = quieto.matches ? 'none' : 'transform 200ms ease-out';
@@ -261,22 +293,24 @@
     if (e.target === doc.activeElement && e.target.matches('input, textarea')) return; // se está escribiendo
     var fila = e.target.closest('[data-desliza]'), t = e.touches[0], b = fila && fila.querySelector('[data-desliza-boton]');
     if (!b || b.disabled || b.getAttribute('aria-disabled') === 'true' || !empieza(t.clientX, raiz.innerWidth)) return;
-    des = { fila: fila, boton: b, x: t.clientX, y: t.clientY, dx: 0, modo: '', tira: null };
+    des = { fila: fila, boton: b, x: t.clientX, y: t.clientY, dx: 0, modo: '', tira: null, toca: e.target, ob: new MutationObserver(seguir) };
+    des.ob.observe(body, { childList: true, subtree: true });
+    TOQUES.forEach(function (x) { des.toca.addEventListener(x[0], suelta, { passive: true }); });
   }, { passive: true });
   // El navegador solo se queda con lo vertical (touch-action: pan-y en la fila): si la página se mueve, llega touchcancel.
-  doc.addEventListener('touchmove', function (e) {
+  function mover(e) {
+    seguir();
     if (!des) return;
     var t = e.touches[0], dx = t.clientX - des.x;
-    if (e.touches.length !== 1 || !des.fila.isConnected) { var f = des.fila; quitar(); vuelve(f); return; }
+    if (e.touches.length !== 1) { var f = des.fila; quitar(); vuelve(f); return; }
     if (!des.modo) des.modo = eje(dx, t.clientY - des.y);
-    if (des.modo === 'no') { des = null; return; }
+    if (des.modo === 'no') { quitar(); return; }
     if (!des.modo) return;
     if (!des.tira) {
-      var r = des.fila.getBoundingClientRect();
       des.tira = doc.createElement('div');
       des.tira.className = 'n-tira'; des.tira.setAttribute('aria-hidden', 'true');
       des.tira.innerHTML = '<span></span>'; des.tira.firstChild.textContent = des.fila.getAttribute('data-desliza');
-      des.tira.style.top = r.top + 'px'; des.tira.style.height = r.height + 'px'; des.tira.style.right = Math.max(0, raiz.innerWidth - r.right) + 'px';
+      alturaTira();
       body.appendChild(des.tira);
       des.fila.style.transition = 'none';
     }
@@ -284,8 +318,10 @@
     des.fila.style.transform = 'translateX(' + des.dx + 'px)';
     des.tira.style.width = -des.dx + 'px';
     des.tira.classList.toggle('n-ya', llega(des.dx));
-  }, { passive: true });
+  }
+  doc.addEventListener('touchmove', mover, { passive: true });
   function soltar(e) {
+    seguir();
     if (!des) return;
     var d = des;
     quitar();

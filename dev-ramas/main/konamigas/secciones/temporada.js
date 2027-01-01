@@ -25,7 +25,7 @@
     'CAMPOS_PRECIOS', 'DISPONIBILIDAD_CAMPOS', 'CALENDARIO', 'TARIFAS', 'STAFF',
     // T0818 · lo de después de preparar
     'INSCRIPCIONES_EQUIPOS', 'PARTIDOS', 'TEMPORADA_NIVELES', 'TEMPORADA_CALENDARIOS_ANTERIORES', 'CONTACTOS_CAPITANAS', 'MODELOS_COMPETICION', 'CATALOGO',
-    'COLORES', 'DISPONIBILIDAD_STAFF',
+    'COLORES', 'DISPONIBILIDAD_STAFF', 'STAFF_AUSENCIAS',
     // T0820 · la Kopa
     'DIAS_COMPETICION',
     // T0875 · el paso Cierre: los premios de cada competición (solo los socios leen la vista)
@@ -520,6 +520,7 @@
   }
   /** ¿Puede un árbitro ese día a esa hora? (DISPONIBILIDAD_STAFF; quien no tiene ninguna franja, siempre). */
   function arbitroPuede(M, staff, fecha, hora) {
+    if ((M.ausencias || []).some(function (a) { return a.ID_STAFF === staff && fecha >= a.FECHA_DESDE && fecha <= a.FECHA_HASTA; })) return false; // T1244: días sueltos que no puede
     var fr = M.dispStaff.filter(function (d) { return d.ID_STAFF === staff; });
     if (!fr.length) return true;
     var a = minutos(hora), dia = diaSemana(fecha);
@@ -1551,7 +1552,7 @@
           ligas: T.filas('LIGAS'), huecos: T.filas('HUECOS'), ins: T.filas('INSTALACIONES'), campos: T.filas('CAMPOS'), ct: T.filas('CAMPOS_TEMPORADA'),
           cal: T.filas('CALENDARIO'), tarifas: T.filas('TARIFAS'), staff: T.filas('STAFF'), precios: T.filas('CAMPOS_PRECIOS'), disp: T.filas('DISPONIBILIDAD_CAMPOS'),
           insc: T.filas('INSCRIPCIONES_EQUIPOS'), partidos: T.filas('PARTIDOS'), modComp: T.filas('MODELOS_COMPETICION'), catalogo: T.filas('CATALOGO'),
-          colores: T.filas('COLORES'), dispStaff: T.filas('DISPONIBILIDAD_STAFF'), anteriores: indice(T.filas('TEMPORADA_CALENDARIOS_ANTERIORES'), 'ID_LIGA'),
+          colores: T.filas('COLORES'), dispStaff: T.filas('DISPONIBILIDAD_STAFF'), ausencias: T.filas('STAFF_AUSENCIAS'), anteriores: indice(T.filas('TEMPORADA_CALENDARIOS_ANTERIORES'), 'ID_LIGA'),
           niveles: indice(T.filas('TEMPORADA_NIVELES'), 'ID_INSCRIPCION_EQUIPO'), capitanas: indice(T.filas('CONTACTOS_CAPITANAS'), 'ID_INSCRIPCION_EQUIPO'),
           diasComp: T.filas('DIAS_COMPETICION'), premios: T.filas('PREMIOS_DETALLE'),
           dobles: T.filas('EQUIPOS_AVISOS').filter(function (a) { return a.TIPO === 'misma_liga' && a.ESTADO === 'Activo'; }) };

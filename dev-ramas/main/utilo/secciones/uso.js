@@ -17,7 +17,9 @@
  *   1 s, fotos en menos de medio): 9 de cada 10 en cuánto, la mediana, cuántas se pasan y las secciones más lentas.
  * - Día a día: cada visita (de qué hora a qué hora, aparato, avisos y errores y la ruta de secciones); un día sin visitas
  *   entre dos con visitas, «No entró».
- * No cuentan los correos de NO_CUENTAN (los de Utilo). Los cálculos (CALC) son puros, con «ahora» de argumento: los prueba
+ * - Sin firmar (T1222): lo que llegó sin el pase de la app (firmado: false) no cuenta en nada de lo anterior, porque puede haberlo
+ *   escrito cualquiera: sus avisos y errores salen aparte, como texto de fuera. Solo si hay.
+ * No cuentan las cuentas de Utilo: las quita la base (T1222, gestion.uso_no_cuentan). Los cálculos (CALC) son puros, con «ahora» de argumento: los prueba
  * herramientas/probar-plataforma.js y los usa herramientas/uso.js (el resumen y las señales para revisar el uso, T0683).
  * Estilos, los suyos (#uso-css, clases .us-*), con los colores de base.css y marca.css.
  */
@@ -82,11 +84,9 @@
     return { cuando: largo.charAt(0).toUpperCase() + largo.slice(1), debajo: '' };
   }
 
-  /** Los eventos que cuentan: con hora y sin los correos de NO_CUENTAN; del más antiguo al más reciente. */
-  function filtrar(eventos, noCuentan) {
-    var fuera = Object.create(null); // T1202: lo que llega de una app son textos de cualquiera; con {}, una sección «constructor» rompía la página
-    (noCuentan || []).forEach(function (c) { fuera[bajo(c)] = 1; });
-    return (eventos || []).filter(function (e) { return e && ms(e.cuando) != null && e.correo && !fuera[bajo(e.correo)]; })
+  /** Los eventos que cuentan: con hora y correo; del más antiguo al más reciente. */
+  function filtrar(eventos) {
+    return (eventos || []).filter(function (e) { return e && ms(e.cuando) != null && e.correo; })
       .map(function (e) { var x = Object.assign({}, e); x.t = ms(e.cuando); x.correo = bajo(e.correo); return x; })
       .sort(function (a, b) { return a.t - b.t; });
   }
@@ -96,7 +96,7 @@
    * el id («ECONOMIA» al entrar por ella) no tapa el de verdad («Economía»), salga antes o después.
    */
   function titulos(ev) {
-    var m = Object.create(null);
+    var m = Object.create(null); // T1202: lo que llega de una app son textos de cualquiera; con {}, una sección «constructor» rompía la página
     ev.forEach(function (e) {
       if (e.tipo === 'seccion' && e.seccion && e.que && (e.que !== e.seccion || !m[e.seccion])) m[e.seccion] = e.que;
     });
@@ -327,20 +327,26 @@
   }
 
   /**
-   * Todo lo de una app para pintar o resumir: datos = lo que da uso_de(); o = { noCuentan, menu (los títulos de su menú) }.
+   * Todo lo de una app para pintar o resumir: datos = lo que da uso_de(); o = { menu (los títulos de su menú) }.
    * ahora: la hora de referencia (ms).
    */
   function resumen(datos, ahora, o) {
     o = o || {};
     datos = datos || {};
     var n = Math.max(1, Math.min(90, +datos.dias || 14));
-    var todo = filtrar(datos.eventos, o.noCuentan).filter(function (e) { return e.t > ahora - n * DIA - DIA; });
+    var llega = filtrar(datos.eventos).filter(function (e) { return e.t > ahora - n * DIA - DIA; });
+    var todo = llega.filter(function (e) { return e.firmado !== false; }); // T1222: sin su pase, aparte (sin el dato, de antes: cuenta)
+    var sueltos = llega.filter(function (e) { return e.firmado === false; });
     var ev = todo.filter(function (e) { return e.tipo !== 'cambio'; }); // T0719: los cambios de las tablas no son visitas
     return {
       app: datos.app || '', nombre: datos.nombre || datos.app || '', desde: datos.desde || '', dias: n, ahora: ahora,
-      vacio: !todo.length, sinVisitas: !ev.length, cambios: cambios(todo), personas: personas(ev, ahora, n), secciones: secciones(ev, n, o.menu), tropiezos: tropiezos(ev), tiempos: tiempos(ev), diaADia: diaADia(ev, ahora)
+      vacio: !todo.length, sinVisitas: !ev.length, cambios: cambios(todo), personas: personas(ev, ahora, n), secciones: secciones(ev, n, o.menu), tropiezos: tropiezos(ev), tiempos: tiempos(ev), diaADia: diaADia(ev, ahora),
+      sinFirmar: { n: sueltos.length, lista: tropiezos(sueltos).lista }
     };
   }
+
+  /** T1222 · Qué es lo que llega sin firmar, en una frase. */
+  function SIN_FIRMAR(n) { return uno(n, 'apunte ha llegado', 'apuntes han llegado') + ' sin la firma de la app: puede haberlo escrito cualquiera. No cuenta arriba ni avisa al móvil.'; }
 
   function fechaEs(s) { var m = /^(\d{4})-(\d\d)-(\d\d)/.exec(String(s || '')); return m ? m[3] + '/' + m[2] + '/' + m[1] : ''; }
   function nombreCuenta(p) { return p.persona + (p.perfil ? ' (' + p.perfil + ')' : ''); }
@@ -379,6 +385,8 @@
     var L = [];
     L.push(md ? '## Uso de ' + r.nombre + ' · los últimos ' + r.dias + ' días' : 'Uso de ' + r.nombre + ' · los últimos ' + r.dias + ' días');
     L.push('');
+    // T1222: cuántos, nunca su texto: este resumen lo lee Claude y lo puede haber escrito cualquiera.
+    if (r.sinFirmar.n) L.push('Sin firmar: ' + SIN_FIRMAR(r.sinFirmar.n), '');
     if (r.vacio) { L.push('Aún no ha entrado nadie' + (r.desde ? ' desde el ' + fechaEs(r.desde) : '') + '.'); return L.join('\n'); }
     var qc = function () {
       L.push(h('Qué cambia'));
@@ -523,7 +531,6 @@
     abrir: function (el, ctx) {
       estilos();
       var cfg = ctx.config || {};
-      var NO = Array.isArray(cfg.NO_CUENTAN) ? cfg.NO_CUENTAN : [];
       var MENUS = cfg.SECCIONES && typeof cfg.SECCIONES === 'object' ? cfg.SECCIONES : {};
       var CLAVE = 'uso_app_' + String(ctx.correo || '').toLowerCase().replace(/\W+/g, '');
       var apps = null, app = leerLocal(CLAVE), datos = null, fallo = '', todos = false, pidiendo = 0;
@@ -577,6 +584,16 @@
         }
         return '<section class="us-b"><h2>Dónde se atasca</h2>' + (li.length ? '<ul class="us-tr">' + li.join('') + '</ul>' : '<p class="us-vacio">Ni avisos, ni errores, ni esperas largas.</p>') + '</section>';
       }
+      /** T1222 · Lo que llegó sin el pase de la app: aparte y dicho, que su texto puede ser de cualquiera. Nada, si no hay. */
+      function bloqueSinFirmar(r) {
+        var s = r.sinFirmar;
+        if (!s.n) return '';
+        var li = s.lista.slice(0, 10).map(function (x) {
+          return '<li class="lento"><div><div class="q">«' + texto(CALC.sinFuncion(x.que)) + '»</div><div class="d">' +
+            texto((x.tipo === 'error' ? 'Dice ser un error' : 'Dice ser un aviso') + ' · ' + uno(x.veces, 'vez', 'veces') + ' · la última, ' + CALC.haceCuanto(x.ultima, r.ahora).toLowerCase()) + '</div></div></li>';
+        });
+        return '<section class="us-b" id="us-sin-firmar"><h2>Sin firmar</h2><p class="us-vacio">' + texto(SIN_FIRMAR(s.n)) + '</p>' + (li.length ? '<ul class="us-tr">' + li.join('') + '</ul>' : '') + '</section>';
+      }
       /** T0780 · Tiempos: listas y fotos contra su objetivo, con las secciones que se pasan (como mucho 5). */
       function bloqueTiempos(r) {
         var filas = ['listas', 'fotos'].map(function (k) {
@@ -613,17 +630,17 @@
         if (fallo) { $cont.innerHTML = error(fallo); return; }
         if (apps === null || (app && datos === null)) { $cont.innerHTML = carga(); return; }
         if (!apps.length) { $cont.innerHTML = '<section class="us-b"><p class="us-vacio">Ninguna app apunta su uso todavía.</p></section>'; return; }
-        var r = CALC.resumen(datos, Date.now(), { noCuentan: NO, menu: MENUS[app] });
+        var r = CALC.resumen(datos, Date.now(), { menu: MENUS[app] });
         var desde = r.desde ? 'Se apunta desde el ' + fechaEs(r.desde) + '.' : '';
         if (r.vacio) {
-          $cont.innerHTML = '<section class="us-b"><p class="us-vacio">Aún no ha entrado nadie' + (r.desde ? ' desde el ' + texto(fechaEs(r.desde)) : '') + '.</p></section>';
+          $cont.innerHTML = '<section class="us-b"><p class="us-vacio">Aún no ha entrado nadie' + (r.desde ? ' desde el ' + texto(fechaEs(r.desde)) : '') + '.</p></section>' + bloqueSinFirmar(r);
           return;
         }
         if (r.sinVisitas) {
-          $cont.innerHTML = '<section class="us-b"><p class="us-vacio">Aún no ha entrado nadie en la app' + (r.desde ? ' desde el ' + texto(fechaEs(r.desde)) : '') + '.</p></section>' + bloqueCambios(r);
+          $cont.innerHTML = '<section class="us-b"><p class="us-vacio">Aún no ha entrado nadie en la app' + (r.desde ? ' desde el ' + texto(fechaEs(r.desde)) : '') + '.</p></section>' + bloqueCambios(r) + bloqueSinFirmar(r);
           return;
         }
-        $cont.innerHTML = bloquePersonas(r) + bloqueSecciones(r) + bloqueCambios(r) + bloqueTropiezos(r) + bloqueTiempos(r) + bloqueDias(r) +
+        $cont.innerHTML = bloquePersonas(r) + bloqueSecciones(r) + bloqueCambios(r) + bloqueTropiezos(r) + bloqueTiempos(r) + bloqueDias(r) + bloqueSinFirmar(r) +
           '<p class="us-nota">' + texto('No cuentan tus entradas con las cuentas de Utilo ni lo que veas «como» otra persona. ' + desde) + '</p>';
       }
 
