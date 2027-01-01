@@ -5842,8 +5842,8 @@
  "bases": {
   "konamigas": {
    "rama": "T1217-inscripcion-por-pasos",
-   "commit": "39244b31",
-   "fecha": "2027-01-01T18:33:25.107Z",
+   "commit": "5a6ca2c5",
+   "fecha": "2027-01-01T19:12:36.910Z",
    "migraciones": [
     "20261105150000_latido.sql",
     "20261105170000_acceso.sql",
@@ -6038,7 +6038,8 @@
     "20270101180000_temporada_por_fases.sql",
     "20270101183000_historial_jugadora.sql",
     "20270101183100_privacidad_historial.sql",
-    "20270101190000_faltan_jugadoras.sql"
+    "20270101190000_faltan_jugadoras.sql",
+    "20270101200000_mis_datos_inscripcion.sql"
    ]
   },
   "utilo": {
