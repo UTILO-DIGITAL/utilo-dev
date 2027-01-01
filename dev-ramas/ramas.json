@@ -7645,9 +7645,9 @@
  },
  "bases": {
   "konamigas": {
-   "rama": "T1216-calendario-un-toque",
-   "commit": "89ef8c8b",
-   "fecha": "2027-01-01T20:31:37.644Z",
+   "rama": "T1198-avisar-ligas-abiertas",
+   "commit": "cfdb8224",
+   "fecha": "2027-01-01T20:45:40.730Z",
    "migraciones": [
     "20261105150000_latido.sql",
     "20261105170000_acceso.sql",
@@ -7843,7 +7843,9 @@
     "20270101183000_historial_jugadora.sql",
     "20270101183100_privacidad_historial.sql",
     "20270101190000_faltan_jugadoras.sql",
-    "20270101200000_mis_datos_inscripcion.sql"
+    "20270101200000_mis_datos_inscripcion.sql",
+    "20270101210000_avisar_al_abrir.sql",
+    "20270101210100_privacidad_avisar_al_abrir.sql"
    ]
   },
   "utilo": {
