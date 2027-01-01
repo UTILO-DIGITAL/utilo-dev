@@ -11686,9 +11686,9 @@
  },
  "bases": {
   "konamigas": {
-   "rama": "T1244-portal-arbitros",
+   "rama": "T1221-codigos-por-correo",
    "commit": "e5adc43a",
-   "fecha": "2027-01-01T15:46:51.631Z",
+   "fecha": "2027-01-01T16:05:48.928Z",
    "migraciones": [
     "20261105150000_latido.sql",
     "20261105170000_acceso.sql",
@@ -11874,7 +11874,9 @@
     "20270101130000_uso_pase.sql",
     "20270101130100_uso_roles.sql",
     "20270101143034_staff_no_puede_tabla.sql",
-    "20270101143500_portal_staff.sql"
+    "20270101143500_portal_staff.sql",
+    "20270101170000_codigos_cerrados.sql",
+    "20270101170100_al_dia_sin_contar.sql"
    ]
   },
   "utilo": {
