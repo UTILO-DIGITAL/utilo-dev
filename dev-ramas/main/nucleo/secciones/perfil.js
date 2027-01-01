@@ -203,7 +203,7 @@
       // T0273: quien administra puede entrar como otra persona (el marco abre la ventana); viéndola, solo volver a su cuenta.
       (ctx.como ? '<button type="button" class="u-btn" data-n-volver>Volver a mi cuenta</button>' :
         '<div class="n-botones">' + (ctx.verComo ? '<button type="button" class="u-btn" data-n-como>Entrar como otra persona</button>' : '') +
-        '<a class="u-btn" href="?salir">Cerrar sesión</a></div>' +
+        '<a class="u-btn" href="?salir" data-salir>Cerrar sesión</a></div>' +
         '<p class="u-nota">Al cerrar la sesión tendrás que volver a entrar con tu cuenta de Google.</p>') + '</section>';
   }
 

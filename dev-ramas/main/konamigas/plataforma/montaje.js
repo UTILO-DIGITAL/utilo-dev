@@ -1118,6 +1118,23 @@ window.NUCLEO_MONTAJE = {
   "arbitro",
   "staff"
  ],
+ "alSalir": {
+  "copias": [
+   "kn_yo",
+   "konamigas-miarea:*",
+   "konamigas_hoy_*",
+   "lig_*_nombres",
+   "lig_*_staff_*",
+   "cam5_*_nombres"
+  ],
+  "todo": [
+   "kn_mi_temporada",
+   "ins_borrador_*",
+   "ins_rellenar",
+   "ins_interes",
+   "ins_sesion_*"
+  ]
+ },
  "esquema": {
   "zona": "Europe/Madrid",
   "tablas": {

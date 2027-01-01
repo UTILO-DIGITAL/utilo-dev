@@ -340,6 +340,17 @@ window.NUCLEO_MONTAJE = {
    "BANDEJA"
   ]
  },
+ "alSalir": {
+  "copias": [
+   "pm_*_gente",
+   "bj_*_gente",
+   "cm_*_gente",
+   "tb_*_gente"
+  ],
+  "todo": [
+   "pm_*_tanda"
+  ]
+ },
  "esquema": {
   "zona": "Europe/Madrid",
   "tablas": {

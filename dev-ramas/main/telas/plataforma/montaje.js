@@ -6440,6 +6440,18 @@ window.NUCLEO_MONTAJE = {
   "venta_lineas",
   "ventas"
  ],
+ "alSalir": {
+  "copias": [
+   "telas_sinred_catalogo",
+   "telas_sinred_marcas"
+  ],
+  "todo": [
+   "telas_sinred_sala",
+   "telas_reunion_sala",
+   "telas_reunion_repaso",
+   "telas_catalogo_desde"
+  ]
+ },
  "buscar": {
   "grupos": [
    {

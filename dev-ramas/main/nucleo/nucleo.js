@@ -1977,7 +1977,7 @@
     var version = cred.version ? texto(cred.version) + (ult && ult.fecha ? ', del ' + texto(ult.fecha) : '') : '';
     var fin = (!version ? '' : vs.length ? filaPerfil('Novedades', 'Versión ' + version, 'data-n-versiones',
       nuevas ? ' <span class="n-nuevo">' + (nuevas === 1 ? 'nueva' : nuevas + ' nuevas') + '</span>' : '') : filaPerfil('Versión', version)) +
-      (cred.como ? '' : filaPerfil('Cerrar sesión', conCodigo() ? 'Para volver a entrar, un código a tu correo' : 'Para volver a entrar, tu cuenta de Google', 'href="?salir"'));
+      (cred.como ? '' : filaPerfil('Cerrar sesión', conCodigo() ? 'Para volver a entrar, un código a tu correo' : 'Para volver a entrar, tu cuenta de Google', 'href="?salir" data-salir'));
     return '<div class="n-pf"><div class="u-perfil"><div class="u-perfil-quien"><strong>' + texto(cred.persona) + '</strong>' +
       '<span>' + texto(cred.perfil || (cred.admin ? 'Administras el negocio' : '')) + '</span></div>' +
       (cred.como ? '<div class="n-pf-caja">' + filaPerfil('Volver a mi cuenta', 'Viendo como ' + texto(cred.persona) + ' desde la cuenta de ' + texto(cred.como.persona), 'data-n-volver') + '</div>' : '') +
@@ -2389,6 +2389,22 @@
     }, function (e) { borrar(); sinEntrar(e); });
   }
 
+  /* T1223 · «?salir» solo vale si se ha tocado «Cerrar sesión» aquí (un enlace con data-salir): un enlace de fuera con ?salir cerraba
+     la sesión sin preguntar. El toque queda apuntado en esta pestaña un minuto. */
+  var SALIR = 'nucleo_salir';
+  document.addEventListener('click', function (e) {
+    if (e.target.closest && e.target.closest('a[data-salir]')) try { sessionStorage.setItem(SALIR, String(Date.now())); } catch (x) {}
+  }, true);
+  function pideSalir() {
+    var q = new URLSearchParams(location.search), t = 0;
+    if (q.get('salir') === null) return false;
+    try { t = Number(sessionStorage.getItem(SALIR)) || 0; sessionStorage.removeItem(SALIR); } catch (e) {}
+    if (Math.abs(Date.now() - t) < 60000) return true;
+    q.delete('salir');
+    history.replaceState(null, '', location.pathname + (String(q) ? '?' + q : '') + location.hash);
+    return false;
+  }
+
   function arrancar() {
     // T0386: con Supabase (acceso-supabase.js), si se vuelve de Google se espera a tener la sesión y se entra.
     if (window.UG.volviendo) {
@@ -2400,7 +2416,7 @@
     }
     // T0386: con la sesión de Supabase guardada pero sin saber aún quién eres (otro dispositivo, otra persona), se entra solo.
     // T1199: salvo si viene a cerrar la sesión (?salir), que si no volvía a entrar.
-    var sale = new URLSearchParams(location.search).get('salir') !== null;
+    var sale = pideSalir();
     if (!sale && window.UG.supabase && window.UG.tieneSesion() && !(leer() || {}).persona) { cargando('Entrando…'); entrarYa(); return; }
     if (sale) {
       soltarTablas((leer() || {}).correo, true);  // T0275: la copia de quien sale no se queda en el dispositivo (T0273: ni la de «como»)

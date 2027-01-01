@@ -258,7 +258,7 @@
       (!f || !d.historial ? '' : '<section class="panel"><div class="tit"><h2>' + esc(L.jug.tuya) + '</h2></div>' + (h.temporadas.length ? JU.htmlTotales(h, L) + JU.htmlTemporadas(h, L, mini, pie) : '<p class="vacio">' + esc(L.jug.vacia) + '</p>') + '</section>') +
       (datos.length ? '<section class="panel"><div class="tit"><h2>' + esc(Y.tusDatos) + '</h2><small>' + esc(Y.soloTu) + '</small></div><dl class="suyos">' + datos.map(function (x) { return '<div><dt>' + esc(x[0]) + '</dt><dd>' + esc(x[1]) + '</dd></div>'; }).join('') + '</dl><p class="ej">' + esc(Y.malDato) + '</p>' +
         (d.viendo ? '' : '<div class="fila sep">' + (f.publico && h.temporadas.length ? '<a class="btn" href="#jugadora-' + esc(f.id) + '">' + esc(Y.verFicha) + '</a>' : '') + (IR.contacto ? '<a class="btn" href="' + esc(IR.contacto) + '" target="_blank" rel="noopener">' + esc(Y.escribir) + '</a>' : '') + '</div>') + '</section>' : '') +
-      (d.viendo ? '' : '<div class="fila sep pfin"><a class="btn" href="' + esc(IR.perfil) + '">' + esc(Y.cuenta) + '</a><a class="btn" href="' + esc(IR.portal) + '?salir">' + esc(Y.salir) + '</a></div>') + '</div>';
+      (d.viendo ? '' : '<div class="fila sep pfin"><a class="btn" href="' + esc(IR.perfil) + '">' + esc(Y.cuenta) + '</a><a class="btn" href="' + esc(IR.portal) + '?salir" data-salir>' + esc(Y.salir) + '</a></div>') + '</div>';
   }
   function htmlSinEquipo(d, L, IR) {
     var Y = L.yo;
@@ -342,6 +342,8 @@
     leer();
     // Ha salido (o ha entrado otra) en otra pestaña o en la plataforma, y vuelve aquí, también con «atrás».
     window.addEventListener('pageshow', function (ev) { if (ev.persisted) leer(true); });
+    // T1223: «Cerrar sesión» lleva al portal, que solo sale si se ha tocado aquí (nucleo.js · pideSalir).
+    document.addEventListener('click', function (ev) { if (ev.target.closest && ev.target.closest('a[data-salir]')) try { sessionStorage.setItem('nucleo_salir', String(Date.now())); } catch (e) { /* sin guardar */ } }, true);
     window.addEventListener('storage', function (ev) { if (!ev.key || /^(local_)?sb_/.test(ev.key)) { if (dentro() !== !!correo || (correo && String(UG.correo() || '').toLowerCase() !== correo)) leer(); } });
     document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible' && (dentro() !== !!correo || Date.now() - leido > 20000)) leer(true); });
   };
