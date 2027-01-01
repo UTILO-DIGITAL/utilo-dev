@@ -11,9 +11,10 @@
  * - Instalaciones: cada una con sus campos y, de la temporada elegida, si se usa, su precio por hora con sus cambios por
  *   fecha (ajustes_precio_campo, caso 3), cuándo se puede jugar y los días que está cerrado (ajustes_cerrar_campo). Borrar lo
  *   que se usa no deja y dice dónde (ajustes_usos).
- * - Dinero: las tarifas de la temporada, por grupos, con las que no tienen IVA arriba («Falta el IVA»); las del árbitro, por
+ * - Dinero: las tarifas de la temporada de árbitros, gestores y camisetas (T1212: el precio de inscripción de cada competición
+ *   está en Temporada, dentro de ella), por grupos, con las que no tienen IVA arriba («Falta el IVA»); las del árbitro, por
  *   niveles (tramos de partidos pitados). Cambiar un precio desde una fecha cierra la tarifa de antes y abre la nueva.
- * Temporada › Campos y Tarifas traen aquí con la temporada elegida (?pestana=…&temporada=…).
+ * Temporada › Campos contratados (y el IVA que falte) traen aquí con la temporada elegida (?pestana=…&temporada=…).
  * Los cálculos (CALC) se prueban en node (herramientas/probar-configuracion.js). Estilos: los de Konamigas de estilos/base.css (.aj5-*).
  */
 (function () {
@@ -34,8 +35,8 @@
   var DIAS = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo'];
   var IVAS = ['21%', '10%', '4%', '0%'];
   var TALLAS = ['XS', 'S', 'M', 'L', 'XL', 'XXL'];
-  var CONCEPTOS = ['Inscripción equipo', 'Árbitro partido', 'Gestor partido', 'Gestor jornada', 'Camiseta'];
-  var NOMBRE_CONCEPTO = { 'Inscripción equipo': 'Inscripción de equipo', 'Árbitro partido': 'Árbitro por partido', 'Gestor partido': 'Gestor por partido',
+  var CONCEPTOS = ['Árbitro partido', 'Gestor partido', 'Gestor jornada', 'Camiseta'];
+  var NOMBRE_CONCEPTO = { 'Árbitro partido': 'Árbitro por partido', 'Gestor partido': 'Gestor por partido',
     'Gestor jornada': 'Gestor por jornada', 'Camiseta': 'Camiseta para quien entra a mitad' };
   var PIDE_DIAS = 14; // dinero en la caja más de dos semanas: «Piden algo»
 
@@ -245,12 +246,12 @@
   /* ---------- tarifas ---------- */
 
   /** Las tarifas de una temporada como se piensan: una por concepto y competición, con sus tramos (los de la tarifa que vale
-   *  hoy o, si no vale ninguna, la última) y sus cambios por fecha. Grupos: Por revisar (sin IVA), Inscripción de equipo,
-   *  Staff y Camisetas. */
-  function tarifasDe(filas, temp, comps, h) {
-    var d = h || hoy(), ci = indice(comps);
+   *  hoy o, si no vale ninguna, la última) y sus cambios por fecha. Grupos: Por revisar (sin IVA), Árbitros y gestores, y
+   *  Camisetas. T1212: las de inscripción no salen, son de Temporada (temporada.js, formPrecio). */
+  function tarifasDe(filas, temp, h) {
+    var d = h || hoy();
     var por = {};
-    (filas || []).filter(function (t) { return t.ID_TEMPORADA === temp; }).forEach(function (t) {
+    (filas || []).filter(function (t) { return t.ID_TEMPORADA === temp && t.CONCEPTO !== 'Inscripción equipo'; }).forEach(function (t) {
       var k = t.CONCEPTO + '|' + (t.REF_ID || '');
       (por[k] = por[k] || { concepto: t.CONCEPTO, ref: t.REF_ID || '', filas: [] }).filas.push(t);
     });
@@ -262,28 +263,20 @@
       var actuales = hoyVale.length ? hoyVale : x.filas.filter(function (t) { return t.FECHA_DESDE === ult.FECHA_DESDE; });
       var tramos = actuales.slice().sort(function (a, b) { return (num(a.UNIDADES_DESDE) || 0) - (num(b.UNIDADES_DESDE) || 0); })
         .map(function (t, i) { return { id: t.ID, nivel: i + 1, desde: num(t.UNIDADES_DESDE), hasta: num(t.UNIDADES_HASTA), precio: num(t.PRECIO), iva: t.TIPO_IVA || '' }; });
-      var comp = ci[x.ref];
       var precios = tramos.map(function (t) { return t.precio; });
       var minimo = Math.min.apply(null, precios), maximo = Math.max.apply(null, precios);
       return {
         clave: x.concepto + '|' + x.ref, concepto: x.concepto, ref: x.ref, filas: x.filas, tramos: tramos,
-        nombre: x.concepto === 'Inscripción equipo' ? (comp ? comp.NOMBRE_COMERCIAL || comp.NOMBRE : x.ref) : NOMBRE_CONCEPTO[x.concepto] || x.concepto,
-        para: x.concepto === 'Inscripción equipo' ? 'Por equipo' + (comp && num(comp.SENAL) > 0 ? ', señal de ' + euros(comp.SENAL) : '')
-          : x.concepto === 'Camiseta' ? 'Por jugadora' : tramos.length > 1 ? tramos.length + ' niveles' : 'Todas las ligas',
+        nombre: NOMBRE_CONCEPTO[x.concepto] || x.concepto,
+        para: x.concepto === 'Camiseta' ? 'Por jugadora' : tramos.length > 1 ? tramos.length + ' niveles' : 'Todas las ligas',
         precio: tramos.length > 1 && minimo !== maximo ? 'de ' + euros(minimo).replace(' €', '') + ' a ' + euros(maximo) : euros(minimo),
         sinIva: tramos.some(function (t) { return !t.iva; }),
         desde: actuales[0] ? actuales[0].FECHA_DESDE : ''
       };
     });
-    // Las competiciones incluidas: su inscripción, a 0 € (no se cobra).
-    (comps || []).filter(function (c) { return c.ID_TEMPORADA === temp && si(c.INCLUIDA); }).forEach(function (c) {
-      l.push({ clave: 'inc|' + c.ID, concepto: 'Inscripción equipo', ref: c.ID, filas: [], tramos: [], incluida: true,
-        nombre: c.NOMBRE_COMERCIAL || c.NOMBRE, para: 'Incluida en otra competición', precio: '0 €', sinIva: false, desde: '' });
-    });
     var grupos = [
       { titulo: 'Por revisar', filas: l.filter(function (t) { return t.sinIva; }) },
-      { titulo: 'Inscripción de equipo', filas: l.filter(function (t) { return !t.sinIva && t.concepto === 'Inscripción equipo'; }) },
-      { titulo: 'Staff', filas: l.filter(function (t) { return !t.sinIva && /^(Árbitro|Gestor)/.test(t.concepto); }) },
+      { titulo: 'Árbitros y gestores', filas: l.filter(function (t) { return !t.sinIva && /^(Árbitro|Gestor)/.test(t.concepto); }) },
       { titulo: 'Camisetas', filas: l.filter(function (t) { return !t.sinIva && t.concepto === 'Camiseta'; }) }
     ];
     grupos.forEach(function (g) { g.filas.sort(function (a, b) { return CONCEPTOS.indexOf(a.concepto) - CONCEPTOS.indexOf(b.concepto) || String(a.nombre).localeCompare(String(b.nombre), 'es'); }); });
@@ -764,12 +757,13 @@
       }
       function htmlTarifas() {
         if (!M.temp) return vacio('No hay ninguna temporada', 'Las tarifas son de una temporada: créala en Temporada.');
-        var grupos = tarifasDe(M.tarifas, S.temp, M.comps, hoy());
+        var grupos = tarifasDe(M.tarifas, S.temp, hoy());
         var l = lista([{ t: 'Tarifa' }, { t: 'Para' }, { t: 'Precio sin IVA', r: 1 }], grupos, function (t) {
-          return '<tr' + (t.incluida ? '' : ' tabindex="0" data-sel="' + texto(t.clave) + '"') + (S.sel === t.clave ? ' aria-current="true"' : '') + '>' +
-            '<td class="u-tabla-t">' + texto(t.nombre) + '<small class="aj5-movil">' + texto(t.para) + '</small></td><td>' + texto(t.para) + '</td><td class="num' + (t.incluida ? ' aj5-suave' : '') + '">' + texto(t.precio) +
+          return '<tr tabindex="0" data-sel="' + texto(t.clave) + '"' + (S.sel === t.clave ? ' aria-current="true"' : '') + '>' +
+            '<td class="u-tabla-t">' + texto(t.nombre) + '<small class="aj5-movil">' + texto(t.para) + '</small></td><td>' + texto(t.para) + '</td><td class="num">' + texto(t.precio) +
             (t.sinIva ? '<small>' + pill('Falta el IVA', 'pr') + '</small>' : '') + '</td></tr>';
-        }, vacio('Aún no hay tarifas en ' + M.temp.NOMBRE, 'Lo que se cobra a los equipos y lo que se paga al staff. Con «Traer la temporada anterior», vienen solas.'), 'aj5-ocultar2');
+        }, vacio('Aún no hay tarifas en ' + M.temp.NOMBRE, 'Lo que se paga a árbitros y gestores, y la camiseta de quien entra a mitad. Con «Traer la temporada anterior», vienen solas.'), 'aj5-ocultar2') +
+          '<div class="aj5-toca aj5-toca-ok"><span><b>Inscripción de los equipos</b>Cada competición tiene su precio dentro de Temporada.</span><a class="u-btn" href="?s=temporada&temporada=' + encodeURIComponent(S.temp) + '" data-sx="TEMPORADA">Ir a Temporada</a></div>';
         var t = [].concat.apply([], grupos.map(function (g) { return g.filas; })).filter(function (x) { return x.clave === S.sel; })[0];
         return marco(l, t ? fichaTarifa(t) : '');
       }
@@ -999,7 +993,7 @@
           confirmar('¿Borrar ' + nombre + '?', 'No se usa en ningún sitio.', '', 'Borrar ' + ({ CAMPOS: 'el campo', INSTALACIONES: 'la instalación', CATEGORIAS: 'la categoría' }[tabla] || nombre), function () { return T.borrar(tabla, id).then(function () { if (alBorrar) alBorrar(); return 'Borrado'; }); });
         }, function (e) { ctx.aviso(limpio(e)); });
       }
-      function tarifaSel() { return [].concat.apply([], tarifasDe(M.tarifas, S.temp, M.comps, hoy()).map(function (g) { return g.filas; })).filter(function (x) { return x.clave === S.sel; })[0]; }
+      function tarifaSel() { return [].concat.apply([], tarifasDe(M.tarifas, S.temp, hoy()).map(function (g) { return g.filas; })).filter(function (x) { return x.clave === S.sel; })[0]; }
       function formTarifaPrecio(t) {
         var nivel = t.tramos.length > 1;
         formulario(nivel ? 'Cambiar los precios' : 'Cambiar el precio', t.nombre + ', temporada ' + M.temp.NOMBRE,
@@ -1024,22 +1018,18 @@
           });
       }
       function formTarifaNueva() {
-        var comps = M.comps.filter(function (c) { return c.ID_TEMPORADA === S.temp && !si(c.INCLUIDA); }).map(function (c) { return [c.ID, c.NOMBRE_COMERCIAL || c.NOMBRE]; });
         formulario('Tarifa nueva', 'Temporada ' + M.temp.NOMBRE,
-          campo('Qué', sel('f-concepto', CONCEPTOS.map(function (c) { return [c, NOMBRE_CONCEPTO[c]]; }), 'Inscripción equipo')) +
-          '<div id="f-comp-l">' + campo('Competición', sel('f-comp', comps, '', comps.length ? undefined : 'No hay ninguna que se pague aparte')) + '</div>' +
+          campo('Qué', sel('f-concepto', CONCEPTOS.map(function (c) { return [c, NOMBRE_CONCEPTO[c]]; }), CONCEPTOS[0]), 'El precio de la inscripción se pone en Temporada, en cada competición.') +
           '<div class="aj5-dos">' + campo('Precio sin IVA', inp('f-precio', '', 'number', ' step="0.01" min="0" inputmode="decimal"')) + campo('IVA', sel('f-iva', IVAS, '21%', '—')) + '</div>' +
           '<div class="aj5-dos" id="f-tramo-l">' + campo('Desde el partido', inp('f-ud', '', 'number', ' min="0"')) + campo('Hasta el partido', inp('f-uh', '', 'number', ' min="0"'), 'Vacío: sin tope.') + '</div>' +
           campo('Desde', inp('f-desde', M.temp.FECHA_INICIO, 'date')),
           'Añadir la tarifa', function () {
             var c = val('f-concepto'), precio = num(val('f-precio'));
             if (isNaN(precio)) throw new Error('Escribe el precio.');
-            return T.crear('TARIFAS', { ID_TEMPORADA: S.temp, CONCEPTO: c, REF_ID: c === 'Inscripción equipo' ? val('f-comp') : '', PRECIO: precio, TIPO_IVA: val('f-iva'),
+            return T.crear('TARIFAS', { ID_TEMPORADA: S.temp, CONCEPTO: c, REF_ID: '', PRECIO: precio, TIPO_IVA: val('f-iva'),
               UNIDADES_DESDE: val('f-ud') === '' ? '' : num(val('f-ud')), UNIDADES_HASTA: val('f-uh') === '' ? '' : num(val('f-uh')), FECHA_DESDE: val('f-desde') })
-              .then(function () { S.sel = c + '|' + (c === 'Inscripción equipo' ? val('f-comp') : ''); return 'Tarifa añadida'; });
+              .then(function () { S.sel = c + '|'; return 'Tarifa añadida'; });
           });
-        var ver = function () { var c = val('f-concepto'); vent.querySelector('#f-comp-l').hidden = c !== 'Inscripción equipo'; vent.querySelector('#f-tramo-l').hidden = c === 'Inscripción equipo'; };
-        vent.onchange = ver; ver();
       }
 
       /* ---------- eventos ---------- */

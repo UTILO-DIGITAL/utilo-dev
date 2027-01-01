@@ -205,7 +205,7 @@ h3 { font-size: var(--letra-m); margin: 0 0 4px; }
 .ins-contacto { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin-top: 12px; }
 .ins-contacto .ins-boton { width: auto; margin: 0; padding: 0 24px; }
 .ins-borrador { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; justify-content: space-between; background: var(--est-verde-f); color: var(--color-bien); border-radius: var(--radio); padding: 8px 12px; margin: 8px 0; font-size: var(--letra); font-weight: 600; }
-.ins-borrador button { border: 0; background: none; color: inherit; text-decoration: underline; cursor: pointer; font: inherit; padding: 4px 0; }
+.ins-borrador button { border: 0; background: none; color: inherit; text-decoration: underline; cursor: pointer; font: inherit; padding: 4px 0; min-height: 44px; }
 .ins-barra { position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; display: flex; align-items: center; justify-content: space-between; gap: 12px;
   background: var(--color-principal); color: var(--color-sobre-principal); padding: 10px 16px max(10px, env(safe-area-inset-bottom)); font-size: var(--letra); box-shadow: 0 -4px 16px color-mix(in srgb, var(--color-texto) 20%, transparent); }
 .ins-barra span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

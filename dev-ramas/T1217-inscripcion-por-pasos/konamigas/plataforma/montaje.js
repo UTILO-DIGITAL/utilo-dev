@@ -19,7 +19,7 @@ window.NUCLEO_MONTAJE = {
    "titulo": "Hoy",
    "icono": "<rect x=\"3.5\" y=\"5\" width=\"17\" height=\"15.5\" rx=\"2\"/><path d=\"M3.5 9.5h17M8 3v4M16 3v4M9 14.5l2 2 4-4\"/>",
    "web": "konamigas/secciones/hoy.js",
-   "version": "ae3a840604",
+   "version": "5dd2f882ee",
    "perfiles": [
     "socio",
     "gestor",
@@ -106,7 +106,7 @@ window.NUCLEO_MONTAJE = {
    "titulo": "Equipos",
    "icono": "<circle cx=\"9\" cy=\"8\" r=\"3.2\"/><path d=\"M3 19.5c.6-3.3 3-5.2 6-5.2s5.4 1.9 6 5.2\"/><circle cx=\"17\" cy=\"9\" r=\"2.5\"/><path d=\"M16.5 14.3c2.4.1 4 1.7 4.5 4.6\"/>",
    "web": "konamigas/secciones/equipos.js",
-   "version": "616be2609c",
+   "version": "afdc4665ed",
    "perfiles": [
     "socio",
     "gestor"
@@ -299,7 +299,7 @@ window.NUCLEO_MONTAJE = {
    "titulo": "Temporada",
    "icono": "<circle cx=\"5.5\" cy=\"18\" r=\"2\"/><circle cx=\"18.5\" cy=\"6\" r=\"2\"/><path d=\"M7.5 18h7a3 3 0 0 0 0-6h-5a3 3 0 0 1 0-6h7\"/>",
    "web": "konamigas/secciones/temporada.js",
-   "version": "30d4c81ae7",
+   "version": "f166849aa4",
    "perfiles": [
     "socio"
    ],
@@ -333,7 +333,7 @@ window.NUCLEO_MONTAJE = {
    "titulo": "Ajustes",
    "icono": "<path d=\"M4 7h10M18 7h2M4 17h4M12 17h8\"/><circle cx=\"16\" cy=\"7\" r=\"2\"/><circle cx=\"10\" cy=\"17\" r=\"2\"/>",
    "web": "konamigas/secciones/configuracion.js",
-   "version": "914e6e9a4e",
+   "version": "13c837477e",
    "perfiles": [
     "socio"
    ],
@@ -393,7 +393,7 @@ window.NUCLEO_MONTAJE = {
    "titulo": "Cómo se hace",
    "icono": "<path d=\"M4 5a2 2 0 0 1 2-2h14v16H6a2 2 0 0 0-2 2z\"/><path d=\"M4 21h16M8 7h8M8 11h5\"/>",
    "web": "konamigas/secciones/guias.js",
-   "version": "3acde066ec",
+   "version": "ce1468667a",
    "perfiles": [],
    "config": {},
    "api": [],
@@ -583,6 +583,7 @@ window.NUCLEO_MONTAJE = {
   ],
   "temporadas": [
    "TEMPORADAS",
+   "HISTORIAL_JUGADORAS",
    "PERSONAS_AJUSTES",
    "ECONOMIA_EQUIPOS",
    "ECONOMIA_COMPETICIONES",
@@ -604,6 +605,7 @@ window.NUCLEO_MONTAJE = {
    "CLASIFICACION",
    "LIGAS_RESUMEN",
    "GOLEADORAS",
+   "HISTORIAL_JUGADORAS",
    "EQUIPOS_DETALLE",
    "PARTIDOS_PUBLICOS",
    "GOLES_PUBLICOS",
@@ -648,6 +650,7 @@ window.NUCLEO_MONTAJE = {
    "CLASIFICACION",
    "LIGAS_RESUMEN",
    "GOLEADORAS",
+   "HISTORIAL_JUGADORAS",
    "LIGAS_GESTIONADAS",
    "EQUIPOS_DETALLE",
    "PARTIDOS_PUBLICOS",
@@ -710,6 +713,7 @@ window.NUCLEO_MONTAJE = {
    "CLASIFICACION",
    "LIGAS_RESUMEN",
    "GOLEADORAS",
+   "HISTORIAL_JUGADORAS",
    "PARTIDOS_DETALLE",
    "JORNADAS",
    "EQUIPOS_DETALLE",
@@ -735,6 +739,7 @@ window.NUCLEO_MONTAJE = {
   "goles": [
    "GOLES",
    "GOLEADORAS",
+   "HISTORIAL_JUGADORAS",
    "GOLES_PUBLICOS",
    "PREMIOS_DETALLE"
   ],
@@ -917,6 +922,7 @@ window.NUCLEO_MONTAJE = {
    "NOMBRES_JUGADORAS",
    "CONTACTOS_CAPITANAS",
    "CLASIFICACION",
+   "HISTORIAL_JUGADORAS",
    "EQUIPOS_DETALLE",
    "ECONOMIA_EQUIPOS",
    "ECONOMIA_PENDIENTE",
@@ -958,6 +964,7 @@ window.NUCLEO_MONTAJE = {
    "NOMBRES_JUGADORAS",
    "CONTACTOS_CAPITANAS",
    "GOLEADORAS",
+   "HISTORIAL_JUGADORAS",
    "PARTIDOS_DETALLE",
    "EQUIPOS_DETALLE",
    "EQUIPOS_LISTA",
@@ -978,6 +985,7 @@ window.NUCLEO_MONTAJE = {
   "jugadoras": [
    "NOMBRES_JUGADORAS",
    "CONTACTOS_CAPITANAS",
+   "HISTORIAL_JUGADORAS",
    "EQUIPOS_LISTA",
    "LIGAS_RESUMEN_EQUIPOS",
    "JUGADORAS_LISTA",
@@ -4853,6 +4861,42 @@ window.NUCLEO_MONTAJE = {
      },
      {
       "nombre": "PUESTO",
+      "tipo": "numero"
+     }
+    ],
+    "restricciones": {}
+   },
+   "HISTORIAL_JUGADORAS": {
+    "db": "historial_jugadoras",
+    "clave": "ID",
+    "soloLeer": true,
+    "columnas": [
+     {
+      "nombre": "ID",
+      "tipo": "texto"
+     },
+     {
+      "nombre": "ID_JUGADORA",
+      "tipo": "texto"
+     },
+     {
+      "nombre": "ID_INSCRIPCION_EQUIPO",
+      "tipo": "texto"
+     },
+     {
+      "nombre": "DORSAL",
+      "tipo": "texto"
+     },
+     {
+      "nombre": "PARTIDOS",
+      "tipo": "numero"
+     },
+     {
+      "nombre": "GOLES",
+      "tipo": "numero"
+     },
+     {
+      "nombre": "SIN_APUNTAR",
       "tipo": "numero"
      }
     ],

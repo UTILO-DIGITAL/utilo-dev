@@ -4965,10 +4965,10 @@
    "tarea": "T1217",
    "titulo": "Inscribir a un equipo va por pasos cortos y «Buscar equipo» empieza por lo que necesitas",
    "pr": 897,
-   "commit": "6e4c2798",
-   "ultimo": "Merge remote-tracking branch 'origin/main' into T1217-inscripcion-por-pasos",
+   "commit": "427dc997",
+   "ultimo": "T1217: Quien ya ha entrado tiene sus datos puestos al apuntarse",
    "quien": "Javi Canela",
-   "fecha": "2027-01-01T18:29:10.975Z",
+   "fecha": "2027-01-01T19:11:47.857Z",
    "toca": [
     "konamigas"
    ],
@@ -5337,6 +5337,7 @@
       "web/konamigas/camiseta.js",
       "web/konamigas/competiciones/datos.js",
       "web/konamigas/competiciones/historia.js",
+      "web/konamigas/competiciones/jugadora.js",
       "web/konamigas/competiciones/mio.js",
       "web/konamigas/competiciones/montaje.js",
       "web/konamigas/competiciones/plano.js",
@@ -5657,7 +5658,11 @@
      "20270101150100_iva_y_gestoria.sql",
      "20270101170000_codigos_cerrados.sql",
      "20270101170100_al_dia_sin_contar.sql",
-     "20270101190000_faltan_jugadoras.sql"
+     "20270101180000_temporada_por_fases.sql",
+     "20270101183000_historial_jugadora.sql",
+     "20270101183100_privacidad_historial.sql",
+     "20270101190000_faltan_jugadoras.sql",
+     "20270101200000_mis_datos_inscripcion.sql"
     ],
     "telas": [
      "20261105150000_latido.sql",

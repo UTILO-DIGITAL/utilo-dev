@@ -37,20 +37,31 @@
    * T1177 · Si en este dispositivo hay alguien dentro (la sesión de nucleo/acceso-supabase.js, la misma en las dos webs). En DEV,
    * cada pestaña lleva la suya; en local, la persona elegida.
    */
-  function sesion(ruta, ls, ss) {
+  function sesion(ruta, ls, ss) { return !!guardada(ruta, ls, ss); }
+  /** T1217 · Esa sesión, para que la inscripción no le vuelva a pedir el código: { donde, correo, access_token, refresh_token, expires_at }; en local, { local: su correo }. */
+  function guardada(ruta, ls, ss) {
     var clave = (/\/dev\/konamigas\//.test(ruta) ? 'dev-' : '') + 'konamigas-plataforma', dev = /\/dev-ramas?\//.test(ruta);
     var k = 'sb_' + clave + '_' + (dev ? 'dev' : 'prod');
     function hay(x, correo) {
       var s = null;
       try { s = JSON.parse(ls.getItem(x) || 'null'); } catch (e) {}
-      return !!(s && s.refresh_token) && (!correo || s.correo === correo);
+      return s && s.refresh_token && (!correo || s.correo === correo) ? Object.assign({}, s, { donde: x }) : null;
     }
     try {
-      if (ls.getItem('local_sb_' + clave)) return true;
+      var aqui = ls.getItem('local_sb_' + clave);
+      if (aqui) return { local: aqui };
       var yo = dev ? ss.getItem(k + '_pestana') || '' : '';
-      if (yo === '-') return false; // esta pestaña ha salido
+      if (yo === '-') return null; // esta pestaña ha salido
       return yo ? hay(k + '_' + yo) || hay(k, yo) : hay(k);
-    } catch (e) { return false; }
+    } catch (e) { return null; }
+  }
+  /** T1217 · La renueva la inscripción: se deja donde estaba (la llave de renovar sirve una vez) y, en DEV, también como última del dispositivo si era la suya. */
+  function renovada(antes, s, ls) {
+    var k = antes.donde.replace(/(_dev)_.+$/, '$1'), u = null;
+    try {
+      ls.setItem(antes.donde, JSON.stringify(s));
+      if (k !== antes.donde) { u = JSON.parse(ls.getItem(k) || 'null'); if (u && u.correo === s.correo) ls.setItem(k, JSON.stringify(s)); }
+    } catch (e) {}
   }
   /** T1177 · Si la raíz se abre sin más (sin sesión y sin pedir nada en la dirección): va a Competiciones. */
   function aCompeticiones(search, hash, dentro) {
@@ -71,12 +82,14 @@
     return k;
   }
 
-  if (typeof module !== 'undefined' && module.exports) { module.exports = { direcciones: direcciones, arreglar: arreglar, sesion: sesion, aCompeticiones: aCompeticiones }; return; }
+  if (typeof module !== 'undefined' && module.exports) { module.exports = { direcciones: direcciones, arreglar: arreglar, sesion: sesion, guardada: guardada, renovada: renovada, aCompeticiones: aCompeticiones }; return; }
   var D = window.DIRECCIONES = direcciones(location.href);
   /** T1199 · Lo que ve una jugadora, para un socio que mira (competiciones/mio.js, ?ver=); de: la sección del staff a la que se vuelve. */
   D.mirar = function (jugadora, de) { return new URL('./', D.ligas).href + '?ver=' + encodeURIComponent(jugadora) + '&de=' + de + '#mi-equipo'; };
   /** Se mira cada vez: puede entrar o salir sin cambiar de página. */
   D.sesion = function () { try { return sesion(location.pathname, localStorage, sessionStorage); } catch (e) { return false; } };
+  D.guardada = function () { try { return guardada(location.pathname, localStorage, sessionStorage); } catch (e) { return null; } };
+  D.renovada = function (antes, s) { renovada(antes, s, localStorage); };
   /** T1178 · Se está entrando o saliendo: se mira aquí porque acceso-supabase.js limpia la dirección al cargarse. */
   D.viene = /[?&](code|error|error_description|salir)=?/.test(location.search);
   if (window.KANBAN && window.KANBAN.web === 'jugadoras' && aCompeticiones(location.search, location.hash, D.sesion())) {

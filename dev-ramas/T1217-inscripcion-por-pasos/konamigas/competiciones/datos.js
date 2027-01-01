@@ -348,12 +348,19 @@
 
     /* ---------- jugadoras y goles ---------- */
     M.jugadora = function (ij) { return jug[String(ij || '')] || null; };
+    /** T1239 · El nombre público de una jugadora por su ID (J…); '' si aún no se ha leído o no lo tiene. */
+    M.nombreDe = function (j) { var n = noms[String(j || '')]; return n ? String(n.NOMBRE || '') : ''; };
+    /** T1239 · Dónde jugaba una inscripción: su equipo de siempre, su temporada y su liga. enlace: su página se puede abrir. */
+    M.inscripcion = function (id) {
+      var e = M.equipo(id), c = e && (com[e.ID_COMPETICION] || com[(lig[e.ID_LIGA] || {}).ID_COMPETICION]), t = c && F('TEMPORADAS').filter(function (x) { return String(x.ID) === String(c.ID_TEMPORADA); })[0], l = e && M.liga(e.ID_LIGA);
+      return t ? { club: M.club(id), nombre: M.nombre(id), temporada: String(t.ID), temporada_nombre: String(t.NOMBRE || t.ID), empieza: String(t.FECHA_INICIO || ''),
+        liga: l ? l.nombre : M.nombreComp(c), deLiga: c.TIPO === 'Liga', enlace: !!l && !si(c.OCULTA_WEB) } : null;
+    };
     M.nombreJugadora = function (ij) { var j = jug[String(ij || '')]; return j && noms[j.JUGADORA] ? j.NOMBRE : ''; };
     M.plantilla = function (id) { return C.plantilla(jug, id).filter(function (j) { return j.ACTIVA; }); };
     M.jugadoras = function () { return Object.keys(jug).map(function (k) { return jug[k]; }); };
     M.goles = function (p, id) { return C.golesEquipo(F('GOLES').filter(function (g) { return String(g.ID_PARTIDO) === String(p.ID); }), id); };
     M.goleadoras = function (ids) { return C.goleadoras(M.gole, ids); };
-    M.golesJugadora = function (j) { return C.golesJugadora(M.gole, M.clas, j); };
     M.resumen = function (ids) { return C.resumenGoles(F('LIGAS_RESUMEN'), ids); };
     /** Los goles de cada jugadora de un equipo: { inscripción: goles }. */
     M.golesDe = function (id) { var r = {}; M.gole.forEach(function (g) { if (String(g.ID_INSCRIPCION_EQUIPO) === String(id)) r[g.ID_INSCRIPCION_JUGADORA] = (r[g.ID_INSCRIPCION_JUGADORA] || 0) + (num(g.GOLES) || 0); }); return r; };
@@ -371,8 +378,15 @@
     var ord = function (a, b) { return a.w - b.w || a.n.localeCompare(b.n, 'es'); };
     var es = M.equipos.filter(function (e) { return deAhora[e.ID_LIGA] && e.ESTADO !== 'Baja'; });
     var ok = {}, eqs = es.map(function (e) { ok[e.ID] = 1; return { id: String(e.ID), n: M.nombre(e.ID), w: Math.min(peso(e.NOMBRE_EQUIPO), peso(e.SELECCION || '') + (e.SELECCION ? 0 : 9)) }; }).filter(function (x) { return x.w < 9; }).sort(ord);
-    var js = M.jugadoras().filter(function (j) { return j.ACTIVA && ok[j.EQUIPO] && M.nombreJugadora(j.ID); }).map(function (j) { return { id: j.ID, eq: j.EQUIPO, dorsal: j.DORSAL, n: j.NOMBRE, w: peso(j.NOMBRE) }; })
-      .filter(function (x) { return x.w < 2; }).sort(ord);
+    // T1239 · Cada jugadora una vez, con sus equipos (el mismo en la Liga y en la Kopa es uno).
+    var suya = {}, js = [];
+    M.jugadoras().forEach(function (j) {
+      if (!j.ACTIVA || !ok[j.EQUIPO] || !M.nombreJugadora(j.ID) || peso(j.NOMBRE) >= 2) return;
+      var x = suya[j.JUGADORA];
+      if (!x) js.push(x = suya[j.JUGADORA] = { id: String(j.JUGADORA), eqs: [], n: j.NOMBRE, w: peso(j.NOMBRE) });
+      if (!x.eqs.some(function (e) { return M.club(e) === M.club(j.EQUIPO); })) x.eqs.push(String(j.EQUIPO));
+    });
+    js.sort(ord);
     return { q: q, equipos: eqs, jugadoras: js };
   }
 

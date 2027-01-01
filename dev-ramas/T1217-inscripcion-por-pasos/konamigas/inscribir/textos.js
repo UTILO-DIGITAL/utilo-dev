@@ -1024,7 +1024,7 @@ window.INS_TEXTOS.en = {
         hasta: 'Tienes {H} horas. Hasta que lo confirmes, no os guardamos la plaza{SEL}.', despues: 'Después',
         pasos: ['Te damos un enlace para que cada jugadora se inscriba.', 'Os escribimos para confirmar la plaza y pedir la paga y señal.']
       },
-      jugadora: { enBanco: 'Que los equipos que buscan jugadoras me vean en «Buscar equipo» (mi nombre con la inicial del apellido, mi edad aproximada, mi nivel y mis días)' },
+      jugadora: { misDatos: 'Hola, {N}: ya están puestos tus datos. Repásalos.', noSoyYo: 'No soy yo', enBanco: 'Que los equipos que buscan jugadoras me vean en «Buscar equipo» (mi nombre con la inicial del apellido, mi edad aproximada, mi nivel y mis días)' },
       entrar: { salir: 'Entrar y dejar de salir' },
       banco: {
         que: '¿Qué necesitas?', busco: 'Busco equipo', buscoPara: 'Vengo sola y quiero jugar.', equiposUno: 'Ahora hay 1 equipo que busca jugadora.', equiposVarios: 'Ahora hay {N} equipos que buscan jugadora.',
@@ -1072,7 +1072,7 @@ window.INS_TEXTOS.en = {
         hasta: 'Tens {H} hores. Fins que ho confirmis, no us guardem la plaça{SEL}.', despues: 'Després',
         pasos: ["Et donem un enllaç perquè cada jugadora s'inscrigui.", 'Us escrivim per confirmar la plaça i demanar la paga i senyal.']
       },
-      jugadora: { enBanco: 'Que els equips que busquen jugadores em vegin a «Buscar equip» (el meu nom amb la inicial del cognom, la meva edat aproximada, el meu nivell i els meus dies)' },
+      jugadora: { misDatos: 'Hola, {N}: les teves dades ja hi són. Repassa-les.', noSoyYo: 'No soc jo', enBanco: 'Que els equips que busquen jugadores em vegin a «Buscar equip» (el meu nom amb la inicial del cognom, la meva edat aproximada, el meu nivell i els meus dies)' },
       entrar: { salir: 'Entrar i deixar de sortir' },
       banco: {
         que: 'Què necessites?', busco: 'Busco equip', buscoPara: 'Vinc sola i vull jugar.', equiposUno: 'Ara hi ha 1 equip que busca jugadora.', equiposVarios: 'Ara hi ha {N} equips que busquen jugadora.',
@@ -1120,7 +1120,7 @@ window.INS_TEXTOS.en = {
         hasta: "You have {H} hours. Until you confirm it, we don't hold your place{SEL}.", despues: 'Next',
         pasos: ['We give you a link so each player can register.', 'We write to you to confirm your place and ask for the deposit.']
       },
-      jugadora: { enBanco: 'Let teams looking for players see me in "Find a team" (my first name and surname initial, approximate age, level and days)' },
+      jugadora: { misDatos: 'Hi {N}, your details are already filled in. Please check them.', noSoyYo: "That's not me", enBanco: 'Let teams looking for players see me in "Find a team" (my first name and surname initial, approximate age, level and days)' },
       entrar: { salir: 'Log in and stop appearing' },
       banco: {
         que: 'What do you need?', busco: "I'm looking for a team", buscoPara: "I'm on my own and I want to play.", equiposUno: '1 team is looking for a player right now.', equiposVarios: '{N} teams are looking for players right now.',

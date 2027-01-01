@@ -149,7 +149,8 @@
     // T0836 · Con la sesión de la capitana que ha entrado con su código (sin ella, la base no deja llamarlas).
     inscripcionesMisEquipos: ['inscripciones_mis_equipos', ['comp', 'web'], true],
     inscripcionesReinscribir: ['inscripciones_reinscribir', ['v'], true],
-    inscripcionesFaltanJugadoras: ['inscripciones_faltan_jugadoras', ['v'], true] // T1217
+    inscripcionesFaltanJugadoras: ['inscripciones_faltan_jugadoras', ['v'], true], // T1217
+    inscripcionesMisDatos: ['inscripciones_mis_datos', [], true] // T1217
   };
   function llamar(fn, args) {
     var f = FUNCIONES[fn], cuerpo = {};
@@ -1129,6 +1130,11 @@
     if (vuelve === 'rep' && paso === 'codigo' && queCodigo() === 'seguir') codigoAccion('seguir', document.getElementById('ins-enviar'));
     var deCero = document.getElementById('ins-de-cero');
     if (deCero) deCero.addEventListener('click', function () { b.borrar(); EQ.vuelve = ''; pintar(); });
+    misDatos().then(function (d) { // T1217 · la capitana que ya ha entrado: su nombre, su correo y su teléfono
+      if (!d || !document.body.contains(f)) return;
+      var x = enCampos(d);
+      ponerDatos(f, { CAPITANA: [d.NOMBRE, d.APELLIDO_1, d.APELLIDO_2].filter(Boolean).join(' '), EMAIL: x.EMAIL, PREFIJO_TELEFONO: x.PREFIJO_TELEFONO, TELEFONO: x.TELEFONO });
+    });
     f.addEventListener('submit', function (ev) {
       ev.preventDefault();
       if (paso === 'codigo') { codigoAccion(queCodigo(), document.getElementById('ins-enviar')); return; }
@@ -1214,7 +1220,34 @@
   var COD = { p: {}, correo: '', d: null, c: null, manual: false, dias: [], faltan: false };
   var sesionMem = null;
   var KS = 'ins_sesion_' + ENTORNO;
-  function sesionLeer() { try { var x = sessionStorage.getItem(KS); if (x) return JSON.parse(x); } catch (e) {} return sesionMem; }
+  function sesionLeer() { try { var x = sessionStorage.getItem(KS); if (x) return JSON.parse(x); } catch (e) {} return sesionMem || deLaApp(); }
+  /**
+   * T1217 · Quien ya ha entrado en la app de Konamigas (la misma web: direcciones.js) no vuelve a pedir un código aquí. Con «No soy
+   * yo» o «Usar otro correo», esta pestaña deja de usarla, sin cerrarla en la app.
+   */
+  var KO = KS + '_otro', otroMem = false, renovando = null;
+  function deLaApp() {
+    try { if (otroMem || sessionStorage.getItem(KO)) return null; } catch (e) {}
+    var D = window.DIRECCIONES, g = D && D.guardada ? D.guardada() : null;
+    if (!g || !!g.local !== (ENTORNO === 'local')) return null;
+    return g.local ? { correo: g.local, access_token: 'local', expires_at: 0, app: g } :
+      { correo: g.correo || '', access_token: g.access_token || 'caducada', refresh_token: g.refresh_token, expires_at: g.access_token ? g.expires_at || 0 : 0, app: g };
+  }
+  function otraPersona() { sesionGuardar(null); otroMem = true; MIA = null; try { sessionStorage.setItem(KO, '1'); } catch (e) {} }
+  /** La llave de la sesión de la app; si ha caducado, se renueva y se deja donde estaba, para la app. En local la da local.js. */
+  function tokenApp(s, sin) {
+    if (s.app.local) return fetch('/_local/supabase/sesion', { method: 'POST', body: JSON.stringify({ correo: s.app.local }) })
+      .then(function (r) { return r.json(); }).then(function (r) { if (!r.token) throw sin(); return r.token; });
+    if (renovando) return renovando;
+    renovando = auth('token?grant_type=refresh_token', { refresh_token: s.refresh_token }).then(function (r) {
+      renovando = null;
+      if (r.ok && r.j.access_token) { var n = deAuth(r.j, s); window.DIRECCIONES.renovada(s.app, n); return n.access_token; }
+      var otra = deLaApp(); // la acaba de renovar otra pestaña
+      if (otra && otra.refresh_token !== s.refresh_token && otra.expires_at - 60 > ahora()) return otra.access_token;
+      throw sin();
+    }, function (e) { renovando = null; throw e; });
+    return renovando;
+  }
   function sesionGuardar(s) { sesionMem = s; try { if (s) sessionStorage.setItem(KS, JSON.stringify(s)); else sessionStorage.removeItem(KS); } catch (e) {} }
   function ahora() { return Math.floor(Date.now() / 1000); }
   function auth(ruta, cuerpo) {
@@ -1224,15 +1257,17 @@
         function () { throw new Error(t('general.sinConexion')); });
   }
   function demasiados(j) { return /rate_limit/.test(j.error_code || '') || j.code === 429 || /rate limit|too many/i.test(String(j.msg || j.message || '')); }
-  function guardarSesion(j, antes) {
-    sesionGuardar({ access_token: j.access_token, refresh_token: j.refresh_token || (antes && antes.refresh_token) || '',
-      expires_at: j.expires_at || ahora() + (Number(j.expires_in) || 3600), correo: String((j.user && j.user.email) || (antes && antes.correo) || '').toLowerCase() });
+  function guardarSesion(j, antes) { sesionGuardar(deAuth(j, antes)); }
+  function deAuth(j, antes) {
+    return { access_token: j.access_token, refresh_token: j.refresh_token || (antes && antes.refresh_token) || '',
+      expires_at: j.expires_at || ahora() + (Number(j.expires_in) || 3600), correo: String((j.user && j.user.email) || (antes && antes.correo) || '').toLowerCase() };
   }
   /** El token de la capitana que ha entrado, renovado si ha caducado; sin sesión, el aviso «sesion». */
   function tokenCodigo() {
     var s = sesionLeer(), sin = function () { var e = new Error(t('codigo.caducada')); e.hint = 'sesion'; return e; };
     if (!s || !s.access_token) return Promise.reject(sin());
     if (s.expires_at - 60 > ahora()) return Promise.resolve(s.access_token);
+    if (s.app) return tokenApp(s, sin);
     if (!s.refresh_token) { sesionGuardar(null); return Promise.reject(sin()); }
     return auth('token?grant_type=refresh_token', { refresh_token: s.refresh_token }).then(function (r) {
       if (!r.ok || !r.j.access_token) { sesionGuardar(null); throw sin(); }
@@ -1240,6 +1275,38 @@
       return r.j.access_token;
     });
   }
+  /* ----- T1217 · quien ya ha entrado no vuelve a escribir sus datos ----- */
+  var MIA = null; // { correo, datos } de quien ha entrado
+  /** Su ficha (inscripciones_mis_datos), o null: sin sesión, sin ficha o si falla (entonces se rellena a mano, como siempre). */
+  function misDatos() {
+    var s = sesionLeer();
+    if (!s) return Promise.resolve(null);
+    if (MIA && MIA.correo === s.correo) return Promise.resolve(MIA.datos);
+    return llamar('inscripcionesMisDatos', []).then(function (d) { MIA = { correo: s.correo, datos: d && d.NOMBRE ? d : null }; return MIA.datos; }, function () { return null; });
+  }
+  /** Su ficha con los nombres de los campos: el teléfono, con su prefijo aparte; la fecha, en sus tres desplegables. */
+  function enCampos(d) {
+    var tel = String(d.TELEFONO || ''), dig = tel.replace(/\D/g, ''), fe = String(d.FECHA_NACIMIENTO || '').split('-');
+    var pre = /^\+/.test(tel) ? PREFIJOS.map(function (x) { return x[0]; }).filter(function (x) { return dig.indexOf(x) === 0; }).sort(function (a, b) { return b.length - a.length; })[0] : '';
+    return { NOMBRE: d.NOMBRE, APELLIDO_1: d.APELLIDO_1, APELLIDO_2: d.APELLIDO_2, FECHA_NACIMIENTO_A: fe[0], FECHA_NACIMIENTO_M: fe[1], FECHA_NACIMIENTO_D: fe[2], NUM_DOCUMENTO: d.NUM_DOCUMENTO,
+      PREFIJO_TELEFONO: pre, TELEFONO: pre ? dig.slice(pre.length) : tel, EMAIL: d.EMAIL, EMAIL_2: d.EMAIL, INSTAGRAM: d.INSTAGRAM };
+  }
+  /**
+   * Pone en f lo que falte de x. Lo ya escrito no se toca y, si es de otra persona (otro nombre, teléfono, correo o documento),
+   * no se pone nada: no se mezclan dos. Devuelve si ha puesto algo.
+   */
+  function ponerDatos(f, x) {
+    var solo = function (v) { return norm(v).replace(/[^a-z0-9]/g, ''); }, puesto = false;
+    if (['NOMBRE', 'APELLIDO_1', 'CAPITANA', 'TELEFONO', 'EMAIL', 'NUM_DOCUMENTO'].some(function (k) { return x[k] !== undefined && valor(f, k) && solo(valor(f, k)) !== solo(x[k]); })) return false;
+    var conTel = !!valor(f, 'TELEFONO');
+    Object.keys(x).forEach(function (k) {
+      var c = f.elements[k];
+      if (!c || !x[k] || (k === 'PREFIJO_TELEFONO' ? conTel : valor(f, k))) return;
+      c.value = x[k]; puesto = true;
+    });
+    return puesto;
+  }
+
   /** Pide el código. Si el correo no es de nadie (el hook no deja crear su usuario) dice lo mismo: no se sabe de quién es cada correo. */
   function pedirCodigo(correo) {
     if (!EMAIL.test(correo)) return Promise.reject(new Error(t('jugadora.errores.email')));
@@ -1321,7 +1388,7 @@
     var c = compElegida(), email = document.getElementById('ins-cod-email'), num = document.getElementById('ins-cod-num');
     if (que === 'volver') { EQ.vuelve = 'q0'; pintarEquipo(COD.p); window.scrollTo(0, 0); return; }
     if (que === 'manual') { if (COD.faltan) { ir('f=equipo&busca=si'); return; } COD.manual = true; pintarEquipo(COD.p); window.scrollTo(0, 0); return; }
-    if (que === 'salir' || que === 'otroCorreo') { sesionGuardar(null); COD.enviado = false; COD.correo = ''; COD.manual = false; aCodigo(''); return; }
+    if (que === 'salir' || que === 'otroCorreo') { otraPersona(); COD.enviado = false; COD.correo = ''; COD.manual = false; aCodigo(''); return; }
     if (que === 'lista') { pantallaElegir(); return; }
     if (que === 'equipo') {
       var e = (COD.d.equipos || []).filter(function (x) { return x.id === b.getAttribute('data-id'); })[0];
@@ -1504,7 +1571,7 @@
     var enlace = p.e && cp && (cp.equipos || []).filter(function (e) { return e.id === p.e; })[0];
     // Los equipos del banco que le interesan (?i=IE1,IE2: Javi, varios de una vez); se pueden quitar aquí.
     var interes = String(p.i || '').split(',').map(function (id) { return cp && (cp.equipos || []).filter(function (e) { return e.id === id; })[0]; }).filter(Boolean);
-    raiz.innerHTML = conResumen(t('jugadora.titulo'), '<p>' + esc(t('jugadora.para')) + ' <b>' + esc(t('jugadora.paga')) + '</b><br><span class="ins-ayuda">' + esc(t('jugadora.repetir')) + '</span></p><div id="ins-aviso-borrador"></div>',
+    raiz.innerHTML = conResumen(t('jugadora.titulo'), '<p>' + esc(t('jugadora.para')) + ' <b>' + esc(t('jugadora.paga')) + '</b><br><span class="ins-ayuda">' + esc(t('jugadora.repetir')) + '</span></p><div id="ins-aviso-borrador"></div><div id="ins-aviso-mia"></div>',
       '<form id="ins-form" novalidate>' +
       (enlace ? '<div class="ins-enlace-eq" id="ins-enlace-eq"><p>' + esc(t('jugadora.teInscribes')) + '</p><b>' + esc(enlace.nombre) + '</b>' + pequenas([cp.nombre, opcionTxt(enlace.liga)]) +
         '<button type="button" class="ins-enl" id="ins-cambiar">' + esc(t('jugadora.enlaceOtro')) + ' ' + esc(t('general.cambiar')) + '</button></div>' : '') +
@@ -1835,6 +1902,13 @@
     }
     if (fechaDe(f, 'FECHA_NACIMIENTO')) avisarCampos(lo());
     alDia();
+    misDatos().then(function (d) {
+      if (!d || !document.body.contains(f) || !ponerDatos(f, enCampos(d))) return;
+      if (d.SIN_NOVEDADES && !b.hay && f.elements.SIN_NOVEDADES) f.elements.SIN_NOVEDADES.checked = true; // lo que ya dijo: sin marcarla, volvería a recibirlas
+      document.getElementById('ins-aviso-mia').innerHTML = '<div class="ins-borrador" role="status"><span>' + esc(t('jugadora.misDatos', { N: d.NOMBRE })) + '</span><button type="button" id="ins-no-soy">' + esc(t('jugadora.noSoyYo')) + '</button></div>';
+      document.getElementById('ins-no-soy').addEventListener('click', function () { otraPersona(); b.borrar(); pintar(); window.scrollTo(0, 0); });
+      nombreDelEjemplo(f); avisarCampos(lo()); alDia();
+    });
     f.addEventListener('submit', function (ev) {
       ev.preventDefault();
       var v = lo(), ie = marcadas(f, 'ID_INSCRIPCION_EQUIPO')[0] || '', combo = marcadas(f, 'COMBINACION')[0] || '';
@@ -2317,7 +2391,7 @@
   function avisoEntrar(m, ok) { var a = document.getElementById('ins-ent-aviso'); if (a) a.innerHTML = m ? '<p class="' + (ok ? 'ins-aviso' : 'ins-error') + '" role="alert">' + esc(m) + '</p>' : ''; }
   function entrarAccion(que, b) {
     var f = ENT.f, email = document.getElementById('ins-ent-email'), num = document.getElementById('ins-ent-num');
-    if (que === 'otroCorreo') { sesionGuardar(null); ENT.f = null; var fs = document.getElementById('ins-form-salir'); if (fs) pintarEntrar(fs, null); return; }
+    if (que === 'otroCorreo') { otraPersona(); ENT.f = null; var fs = document.getElementById('ins-form-salir'); if (fs) pintarEntrar(fs, null); return; }
     if (!f || !document.body.contains(f)) return;
     if (que === 'pedir') {
       ENT.correo = String((email && email.value) || '').trim().toLowerCase();
