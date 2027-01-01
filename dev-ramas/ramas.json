@@ -9142,9 +9142,9 @@
  },
  "bases": {
   "konamigas": {
-   "rama": "T1222-firmar-uso",
-   "commit": "d5ffeb64",
-   "fecha": "2027-01-01T15:21:29.301Z",
+   "rama": "T1244-portal-arbitros",
+   "commit": "e5adc43a",
+   "fecha": "2027-01-01T15:46:51.631Z",
    "migraciones": [
     "20261105150000_latido.sql",
     "20261105170000_acceso.sql",
@@ -9328,7 +9328,9 @@
     "20261231170000_arbitro_en_el_partido.sql",
     "20270101120000_capitana_en_la_plantilla.sql",
     "20270101130000_uso_pase.sql",
-    "20270101130100_uso_roles.sql"
+    "20270101130100_uso_roles.sql",
+    "20270101143034_staff_no_puede_tabla.sql",
+    "20270101143500_portal_staff.sql"
    ]
   },
   "utilo": {
