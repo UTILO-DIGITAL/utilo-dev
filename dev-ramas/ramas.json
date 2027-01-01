@@ -11975,9 +11975,9 @@
    ]
   },
   "telas": {
-   "rama": "T1228-facturas-emitidas",
+   "rama": "T1221-codigos-por-correo",
    "commit": "e5adc43a",
-   "fecha": "2027-01-01T15:41:13.963Z",
+   "fecha": "2027-01-01T16:05:41.885Z",
    "migraciones": [
     "20261105150000_latido.sql",
     "20261105170000_acceso.sql",
@@ -12051,7 +12051,9 @@
     "20261231160200_seguridad_hallazgos.sql",
     "20270101100000_codigo_cerrado.sql",
     "20270101130000_uso_pase.sql",
-    "20270101150000_facturas_cerradas.sql"
+    "20270101150000_facturas_cerradas.sql",
+    "20270101170000_codigos_cerrados.sql",
+    "20270101170100_al_dia_sin_contar.sql"
    ]
   }
  },
