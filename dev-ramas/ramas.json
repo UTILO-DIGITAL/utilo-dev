@@ -4,10 +4,10 @@
    "tarea": "",
    "titulo": "Lo fusionado (aún no publicado)",
    "pr": null,
-   "commit": "89ef8c8b",
-   "ultimo": "Merge pull request #878 from UTILO-DIGITAL/T1220-permisos-agente-autonomo",
+   "commit": "cfdb8224",
+   "ultimo": "Merge pull request #899 from UTILO-DIGITAL/T1247-informes-solo-si-fallan",
    "quien": "",
-   "fecha": "2027-01-01T19:39:29.035Z",
+   "fecha": "2027-01-01T20:44:58.220Z",
    "toca": [],
    "comun": false,
    "paginas": [
@@ -776,7 +776,8 @@
      "20270101130000_uso_pase.sql",
      "20270101150000_facturas_cerradas.sql",
      "20270101170000_codigos_cerrados.sql",
-     "20270101170100_al_dia_sin_contar.sql"
+     "20270101170100_al_dia_sin_contar.sql",
+     "20270101190000_ayuda_sin_averiguar.sql"
     ],
     "utilo": [
      "20261105150000_latido.sql",
