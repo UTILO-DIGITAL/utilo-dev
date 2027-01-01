@@ -276,6 +276,26 @@
     if (!ya && libre) d.f[libre][0] = String(i);
     return d;
   }
+  /** T1213 · Quién hace cada color de un modelo: una columna por proveedor que tiene algo en su catálogo (en Economía hay muchos
+   *  más) y una fila por color, con su línea del catálogo o null. Primero, el que más colores hace de ese modelo. */
+  function quienLoHace(catalogo, provs, colores, modelo) {
+    var activo = function (c) { return !(c.ACTIVO === false || c.ACTIVO === 'false'); };
+    var de = (catalogo || []).filter(function (c) { return c.ID_MODELO === modelo; });
+    var cuantos = function (p) { return de.filter(function (c) { return c.ID_PROVEEDOR === p.ID && activo(c); }).length; };
+    var cols = (provs || []).filter(function (p) { return (catalogo || []).some(function (c) { return c.ID_PROVEEDOR === p.ID; }); })
+      .sort(function (a, b) { return cuantos(b) - cuantos(a) || String(a.NOMBRE).localeCompare(String(b.NOMBRE), 'es'); });
+    return { provs: cols, filas: (colores || []).map(function (x) {
+      return { color: x, celdas: cols.map(function (p) {
+        var c = de.filter(function (y) { return y.ID_PROVEEDOR === p.ID && y.ID_COLOR === x.ID; })[0];
+        return c ? { id: c.ID, precio: c.PRECIO, codigo: c.CODIGO || x.CODIGO || '', activo: activo(c) } : null;
+      }) };
+    }) };
+  }
+  /** T1213 · Las competiciones de Diseños: primero las que no tienen modelo; al final, las que van incluidas en otra. */
+  function ordenComps(comps) {
+    var n = function (c) { return si(c.INCLUIDA) ? 2 : c.MODELO ? 1 : 0; };
+    return (comps || []).slice().sort(function (a, b) { return n(a) - n(b) || String(a.FECHA_INICIO).localeCompare(String(b.FECHA_INICIO)); });
+  }
   /** Los dorsales que llevan dos o más jugadoras de un equipo, con sus nombres: «El 7 lo llevan Ana y Laia». */
   function repetidosTxt(cams) {
     var d = {};
@@ -484,7 +504,7 @@
     mensajeEquipo: mensajeEquipo, cuadro: cuadro, pasoN: pasoN, pasoTxt: pasoTxt, enMarcha: enMarcha, proveedoresPara: proveedoresPara, contacto: contacto,
     extracto: extracto, resumenTallas: resumenTallas, filasRecuento: filasRecuento, baseRecuento: baseRecuento, diferencias: diferencias, leerPack: leerPack,
     anterior: anterior, partidosArbitro: partidosArbitro, progreso: progreso, cuentas: cuentas, camsFila: camsFila, opcionesDe: opcionesDe,
-    quitarSponsor: quitarSponsor, limpiarDiseno: limpiarDiseno, colocarSponsor: colocarSponsor, repetidosTxt: repetidosTxt, mensajeRecuperar: mensajeRecuperar,
+    quienLoHace: quienLoHace, ordenComps: ordenComps, quitarSponsor: quitarSponsor, limpiarDiseno: limpiarDiseno, colocarSponsor: colocarSponsor, repetidosTxt: repetidosTxt, mensajeRecuperar: mensajeRecuperar,
     equipoAEquipo: equipoAEquipo, entregadasPedido: entregadasPedido, lineasLocal: lineasLocal, tablaStock: tablaStock, historia: historia, limpio: limpio, euros: euros, fecha: fecha, diaCorto: diaCorto, corto: corto,
     CAMBIA: CAMBIA, DE_SOCIO: DE_SOCIO, DE_ARBITRO: DE_ARBITRO };
   if (typeof module !== 'undefined' && module.exports) { module.exports = CALC; return; }
@@ -518,10 +538,10 @@
       var SOCIO = !!ctx.admin || roles.indexOf('socio') >= 0 || roles.indexOf('admin') >= 0;
       var TABLAS = SOCIO ? DE_SOCIO : DE_ARBITRO;
       var url = new URL(location.href);
-      var S = { tab: 'entregas', temp: '', comp: '', sel: '', busca: '', F: { que: 'hacer', juegan: '' }, modelo: '', color: '', partido: '', pedido: '' };
+      var S = { tab: 'entregas', temp: '', comp: '', sel: '', busca: '', F: { que: 'hacer', juegan: '' }, modelo: '', color: '', partido: '', pedido: '', vista: 'modelos', abierta: '', precios: '' }; // T1213: vista, la de Diseños; abierta, su competición; precios, el modelo de Proveedores
       var guardada = leerLocal('tab');
       if (PESTANAS.some(function (p) { return p[0] === guardada; })) S.tab = guardada;
-      if (ctx.recordar) ctx.recordar(S, ['tab', 'temp', 'comp', 'sel', 'busca', 'F', 'modelo', 'color', 'partido', 'pedido']); // T1085
+      if (ctx.recordar) ctx.recordar(S, ['tab', 'temp', 'comp', 'sel', 'busca', 'F', 'modelo', 'color', 'partido', 'pedido', 'vista', 'precios']); // T1085
       var ABRIR = '';
       if (url.searchParams.get('ficha')) {
         var fi = url.searchParams.get('ficha'); S.tab = 'entregas'; S.F.que = 'todos';
@@ -608,7 +628,7 @@
         $('cm-filtros').hidden = !ctx.disenoNuevo || !conTemp || S.tab === 'entregas';
         $('cm-filtros-t').textContent = 'Filtros' + (deOtra ? ' (1)' : '');
         $('cm-chips').innerHTML = deOtra && S.tab !== 'entregas' ? '<button type="button" class="eq5-chip" data-quitar-temp>' + texto('Temporada ' + M.temp.NOMBRE) + ' <span aria-hidden="true">' + window.UN.icono('x') + '</span></button>' : '';
-        var html = S.tab === 'stock' ? htmlStock() : S.tab === 'pedidos' ? htmlPedidos() : S.tab === 'recuento' ? htmlRecuento() : S.tab === 'modelos' ? htmlModelos() : htmlEntregas();
+        var html = S.tab === 'stock' ? htmlStock() : S.tab === 'pedidos' ? htmlPedidos() : S.tab === 'recuento' ? htmlRecuento() : S.tab === 'modelos' ? htmlDisenos() : htmlEntregas();
         cuerpo.innerHTML = html;
         if (S.tab === 'pedidos' && S.pedido) registro(S.pedido);
         el.classList.toggle('aj5-con-ficha', !!S.sel && !!cuerpo.querySelector('.aj5-ficha'));
@@ -1091,10 +1111,18 @@
           });
       }
 
-      /* ---------- modelos ---------- */
+      /* ---------- diseños: modelos, competiciones, colores y proveedores, cada uno en su vista (T1213) ---------- */
 
+      function htmlDisenos() {
+        var VISTAS = [['modelos', 'Modelos', filas('MODELOS').length], ['competiciones', 'Competiciones', M.compsT.length], ['colores', 'Colores', M.colores.length],
+          ['proveedores', 'Proveedores', quienLoHace(M.catalogo, M.provs, [], '').provs.length]];
+        var v = VISTAS.some(function (x) { return x[0] === S.vista; }) ? S.vista : 'modelos';
+        return '<div class="cm6-chips cm6-vistas" role="group" aria-label="Qué ver de Diseños">' + VISTAS.map(function (x) {
+            return '<button type="button" class="cm6-chip" data-vista="' + x[0] + '" aria-pressed="' + (v === x[0]) + '">' + x[1] + ' <span>' + x[2] + '</span></button>'; }).join('') + '</div>' +
+          (v === 'competiciones' ? htmlCompeticiones() : v === 'colores' ? htmlColores() : v === 'proveedores' ? htmlProveedores() : htmlModelos());
+      }
       function htmlModelos() {
-        var col = indice(M.colores), mods = filas('MODELOS');
+        var mods = filas('MODELOS');
         var comps = M.compsT.slice().sort(function (a, b) { return String(a.FECHA_INICIO).localeCompare(String(b.FECHA_INICIO)); });
         var conHex = M.colores.filter(function (c) { return window.KN_CAMISETA.color(c.COLOR_HEX); });
         return '<div class="cm6-mods">' + mods.map(function (m, n) {
@@ -1104,28 +1132,66 @@
             return '<section class="cm6-mod"><div class="cm6-dos">' + dibujo(v, 'f') + dibujo(v, 'e') + '</div><div class="cm6-mod-t"><h3>' + texto(m.NOMBRE) + '</h3><small>' + texto(usos || 'No la lleva ninguna competición de esta temporada') + '</small>' +
               '<small>' + texto([m.PRENDA, x.PROVEEDOR ? 'proveedor habitual: ' + x.PROVEEDOR : 'sin proveedor habitual', m.PEDIDO_MINIMO ? 'pedir a partir de ' + m.PEDIDO_MINIMO : '', m.DIAS_ENTREGA ? 'tarda ' + m.DIAS_ENTREGA + ' días' : ''].filter(Boolean).join(', ')) + '</small></div>' +
               '<div class="n-botones"><button type="button" class="u-btn" data-disenar="' + texto(m.ID) + '">Cambiar el diseño</button><button type="button" class="u-btn u-btn-texto" data-modelo="' + texto(m.ID) + '">Sus datos</button></div></section>';
-          }).join('') + '</div><div class="n-botones cm6-nuevo"><button type="button" class="u-btn" data-modelo="">' + ICO.mas + 'Modelo nuevo</button></div>' +
-          ap('Competiciones de la temporada', String(comps.length), comps.length ? comps.map(function (c) {
-            // T0912: el modelo de ahora (desde cuándo, si cambió), el de antes con sus camisetas y el cambio programado.
-            return '<div class="aj5-per cm6-comp"><span><b>' + texto(c.NOMBRE) + '</b><small>' + (si(c.INCLUIDA) ? 'Va incluida en otra: usa las camisetas de la suya' : c.MODELO ? (c.DESDE ? '<b>' + texto(c.MODELO) + ' desde el ' + fecha(c.DESDE) + '</b>' : texto(c.MODELO)) + ', ' + plural(n0(c.POR_JUGADORA), 'por jugadora', 'por jugadora') + '. Pack: ' + texto(c.PACK || 'sin pack (todas personalizadas)') : 'Sin modelo') + '</small>' +
-              (c.MODELO_ANTES ? '<small>Hasta el ' + fecha(diaAntes(c.DESDE)) + ', ' + texto(c.MODELO_ANTES) + ': ' + plural(n0(c.CAMISETAS_ANTES), 'camiseta', 'camisetas') + '</small>' : '') +
-              (c.MODELO_SIGUIENTE ? '<small class="cm6-ambar">Desde el ' + fecha(c.DESDE_SIGUIENTE) + ', ' + texto(c.MODELO_SIGUIENTE) + ' (cambio programado)</small>' : '') +
-              (n0(c.CAMISETAS) ? '<small>' + n0(c.CAMISETAS) + ' camisetas: ' + n0(c.INCLUIDAS) + ' incluidas y ' + n0(c.PERSONALIZADAS) + ' personalizadas' + (c.COBRO ? ' (' + euros(c.COBRO) + ' a cobrar)' : '') + '</small>' : '') + '</span>' +
-              (si(c.INCLUIDA) ? '' : '<span class="aj5-fin">' + (c.MODELO_SIGUIENTE || (c.MODELO_ANTES && !n0(c.FIJAS)) ? '<button type="button" class="u-btn u-btn-texto" data-quitar-cambio="' + texto(c.ID) + '">Quitar el cambio</button>' : '') +
+          }).join('') + '</div><div class="n-botones cm6-nuevo"><button type="button" class="u-btn" data-modelo="">' + ICO.mas + 'Modelo nuevo</button></div>';
+      }
+      /** Al repintar, el foco sigue en lo que se ha tocado (para quien usa el teclado). */
+      function enfocar(k, v) { var b = el.querySelector('[' + k + '="' + v + '"]'); if (b) b.focus({ preventScroll: true }); }
+      /** Cada competición con la camiseta que lleva; al tocarla, su pack, sus cifras y sus botones. */
+      function htmlCompeticiones() {
+        if (!M.compsT.length) return vacio('Esta temporada aún no tiene competiciones', 'Se crean en Temporada.');
+        return '<div class="cm6-cos">' + ordenComps(M.compsT).map(function (c) {
+          var inc = si(c.INCLUIDA), abierta = S.abierta === c.ID;
+          // El dibujo, con un color que lleve alguno de sus equipos; una incluida, con la camiseta de la suya (CAMISETAS_DISENOS la da).
+          var dis = filas('CAMISETAS_DISENOS').filter(function (d) { return String(d.COMPETICIONES || '').split(',').indexOf(c.ID) >= 0; })[0];
+          var idm = c.ID_MODELO || (dis && dis.ID) || '', e = idm && (M.equipos.filter(function (y) { return y.ID_COMPETICION === c.ID && y.COLOR_HEX; })[0] || colorDe(idm));
+          var antes = c.MODELO_ANTES ? 'Hasta el ' + fecha(diaAntes(c.DESDE)) + ', ' + c.MODELO_ANTES + ': ' + plural(n0(c.CAMISETAS_ANTES), 'camiseta', 'camisetas') : '';
+          var dato = function (et, v, ayuda) { return '<div><dt>' + et + '</dt><dd>' + v + (ayuda ? '<small>' + ayuda + '</small>' : '') + '</dd></div>'; };
+          return '<div class="cm6-co"><button type="button" class="cm6-co-b" data-co="' + texto(c.ID) + '" aria-expanded="' + abierta + '">' +
+            dibujo({ COLOR_HEX: e && e.COLOR_HEX, ID_COLOR: e && (e.ID_COLOR || e.ID), ID_MODELO: idm }, 'f', true) +
+            '<span class="cm6-co-t"><b>' + texto(c.NOMBRE) + '</b><small' + (inc || c.MODELO ? '' : ' class="cm6-ambar"') + '>' + texto(inc ? 'Va incluida en otra: usa las camisetas de la suya' : c.MODELO ? c.MODELO + (c.DESDE ? ' desde el ' + fecha(c.DESDE) : '') : 'Le falta el modelo') + '</small>' +
+              (c.MODELO_SIGUIENTE ? '<small class="cm6-ambar">Desde el ' + fecha(c.DESDE_SIGUIENTE) + ', ' + texto(c.MODELO_SIGUIENTE) + ' (cambio programado)</small>' : '') + '</span>' +
+            (n0(c.CAMISETAS) ? '<span class="cm6-co-n"><b>' + n0(c.CAMISETAS) + '</b>' + (n0(c.CAMISETAS) === 1 ? 'camiseta' : 'camisetas') + '</span>' : '') + ICO.flecha + '</button>' +
+            (!abierta ? '' : '<div class="cm6-co-d">' + (inc ? '<p class="aj5-suave">No tiene modelo propio: se cambia en la competición de la que salen sus equipos.</p>' :
+              (c.MODELO ? '<dl class="aj5-dl">' + dato('Con la inscripción', n0(c.POR_JUGADORA) + ' por jugadora') + (n0(c.CAMISETAS) ? dato('Incluidas', n0(c.INCLUIDAS)) + dato('Personalizadas', n0(c.PERSONALIZADAS), c.COBRO ? euros(c.COBRO) + ' a cobrar' : '') : '') + '</dl>' +
+                '<dl class="aj5-dl cm6-co-pack">' + dato('Pack', texto(c.PACK || 'Sin pack: todas personalizadas')) + '</dl>' + (antes ? '<p class="aj5-suave">' + texto(antes) + '</p>' : '') : '') +
+              '<div class="n-botones"><button type="button" class="u-btn" data-comp="' + texto(c.ID) + '">' + (c.MODELO ? 'Cambiar el modelo' : 'Ponerle modelo') + '</button>' +
                 (n0(c.CAMISETAS) ? '<button type="button" class="u-btn u-btn-texto" data-cobro="' + texto(c.ID) + '">Equipo a equipo</button>' : '') +
-                '<button type="button" class="u-btn" data-comp="' + texto(c.ID) + '">' + (c.MODELO ? 'Cambiar el modelo' : 'Ponerle modelo') + '</button></span>') + '</div>';
-          }).join('') : '<p class="aj5-nota">Esta temporada aún no tiene competiciones (Temporada).</p>') +
-          ap('Colores', String(M.colores.length), M.colores.map(function (c) {
-            return '<div class="aj5-per"><span>' + muestra(c.COLOR_HEX) + ' <b>' + texto(c.NOMBRE) + '</b><small>' + texto([c.CODIGO, c.ESTAMPADO ? 'estampado ' + String(c.ESTAMPADO).toLowerCase() : ''].filter(Boolean).join(', ')) + '</small></span>' +
-              '<span class="aj5-fin"><button type="button" class="u-btn" data-color="' + texto(c.ID) + '">Cambiar el color</button></span></div>';
-          }).join('') + '<div class="aj5-bots"><button type="button" class="u-btn" data-color="">' + ICO.mas + 'Color nuevo</button></div>') +
-          M.provs.map(function (p) {
-            var cat = M.catalogo.filter(function (c) { return c.ID_PROVEEDOR === p.ID; });
-            return ap('Catálogo de ' + p.NOMBRE, contacto(p.CONTACTO).map(function (x) { return x[1]; }).slice(0, 2).join(', '), (cat.length ? '<table class="aj5-mini">' + cat.map(function (c) {
-              return '<tr class="' + (c.ACTIVO === false || c.ACTIVO === 'false' ? 'aj5-pasado' : '') + '"><td>' + muestra((col[c.ID_COLOR] || {}).COLOR_HEX) + ' ' + texto((col[c.ID_COLOR] || {}).NOMBRE || c.ID_COLOR) + '<small> ' + texto(((M.modelos.filter(function (m) { return m.ID === c.ID_MODELO; })[0] || {}).NOMBRE || c.ID_MODELO) + (c.CODIGO ? ', código ' + c.CODIGO : '') + (c.ACTIVO === false || c.ACTIVO === 'false' ? ', ya no lo hace' : '')) + '</small></td>' +
-                '<td class="num">' + (c.PRECIO !== '' && c.PRECIO != null ? euros(c.PRECIO) : '') + '</td><td class="num"><button type="button" class="u-btn u-btn-texto" data-cat="' + texto(c.ID) + '">Cambiar la prenda</button></td></tr>';
-            }).join('') + '</table>' : '<p class="aj5-nota">Aún no tiene nada en su catálogo.</p>') + '<div class="aj5-bots"><button type="button" class="u-btn" data-cat="" data-prov="' + texto(p.ID) + '">' + ICO.mas + 'Añadir al catálogo</button></div>');
-          }).join('') + '<p class="aj5-nota">Los proveedores, con su contacto, se dan de alta en Economía.</p>';
+                (c.MODELO_SIGUIENTE || (c.MODELO_ANTES && !n0(c.FIJAS)) ? '<button type="button" class="u-btn u-btn-texto" data-quitar-cambio="' + texto(c.ID) + '">Quitar el cambio</button>' : '') + '</div>') + '</div>') + '</div>';
+        }).join('') + '</div>';
+      }
+      /** El color con que sale un modelo cuando no hay un equipo suyo: el mismo que en Modelos. */
+      function colorDe(idm) {
+        var conHex = M.colores.filter(function (c) { return window.KN_CAMISETA.color(c.COLOR_HEX); }), n = filas('MODELOS').map(function (m) { return m.ID; }).indexOf(idm);
+        return conHex[Math.max(0, n) % (conHex.length || 1)] || {};
+      }
+      function htmlColores() {
+        var K = window.KN_CAMISETA;
+        return (M.colores.length ? '<div class="cm6-gama">' + M.colores.map(function (c) {
+          var hace = M.catalogo.some(function (x) { return x.ID_COLOR === c.ID && !(x.ACTIVO === false || x.ACTIVO === 'false'); }), t = String(c.ESTAMPADO || '').trim();
+          return '<button type="button" data-color="' + texto(c.ID) + '">' + K.dibujo({ hex: c.COLOR_HEX, tinta: c.ESTAMPADO, lado: 'f', mini: true }) + '<b>' + texto(c.NOMBRE) + '</b>' +
+            '<small>' + texto([c.CODIGO, /^blanco$/i.test(t) ? 'tinta blanca' : /^negro$/i.test(t) ? 'tinta negra' : t ? 'estampado ' + t.toLowerCase() : ''].filter(Boolean).join(', ')) + '</small>' +
+            (hace ? '' : '<small class="cm6-ambar">No lo hace nadie</small>') + '</button>';
+        }).join('') + '</div>' : vacio('Aún no hay colores', 'Cada equipo elige el suyo de los que haya aquí.')) +
+          '<div class="n-botones"><button type="button" class="u-btn" data-color="">' + ICO.mas + 'Color nuevo</button></div>';
+      }
+      /** Los precios de un modelo: los colores en filas y quién los hace en columnas, para compararlos. */
+      function htmlProveedores() {
+        var mods = filas('MODELOS'), con = function (m) { return M.catalogo.some(function (c) { return c.ID_MODELO === m.ID; }); };
+        if (!mods.some(function (m) { return m.ID === S.precios; })) S.precios = (mods.filter(con)[0] || mods[0] || {}).ID || '';
+        var q = quienLoHace(M.catalogo, M.provs, M.colores, S.precios);
+        var otro = '<div class="n-botones"><button type="button" class="u-btn" data-cat="" data-prov="">' + ICO.mas + 'Añadir de otro proveedor</button></div><p class="aj5-nota">Los proveedores, con su contacto, se dan de alta en Economía.</p>';
+        if (!q.provs.length || !q.filas.length) return vacio('Ningún proveedor tiene nada en su catálogo', 'Apunta qué colores hace cada uno y a qué precio, para poder pedirle.') + otro;
+        return '<label class="cm6-precios">Precios de <select class="cm6-sel" id="cm-precios">' + opciones(mods.map(function (m) { return [m.ID, m.NOMBRE]; }), S.precios) + '</select></label>' +
+          '<div class="cm6-quien" tabindex="0" role="region" aria-label="Qué hace cada proveedor"><table><thead><tr><th scope="col">Color</th>' + q.provs.map(function (p) {
+            return '<th scope="col">' + texto(p.NOMBRE) + '<small>' + texto(contacto(p.CONTACTO).map(function (x) { return x[1]; })[0] || '') + '</small></th>'; }).join('') + '</tr></thead><tbody>' +
+          q.filas.map(function (f) {
+            return '<tr><th scope="row">' + muestra(f.color.COLOR_HEX) + texto(f.color.NOMBRE) + '</th>' + f.celdas.map(function (c, i) {
+              var de = texto(f.color.NOMBRE + ', ' + q.provs[i].NOMBRE);
+              if (!c) return '<td><button type="button" class="cm6-no" data-cat="" data-prov="' + texto(q.provs[i].ID) + '" data-col="' + texto(f.color.ID) + '" aria-label="Añadir ' + de + '">' + ICO.mas + '</button></td>';
+              var hay = c.precio !== '' && c.precio != null;
+              return '<td><button type="button"' + (c.activo ? '' : ' class="cm6-no"') + ' data-cat="' + texto(c.id) + '" title="' + de + '">' + (!c.activo ? 'Ya no lo hace' : hay ? euros(c.precio) : 'Sin precio') + '<small>' + texto(c.codigo) + '</small></button></td>';
+            }).join('') + '</tr>';
+          }).join('') + '</tbody></table></div><p class="aj5-nota">Precio por camiseta, sin IVA, y debajo su código. Con «+» se añade un color a un proveedor.</p>' + otro;
       }
       /* ---------- el diseñador (T1118) ---------- */
 
@@ -1151,7 +1217,9 @@
         var SITIO = { alto: 'Arriba', centro: 'Centro', bajo: 'Abajo', manga: 'Manga', cuello: 'Bajo el cuello', debajo: 'Bajo el dorsal' };
         var TIPOS = 'image/png,image/svg+xml,image/webp';
         var que = [['', 'Nada'], ['K', 'Logo K.'], ['lema', 'Cool girls play football']].concat(d.sp.map(function (s, i) { return [String(i), s.n || 'Sponsor ' + (i + 1)]; }));
-        var col = M.ixColor[D.color] || {};
+        var col = M.ixColor[D.color] || {}, TAMS = [['S', 'Pequeño'], ['M', 'Medio'], ['L', 'Grande']];
+        // T1213 · El dorsal: el número es de cada jugadora; aquí, solo su tamaño. También con el diseño adjunto, que va debajo.
+        var filaDorsal = '<div class="cm6-sitio"><label for="cm-d-dorsal">Dorsal</label><span class="aj5-suave">El de cada jugadora</span><select id="cm-d-dorsal" aria-label="Tamaño, dorsal">' + opciones(TAMS, d.e.dorsal) + '</select></div>';
         var izq = '<div class="cm6-lienzo"><div class="cm6-lados">' + [['f', 'Por delante'], ['e', 'Por detrás']].map(function (x) {
             return '<button type="button" id="cm-d-lado-' + x[0] + '" data-d-lado="' + x[0] + '" aria-pressed="' + (l === x[0]) + '">' + caraDiseno(x[0]) + '<span>' + x[1] + '</span></button>'; }).join('') + '</div>' +
           '<div class="cm6-colores" role="group" aria-label="Verla en otro color">' + M.colores.filter(function (c) { return window.KN_CAMISETA.color(c.COLOR_HEX); }).map(function (c) {
@@ -1162,19 +1230,20 @@
           (montar ? '<h3>' + (l === 'f' ? 'Por delante' : 'Por detrás') + '</h3>' + window.KN_CAMISETA.SITIOS[l].map(function (k) {
               var v = d[l][k];
               return '<div class="cm6-sitio"><label for="cm-d-q-' + k + '">' + SITIO[k] + '</label><select id="cm-d-q-' + k + '" data-d-que="' + k + '">' + opciones(que, v[0]) + '</select>' +
-                '<select id="cm-d-t-' + k + '" data-d-tam="' + k + '" aria-label="Tamaño, ' + SITIO[k].toLowerCase() + '"' + (v[0] === '' ? ' disabled' : '') + '>' + opciones([['S', 'Pequeño'], ['M', 'Medio'], ['L', 'Grande']], v[1]) + '</select></div>';
+                '<select id="cm-d-t-' + k + '" data-d-tam="' + k + '" aria-label="Tamaño, ' + SITIO[k].toLowerCase() + '"' + (v[0] === '' ? ' disabled' : '') + '>' + opciones(TAMS, v[1]) + '</select></div>' + (k === 'cuello' ? filaDorsal : '');
             }).join('') + '<h3>Sponsors</h3>' + d.sp.map(function (s, i) {
               return '<div class="cm6-sp"><input type="text" id="cm-d-n-' + i + '" data-d-nombre="' + i + '" value="' + texto(s.n) + '" maxlength="24" placeholder="Nombre" aria-label="Nombre del sponsor ' + (i + 1) + '">' +
                 '<label class="u-btn cm6-subir">' + (s.i ? 'Cambiar el logo' : 'Subir el logo') + '<input type="file" accept="' + TIPOS + '" data-d-logo="' + i + '" aria-label="Logo del sponsor ' + (i + 1) + '"></label>' +
-                '<button type="button" class="u-btn u-btn-texto" data-d-quitar="' + i + '" aria-label="Quitar el sponsor ' + (i + 1) + '">Quitar</button></div>';
+                '<button type="button" class="u-btn u-btn-texto" data-d-quitar="' + i + '" aria-label="Quitar el sponsor ' + (i + 1) + '">Quitar</button>' +
+                (s.i ? '<div class="cm6-telas">' + window.KN_CAMISETA.muestras(s, M.colores).map(function (x, n) { return '<span>' + x + (n ? 'En una oscura' : 'En una clara') + '</span>'; }).join('') + '</div>' : '') + '</div>';
             }).join('') + (d.sp.length < window.KN_CAMISETA.MAX_SP ? '<button type="button" class="u-btn" id="cm-d-mas" data-d-mas>' + ICO.mas + 'Añadir sponsor</button>' : '') +
-              '<p class="aj5-nota">El logo, en PNG o SVG con el fondo transparente. Sale con la tinta de cada camiseta.</p>'
+              '<p class="aj5-nota">Sube el logo una vez, en PNG o SVG con el fondo transparente: sale en blanco o en negro según la camiseta.</p>'
             : [['f', 'Por delante'], ['e', 'Por detrás']].map(function (x) {
                 var hay = !!d.adj[x[0]];
                 return '<div class="cm6-adj"><span><b>' + x[1] + '</b><small>' + (hay ? 'Adjuntado' : x[0] === 'e' ? 'Sin el dorsal: lo pone cada jugadora' : 'PNG o SVG con el fondo transparente') + '</small></span>' +
                   '<span class="aj5-fin"><label class="u-btn cm6-subir">' + (hay ? 'Cambiar el archivo' : 'Elegir el archivo') + '<input type="file" accept="' + TIPOS + ',image/jpeg" data-d-adj="' + x[0] + '" aria-label="Diseño ' + x[1].toLowerCase() + '"></label>' +
                   (hay ? '<button type="button" class="u-btn u-btn-texto" data-d-sin="' + x[0] + '">Quitar</button>' : '') + '</span></div>';
-              }).join('') + '<label class="aj5-check"><input type="checkbox" id="cm-d-tinta"' + (d.adj.tinta ? ' checked' : '') + '><span>Con la tinta de cada camiseta (blanca o negra)</span></label>' +
+              }).join('') + filaDorsal + '<label class="aj5-check"><input type="checkbox" id="cm-d-tinta"' + (d.adj.tinta ? ' checked' : '') + '><span>Con la tinta de cada camiseta (blanca o negra)</span></label>' +
               '<p class="aj5-nota">Sin marcar, sale con los colores del archivo. Si solo adjuntas un lado, el otro sigue como lo tengas montado.</p>') +
           '<p class="u-error" id="cm-d-error" role="alert" hidden></p><div class="n-botones"><button type="button" class="u-btn u-btn-accion" id="cm-d-guardar" data-d-guardar>Guardar el diseño</button>' +
           '<button type="button" class="u-btn" id="cm-d-atras" data-d-atras' + (D.antes.length ? '' : ' disabled') + '>Deshacer</button><button type="button" class="u-btn u-btn-texto" data-d-salir>Salir</button></div></div>';
@@ -1216,6 +1285,7 @@
         if (t.hasAttribute('data-d-nombre')) { D.escribe = null; return; } // sin repintar: el botón que se está pulsando desaparecería debajo del dedo
         if ((k = t.getAttribute('data-d-que'))) { cambiarDiseno(function (d) { d[D.lado][k][0] = t.value; }); return; }
         if ((k = t.getAttribute('data-d-tam'))) { cambiarDiseno(function (d) { d[D.lado][k][1] = t.value; }); return; }
+        if (t.id === 'cm-d-dorsal') { cambiarDiseno(function (d) { d.e.dorsal = t.value; }); return; }
         if (t.id === 'cm-d-tinta') { cambiarDiseno(function (d) { d.adj.tinta = t.checked; }); return; }
         if (t.type !== 'file' || !t.files || !t.files[0]) return;
         var logo = t.getAttribute('data-d-logo'), lado = t.getAttribute('data-d-adj'), suyo = D;
@@ -1375,14 +1445,17 @@
             return (c.ID ? T.actualizar('COLORES', c.ID, v) : T.crear('COLORES', v)).then(function () { return 'Guardado'; });
           });
       }
-      function formCatalogo(id, prov) {
-        var c = M.catalogo.filter(function (x) { return x.ID === id; })[0] || { ID_PROVEEDOR: prov, ACTIVO: true };
+      /** prov, col y modelo: lo que ya se sabe al tocar una casilla de Proveedores; sin proveedor, se elige. */
+      function formCatalogo(id, prov, col, modelo) {
+        var c = M.catalogo.filter(function (x) { return x.ID === id; })[0] || { ID_PROVEEDOR: prov, ID_COLOR: col, ID_MODELO: modelo, ACTIVO: true }, elegir = !c.ID && !prov;
         formulario(c.ID ? 'Cambiar del catálogo' : 'Añadir al catálogo', (M.provs.filter(function (p) { return p.ID === c.ID_PROVEEDOR; })[0] || {}).NOMBRE || '',
+          (elegir ? campo('Proveedor', sel('f-prov', M.provs.map(function (p) { return [p.ID, p.NOMBRE]; }), '', 'Elige')) : '') +
           campo('Modelo', sel('f-mod', filas('MODELOS').map(function (m) { return [m.ID, m.NOMBRE]; }), c.ID_MODELO || S.modelo)) + campo('Color', sel('f-col', M.colores.map(function (x) { return [x.ID, x.NOMBRE]; }), c.ID_COLOR || '', 'Elige')) +
           '<div class="aj5-dos">' + campo('Su código', inp('f-codigo', c.CODIGO, 'text', ' maxlength="20"'), 'Vacío: el del color') + campo('Precio sin IVA', inp('f-precio', c.PRECIO, 'text', ' inputmode="decimal"')) + '</div>' +
           '<label class="aj5-check"><input type="checkbox" id="f-activo"' + (c.ACTIVO === false || c.ACTIVO === 'false' ? '' : ' checked') + '><span>Lo sigue haciendo</span></label>', 'Guardar en el catálogo', function () {
             var precio = num(val('f-precio'));
-            var v = { ID_PROVEEDOR: c.ID_PROVEEDOR, ID_MODELO: val('f-mod'), ID_COLOR: val('f-col'), CODIGO: val('f-codigo'), PRECIO: isNaN(precio) ? '' : precio, ACTIVO: val('f-activo') };
+            var v = { ID_PROVEEDOR: elegir ? val('f-prov') : c.ID_PROVEEDOR, ID_MODELO: val('f-mod'), ID_COLOR: val('f-col'), CODIGO: val('f-codigo'), PRECIO: isNaN(precio) ? '' : precio, ACTIVO: val('f-activo') };
+            if (!v.ID_PROVEEDOR) throw new Error('Elige el proveedor.');
             if (!v.ID_COLOR) throw new Error('Elige el color.');
             if (!c.ID && M.catalogo.some(function (x) { return x.ID_PROVEEDOR === v.ID_PROVEEDOR && x.ID_MODELO === v.ID_MODELO && x.ID_COLOR === v.ID_COLOR; })) throw new Error('Ya está en su catálogo: cámbialo allí.');
             return (c.ID ? T.actualizar('CATALOGO', c.ID, v) : T.crear('CATALOGO', v)).then(function () { return T.refrescar(['CAMISETAS_PROVEEDORES'], true).catch(nada); }).then(function () { return 'Guardado'; });
@@ -1510,12 +1583,14 @@
         if (t.closest('[data-otra]')) { formOtra(); return; }
         if ((b = t.closest('[data-quitar-otra]'))) { var bq = borrador(); (bq.otras || []).splice(+b.getAttribute('data-quitar-otra'), 1); guardarBorrador(bq); pintar(); return; }
         if (t.closest('[data-de-cero]')) { guardarBorrador({}); S.color = ''; pintar(); ctx.aviso('Recuento vacío: empieza de nuevo'); return; }
+        if ((b = t.closest('[data-vista]'))) { S.vista = b.getAttribute('data-vista'); S.abierta = ''; pintar(); enfocar('data-vista', S.vista); return; }
+        if ((b = t.closest('[data-co]'))) { var co = b.getAttribute('data-co'); S.abierta = S.abierta === co ? '' : co; pintar(); enfocar('data-co', co); return; }
         if ((b = t.closest('[data-comp]'))) { formComp(b.getAttribute('data-comp')); return; }
         if ((b = t.closest('[data-quitar-cambio]'))) { formQuitarCambio(b.getAttribute('data-quitar-cambio')); return; }
         if ((b = t.closest('[data-cobro]'))) { verCobro(b.getAttribute('data-cobro')); return; }
         if ((b = t.closest('[data-modelo]'))) { formModelo(b.getAttribute('data-modelo')); return; }
         if ((b = t.closest('[data-color]'))) { formColor(b.getAttribute('data-color')); return; }
-        if ((b = t.closest('[data-cat]'))) { formCatalogo(b.getAttribute('data-cat'), b.getAttribute('data-prov')); return; }
+        if ((b = t.closest('[data-cat]'))) { formCatalogo(b.getAttribute('data-cat'), b.getAttribute('data-prov'), b.getAttribute('data-col') || '', S.precios); return; }
         if ((b = t.closest('[data-partido]'))) { S.partido = b.getAttribute('data-partido'); pintar(); window.scrollTo(0, 0); return; }
         if (t.closest('[data-partidos]')) { S.partido = ''; pintar(); return; }
       });
@@ -1538,6 +1613,7 @@
         if (id === 'cm-temp') { S.temp = ev.target.value; S.sel = ''; S.pedido = ''; pintar(); }
         if (id === 'cm-comp') { S.F.comp = ev.target.value; pintar(); }
         if (id === 'cm-modelo') { S.modelo = ev.target.value; S.color = ''; pintar(); }
+        if (id === 'cm-precios') { S.precios = ev.target.value; pintar(); var sp = $('cm-precios'); if (sp) sp.focus(); return; }
         if (id === 'cm-color') { S.color = ev.target.value; pintar(); }
         if (ev.target.hasAttribute && ev.target.hasAttribute('data-por')) { var b = borrador(); (b.por = b.por || {})[ev.target.getAttribute('data-por')] = ev.target.value; guardarBorrador(b); }
       });

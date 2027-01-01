@@ -2201,11 +2201,6 @@ html.gs-sin-scroll, html.gs-sin-scroll body { overflow: hidden !important; }
 .u .cm6-linea { display: flex; justify-content: space-between; align-items: baseline; gap: var(--e3); font-size: var(--letra); }
 .u .cm6-linea small { display: block; font-size: var(--letra-p); color: var(--color-suave); }
 .u .cm6-linea b { font-variant-numeric: tabular-nums; }
-/* En el móvil, los botones de una competición (hasta tres) bajan debajo de su texto, para que no lo aplasten. */
-@media (max-width: 699px) {
-  .u .cm6-comp { flex-wrap: wrap; }
-  .u .cm6 .cm6-comp > .aj5-fin { flex: 1 1 100%; display: flex; flex-wrap: wrap; gap: var(--e2); margin-left: 0; padding-left: 0; text-align: left; }
-}
 .u .cm6-muestra { display: inline-block; width: 12px; height: 12px; border-radius: 3px; background: var(--m); border: 1px solid var(--color-linea); vertical-align: -1px; margin-right: 4px; }
 .u .cm6-dorsal { flex: none; width: 2.2em; text-align: center; font: 800 var(--letra-g)/1 var(--fuente-display, var(--fuente-titulos)); color: var(--color-principal); }
 .u .cm6-dorsal-g { width: auto; font-size: var(--tam-display); margin-right: var(--e1); }
@@ -2337,7 +2332,7 @@ html.gs-sin-scroll, html.gs-sin-scroll body { overflow: hidden !important; }
 .u .cm6-colores button::before { content: ""; display: block; width: 28px; height: 28px; box-sizing: border-box; border-radius: 50%; background: var(--m); border: 1px solid var(--color-borde-campo); }
 .u .cm6-colores [aria-pressed=true]::before { box-shadow: 0 0 0 2px var(--color-superficie), 0 0 0 4px var(--color-principal); }
 .u .cm6-panel h3 { margin: var(--e4) 0 var(--e2); font-size: var(--letra-m); }
-.u .cm6-sitio { display: grid; grid-template-columns: 7.5em minmax(0, 1fr) 8em; gap: var(--e2); align-items: center; margin: 0 0 var(--e2); }
+.u .cm6-sitio { display: grid; grid-template-columns: 7.5em minmax(0, 1fr) 9em; gap: var(--e2); align-items: center; margin: 0 0 var(--e2); }
 .u .cm6-sitio select, .u .cm6-sp input[type=text] { width: 100%; min-width: 0; min-height: 44px; padding: 0 var(--e2); border: 1.5px solid var(--color-borde-campo); border-radius: var(--radio); background: var(--color-superficie); color: var(--color-texto); font: inherit; font-size: var(--letra-m); }
 .u .cm6-sp { display: flex; flex-wrap: wrap; gap: var(--e2); align-items: center; margin: 0 0 var(--e2); }
 .u .cm6-sp input[type=text] { flex: 1 1 9em; width: auto; }
@@ -2347,6 +2342,53 @@ html.gs-sin-scroll, html.gs-sin-scroll body { overflow: hidden !important; }
 .u .cm6-subir:focus-within { outline: 3px solid var(--color-principal-oscuro); outline-offset: 2px; }
 .u .cm6-adj { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: var(--e2); padding: var(--e2) 0; border-bottom: 1px solid var(--color-linea); }
 .u .cm6-adj small { display: block; font-size: var(--letra); color: var(--color-suave); }
+/* T1213 · Las cuatro vistas de Diseños: cada competición con su camiseta (al tocarla, lo suyo), los colores y quién hace cada uno. */
+.u .cm6-vistas { margin-bottom: var(--e4); }
+.u .cm6-vistas .cm6-chip { min-height: 44px; }
+.u .cm6-cos, .u .cm6-quien { max-width: 820px; }
+.u .cm6-co { border-bottom: 1px solid var(--color-linea); }
+.u .cm6-co-b { display: flex; align-items: center; gap: var(--e3); width: 100%; min-height: 64px; padding: var(--e2) 0; border: 0; background: none; text-align: left; font: inherit; color: inherit; cursor: pointer; }
+.u .cm6-co-b > .kc { width: 44px; }
+.u .cm6-co-t { flex: 1 1 auto; min-width: 0; }
+.u .cm6-co-b b { display: block; font-size: var(--letra-m); }
+.u .cm6-co-b small { display: block; font-size: var(--letra); color: var(--color-suave); }
+.u .cm6-co-b small.cm6-ambar, .u .cm6-gama small.cm6-ambar { color: var(--estado-pr); }
+.u .cm6-co-n { flex: none; text-align: right; font-size: var(--letra); color: var(--color-suave); }
+.u .cm6-co-n b { color: var(--color-texto); font-variant-numeric: tabular-nums; }
+.u .cm6-co-b[aria-expanded=true] > .u-icono { transform: rotate(90deg); }
+.u .cm6-co-d { padding: 0 0 var(--e4) 56px; }
+.u .cm6-co-d .aj5-dl { padding: 0 0 var(--e3); }
+.u .cm6-co-d dd small { display: block; font-size: var(--letra-p); font-weight: 400; color: var(--color-suave); }
+.u .cm6-co-d .aj5-suave { margin: 0 0 var(--e3); }
+.u .cm6-co-d .n-botones { display: flex; flex-flow: row wrap; gap: var(--e2); margin: 0; }
+.u .cm6-gama { display: grid; grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); gap: var(--e4) var(--e3); align-items: start; margin: 0 0 var(--e4); }
+.u .cm6-gama button { padding: var(--e1); border: 0; border-radius: var(--radio); background: none; text-align: left; font: inherit; color: inherit; cursor: pointer; }
+.u .cm6-gama .kc { width: 84px; margin-bottom: var(--e1); }
+.u .cm6-gama b { display: block; font-size: var(--letra-m); }
+.u .cm6-gama small { display: block; font-size: var(--letra); color: var(--color-suave); }
+.u .cm6-precios { display: flex; align-items: center; gap: var(--e2); margin: 0 0 var(--e3); font-size: var(--letra); }
+.u .cm6-precios select { min-height: 44px; }
+.u .cm6-quien { overflow-x: auto; } .u .cm6-quien + .aj5-nota { margin-bottom: var(--e3); }
+.u .cm6-quien table { width: 100%; border-collapse: collapse; font-size: var(--letra); }
+.u .cm6-quien th { padding: var(--e2); text-align: left; font-weight: 600; }
+.u .cm6-quien thead th { vertical-align: bottom; border-bottom: 1px solid var(--color-borde-campo); }
+.u .cm6-quien th small { display: block; font-size: var(--letra-p); font-weight: 400; color: var(--color-suave); }
+.u .cm6-quien th:first-child { position: sticky; left: 0; padding-left: 0; background: var(--color-fondo); white-space: nowrap; }
+.u .cm6-quien tbody th, .u .cm6-quien td { border-bottom: 1px solid var(--color-linea); }
+.u .cm6-quien td { padding: 0; }
+.u .cm6-quien td button { width: 100%; min-height: 48px; padding: var(--e1) var(--e2); border: 0; background: none; text-align: left; font: inherit; color: inherit; font-variant-numeric: tabular-nums; cursor: pointer; }
+.u .cm6-quien td small { display: block; font-size: var(--letra-p); color: var(--color-suave); }
+.u .cm6-quien td .cm6-no { color: var(--color-suave); }
+.u .cm6-telas { display: flex; flex: 1 1 100%; gap: var(--e3); }
+.u .cm6-telas span { font-size: var(--letra); color: var(--color-suave); }
+.u .cm6-telas svg { display: block; width: 120px; height: 64px; margin-bottom: var(--e1); border: 1px solid var(--color-linea); border-radius: var(--radio); }
+.u .cm6-co-b:focus-visible, .u .cm6-gama button:focus-visible, .u .cm6-quien td button:focus-visible { outline: 3px solid var(--color-principal-oscuro); outline-offset: -3px; }
+@media (hover: hover) { .u .cm6-co-b:hover, .u .cm6-gama button:hover, .u .cm6-quien td button:hover { background: var(--color-bloque); } }
+@media (max-width: 699px) {
+  .u .cm6-vistas { display: grid; grid-template-columns: 1fr 1fr; overflow: visible; }
+  .u .cm6-co-d { padding-left: 0; }
+  .u .cm6-co-d .aj5-dl:not(.cm6-co-pack) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
 @media (max-width: 899px) { .u .cm6-dis { grid-template-columns: minmax(0, 1fr); gap: var(--e3); } .u .cm6-lados .kc { width: min(100%, 150px); } }
 @media (max-width: 699px) {
   .u .cm6-filtro { grid-template-columns: repeat(3, minmax(0, 1fr)); }
@@ -2355,7 +2397,7 @@ html.gs-sin-scroll, html.gs-sin-scroll body { overflow: hidden !important; }
   .u .cm6-filtro button { padding: var(--e2); } .u .cm6-filtro button:nth-child(4) { border-left: 0; }
   .u .cm6-fila-f { flex-wrap: nowrap; overflow-x: auto; margin: 0 calc(-1 * var(--e4)) var(--e3) 0; padding: 2px var(--e4) 2px 0; scrollbar-width: none; }
   .u .cm6-fila-f .cm6-sel { flex: none; min-height: 44px; font-size: var(--letra-m); } .u .cm6-fila-f .u-btn { flex: none; order: -1; }
-  .u .cm6-sp input[type=text] { flex-basis: 100%; } .u .cm6-sitio { grid-template-columns: minmax(0, 1fr) 8em; } .u .cm6-sitio label { grid-column: 1 / -1; }
+  .u .cm6-sp input[type=text] { flex-basis: 100%; } .u .cm6-sitio { grid-template-columns: minmax(0, 1fr) 9em; } .u .cm6-sitio label { grid-column: 1 / -1; }
 }
 @media (min-width: 900px) { .u .cm6-solo-movil { display: none; } }
 @media (max-width: 899px) { .u .cm6-solo-pc { display: none; } .u .cm6-chips { flex-wrap: nowrap; overflow-x: auto; } .u .cm6-chip { flex: none; } }

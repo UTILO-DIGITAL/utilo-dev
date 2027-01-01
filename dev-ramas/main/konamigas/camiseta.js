@@ -7,13 +7,14 @@
  *
  *   KN_CAMISETA.dibujo({ hex, tinta, diseno, lado: 'f' | 'e', dorsal, mini })   el SVG, como texto. mini: para una lista.
  *     capitana: con el brazalete en la manga (T1215).
+ *   KN_CAMISETA.muestras(sponsor, colores)  su logo en una camiseta clara y en una oscura (T1213).
  *   KN_CAMISETA.leer(texto)            el diseño de MODELOS.DISENO, limpio; vacío o roto, el de Konamigas sin sponsors.
  *   KN_CAMISETA.porCompeticion(filas)  de CAMISETAS_DISENOS: { ID de competición: diseño }.
  *   KN_CAMISETA.porModelo(filas)       lo mismo por modelo (con ID y DISENO: vale también MODELOS).
  *
- * El diseño: { modo: 'montar' | 'adjuntar', f: { alto, centro, bajo, manga }, e: { cuello, debajo }, sp: [{ n, i }],
+ * El diseño: { modo: 'montar' | 'adjuntar', f: { alto, centro, bajo, manga }, e: { cuello, debajo, dorsal }, sp: [{ n, i }],
  * adj: { f, e, tinta } }. Cada sitio es [qué, tamaño]: qué, '' (nada), 'K' (el logo), 'lema' o el número de un sponsor;
- * tamaño, S, M o L. De un sponsor, n es su nombre e i su logo. adj, las imágenes de delante y de detrás; tinta: teñidas con
+ * tamaño, S, M o L; dorsal, solo su tamaño (T1213; sin él, M). De un sponsor, n es su nombre e i su logo. adj, las imágenes de delante y de detrás; tinta: teñidas con
  * la de cada camiseta. Se prueba en herramientas/probar-equipaciones.js.
  */
 (function (raiz) {
@@ -36,6 +37,13 @@
   var RESTO = ' L186 33 C200 40 214 64 228 92 L198 110 L180 88 C182 132 183 200 183 246 C150 251 90 251 57 246 C57 200 58 132 60 88 L42 110 L12 92 C26 64 40 40 54 33 Z';
   var CUERPO = { f: 'M92 20 C98 45 142 45 148 20' + RESTO, e: 'M92 20 C104 28 136 28 148 20' + RESTO };
   var TAM = { S: 0.72, M: 1, L: 1.4 };
+  /** T1213 · El dorsal en cada tamaño: su alto (y con algo debajo), dónde empieza y su ancho máximo; en mini, para una lista.
+   *  El Medio es el de siempre. Con dos cifras anchas (88) no cabe entero: se estrecha hasta el ancho máximo. */
+  var DORSAL = {
+    S: { alto: 94, conDebajo: 88, y: 78, max: 102, mini: { alto: 112, y: 78, max: 98 } },
+    M: { alto: 122, conDebajo: 108, y: 76, max: 102, mini: { alto: 142, y: 66, max: 98 } },
+    L: { alto: 150, conDebajo: 122, y: 68, max: 118, mini: { alto: 164, y: 58, max: 114 } }
+  };
   var SITIOS = { f: ['alto', 'centro', 'bajo', 'manga'], e: ['cuello', 'debajo'] };
   var MAX_SP = 6, SIN = '#6B6F96', BRAZALETE = ['#EAFF59', '#020252'];
   var nf = 0, puesto = false;
@@ -57,7 +65,7 @@
 
   /** El de Konamigas sin sponsors: el de un modelo que aún no se ha diseñado. */
   function base() {
-    return { modo: 'montar', f: { alto: ['K', 'M'], centro: ['lema', 'M'], bajo: ['', 'M'], manga: ['', 'M'] }, e: { cuello: ['K', 'M'], debajo: ['', 'M'] }, sp: [], adj: { f: '', e: '', tinta: true } };
+    return { modo: 'montar', f: { alto: ['K', 'M'], centro: ['lema', 'M'], bajo: ['', 'M'], manga: ['', 'M'] }, e: { cuello: ['K', 'M'], debajo: ['', 'M'], dorsal: 'M' }, sp: [], adj: { f: '', e: '', tinta: true } };
   }
   /** Solo se pinta una imagen de su almacenamiento o recién elegida, nunca otra cosa que venga escrita en el diseño. */
   function imagen(u) { u = String(u || ''); return /^https:\/\//i.test(u) || /^http:\/\/(localhost|127\.0\.0\.1)[:/]/i.test(u) || /^data:image\/png;base64,/i.test(u) ? u : ''; }
@@ -76,6 +84,7 @@
       });
       d.adj[l] = imagen(x.adj && x.adj[l]);
     });
+    d.e.dorsal = x.e && typeof x.e.dorsal === 'string' && TAM[x.e.dorsal] ? x.e.dorsal : 'M';
     d.adj.tinta = !(x.adj && x.adj.tinta === false);
     return d;
   }
@@ -121,7 +130,8 @@
     return '<text x="' + x + '" y="' + (y + fs * 0.36) + '" text-anchor="middle" fill="' + ti + '" font-family="Montserrat,sans-serif" font-weight="800" font-size="' + fs + '" textLength="' + Math.min(a, sp.n.length * fs * 0.72) + '" lengthAdjust="spacingAndGlyphs">' + esc(sp.n) + '</text>';
   }
   function dorsal(t, d, mini, ti) {
-    var alto = mini ? 142 : d.modo !== 'adjuntar' && d.e.debajo[0] !== '' ? 108 : 122, y = mini ? 66 : 76, g = mini ? 4 : 6, s = alto / 354, max = mini ? 98 : 102;
+    var q = DORSAL[d.e.dorsal] || DORSAL.M, alto = mini ? q.mini.alto : d.modo !== 'adjuntar' && d.e.debajo[0] !== '' ? q.conDebajo : q.alto;
+    var y = mini ? q.mini.y : q.y, max = mini ? q.mini.max : q.max, g = mini ? 4 : 6, s = alto / 354;
     var w = t.split('').reduce(function (n, c) { return n + CIFRAS[+c][0] * s; }, 0) + g * (t.length - 1), fx = w > max ? max / w : 1, x = 120 - w * fx / 2;
     return t.split('').map(function (c) {
       var h = '<use href="#kc-' + c + '" fill="' + ti + '" transform="translate(' + x.toFixed(2) + ' ' + y + ') scale(' + (s * fx).toFixed(4) + ' ' + s.toFixed(4) + ')"/>';
@@ -139,6 +149,17 @@
       '<g ' + giro + '"><path d="M-40 -10.5h80v21h-80Z" fill="' + BRAZALETE[1] + '"/><path d="M-40 -7.8h80v15.6h-80Z" fill="' + BRAZALETE[0] + '"/></g><path d="M42 110 L60 88 L57 72 L36 106Z" fill="#000" opacity=".12"/></g>' +
       '<path d="' + manga + '" fill="none" stroke="' + ln + '" stroke-width="' + grosor + '" stroke-linejoin="round"/>' +
       '<path d="M3.6 -3 A4.3 4.3 0 1 0 3.6 3" fill="none" stroke="' + BRAZALETE[1] + '" stroke-width="3" ' + giro + (x ? '' : ' scale(-1 1)') + '"/></g>';
+  }
+
+  /** T1213 · El logo de un sponsor en la tela más clara y en la más oscura de los colores que hay (sin ellos, blanco y negro). */
+  function muestras(sp, colores) {
+    var cs = (colores || []).map(function (c) { return { h: color(c.COLOR_HEX), e: c.ESTAMPADO }; }).filter(function (c) { return c.h; })
+      .sort(function (a, b) { return luz(b.h) - luz(a.h); });
+    var clara = cs.filter(function (c) { return tinta(c.h, c.e) === '#000000'; })[0] || { h: '#ffffff' };
+    var oscura = cs.filter(function (c) { return tinta(c.h, c.e) === '#ffffff'; }).pop() || { h: '#000000' };
+    return [clara, oscura].map(function (c) {
+      return '<svg viewBox="0 0 120 64" aria-hidden="true"><rect width="120" height="64" fill="' + c.h + '"/>' + pieza(['0', 'M'], { sp: [sp] }, 60, 32, 84, tinta(c.h, c.e)) + '</svg>';
+    });
   }
 
   function dibujo(o) {
@@ -174,4 +195,5 @@
   var API = { dibujo: dibujo, leer: leer, base: base, porModelo: porModelo, porCompeticion: porCompeticion, tinta: tinta, color: color, SITIOS: SITIOS, MAX_SP: MAX_SP, CIFRAS: CIFRAS, LOGO: LOGO, BRAZALETE: BRAZALETE, piezas: piezas }; // T1137: las cifras y sus trazos (y T1238: los colores del brazalete), para la camiseta de tela de la web pública
   if (typeof module !== 'undefined' && module.exports) module.exports = API;
   if (raiz) raiz.KN_CAMISETA = API;
+  API.muestras = muestras; // T1213
 })(typeof window !== 'undefined' ? window : null);
