@@ -268,10 +268,10 @@
     if (!fila || b.disabled || fila.getAttribute('data-desliza') !== que) { quitar(); return; }
     des.fila = fila; des.boton = b;
     if (des.modo === 'fila') { fila.style.transition = 'none'; fila.style.transform = 'translateX(' + des.dx + 'px)'; }
-    if (des.tira) sitio();
+    if (des.tira) alturaTira();
   }
   /** La tira de color, a la altura de su fila. */
-  function sitio() {
+  function alturaTira() {
     var r = des.fila.getBoundingClientRect(), t = des.tira.style; // lo que se corre a la izquierda no cuenta
     t.top = r.top + 'px'; t.height = r.height + 'px'; t.right = Math.max(0, raiz.innerWidth - (r.right - des.dx)) + 'px';
   }
@@ -310,7 +310,7 @@
       des.tira = doc.createElement('div');
       des.tira.className = 'n-tira'; des.tira.setAttribute('aria-hidden', 'true');
       des.tira.innerHTML = '<span></span>'; des.tira.firstChild.textContent = des.fila.getAttribute('data-desliza');
-      sitio();
+      alturaTira();
       body.appendChild(des.tira);
       des.fila.style.transition = 'none';
     }

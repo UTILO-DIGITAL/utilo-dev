@@ -9999,10 +9999,10 @@
    "tarea": "T1224",
    "titulo": "Deslizar una camiseta ya no falla a ratos",
    "pr": 892,
-   "commit": "dfbbb86b",
-   "ultimo": "Merge remote-tracking branch 'origin/main' into T1224-gesto-camisetas",
+   "commit": "8f9fc991",
+   "ultimo": "T1224: La tira del gesto no pisa la función que coloca el buscador",
    "quien": "Javi Canela",
-   "fecha": "2027-01-01T15:55:33.231Z",
+   "fecha": "2027-01-01T16:19:28.289Z",
    "toca": [],
    "comun": true,
    "paginas": [
