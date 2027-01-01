@@ -6045,9 +6045,9 @@
    ]
   },
   "telas": {
-   "rama": "main y las ramas abiertas",
-   "commit": "bee2fb7c",
-   "fecha": "2026-12-31T11:32:35.255Z",
+   "rama": "T1204-claude-security-telas",
+   "commit": "d5761483",
+   "fecha": "2027-01-01T01:07:20.038Z",
    "migraciones": [
     "20261105150000_latido.sql",
     "20261105170000_acceso.sql",
@@ -6115,7 +6115,10 @@
     "20261229180000_fotos_originales.sql",
     "20261229190000_esquema.sql",
     "20261229191500_resumen_reunion.sql",
-    "20261230100000_precio_reunion.sql"
+    "20261230100000_precio_reunion.sql",
+    "20261231160000_sesion_de_claude.sql",
+    "20261231160100_codigo_de_reunion.sql",
+    "20261231160200_seguridad_hallazgos.sql"
    ]
   }
  },
