@@ -33,6 +33,38 @@
     };
   }
 
+  /* ---------- T1246 · el enlace de una liga, para el grupo de capitanas ---------- */
+
+  // Las ligas con su miniatura de WhatsApp (herramientas/enlaces-konamigas.js hace sus páginas y sus imágenes); las demás, la general.
+  var DIAS = ['domingo', 'lunes', 'martes', 'miercoles', 'jueves', 'viernes', 'sabado'];
+  var LIGAS = ['lunes', 'martes', 'miercoles', 'jueves'].reduce(function (r, d) { return r.concat(['oro', 'plata', 'bronce', 'senior-23'].map(function (n) { return d + '-' + n; })); }, []);
+  var TEMAS = ['partidos', 'cambio', 'aplazado', 'resultados', 'clasificacion'];
+  function llano(s) { return String(s == null ? '' : s).normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase(); }
+  /** Lo que dice el nombre de una liga: { dia (0, domingo), nivel, sede }. «SCS - L: ORO» y «Lunes: ORO» dicen lo mismo (T1191); null si es otro nombre. */
+  function partesLiga(l) {
+    var n = String(l.NOMBRE || l.ID).trim(), c = /^([A-ZÀ-Ý]{2,6}) - ([LMXJVSD])(?:\s*:\s*|\s+|$)(.*)$/.exec(n), d = DIAS.indexOf(llano(l.DIA_SEMANA));
+    if (c) return { dia: d >= 0 ? d : 'DLMXJVS'.indexOf(c[2]), nivel: c[3], sede: c[1] };
+    var m = /^(?:liga del )?(lunes|martes|mi[eé]rcoles|jueves|viernes|s[aá]bado|domingo)\s*[:,]?\s*(.*)$/i.exec(n);
+    return m ? { dia: DIAS.indexOf(llano(m[1])), nivel: m[2], sede: '' } : null;
+  }
+  /** «lunes-oro», o '' si no tiene miniatura propia. comp: su competición; hermanas: las ligas de la temporada (si otra se llama igual en otro colegio, es la del colegio con más ligas). */
+  function claveLiga(l, comp, hermanas) {
+    var de = function (x, c) {
+      var p = partesLiga(x), nombre = llano(c && (c.NOMBRE_COMERCIAL || c.NOMBRE)), k = p && (llano(p.nivel).trim() || (/senior/.test(nombre) && /\+\s?23/.test(nombre) ? 'senior-23' : ''));
+      return k ? DIAS[p.dia] + '-' + k : '';
+    };
+    var k = de(l, comp), sede = function (x) { return (partesLiga(x) || {}).sede || ''; };
+    var cuantas = function (s) { return (hermanas || []).filter(function (x) { return sede(x) === s; }).length; };
+    return LIGAS.indexOf(k) < 0 || (hermanas || []).some(function (x) { return String(x.ID) !== String(l.ID) && de(x, comp) === k && cuantas(sede(x)) >= cuantas(sede(l)); }) ? '' : k;
+  }
+  /** El enlace de una liga y un tema: en app.konamigas.com, su página con miniatura; en local y en DEV, directo a Competiciones. */
+  function enlaceLiga(href, clave, id, tema) {
+    var ligas = direcciones(href).ligas, arbol = /\/konamigas\/competiciones\/$/.test(new URL(ligas).pathname);
+    return arbol ? ligas + '#liga-' + (clave || id) + '-' + tema : ligas + (clave || 'liga') + '/' + tema + '/' + (clave ? '' : '?l=' + encodeURIComponent(id));
+  }
+  /** «#liga-lunes-oro-cambio» → { liga, tema }; null si no es uno de estos. */
+  function deEnlace(hash) { var x = /^#?liga-([\w-]+)-(\w+)$/.exec(String(hash || '')); return x && TEMAS.indexOf(x[2]) >= 0 ? { liga: x[1], tema: x[2] } : null; }
+
   /**
    * T1177 · Si en este dispositivo hay alguien dentro (la sesión de nucleo/acceso-supabase.js, la misma en las dos webs). En DEV,
    * cada pestaña lleva la suya; en local, la persona elegida.
@@ -82,8 +114,10 @@
     return k;
   }
 
-  if (typeof module !== 'undefined' && module.exports) { module.exports = { direcciones: direcciones, arreglar: arreglar, sesion: sesion, guardada: guardada, renovada: renovada, aCompeticiones: aCompeticiones }; return; }
+  if (typeof module !== 'undefined' && module.exports) { module.exports = { direcciones: direcciones, arreglar: arreglar, sesion: sesion, guardada: guardada, renovada: renovada, aCompeticiones: aCompeticiones, partesLiga: partesLiga, claveLiga: claveLiga, enlaceLiga: enlaceLiga, deEnlace: deEnlace, LIGAS: LIGAS, TEMAS: TEMAS }; return; }
   var D = window.DIRECCIONES = direcciones(location.href);
+  D.partesLiga = partesLiga; D.claveLiga = claveLiga; D.deEnlace = deEnlace;
+  D.enlaceLiga = function (clave, id, tema) { return enlaceLiga(location.href, clave, id, tema); };
   /** T1199 · Lo que ve una jugadora, para un socio que mira (competiciones/mio.js, ?ver=); de: la sección del staff a la que se vuelve. */
   D.mirar = function (jugadora, de) { return new URL('./', D.ligas).href + '?ver=' + encodeURIComponent(jugadora) + '&de=' + de + '#mi-equipo'; };
   /** Se mira cada vez: puede entrar o salir sin cambiar de página. */

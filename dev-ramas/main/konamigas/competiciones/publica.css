@@ -63,6 +63,7 @@ body.kn-web {
 /* Compartir en historias (T1138): la imagen, entera; al lado, qué se comparte y los botones */
 .his { display: grid; grid-template-columns: 300px minmax(0, 1fr); grid-template-rows: auto auto 1fr; gap: 6px 36px; align-items: start; }
 .his-img { grid-row: 1 / span 3; grid-column: 1; aspect-ratio: 9 / 16; border-radius: 8px; overflow: hidden; background: var(--color-tarjeta-cab); }
+.his-img.pub { aspect-ratio: 4 / 5; }
 .his-img img, .his-img .esq { display: block; width: 100%; height: 100%; }
 .his-txt, .his-ac, .his-vol { grid-column: 2; }
 .his:not(:has(.his-img)) > * { grid-column: 1 / -1; }

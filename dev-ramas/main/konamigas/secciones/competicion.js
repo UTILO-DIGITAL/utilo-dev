@@ -520,6 +520,77 @@
     return l.join('\n');
   }
 
+  /* ---------- T1246 · los mensajes del gestor al grupo de capitanas de su liga ---------- */
+
+  /** «LAS VAQUERIZADAS FC» → «Las Vaquerizadas FC»: en un mensaje, sin gritar. Lo que no está todo en mayúsculas, tal cual. */
+  function nombreDicho(n) {
+    n = String(n || '').trim();
+    if (n !== n.toUpperCase() || n.length < 4) return n;
+    return n.toLowerCase().split(/\s+/).map(function (x, i) {
+      if (/^(fc|cf|ue|cd|ce|ud|ii|iii|iv)$/.test(x)) return x.toUpperCase();
+      return i && /^(de|del|la|las|los|el|y|i|les|els|en|a)$/.test(x) ? x : x.replace(/[a-zà-ÿ]/, function (c) { return c.toUpperCase(); });
+    }).join(' ');
+  }
+  /** { sitio, campo } de un partido, en una frase: «Sagrado Corazón, campo Fuente». */
+  function dondeDicho(x) { return [x && x.sitio, x && x.campo].filter(Boolean).join(', '); }
+  /**
+   * Lo que se manda al grupo, con la negrita de WhatsApp y el enlace (o.enlace, el de su miniatura) al final. que:
+   * - 'partidos': { titulo («Jornada 10»), dia, partidos: [{ a, b, hora, sitio, campo, fuera («aplazado») }] }. El campo, una vez si es el mismo.
+   * - 'resultados': { titulo, partidos: [{ a, b, ga, gb, pen («4 - 3») } o { a, b, fuera («aplazado», «falta el acta») }] }.
+   * - 'clasificacion': { jornada, filas: [{ pos, n, pts }] }.
+   * - 'cambio': { partidos: [{ a, b, antes, ahora: { dia, hora, sitio, campo } }] }.
+   * - 'aplazado': { a, b, dia, hora }.
+   * Sin nada que decir, ''.
+   */
+  function mensajeGrupo(que, o) {
+    var l = [], ps = o.partidos || [], dia = function (d) { return d ? fechaLarga(d).replace(/^./, function (c) { return c.toUpperCase(); }) : ''; };
+    var cierre = function (ns) {
+      ns = ns.filter(function (n, i) { return ns.indexOf(n) === i; });
+      l.push('', (ns.length > 1 ? ns.slice(0, -1).join(', ') + ' y ' + ns[ns.length - 1] : ns[0]) + ', contestad OK cuando lo hayáis visto. Los demás partidos no cambian.');
+    };
+    if (que === 'partidos') {
+      if (!ps.length) return '';
+      var juegan = ps.filter(function (p) { return !p.fuera; }), sitios = [], campos = [];
+      juegan.forEach(function (p) { if (sitios.indexOf(p.sitio || '') < 0) sitios.push(p.sitio || ''); if (campos.indexOf(dondeDicho(p)) < 0) campos.push(dondeDicho(p)); });
+      l.push('*' + o.titulo + (o.dia ? ', ' + fechaLarga(o.dia) : '') + '*');
+      var arriba = campos.length === 1 ? campos[0] : sitios.length === 1 ? sitios[0] : '';
+      if (arriba) l.push(arriba);
+      l.push('');
+      ps.forEach(function (p) {
+        var suyo = campos.length < 2 ? '' : sitios.length === 1 ? p.campo : dondeDicho(p);
+        l.push(p.fuera ? p.a + ' - ' + p.b + ', ' + p.fuera : (p.hora ? '*' + p.hora + '* ' : '') + p.a + ' - ' + p.b + (suyo ? ' (' + suyo + ')' : ''));
+      });
+    } else if (que === 'resultados') {
+      if (!ps.some(function (p) { return !p.fuera; })) return '';
+      l.push('*' + o.titulo + '*', '');
+      ps.forEach(function (p) { l.push(p.fuera ? p.a + ' - ' + p.b + ', ' + p.fuera : p.a + ' *' + p.ga + ' - ' + p.gb + '* ' + p.b + (p.pen ? ' (penaltis, ' + p.pen + ')' : '')); });
+      l.push('', 'Si alguno no cuadra, escribidme.');
+    } else if (que === 'clasificacion') {
+      if (!(o.filas || []).length) return '';
+      l.push('*Clasificación' + (o.jornada ? ', jornada ' + o.jornada : '') + '*', '');
+      o.filas.forEach(function (f) { l.push(f.pos + '. ' + f.n + ', *' + f.pts + '*'); });
+    } else if (que === 'cambio') {
+      if (!ps.length) return '';
+      ps.forEach(function (p, i) {
+        var x = p.antes, y = p.ahora, otroDia = x.dia !== y.dia, otroCampo = dondeDicho(x) !== dondeDicho(y);
+        var dice = function (q) { return [otroDia ? dia(q.dia) : '', q.hora, otroCampo ? dondeDicho(q) : ''].filter(Boolean).join(', '); };
+        var igual = [otroDia ? '' : dia(y.dia), otroCampo ? '' : dondeDicho(y)].filter(Boolean).join(', ');
+        if (i) l.push('', '');
+        l.push('*' + p.a + ' - ' + p.b + '*');
+        if (igual) l.push(igual);
+        l.push('', 'Antes: ' + dice(x), '*Ahora: ' + dice(y) + '*');
+      });
+      cierre([].concat.apply([], ps.map(function (p) { return [p.a, p.b]; })));
+    } else {
+      var era = [dia(o.dia), o.hora].filter(Boolean).join(', ');
+      l.push('*' + o.a + ' - ' + o.b + '*');
+      if (era) l.push('~' + era + '~');
+      l.push('', '*No se juega.* Nueva fecha por decidir.');
+      cierre([o.a, o.b]);
+    }
+    return l.join('\n') + (o.enlace ? '\n\n' + o.enlace : '');
+  }
+
   /**
    * T1172 · El WhatsApp para un árbitro al cambiar quién pita un partido. a: { nombre, entra (le toca; si no, deja de pitarlo),
    * titulo, cual («jornada 14», «Semifinal de Oro»), dia (aaaa-mm-dd), hora, campo }.
@@ -883,7 +954,7 @@
     temporadaActual: temporadaActual, ligasDe: ligasDe, conMarcador: conMarcador, resultadoDe: resultadoDe, incompleto: incompleto, jornadas: jornadas,
     diasDeJuego: diasDeJuego, resumenDia: resumenDia, diaInicial: diaInicial, lunesDe: lunesDe, cuentaPartidos: cuentaPartidos, sinActa: sinActa, vaLiga: vaLiga, nombreEnDia: nombreEnDia, descansan: descansan, conPublicas: conPublicas, ligaMia: ligaMia, equiposDe: equiposDe, golesEquipo: golesEquipo,
     queEs: queEs, faseDe: faseDe, ganaLado: ganaLado, bloquesFase: bloquesFase, bloquesPuestos: bloquesPuestos, quedaLiga: quedaLiga, crucesBloque: crucesBloque, huecoFase: huecoFase, sancionesDe: sancionesDe, dineroSancion: dineroSancion, multaDe: multaDe, staffDe: staffDe, coloresDe: coloresDe, jugadorasDe: jugadorasDe,
-    plantilla: plantilla, tusPartidos: tusPartidos, ligasArbitro: ligasArbitro, esSoloArbitro: esSoloArbitro, clasificacion: clasificacion, resumenGoles: resumenGoles, goleadoras: goleadoras, golesJugadora: golesJugadora, textoAviso: textoAviso, textoArbitro: textoArbitro, arbitrosAvisar: arbitrosAvisar,
+    plantilla: plantilla, tusPartidos: tusPartidos, ligasArbitro: ligasArbitro, esSoloArbitro: esSoloArbitro, clasificacion: clasificacion, resumenGoles: resumenGoles, goleadoras: goleadoras, golesJugadora: golesJugadora, textoAviso: textoAviso, mensajeGrupo: mensajeGrupo, nombreDicho: nombreDicho, textoArbitro: textoArbitro, arbitrosAvisar: arbitrosAvisar,
     grupoHoja: grupoHoja, lista: lista, elegirEn: elegirEn, conBandera: conBandera, TABLAS: TABLAS, CAMBIA: CAMBIA };
   if (typeof window === 'undefined' || !window.UN) { if (typeof module !== 'undefined') module.exports = CALC; return; }
 
@@ -935,7 +1006,8 @@
       return '<option value="' + texto(o[0]) + '"' + (String(o[0]) === String(sel == null ? '' : sel) ? ' selected' : '') + '>' + texto(o[1]) + '</option>';
     }).join('');
   }
-  /** Enlace de WhatsApp a un teléfono con el mensaje escrito: la app en el móvil y WhatsApp Web en el ordenador. */
+  /** Enlace de WhatsApp con el mensaje escrito, a un grupo o a un teléfono: la app en el móvil y WhatsApp Web en el ordenador. */
+  function waGrupo(msg) { return (/Android|iPhone|iPad/i.test(navigator.userAgent) ? 'whatsapp://send?text=' : 'https://web.whatsapp.com/send?text=') + encodeURIComponent(msg); } // sin teléfono: se elige el grupo allí
   function wa(tel, msg) {
     var t = String(tel || '').replace(/[^\d+]/g, '').replace(/^\+/, '');
     if (!t) return '';
@@ -1471,7 +1543,8 @@
         var sub = (porDia ? '' : fechaDia(dia.fecha)) + (dia.fecha === hoy() ? (porDia ? 'Hoy' : ', hoy') : '');
         h += '<div class="lg-jcab"><h2 class="n-grupo' + (dia.jr ? ' lg-jr-t' : '') + '">' + texto(porDia ? fechaDia(dia.fecha) : dia.ff ? 'Fase final: ' + dia.ff.toLowerCase() : dia.jr ? 'Jornada de recuperación' : 'Jornada ' + dia.jornadas.join(' y ')) + '</h2>' +
           (sub || (jor && jor.MOVIBLE) ? '<p class="lg-jfecha">' + (sub ? '<span>' + texto(sub) + '</span>' : '') +
-            (jor && jor.MOVIBLE ? '<button type="button" class="lg-jcambiar" data-jornadas="' + jornada + '" title="Intercambiar la fecha con otra jornada">' + window.UN.icono('cambiar') + ' Cambiar de fecha</button>' : '') + '</p>' : '') + '</div>';
+            (jor && jor.MOVIBLE ? '<button type="button" class="lg-jcambiar" data-jornadas="' + jornada + '" title="Intercambiar la fecha con otra jornada">' + window.UN.icono('cambiar') + ' Cambiar de fecha</button>' : '') + '</p>' : '') +
+          (!porDia && !F.busca && !parcial ? botonGrupo(idL, '') : '') + '</div>';
         h += avisoEspecial({ f: dia.fecha, ps: dia.ps });
         if (dia.jr && !porDia) h += '<p class="u-nota">Día sin jornada: aquí se juegan partidos aplazados de otras jornadas.</p>';
         h += '<div class="lg-lista">' + dia.ps.slice().sort(function (a, b) { return orden(cuando(a), cuando(b)) || campo(a.ID_CAMPO).localeCompare(campo(b.ID_CAMPO), 'es', { numeric: true }); })
@@ -1682,6 +1755,7 @@
               '<td class="num u-solo-ancho">' + e.gf + '</td><td class="num u-solo-ancho">' + e.gc + '</td><td class="num">' + (e.dg > 0 ? '+' : e.dg < 0 ? '−' : '') + Math.abs(e.dg) + '</td><td class="num"><b>' + e.pts + '</b></td>' +
               '<td class="u-solo-ancho">' + ra + '</td></tr>';
           }).join('') + '</tbody></table></div>' +
+          (corta || sinJugar || F.busca ? '' : botonGrupo(l.ID, 'clasificacion')) +
           (corta ? '' : '<p class="u-nota">' + (sinJugar ? 'Todavía no se ha jugado ningún partido' : R.jugados + (R.jugados === 1 ? ' partido jugado' : ' partidos jugados')) + '. ' + num(P.GANAR) + ' puntos por ganar y ' + num(P.EMPATAR) + ' por empatar; ' +
           'a igualdad de puntos, primero los puntos entre ellas, después la diferencia de goles entre ellas, la diferencia de goles y los goles a favor; empatadas en todo, un sorteo fijo.' +
           (cl.some(function (e) { return e.provisional && !e.baja && !sinJugar; }) ? ' Un desempate provisional puede cambiar: aún quedan partidos entre las empatadas.' : '') +
@@ -2220,6 +2294,7 @@
           (d.MOVER && !sc ? '<button type="button" class="u-btn" data-mover>Mover dentro del día</button>' : '') +
           (sc && conSemana && !mira && (d.MOVER || d.RECUPERAR) ? '<a class="u-btn" data-sx="TEMPORADA" href="?s=temporada&amp;temporada=' + encodeURIComponent(sc.ID_TEMPORADA) + '&amp;comp=' + encodeURIComponent(sc.ID) + '&amp;paso=sc-cruces">' + (d.RECUPERAR ? 'Ponerle otro día' : 'Cambiar el día o la hora') + '</a>' : '') +
           (d.RECUPERAR && !sc ? '<button type="button" class="u-btn" data-recuperar>Recuperar en un hueco libre</button>' : '') +
+          (gestionaLiga(p.ID_LIGA) && paraGrupo(p) ? '<button type="button" class="u-btn" data-aplazado>Mensaje para el grupo</button>' : '') +
           (d.GESTIONA && (L || V) ? '<button type="button" class="u-btn u-btn-texto" data-san-nueva>Apuntar una sanción</button>' : '') +
           '<button type="button" class="u-btn u-btn-texto" data-cerrar>Cerrar</button></div>';
         ventana(html, function () {
@@ -2230,6 +2305,7 @@
             if (e.target.closest('[data-mover]')) { formMover(p); return; }
             if (e.target.closest('[data-nopueden]')) { formNoPueden(p); return; }
             var av = e.target.closest('[data-avisar]'); if (av) { avisarPendiente(av.getAttribute('data-avisar')); return; }
+            if (e.target.closest('[data-aplazado]')) { grupoAplazado(p); return; }
             if (e.target.closest('[data-recuperar]')) { formRecuperar(p.ID_LIGA, [p.ID]); return; }
             if (e.target.closest('[data-san-nueva]')) { formSancion(null, { partido: p.ID }, volver); return; }
             clicFicha(e, volver);
@@ -2755,8 +2831,74 @@
         var mal = function () { ctx.aviso('No se ha podido copiar: selecciónalo a mano'); };
         try { navigator.clipboard.writeText(t).then(function () { ctx.aviso('Copiado: pégalo en el grupo de capitanas'); }, mal); } catch (e) { mal(); }
       }
+      /* T1246 · Para el grupo de WhatsApp de las capitanas de una liga: lo manda quien la lleva, con el enlace que enseña su miniatura. */
+      function gestionaLiga(idL) { return !publica && !mira && (interno || !!M.ix.gest[idL]); }
+      function botonGrupo(idL, que) { return gestionaLiga(idL) ? '<p class="lg-grupo"><button type="button" class="u-btn" data-para-grupo="' + que + '">Mensaje para el grupo</button></p>' : ''; }
+      /** Un aplazado (o suspendido) que aún no tiene otra fecha. */
+      function paraGrupo(p) { return POR_RECUPERAR.indexOf(p.ESTADO) >= 0 && !!p.ID_INSCRIPCION_LOCAL && !!p.ID_INSCRIPCION_VISITANTE && !recuperacion(p); }
+      function dicho(id) { return nombreDicho(equipo(id)); }
+      function lugar(id) {
+        var c = M.ix.cam[String(id || '')], i = c && M.ix.ins[String(c.ID_INSTALACION || '')], n = c ? campo(id) : '';
+        return { sitio: i && i.NOMBRE ? String(i.NOMBRE) : '', campo: n ? (/^(campo|pista)/i.test(n) ? n.charAt(0).toLowerCase() + n.slice(1) : 'campo ' + n) : '' };
+      }
+      /** El enlace de la liga para ese tema; una competición que no sale en la web no lo lleva. */
+      function enlaceGrupo(idL, tema) {
+        var l = M.ix.liga[idL], c = l && M.ix.comp[l.ID_COMPETICION], D = window.DIRECCIONES;
+        if (!c || siEs(c.OCULTA_WEB) || !D || !D.enlaceLiga) return '';
+        var clave = D.claveLiga(l, c, T.filas('LIGAS').filter(function (x) { var y = M.ix.comp[x.ID_COMPETICION]; return y && y.ID_TEMPORADA === c.ID_TEMPORADA; }));
+        return D.enlaceLiga(clave, l.ID, tema);
+      }
+      /** El mensaje de unos cambios, si son de una sola liga; si cambia el día, con la miniatura de los partidos y no la de la hora. */
+      function grupoCambios(cambios) {
+        var idL = cambios.length ? cambios[0].p.ID_LIGA : '', x = function (q) { return Object.assign({ dia: q.FECHA, hora: q.HORA }, lugar(q.ID_CAMPO)); };
+        if (!gestionaLiga(idL) || cambios.some(function (c) { return c.p.ID_LIGA !== idL || !c.p.ID_INSCRIPCION_LOCAL || !c.p.ID_INSCRIPCION_VISITANTE; })) return '';
+        return mensajeGrupo('cambio', { enlace: enlaceGrupo(idL, cambios.every(function (c) { return c.antes.FECHA === c.nuevo.FECHA && c.antes.HORA !== c.nuevo.HORA; }) ? 'cambio' : 'partidos'),
+          partidos: cambios.map(function (c) { return { a: dicho(c.p.ID_INSCRIPCION_LOCAL), b: dicho(c.p.ID_INSCRIPCION_VISITANTE), antes: x(c.antes), ahora: x(c.nuevo) }; }) });
+      }
+      /** Los tres de una liga: los partidos y los resultados del día elegido y la clasificación; '' el que no toca. */
+      function mensajesLiga(l) {
+        var ps = partidosLiga(l.ID), d = diasDeJuego(ps).filter(function (x) { return x.fecha === S.fecha; })[0], r = {};
+        var tit = !d ? '' : d.ff ? d.ff : d.jr ? 'Partidos que se recuperan' : 'Jornada ' + d.jornadas.join(' y ');
+        var suyos = (d ? d.ps : []).filter(function (p) { return p.ID_INSCRIPCION_LOCAL && p.ID_INSCRIPCION_VISITANTE && p.ESTADO !== 'Libre'; }).sort(function (a, b) { return orden(cuando(a), cuando(b)); })
+          .map(function (p) { return Object.assign({ p: p, a: dicho(p.ID_INSCRIPCION_LOCAL), b: dicho(p.ID_INSCRIPCION_VISITANTE), hora: p.HORA }, lugar(p.ID_CAMPO)); });
+        var fuera = function (p) { return p.ESTADO === 'Programado' || p.ESTADO === 'Jugado' ? '' : p.ESTADO.toLowerCase(); };
+        if (suyos.some(function (x) { return x.p.ESTADO === 'Programado'; })) r.partidos = mensajeGrupo('partidos', { titulo: tit, dia: d.fecha, enlace: enlaceGrupo(l.ID, 'partidos'),
+          partidos: suyos.map(function (x) { return Object.assign({}, x, { fuera: fuera(x.p) }); }) });
+        r.resultados = d && d.fecha <= hoy() ? mensajeGrupo('resultados', { titulo: 'Resultados' + (d.ff ? ', ' + d.ff.toLowerCase() : d.jr ? ' del ' + fechaLarga(d.fecha) : ' de la ' + tit.toLowerCase()), enlace: enlaceGrupo(l.ID, 'resultados'),
+          partidos: suyos.map(function (x) { var m = conMarcador(x.p); return Object.assign({}, x, { pen: isFinite(num(x.p.PENALTIS_LOCAL)) && isFinite(num(x.p.PENALTIS_VISITANTE)) ? num(x.p.PENALTIS_LOCAL) + ' - ' + num(x.p.PENALTIS_VISITANTE) : '', ga: num(x.p.GOLES_LOCAL), gb: num(x.p.GOLES_VISITANTE), fuera: m ? '' : fuera(x.p) || 'falta el acta' }); }) }) : '';
+        var cl = copa(l.ID) ? [] : clasificacion(M.clas, l.ID), js = ps.filter(function (p) { return conMarcador(p) && !p.FASE; }).map(function (p) { return num(p.JORNADA) || 0; });
+        if (js.length && cl.some(function (e) { return e.pj > 0; })) r.clasificacion = mensajeGrupo('clasificacion', { jornada: Math.max.apply(null, js), enlace: enlaceGrupo(l.ID, 'clasificacion'),
+          filas: cl.filter(function (e) { return !e.baja; }).map(function (e) { return { pos: e.pos, n: dicho(e.id), pts: e.pts }; }) });
+        return r;
+      }
+      /** El mensaje tal como se verá, para abrirlo en WhatsApp o copiarlo. */
+      function htmlGrupo(m) {
+        return '<p class="lg-msg lg-msg-grupo">' + texto(m).replace(/\*([^*\n]+)\*/g, '<b>$1</b>').replace(/~([^~\n]+)~/g, '<s>$1</s>') + '</p>' +
+          '<div class="n-botones"><a class="u-btn u-btn-accion" href="' + texto(waGrupo(m)) + '" target="_blank" rel="noopener">Abrir WhatsApp</a><button type="button" class="u-btn" data-copiar-msg="' + texto(m) + '">Copiar</button></div>';
+      }
+      function paraElGrupo(l, que) {
+        var ms = mensajesLiga(l), TITULOS = { partidos: 'Los partidos', resultados: 'Los resultados', clasificacion: 'La clasificación' }, hay = Object.keys(TITULOS).filter(function (k) { return ms[k]; });
+        var cual = ms[que] ? que : ms.partidos ? 'partidos' : hay[0];
+        var dentro = function () {
+          return (hay.length > 1 ? '<div class="hy-sel lg-vista" role="group" aria-label="Qué mandas">' + hay.map(function (k) { return '<button type="button" data-cual="' + k + '" aria-pressed="' + (k === cual) + '">' + TITULOS[k] + '</button>'; }).join('') + '</div>' : '') + htmlGrupo(ms[cual]);
+        };
+        ventana('<h2 id="lg-vt">Mensaje para el grupo</h2><p class="u-nota">Para las capitanas: ' + texto(ligaCompleta(l.ID)) + '.</p><div id="lg-gr">' + (cual ? dentro() : '<p class="u-vacio">Este día no tiene partidos que contar.</p>') + '</div>' + botones('<button type="button" class="u-btn u-btn-texto" data-cerrar>Cerrar</button>'), function () {
+          vent.onclick = function (e) {
+            var b = e.target.closest('[data-cual]');
+            if (b) { cual = b.getAttribute('data-cual'); vent.querySelector('#lg-gr').innerHTML = dentro(); vent.querySelector('[data-cual="' + cual + '"]').focus(); return; }
+            b = e.target.closest('[data-copiar-msg]'); if (b) copiarMsg(b.getAttribute('data-copiar-msg'));
+          };
+        });
+      }
+      function grupoAplazado(p) {
+        var m = mensajeGrupo('aplazado', { a: dicho(p.ID_INSCRIPCION_LOCAL), b: dicho(p.ID_INSCRIPCION_VISITANTE), dia: p.FECHA, hora: p.HORA, enlace: enlaceGrupo(p.ID_LIGA, 'aplazado') });
+        ventana('<h2 id="lg-vt">Mensaje para el grupo</h2><p class="u-nota">Para las capitanas: ' + texto(ligaCompleta(p.ID_LIGA)) + '.</p>' + htmlGrupo(m) + botones('<button type="button" class="u-btn u-btn-texto" data-cerrar>Cerrar</button>'), function () {
+          vent.onclick = function (e) { var b = e.target.closest('[data-copiar-msg]'); if (b) copiarMsg(b.getAttribute('data-copiar-msg')); };
+        });
+      }
       function avisar(cambios, guardando, ok, o) {
         o = o || {};
+        var grupo = grupoCambios(cambios);
         var eqs = equiposDe(cambios.map(function (c) { return c.p; })), fallo = false;
         var apuntar = function (eq, si) {
           if (!o.aviso) return;
@@ -2785,10 +2927,10 @@
         };
         ventana('<h2 id="lg-vt">Avisa a las capitanas</h2><p class="lg-avisar-ya" role="status" id="lg-guardado"><b>' + (o.reabrir ? 'Falta avisar a alguna capitana' : 'Guardando el cambio…') + '</b><span>' +
           (o.reabrir ? 'Avisa a cada una de lo que cambia y márcala cuando lo hayas hecho.' : 'Mientras, avisa a cada capitana de lo que cambia y márcala cuando lo hayas hecho.') + '</span></p>' +
-          '<div id="lg-caps">' + lista(null) + '</div>' + botones('<button type="button" class="u-btn u-btn-accion" id="lg-hecho">Cerrar</button>'), function () {
+          '<div id="lg-caps">' + lista(null) + '</div>' + (grupo ? '<details class="lg-gr-mas" id="lg-gr"><summary>Mensaje para el grupo de la liga</summary>' + htmlGrupo(grupo) + '</details>' : '') + botones('<button type="button" class="u-btn u-btn-accion" id="lg-hecho">Cerrar</button>'), function () {
           var marcadas = {}, avisado = false;
           (o.yaAvisadas || []).forEach(function (eq) { marcadas[eq] = 1; var c = vent.querySelector('[data-avisada="' + eq + '"]'); if (c) c.checked = true; });
-          vent.onclick = function (e) { var a = e.target.closest('[data-wa]'); if (a) { if (a.hasAttribute('data-copiar-msg')) copiarMsg(a.getAttribute('data-copiar-msg')); var eq = a.getAttribute('data-wa'), c = vent.querySelector('[data-avisada="' + eq + '"]'); if (c) { if (!c.checked) apuntar(eq, true); c.checked = true; marcadas[eq] = 1; } } };
+          vent.onclick = function (e) { var gm = e.target.closest('#lg-gr [data-copiar-msg]'); if (gm) { copiarMsg(gm.getAttribute('data-copiar-msg')); return; } var a = e.target.closest('[data-wa]'); if (a) { if (a.hasAttribute('data-copiar-msg')) copiarMsg(a.getAttribute('data-copiar-msg')); var eq = a.getAttribute('data-wa'), c = vent.querySelector('[data-avisada="' + eq + '"]'); if (c) { if (!c.checked) apuntar(eq, true); c.checked = true; marcadas[eq] = 1; } } };
           vent.onchange = function (e) { var c = e.target.closest('[data-avisada]'); if (c) { marcadas[c.getAttribute('data-avisada')] = c.checked ? 1 : 0; apuntar(c.getAttribute('data-avisada'), c.checked); } };
           T.leer(['CONTACTOS_CAPITANAS']).then(function () {
             var caja = vent.querySelector('#lg-caps');
@@ -2803,6 +2945,7 @@
             g.className = 'lg-avisar-ya lg-avisar-mal';
             g.innerHTML = '<b>No se ha guardado el cambio.</b><span>' + texto(limpio(e)) + ' Los partidos siguen como estaban: no avises a nadie.</span>';
             vent.querySelector('#lg-caps').innerHTML = '';
+            if (vent.querySelector('#lg-gr')) vent.querySelector('#lg-gr').remove();
           });
           antesDeCerrar = function () {
             var faltan = fallo ? 0 : [].filter.call(vent.querySelectorAll('[data-avisada]'), function (c) { return !c.checked; }).length;
@@ -3169,6 +3312,7 @@
         b = t.closest('[data-ligarb]'); if (b) { S.ligaArb = b.getAttribute('data-ligarb'); pintar(); return; }
         b = t.closest('[data-golamb]'); if (b) { S.golAmbito = b.getAttribute('data-golamb'); guardarLocal(CLAVE + '_gol', S.golAmbito); pintar(); return; }
         b = t.closest('[data-jornadas]'); if (b) { formJornadas(Number(b.getAttribute('data-jornadas'))); return; }
+        b = t.closest('[data-para-grupo]'); if (b) { paraElGrupo(M.actual.liga, b.getAttribute('data-para-grupo')); return; }
         b = t.closest('[data-accion="recuperar"]'); if (b) { formRecuperar(M.actual.liga.ID, null); return; }
         b = t.closest('[data-accion="sanciones"]'); if (b) { apuntarSanciones(); return; }
         b = t.closest('[data-accion="fasefinal"]'); if (b) { crearFaseFinal(b); return; }

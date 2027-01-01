@@ -35,7 +35,9 @@
     // T0875 · el paso Cierre: los premios de cada competición (solo los socios leen la vista)
     'PREMIOS_DETALLE',
     // T0900 · Repartir avisa de la jugadora que queda en dos equipos de la misma liga (el aviso de Equipos)
-    'EQUIPOS_AVISOS'];
+    'EQUIPOS_AVISOS',
+    // T1198 · cuántas esperan a que abra una liga y de qué competición se las puede avisar (nunca sus correos)
+    'TEMPORADA_ESPERAN', 'TEMPORADA_AVISOS'];
   var CAMBIA = {
     ajustes_temporada_nueva: ['TEMPORADAS'],
     ajustes_traer_temporada: ['TEMPORADAS', 'COMPETICIONES', 'COMPETICIONES_ORIGEN', 'LIGAS', 'HUECOS', 'CAMPOS_TEMPORADA', 'CAMPOS_PRECIOS', 'CALENDARIO', 'TARIFAS', 'DIAS_COMPETICION'],
@@ -46,6 +48,7 @@
     temporada_calendario: ['PARTIDOS', 'TEMPORADA_CALENDARIOS_ANTERIORES'], ligas_dias_no_pueden_liga: [], // T0832, solo leer
     temporada_calendario_deshacer: ['PARTIDOS', 'TEMPORADA_CALENDARIOS_ANTERIORES'],
     temporada_avisar: ['INSCRIPCIONES_EQUIPOS'],
+    temporada_avisar_abierta: ['TEMPORADA_ESPERAN', 'TEMPORADA_AVISOS'], // T1198
     temporada_traer_equipos: ['INSCRIPCIONES_EQUIPOS', 'CONTACTOS_CAPITANAS', 'TEMPORADA_NIVELES'], // T0909
     kopa_grupos: ['LIGAS', 'INSCRIPCIONES_EQUIPOS'], kopa_calendario: ['PARTIDOS'], kopa_calendario_quitar: ['PARTIDOS'], kopa_mover_dia: ['PARTIDOS', 'DIAS_COMPETICION'],
     // T0312 · la Supercopa: ver y guardar el borrador no cambian tablas (si ya está publicada, la pantalla las trae)
@@ -1046,6 +1049,7 @@
     // T0820 · Por grupos: Sortear en vez de Repartir y un solo calendario para todo.
     var kopa = porGrupos(c), conf = ins.filter(function (i) { return i.ESTADO === 'Confirmada'; }).length, todasC = M.ligas.filter(function (l) { return l.ID_COMPETICION === c.ID; });
     var nK = M.partidos.filter(function (p) { return todasC.some(function (l) { return l.ID === p.ID_LIGA; }); }).length, gCerr = ligas.length > 1 && cerradas.length === ligas.length && todasC.some(esElim);
+    var nEsp = num(((M.avisos || {})[c.ID] || {}).POR_AVISAR) || 0; // T1198 · las que esperan a que abriera: lo primero, antes de que se llene
     var og = origenesDe(c, M), espera = kopa ? 'Cuando estén los grupos' : 'Cuando haya ligas cerradas';
     return {
       // T0909 · Una incluida no tiene inscripción: sus equipos se traen de su origen.
@@ -1055,6 +1059,8 @@
           boton: og.todos.length ? 'Traerlos' : og.aMano.length ? 'Ver los equipos' : 'Editar', va: og.todos.length ? 'traer' : og.aMano.length ? '' : 'editar' }
       // T0871 · Oculta en la web: nadie se puede inscribir, así que es lo primero que dice.
         : si(c.OCULTA_WEB) ? { ok: false, texto: 'No sale en konamigas.com' + (ins.length ? '; ' + pl(ins.length, 'equipo', 'equipos') : ''), toca: 'Enseñarla en konamigas.com', boton: 'Editar', va: 'editar' }
+        : nEsp ? { ok: false, texto: (ins.length ? pl(ins.length, 'equipo', 'equipos') : 'Nadie inscrito aún') + '; ' + pl(nEsp, 'persona la espera', 'personas la esperan'),
+          toca: 'Avisar a ' + pl(nEsp, 'persona que la espera', 'personas que la esperan'), boton: 'Avisar', va: 'esperan' }
         : { ok: ins.length > 0 && !sinSenal, texto: !ins.length ? 'Nadie inscrito aún' : pl(ins.length, 'equipo', 'equipos') + (sinSenal ? ', ' + sinSenal + (num(c.SENAL) > 0 ? ' sin pagar la señal' : ' por confirmar') : ', todos confirmados'),
           toca: !sinSenal ? '' : (num(c.SENAL) > 0 ? 'Cobrar la señal a ' : 'Confirmar ') + pl(sinSenal, 'equipo', 'equipos'), boton: 'Ver los equipos', va: num(c.SENAL) > 0 ? 'cobros' : '' },
       repartir: kopa ? { ok: gCerr && !sinLiga, texto: gCerr ? pl(ligas.length, 'grupo cerrado', 'grupos cerrados') + (sinLiga ? '; ' + pl(sinLiga, 'equipo sin grupo', 'equipos sin grupo') : '') : conf ? pl(conf, 'equipo', 'equipos') + ' por sortear' : 'Cuando haya equipos confirmados',
@@ -1124,7 +1130,7 @@
     else if (jug) { r.nada = sc ? 'Publicada' : 'En juego, todo cuadra'; r.sub = premios; }
     else if (sc && !v) r.nada = esperando;
     else if (sc && !scToca(c, M, h)) { r.nada = 'Nada hasta que acaben las ligas'; r.sub = 'Acaban el ' + fecha(finLigas(c, M)); }
-    else if (pend && pend.k === 'inscribir') { r.nada = 'Esperando inscripciones'; r.sub = pend.texto; }
+    else if (pend && pend.k === 'inscribir') { r.nada = 'Esperando inscripciones'; r.sub = avisadasTxt((M.avisos || {})[c.ID], h) || pend.texto; }
     else if (pend && pend.fase < 3) { r.nada = 'Nada por ahora'; r.sub = pend.nombre + ': ' + pend.texto.replace(/^./, function (x) { return x.toLowerCase(); }); }
     else { r.nada = 'Lista para empezar'; r.sub = c.FECHA_INICIO ? (c.FECHA_INICIO >= h ? 'Empieza el ' : 'Empezaba el ') + fecha(c.FECHA_INICIO) : ''; }
     return r;
@@ -1150,6 +1156,24 @@
     }
     if (porEnt) return { estado: 'falta', texto: porEnt + ' por entregar de ' + pl(n, 'premio', 'premios') + (sinG ? '. Lo demás, cuando acabe' : '') };
     return { estado: 'nada', texto: 'Cuando acabe: ' + pl(n, 'premio', 'premios') + (ent ? ', ' + pl(ent, 'entregado', 'entregados') : '') };
+  }
+
+  /* ----- T1198 · las que esperan a que abra una liga ----- */
+
+  /** Con quién vienen: [clave de TEMPORADA_ESPERAN, en el bloque y en la ventana]. */
+  var ESPERAN = [['amigas', 'con sus amigas'], ['mayores', 'con amigas de +23'], ['empresa', 'con su empresa'], ['sola', 'solas']];
+  /** «5 personas avisadas hoy», «1 persona avisada el 3 de febrero»; '' si aún no se ha avisado. a: su fila de TEMPORADA_AVISOS. */
+  function avisadasTxt(a, h) {
+    var n = num((a || {}).AVISADAS) || 0;
+    return n ? pl(n, 'persona avisada', 'personas avisadas') + (a.AVISADAS_EL === h ? ' hoy' : ' el ' + fecha(a.AVISADAS_EL)) : '';
+  }
+  /** Lo que dice la ventana de avisar: { grupo, solas, con (la casilla, marcada), sub, casilla } con a (TEMPORADA_AVISOS) y es (TEMPORADA_ESPERAN). */
+  function avisoDe(a, es) {
+    var de = function (g) { return num((es.filter(function (x) { return x.GRUPO === g; })[0] || {}).ESPERAN) || 0; };
+    var n = de(a.GRUPO), s = de('sola'), con = (ESPERAN.filter(function (x) { return x[0] === a.GRUPO; })[0] || [])[1];
+    return { grupo: n, solas: s, con: !n || si(a.CON_SOLAS),
+      sub: n ? 'A ' + pl(n, 'persona que viene ', 'personas que vienen ') + con + '.' : 'A ' + pl(s, 'persona que viene sola', 'personas que vienen solas') + '.',
+      casilla: n && s ? 'También a ' + pl(s, 'que viene sola', 'que vienen solas') : '' };
   }
 
   /* ----- T0820 · la Kopa: grupos y eliminatoria en pocos días ----- */
@@ -1618,7 +1642,7 @@
     avisarLiga: avisarLiga, mensajeLiga: mensajeLiga, coloresLiga: coloresLiga, diasConPartidos: diasConPartidos, partidosPorDia: partidosPorDia,
     estadoLiga: estadoLiga, enJuego: enJuego, cuadrante: cuadrante, pasosDespues: pasosDespues, diasComp: diasComp, cierre: cierre,
     origenesDe: origenesDe, textoTraidos: textoTraidos,
-    fases: fases, FASES: FASES, scToca: scToca, pasosTemporada: pasosTemporada, preciosDe: preciosDe, planPrecio: planPrecio, cuentaPrecio: cuentaPrecio, conIva: conIva };
+    fases: fases, FASES: FASES, avisadasTxt: avisadasTxt, avisoDe: avisoDe, scToca: scToca, pasosTemporada: pasosTemporada, preciosDe: preciosDe, planPrecio: planPrecio, cuentaPrecio: cuentaPrecio, conIva: conIva };
   if (typeof module !== 'undefined' && module.exports) { module.exports = CALC; return; }
 
   /* ======================= pantalla ======================= */
@@ -1669,6 +1693,7 @@
           insc: T.filas('INSCRIPCIONES_EQUIPOS'), partidos: T.filas('PARTIDOS'), modComp: T.filas('MODELOS_COMPETICION'), catalogo: T.filas('CATALOGO'),
           colores: T.filas('COLORES'), dispStaff: T.filas('DISPONIBILIDAD_STAFF'), ausencias: T.filas('STAFF_AUSENCIAS'), anteriores: indice(T.filas('TEMPORADA_CALENDARIOS_ANTERIORES'), 'ID_LIGA'),
           niveles: indice(T.filas('TEMPORADA_NIVELES'), 'ID_INSCRIPCION_EQUIPO'), capitanas: indice(T.filas('CONTACTOS_CAPITANAS'), 'ID_INSCRIPCION_EQUIPO'),
+          esperan: T.filas('TEMPORADA_ESPERAN'), avisos: indice(T.filas('TEMPORADA_AVISOS'), 'ID_COMPETICION'), // T1198
           diasComp: T.filas('DIAS_COMPETICION'), premios: T.filas('PREMIOS_DETALLE'),
           dobles: T.filas('EQUIPOS_AVISOS').filter(function (a) { return a.TIPO === 'misma_liga' && a.ESTADO === 'Activo'; }) };
         M.ixCampos = indice(M.campos); M.ixIns = indice(M.ins); M.ixComp = indice(M.comps); M.ixStaff = indice(M.staff); M.ixLiga = indice(M.ligas); M.ixInsc = indice(M.insc);
@@ -1711,7 +1736,7 @@
         var aviso = S.deshacer === M.temp.ID ? '<div class="aj5-toca aj5-toca-ok"><span><b>Temporada ' + texto(M.temp.NOMBRE) + ' traída</b>Cambia lo que no siga igual. Mientras no haya nada inscrito, se puede deshacer.</span>' +
           '<button type="button" class="u-btn" data-deshacer>Deshacer</button></div>' : '';
         if (!comps.length) {
-          return aviso + vacio('Temporada ' + M.temp.NOMBRE + ' sin competiciones', 'Del ' + fecha(M.temp.FECHA_INICIO) + ' al ' + fecha(M.temp.FECHA_FIN) + '.',
+          return aviso + htmlEsperan() + vacio('Temporada ' + M.temp.NOMBRE + ' sin competiciones', 'Del ' + fecha(M.temp.FECHA_INICIO) + ' al ' + fecha(M.temp.FECHA_FIN) + '.',
             '<div class="n-botones"><button type="button" class="u-btn u-btn-accion" data-comp-nueva>' + ICO_MAS + 'Añadir competición</button>' +
             '<button type="button" class="u-btn" data-vista="fechas">Fechas y festivos</button></div>');
         }
@@ -1724,8 +1749,15 @@
         var l = comps.map(function (c) { var x = esSupercopa(c, M) ? sc(c.ID) : {}, f = fases(c, M, h1, x.v); if (x.fallo && !x.v) { f.nada = 'No se ha podido traer'; f.sub = x.fallo; } return { c: c, f: f }; });
         var a = l.filter(function (x) { return x.f.toca; }), b = l.filter(function (x) { return !x.f.toca; });
         var grupo = function (t, xs, primero) { return xs.length ? '<h2 class="tp-gr">' + t + '</h2><div class="tp-caja">' + xs.map(function (x, i) { return htmlComp(x.c, x.f, primero && !i); }).join('') + '</div>' : ''; };
-        return aviso + '<div class="tp-caja tp-tem">' + temp + '</div>' + grupo('Te toca hacer algo', a, true) + grupo('Por ahora, nada que hacer', b) +
+        return aviso + '<div class="tp-caja tp-tem">' + temp + '</div>' + htmlEsperan() + grupo('Te toca hacer algo', a, true) + grupo('Por ahora, nada que hacer', b) +
           '<div class="n-botones aj5-pie"><button type="button" class="u-btn" data-comp-nueva>' + ICO_MAS + 'Añadir competición</button></div>';
+      }
+      /** T1198 · Cuántas han dejado su correo en Inscripciones para que las avisemos; sin nadie, nada. En una temporada acabada, tampoco. */
+      function htmlEsperan() {
+        var de = function (g) { return num((M.esperan.filter(function (x) { return x.GRUPO === g; })[0] || {}).ESPERAN) || 0; };
+        var tot = ESPERAN.reduce(function (t, x) { return t + de(x[0]); }, 0);
+        return !tot || acabada(M.temp) ? '' : '<h2 class="tp-gr">Esperan a que abra una liga</h2><div class="tp-caja tp-esp"><div><strong>' + tot + '</strong><small>' + (tot === 1 ? 'persona' : 'personas') + '</small></div>' +
+          ESPERAN.map(function (x) { return '<div><strong>' + de(x[0]) + '</strong><small>' + x[1] + '</small></div>'; }).join('') + '</div>';
       }
       function dentroPaso(x) { return '<i aria-hidden="true"></i><span><b>' + texto(x.nombre) + '</b><small>' + texto(x.texto) + '</small></span>'; }
       /** Una competición: su línea (nombre, fases y lo que toca) y, abierta, todos sus pasos. */
@@ -1747,6 +1779,7 @@
         var id = texto(c.ID), b = function (attr) { return '<button type="button" class="' + clase + '" ' + attr + '="' + id + '">' + dentro + '</button>'; };
         var a = function (sx, href) { return '<a class="' + clase + '" href="' + href + '&temporada=' + encodeURIComponent(c.ID_TEMPORADA) + '" data-sx="' + sx + '">' + dentro + '</a>'; };
         if (boton && p.va === 'traer') return b('data-traer-equipos');
+        if (boton && p.va === 'esperan') return b('data-esperan');
         if (p.va === 'editar' && (boton || si(c.INCLUIDA))) return b('data-comp-editar');
         if (p.k === 'precio') return b('data-precio');
         if (p.k === 'inscribir') return a('EQUIPOS', '?s=equipos' + (p.va === 'cobros' ? '&vista=cobros&que=senal' : ''));
@@ -3274,6 +3307,20 @@
           };
         }
       }
+      /** T1198 · Avisar a las que esperan una como esta: a cuántas, si también a las que vienen solas y lo que les llega. */
+      function formEsperan(c) {
+        var a = M.avisos[c.ID], nom = nomComp(c);
+        if (!a) return;
+        var x = avisoDe(a, M.esperan), cuantas = function () { return x.grupo + (x.casilla ? (val('f-solas') ? x.solas : 0) : x.grupo ? 0 : x.solas); };
+        formulario('Avisar de ' + (/^liga(\s|$)/i.test(nom) ? 'la ' : '') + nom, x.sub,
+          (x.casilla ? '<label class="aj5-check"><input type="checkbox" id="f-solas"' + (x.con ? ' checked' : '') + '><span>' + texto(x.casilla) + '</span></label>' : '') +
+          '<div class="tp-cuenta"><b>' + texto(a.ASUNTO) + '</b><p>' + texto(String(a.TEXTO || '').split('\n\n')[1] || a.TEXTO) + '</p></div>' +
+          '<p class="aj5-nota">Cada una lo recibe en su idioma. Al mandarlo, sus correos salen de la lista y no se puede deshacer.</p>',
+          'Avisar a ' + (x.grupo + (x.con || !x.grupo ? x.solas : 0)), function () {
+            return llamar('temporada_avisar_abierta', { competicion: c.ID, solas: x.casilla ? val('f-solas') : !x.grupo })
+              .then(function (r) { return r && r.avisadas ? pl(r.avisadas, 'persona avisada', 'personas avisadas') : 'Ya estaban avisadas'; });
+          }, function (f) { if (x.casilla) vent.onchange = function () { f.querySelector('[type=submit]').textContent = 'Avisar a ' + cuantas(); }; });
+      }
       function formLiga(l) {
         var c = M.ixComp[S.comp], grupos = pasos(c, M).ligas.grupos;
         formulario(l ? 'Editar ' + l.NOMBRE : (grupos ? 'Grupo nuevo' : 'Liga nueva'), c.NOMBRE_COMERCIAL || c.NOMBRE,
@@ -3345,6 +3392,7 @@
         if ((b = t.closest('[data-tp-ab]'))) { S.ab = S.ab === b.getAttribute('data-tp-ab') ? '' : b.getAttribute('data-tp-ab'); var id1 = b.getAttribute('data-tp-ab'); pintar(); var b2 = [].filter.call(cuerpo.querySelectorAll('[data-tp-ab]'), function (x) { return x.getAttribute('data-tp-ab') === id1; })[0]; if (b2) b2.focus({ preventScroll: true }); return; }
         if ((b = t.closest('[data-precio]'))) { formPrecio(M.ixComp[b.getAttribute('data-precio')]); return; }
         if ((b = t.closest('[data-traer-equipos]'))) { traerEquipos(b); return; }
+        if ((b = t.closest('[data-esperan]'))) { formEsperan(M.ixComp[b.getAttribute('data-esperan')]); return; }
         if (t.closest('#tp-nueva')) { S.vista = 'nueva'; pintar(); return; }
         if ((b = t.closest('[data-vista]'))) { S.vista = b.getAttribute('data-vista'); S.liga = ''; S.prop = null; pintar(); window.scrollTo(0, 0); return; }
         if ((b = t.closest('[data-paso]'))) { S.vista = b.getAttribute('data-paso'); S.comp = b.getAttribute('data-comp'); S.liga = ''; S.prop = null; S.cal = null; pintar(); window.scrollTo(0, 0); return; }

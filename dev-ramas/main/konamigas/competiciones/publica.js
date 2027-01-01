@@ -603,7 +603,7 @@
   /** La imagen de WhatsApp se hace al abrir la hoja: el móvil solo deja compartir justo al tocar. */
   function hazWa(p) {
     var w = HS.invita(M, { id: p.ID, eq: conElQueJuega(p), url: direccion(p) }), yo = WA = { texto: w.texto, archivo: null };
-    if (w.img) HS.dibujar(w.img).then(function (c) { c.toBlob(function (b) { if (b) yo.archivo = new File([b], 'konamigas-partido.jpg', { type: 'image/jpeg' }); }, 'image/jpeg', .9); }).catch(function (e) { if (window.console) console.error(e); }); // sin imagen, va el texto
+    if (w.img) HS.dibujar(w.img, 'publicacion').then(function (c) { c.toBlob(function (b) { if (b) yo.archivo = new File([b], 'konamigas-partido.jpg', { type: 'image/jpeg' }); }, 'image/jpeg', .9); }).catch(function (e) { if (window.console) console.error(e); }); // sin imagen, va el texto
   }
   /** En el móvil, la imagen con su texto; en el ordenador, o si no sabe, el enlace de WhatsApp de siempre. Devuelve si lo ha hecho. */
   function mandaWa(b) {
@@ -616,10 +616,10 @@
     var V1 = L.via, es = lados(p), hay = queHay(p, HP.eq), prev = es.length ? '<p class="rot">' + esc(V1.conCual) + '</p><div class="eqs2" role="group" aria-label="' + esc(V1.conCual) + '">' + es.map(function (e) {
       return '<button type="button" data-heq="' + esc(e) + '" aria-pressed="' + (HP.eq === e) + '"><span>' + mini(e) + '</span>' + esc(M.nombre(e)) + '</button>';
     }).join('') + (conPartido(p) && es.length > 1 ? '<button type="button" data-heq="" aria-pressed="' + !HP.eq + '"><span>' + es.map(mini).join('') + '</span>' + esc(V1.losDos) + '</button>' : '') + '</div>' : '';
-    var h = historia(HP), mas = !HP.eq && es.some(function (e) { return hayDe(e).length; });
+    var h = historia(HP), jugado = (historia({ id: HP.id, que: 'partido', eq: HP.eq }) || {}).que === 'resultado', mas = !HP.eq && es.some(function (e) { return hayDe(e).length; });
     return prev + (mas ? '<p class="rot">' + esc(V1.solo) + '</p>' : hay.length > 1 ? '<p class="rot">' + esc(V1.ensenar) + '</p><div class="esc" role="group" aria-label="' + esc(V1.ensenar) + '">' + hay.map(function (q) {
-      return '<button type="button" data-hque="' + q + '" aria-pressed="' + (HP.que === q) + '">' + esc(L.his[q === 'partido' && h && h.que === 'resultado' ? 'resultado' : q]) + '</button>';
-    }).join('') + '</div>' : '') + (h ? '<div class="his-img" aria-busy="true"><span class="esq" role="status" aria-label="' + esc(L.his.haciendo) + '"></span></div><div class="his-ac"><button type="button" class="btn ac" data-his-comparte hidden>' + esc(L.compartir) + '</button><button type="button" class="btn" data-his-baja disabled>' + esc(V1.bajar) + '</button><p class="aviso" role="status"></p></div>' : nada(L.his.noHay));
+      return '<button type="button" data-hque="' + q + '" aria-pressed="' + (HP.que === q) + '">' + esc(L.his[q === 'partido' && jugado ? 'resultado' : q]) + '</button>';
+    }).join('') + '</div>' : '') + (h ? formatos(true) + cajaImg(L.his.haciendo) + '<div class="his-ac"><button type="button" class="btn ac" data-his-comparte hidden>' + esc(L.compartir) + '</button><button type="button" class="btn" data-his-baja disabled>' + esc(V1.bajar) + '</button><p class="aviso" role="status"></p></div>' : nada(L.his.noHay));
   }
   /** Pasa de cómo compartir a la historia y vuelve, sin cerrar la hoja. eq y que: lo que se acaba de elegir. */
   function paso(n, eq, que) {
@@ -744,6 +744,14 @@
 
   // La imagen que hay en pantalla: { clave (lo que dice), blob, url, archivo }. Con los mismos datos, no se vuelve a hacer.
   var H = null, HS = window.KN_HISTORIA, turno = 0;
+  // T1246 · Para qué es la imagen: una historia (9:16) o una publicación (4:5).
+  var FORMATO = 'historia', ALTO = { historia: 1920, publicacion: 1350 };
+  function formatos(v1) {
+    return (v1 ? '<p class="rot">' + esc(L.via.formato) + '</p>' : '<h2 class="fe">' + esc(L.via.formato) + '</h2>') + '<div class="' + (v1 ? 'esc' : 'linea his-op') + '" role="group" aria-label="' + esc(L.via.formato) + '">' + Object.keys(ALTO).map(function (f) {
+      return '<button type="button" data-formato="' + f + '" aria-pressed="' + (f === FORMATO) + '">' + esc(L.via[f]) + '</button>';
+    }).join('') + '</div>';
+  }
+  function cajaImg(t) { return '<div class="his-img' + (FORMATO === 'publicacion' ? ' pub' : '') + '" aria-busy="true"><span class="esq" role="status" aria-label="' + esc(t) + '"></span></div>'; }
   /** Lo suyo, que lo deja el portal al abrir «Mi temporada»: nadie más puede verla ni compartirla. */
   function miTemporada() { try { return JSON.parse(sessionStorage.getItem('kn_mi_temporada') || 'null'); } catch (e) { return null; } }
   function historia(x) { return HS.crear(M, x.que, { id: x.id, eq: x.eq, mia: x.que === 'temporada' ? miTemporada() : null }); }
@@ -762,19 +770,19 @@
     var que = (p ? [[tx[h && h.que === 'resultado' ? 'resultado' : 'partido'], yo]] : x.que === 'temporada' ? [[tx.temporada, yo]] : []).concat(eq && M.equipo(eq) ? hayDe(eq).map(function (y) { return [tx[y[0]], y[1]]; }) : []);
     var de = p && p.ID_INSCRIPCION_LOCAL && p.ID_INSCRIPCION_VISITANTE ? [[M.nombre(p.ID_INSCRIPCION_LOCAL), aHistoria('partido', p.ID, p.ID_INSCRIPCION_LOCAL)], [M.nombre(p.ID_INSCRIPCION_VISITANTE), aHistoria('partido', p.ID, p.ID_INSCRIPCION_VISITANTE)], [tx.losDos, aHistoria('partido', p.ID)]] : [];
     var volver = x.que === 'temporada' && h ? ['#perfil', tx.alPortal] : p ? ['#partido-' + p.ID, tx.alPartido] : eq ? ['#equipo-' + eq, tx.alEquipo] : ['#partidos', L.irPartidos];
-    return pestanas('') + '<div class="w"><section class="panel his"><div class="his-txt"><h1 class="t3">' + esc(tx.compartir) + '</h1>' + (h ? botones(tx.cual, que, yo) + botones(tx.deQue, de, yo) : nada(tx.noHay)) + '</div>' +
-      (h ? '<div class="his-img" aria-busy="true"><span class="esq" role="status" aria-label="' + esc(tx.haciendo) + '"></span></div><div class="his-ac"><button type="button" class="btn ac" data-his-comparte hidden>' + esc(tx.compartirImg) + '</button><button type="button" class="btn" data-his-baja disabled>' + esc(tx.bajar) + '</button><button type="button" class="btn" data-his-enlace>' + esc(tx.enlace) + '</button><p class="aviso" role="status"></p><p class="ej">' + esc(tx.truco) + '</p></div>' : '') +
+    return pestanas('') + '<div class="w"><section class="panel his"><div class="his-txt"><h1 class="t3">' + esc(tx.compartir) + '</h1>' + (h ? botones(tx.cual, que, yo) + botones(tx.deQue, de, yo) + formatos() : nada(tx.noHay)) + '</div>' +
+      (h ? cajaImg(tx.haciendo) + '<div class="his-ac"><button type="button" class="btn ac" data-his-comparte hidden>' + esc(tx.compartirImg) + '</button><button type="button" class="btn" data-his-baja disabled>' + esc(tx.bajar) + '</button><button type="button" class="btn" data-his-enlace>' + esc(tx.enlace) + '</button><p class="aviso" role="status"></p><p class="ej">' + esc(tx.truco) + '</p></div>' : '') +
       '<a class="lnk his-vol" href="' + esc(volver[0]) + '">' + esc(volver[1]) + '</a></section></div>';
   };
   /** Hace la imagen y la enseña: el botón de compartir sale cuando ya está, que el móvil solo deja compartir justo al tocar. */
   function haz(x) {
-    var h = historia(x), clave = h && idioma + JSON.stringify(h), t = ++turno;
+    var h = historia(x), formato = FORMATO, clave = h && idioma + formato + JSON.stringify(h), t = ++turno;
     if (!h) return;
     var pon = function () {
       var i = $('.his-img');
       if (!i || t !== turno) return;
       i.removeAttribute('aria-busy');
-      i.innerHTML = '<img src="' + H.url + '" width="1080" height="1920" alt="' + esc(di(L.his.imagen, { X: [h.titulo, h.sub].filter(Boolean).join('. ') })) + '">';
+      i.innerHTML = '<img src="' + H.url + '" width="1080" height="' + ALTO[formato] + '" alt="' + esc(di(L.his.imagen, { X: [h.titulo, h.sub].filter(Boolean).join('. ') })) + '">';
       var puede = false; try { puede = !!navigator.canShare && navigator.canShare({ files: [H.archivo] }); } catch (e) { /* no sabe */ }
       $('[data-his-baja]').disabled = false;
       $('[data-his-comparte]').hidden = !puede;
@@ -784,7 +792,7 @@
     // Los nombres de las que marcaron, antes que la imagen: sin ellos saldría a medias.
     var antes = h.eq && x.que !== 'temporada' && !S.leidas[h.eq] && M.equipo(h.eq) ? leerJugadoras('ID_INSCRIPCION_EQUIPO', [h.eq]).then(function () { S.leidas[h.eq] = 1; }, function () { S.leidas[h.eq] = 1; }) : null;
     if (antes) { antes.then(function () { if (t !== turno) return; modelo(); haz(x); }); return; }
-    HS.dibujar(h).then(function (c) { return new Promise(function (ok, mal) { c.toBlob(function (b) { if (b) ok(b); else mal(new Error('imagen')); }, 'image/png'); }); }).then(function (b) {
+    HS.dibujar(h, formato).then(function (c) { return new Promise(function (ok, mal) { c.toBlob(function (b) { if (b) ok(b); else mal(new Error('imagen')); }, 'image/png'); }); }).then(function (b) {
       if (t !== turno) return;
       if (H) URL.revokeObjectURL(H.url);
       var n = D.llano('konamigas ' + h.titulo).replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') + '.png';
@@ -1009,6 +1017,7 @@
       else if (h('solo')) SOLO = apunta('kn_solo_sigo', SOLO.concat(g('solo')));
       else if (h('ya')) S.ya = g('ya');
       else if (h('res')) S.res = g('res');
+      else if (h('formato')) { FORMATO = g('formato'); if (HP) return paso(2); }
       else if (h('pas')) S.pas = true;
       else if (h('mas')) S.mas += 30;
       else if (h('mios-todos')) S.mios = true;
@@ -1062,6 +1071,7 @@
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(encoge); // con su letra, los nombres miden otra cosa
     // Otra pantalla: arriba del todo; con «atrás», donde se estaba.
     window.addEventListener('hashchange', function (ev) {
+      deEnlace();
       var nueva = pulsado, x = vista(), era = String(ev.oldURL || '').split('#')[1] || '';
       pulsado = false;
       // La misma ficha: solo se abre o se cierra su hoja, sin mover lo de debajo.
@@ -1076,12 +1086,27 @@
     });
   }
 
+  /** T1246 · El enlace que manda el gestor al grupo (#liga-lunes-oro-resultados): esa liga ya elegida, en lo suyo. */
+  function deEnlace() {
+    var D = window.DIRECCIONES, x = D && D.deEnlace(location.hash);
+    if (!x) return;
+    var todas = T.filas('LIGAS') || [], com = {}, esta = [];
+    (T.filas('COMPETICIONES') || []).forEach(function (c) { com[c.ID] = c; if (M.actual && String(c.ID_TEMPORADA) === String(M.actual.ID)) esta.push(String(c.ID)); });
+    todas = todas.filter(function (l) { return esta.indexOf(String(l.ID_COMPETICION)) >= 0; });
+    var l = todas.filter(function (y) { return String(y.ID) === x.liga || D.claveLiga(y, com[y.ID_COMPETICION], todas) === x.liga; })[0], e = l && M.entradaDe(l.ID);
+    limpiar(); S.temp = ''; S.d = ''; // si ya no está, todas
+    if (e && M.ligas.some(function (y) { return y.id === e; })) {
+      S.l = e;
+      if (x.tema === 'resultados') S.d = M.partidosLigas(ligas()).filter(function (p) { return p.ESTADO === 'Jugado'; }).map(function (p) { return p.FECHA; }).filter(function (f) { return f && f <= M.hoy; }).sort().pop() || '';
+    }
+    history.replaceState(null, '', x.tema === 'clasificacion' ? '#clasificacion' : '#partidos');
+  }
   function abrir(el, ctx, def) {
     m = el; T = ctx.tablas; calc = def.calc;
     var u = new URL(location.href), p = u.searchParams.get('partido');
     if (p && !location.hash) history.replaceState(null, '', u.pathname + '#partido-' + encodeURIComponent(p));
     var leer = function () {
-      return T.leer(TABLAS).then(function () { modelo(); if (!antes) { antes = true; eventos(); MIO.abrir({ avisa: alDia, dice: noGuardado }); } pinta(); }, function () { error(el, leer); });
+      return T.leer(TABLAS).then(function () { modelo(); deEnlace(); if (!antes) { antes = true; eventos(); MIO.abrir({ avisa: alDia, dice: noGuardado }); } pinta(); }, function () { error(el, leer); });
     };
     if (CAB) CAB.alCambiar(function (k) { idioma = k; L = window.KN_TEXTOS[k]; if (antes) { modelo(); pinta(true); } });
     ctx.alCambiar(function (t) { if (antes && (TABLAS.indexOf(t) >= 0 || t === 'PLANTILLAS' || t === 'NOMBRES_JUGADORAS' || t === 'HISTORIAL_JUGADORAS')) alDia(); });
