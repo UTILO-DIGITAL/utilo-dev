@@ -1,7 +1,7 @@
 /*
  * El panel de reunión de Marta · T0793 · en su Catálogo para marcas (web/telas/plataforma/catalogo/), en el Mac
  *
- * «Empezar reunión» (con una marca o sin ella) da un código de 4 cifras y su QR; el cliente lo escribe en el iPad
+ * «Empezar reunión» (con una marca o sin ella) da un código de 6 cifras y su QR; el cliente lo escribe en el iPad
  * (telas/plataforma/reunion/) y se mueve libre por el catálogo. Al lado del catálogo de Marta, un panel que se pone al día solo
  * (Realtime de reunion.eventos y, por si acaso, cada 5 s):
  *   - Ahora mira: la tela abierta y cuánto rato lleva, o la técnica y la búsqueda que tiene puestas.
@@ -9,6 +9,8 @@
  *   - Lo que filtra y busca, y lo que ha hecho (lo último arriba).
  * «Proponer en el iPad» (en la ficha y en las listas; T1173, antes «Enseñar») le deja un aviso en el iPad: el cliente la abre si quiere.
  *   «Le has propuesto» dice cómo va: aún no la ha abierto, la está mirando, la ha visto o ha cerrado el aviso (propuesta()).
+ *
+ * T1225 · El código se cierra al entrar un aparato; «Dejar entrar a otro» da uno nuevo. El QR lleva una clave larga, no el código.
  *
  * T0795 · Los apuntes (apuntes.js: las cuentas y lo que se pinta): «Le gusta» o «No le va» en la tela que mira, en las que más le
  * interesan y en la ficha de su catálogo (sin iPad también), y después los metros, otro color, si quiere muestra y una nota.
@@ -215,7 +217,7 @@
   }
   function apunte(id) { return ap.filter(function (a) { return a.tela === id; })[0] || null; }
   function hora(iso) { var d = new Date(iso); return isNaN(d) ? '' : d.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' }); }
-  function urlIpad(c) { return new URL((/\/portal\/catalogo\//.test(location.pathname) ? '../' : '') + '../reunion/' + (c ? '?c=' + c : ''), location.href.replace(/[?#].*$/, '')).href; }
+  function urlIpad(c) { return new URL((/\/portal\/catalogo\//.test(location.pathname) ? '../' : '') + '../reunion/' + (c ? '#' + c : ''), location.href.replace(/[?#].*$/, '')).href; }
   function aviso(m) {
     var a = $('ru-aviso-mac'); if (!a) return;
     a.textContent = m; a.hidden = false; clearTimeout(aviso.t); aviso.t = setTimeout(function () { a.hidden = true; }, 5000);
@@ -330,6 +332,12 @@
     document.body.classList.remove('ru-en-reunion');
     $('ru-panel').hidden = true; $('ru-empezar').hidden = false;
     CAT.repintarFicha(); decorar();
+  }
+  /** T1225 · Un aparato más: otro código, que se cierra cuando entre. */
+  function dejarEntrar(b) {
+    var rev = revision, id = sala && sala.id; if (!id) return;
+    b.disabled = true;
+    llamar('reunion_dejar_entrar', { la_sala: id }).then(function (s) { if (sala && sala.id === id) { poner(s, rev); pintar(); } }, function (e) { b.disabled = false; aviso(e.message); });
   }
   function ver() {
     if (!sala || tarde) return;
@@ -556,15 +564,15 @@
     var sinRed = SR.sinRed();
     res = resumir(sala.eventos, hastaCuando());
     if (!$('ap-cab')) { puesto = {}; $('ru-panel').innerHTML = ['ap-cab', 'ap-corte', 'ap-ahora', 'ap-botones', 'ap-precio', 'ap-propuesta', 'ap-sube', 'ap-marcadas', 'ap-lista', 'ap-recomendar', 'ap-interes', 'ap-resto'].map(function (id) { return '<div id="' + id + '"></div>'; }).join(''); }
-    var url = urlIpad(sala.codigo), qr = QR ? QR.svg(url, { margen: 2 }) : '';
+    var libre = !!sala.codigo && sala.abierto !== false, url = urlIpad(sala.clave), qr = QR && sala.clave ? QR.svg(url, { margen: 2 }) : '';
     var corta = urlIpad('').replace(/^https?:\/\//, '').replace(/\/$/, '');
-    var unido = !!sala.unido;
+    var unido = !!sala.unido, n = Number(sala.aparatos) || 1, seis = sala.codigo.replace(/^(\d{3})(\d{3})$/, '$1 $2');
     trozo('ap-cab', '<div class="ru-panel-cab"><div><p class="ru-titulo">Reunión' + (sala.marca ? ' con ' + texto(sala.marca) : '') + '</p>' +
-      '<p class="ca-nota">' + (unido ? '<span class="ru-punto"></span>iPad unido, ' : '') + 'desde las ' + hora(sala.empezada) + (unido ? ' · código ' + texto(sala.codigo) : '') + '</p></div>' +
+      '<p class="ca-nota">' + (unido ? '<span class="ru-punto"></span>' + (n > 1 ? n + ' aparatos unidos' : 'iPad unido') + ', ' : '') + 'desde las ' + hora(sala.empezada) + '</p></div>' +
       '<button class="ap-b" type="button" data-acabar>Acabar</button></div>' +
-      (unido || !sala.codigo ? '' : '<div class="ru-union">' + (qr ? '<div class="ru-qr">' + qr + '</div>' : '') +
-        '<div><p class="ru-codigo-mac" aria-label="Código ' + texto(sala.codigo.split('').join(' ')) + '">' + texto(sala.codigo) + '</p>' +
-        '<p class="ca-nota">En el iPad: escanea el QR o abre ' + texto(corta) + ' y escribe el código.</p></div></div>'));
+      (unido && !libre ? '<div class="ru-cerrado"><p class="ca-nota">El código ya está cerrado.</p>' + (sinRed ? '' : '<button class="ap-b" type="button" data-otro>Dejar entrar a otro</button>') + '</div>' : !libre ? '' : '<div class="ru-union">' + (qr ? '<div class="ru-qr">' + qr + '</div>' : '') +
+        '<div><p class="ru-codigo-mac" aria-label="Código ' + texto(sala.codigo.split('').join(' ')) + '">' + texto(seis) + '</p>' +
+        '<p class="ca-nota">' + (unido ? 'Código nuevo, para un aparato más. Se cierra al entrar.' : 'En el iPad: escanea el QR o abre ' + texto(corta) + ' y escribe el código.') + '</p></div></div>'));
     trozo('ap-corte', !sinRed ? '' : '<p class="ap-sube" role="status"><b>Sin conexión</b>Sigue apuntando: se guarda en este Mac. ' +
       (sala.codigo ? 'Lo que mire el cliente te llegará al volver.' : 'El código para el iPad saldrá al volver.') + '</p>');
     var a = res.ahora, ult = sinRed ? ultima() : null;
@@ -755,6 +763,7 @@
     if (b.hasAttribute('data-ensenar')) return ensenar(b.getAttribute('data-ensenar'));
     if (b.hasAttribute('data-abrir')) return CAT.abrir(b.getAttribute('data-abrir'));
     if (b.hasAttribute('data-re-otras')) { hoja++; return pintar(); }
+    if (b.hasAttribute('data-otro')) return dejarEntrar(b);
     if (b.hasAttribute('data-acabar')) return preguntarAcabar();
     if (b.hasAttribute('data-guardar')) return guardar();
     if (b.hasAttribute('data-repasar')) return repasarPendiente();

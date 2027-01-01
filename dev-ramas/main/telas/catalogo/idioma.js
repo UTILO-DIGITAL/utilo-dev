@@ -107,8 +107,10 @@
     'Marta te propone ver esto': 'Marta suggests this one', 'Ver': 'View', 'Cerrar el aviso': 'Dismiss',
     'Volver a «{nombre}»': 'Back to “{nombre}”', 'Volver a las que te gustan': 'Back to the ones you like',
     'La reunión ha acabado. Gracias por venir.': 'The meeting has ended. Thank you for coming.',
-    'Ese código no vale.': 'That code is not valid.', 'Ese código no vale. Mira el que sale en la pantalla de Marta.': 'That code is not valid. Check the one on Marta’s screen.',
-    'Demasiados códigos que no valen. Espera unos minutos y vuelve a probar.': 'Too many invalid codes. Wait a few minutes and try again.',
+    'Ese código no vale.': 'That code is not valid.', 'Ese código no vale. Pide a Marta que te enseñe el de ahora.': 'That code is not valid. Ask Marta to show you the current one.',
+    'Demasiados intentos en este iPad. Espera 5 minutos y vuelve a probar.': 'Too many attempts on this iPad. Wait 5 minutes and try again.',
+    'Sin conexión. Puedes seguir mirando telas.': 'No connection. You can keep looking at fabrics.', 'Empezar de nuevo': 'Start again', '¿Sigues mirando?': 'Still looking?',
+    'Si llegas ahora, empieza de nuevo y marca las telas que te gusten.': 'If you’ve just arrived, start again and mark the fabrics you like.', 'Seguir mirando': 'Keep looking',
     'Sin conexión. Mira la wifi del iPad y vuelve a probar.': 'No connection. Check the iPad’s Wi-Fi and try again.',
     'Ahora no hay conexión para comprobar el código.': 'There is no connection right now to check the code.', 'Ver el catálogo': 'View the catalogue',
     'No hay conexión con la base.': 'No connection to the server.', 'No se ha podido conectar. Prueba otra vez.': 'Could not connect. Please try again.'

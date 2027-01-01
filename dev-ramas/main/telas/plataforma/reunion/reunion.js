@@ -35,7 +35,7 @@
   var CAT = window.CATALOGO, K = window.TELAS_CATALOGO;
   var I = window.TELAS_IDIOMA, t = I.t; // T0801
   var $ = function (id) { return document.getElementById(id); };
-  var GUARDA = 'telas_reunion_codigo';
+  var GUARDA = 'telas_reunion_llave', CIFRAS = 6; // T1225: al recargar se vuelve con la llave; el código ya está cerrado
 
   var S = window.TELAS_IPAD_SIN_RED, SR = window.TELAS_SIN_RED; // T0802
   var codigo = '', llave = '', visto = 0, invitado = false, tInvitado = null, tocado = 0, mandando = false, abiertaEn = 0, tBusca = null, tEstado = null;
@@ -68,7 +68,7 @@
 
   function pintarCajas() {
     var cajas = $('ru-cajas').children;
-    for (var i = 0; i < 4; i++) { cajas[i].textContent = codigo[i] || ''; cajas[i].className = i === codigo.length ? 'ru-aqui' : ''; }
+    for (var i = 0; i < CIFRAS; i++) { cajas[i].textContent = codigo[i] || ''; cajas[i].className = i === codigo.length ? 'ru-aqui' : ''; }
   }
   /** Un aviso bajo el código: en rojo si es un error; en gris («neutro») si no lo es (la reunión ha acabado). */
   function error(m, neutro) { var e = $('ru-error'); error.dicho = m || ''; e.textContent = I.error(m || ''); e.hidden = !m; e.classList.toggle('ru-neutro', !!neutro); }
@@ -76,7 +76,7 @@
     var habia = llave || invitado || capa === 'fin';
     if (llave) S.acabada(llave);
     clearInterval(tFin); suyo = S.suyo(''); repasando = false; cerrarCapa();
-    llave = ''; codigo = ''; invitado = false;
+    llave = ''; codigo = ''; invitado = false; conRed();
     try { sessionStorage.removeItem(GUARDA); } catch (e) {}
     clearInterval(tEstado); clearInterval(tInvitado); clearTimeout(tBusca);
     if (CAT) { CAT.cerrar(); CAT.limpiar(); }
@@ -112,9 +112,9 @@
     clearInterval(tEstado); tEstado = setInterval(estado, 2000);
   }
   function teclear(n) {
-    if (codigo.length >= 4) return;
+    if (codigo.length >= CIFRAS) return;
     codigo += n; pintarCajas(); error('');
-    if (codigo.length === 4) unirse(codigo);
+    if (codigo.length === CIFRAS) unirse(codigo);
   }
   function borrar() { codigo = codigo.slice(0, -1); pintarCajas(); error(''); }
 
@@ -122,22 +122,26 @@
     $('ru-teclado').classList.add('ru-espera');
     // T1204: primero el turno (así todo código probado queda contado) y con él, la respuesta.
     return llamar('reunion_unirse', { el_codigo: c }).then(function (t) {
-      return t && t.turno ? llamar('reunion_unirse', { el_codigo: c, el_turno: t.turno }) : t;
+      if (!t || !t.turno) return t;
+      var otra = function () { return llamar('reunion_unirse', { el_codigo: c, el_turno: t.turno }); };
+      // T1225: el código se cierra al entrar. Si la respuesta se pierde, con el mismo turno la base la repite.
+      return otra().catch(function (e) { if (!e.red) throw e; return new Promise(function (r) { setTimeout(r, 1000); }).then(otra); });
     }).then(function (r) {
       $('ru-teclado').classList.remove('ru-espera');
       if (!r || r.error || !r.llave) {
         // T1129: la de antes acabó con el iPad cerrado: quien llega ahora es otro.
-        if (c === guardado) { guardado = ''; try { sessionStorage.removeItem(GUARDA); } catch (e) {} S.olvidar(); I.deEntrada(); }
-        codigo = ''; pintarCajas(); error((r && r.error) || 'Ese código no vale.'); return;
+        var seguia = c === guardado;
+        if (seguia) { guardado = ''; try { sessionStorage.removeItem(GUARDA); } catch (e) {} S.olvidar(); I.deEntrada(); }
+        codigo = ''; pintarCajas(); if (!seguia) error((r && r.error) || 'Ese código no vale.'); return;
       }
-      try { sessionStorage.setItem(GUARDA, c); } catch (e) {}
-      S.unida(c, r);
+      try { sessionStorage.setItem(GUARDA, r.llave); } catch (e) {}
+      S.unida(r);
       entrar({ llave: r.llave, visto: r.ensenaN, catalogo: r.catalogo });
       SR.preparar(r.catalogo);
     }, function (e) {
       $('ru-teclado').classList.remove('ru-espera');
       var g = e.red && S.seguir(c);
-      if (g) { try { sessionStorage.setItem(GUARDA, c); } catch (x) {} return entrar(g); }
+      if (g) { entrar(g); return sinRed(true); }
       codigo = ''; pintarCajas(); error(e.message); if (e.red) ofrecer(true);
     });
   }
@@ -151,15 +155,16 @@
     var tanda = !mandando && S.tanda(); if (!tanda) return;
     mandando = true;
     llamar('reunion_contar', { la_llave: tanda.llave, los_eventos: tanda.eventos }).then(function (r) {
-      mandando = false;
+      mandando = false; conRed();
       S.mandada(tanda);
       if (r && r.activa === false && tanda.llave === llave) acabar();
-    }, function (e) { mandando = false; if (!e.red) S.mandada(tanda); }); // sin conexión, se queda en la cola; si la base no lo quiere, fuera
+    }, function (e) { mandando = false; if (!e.red) S.mandada(tanda); else sinRed(); }); // sin conexión, se queda en la cola; si la base no lo quiere, fuera
   }
   function estado() {
     if (!llave) return;
     llamar('reunion_estado', { la_llave: llave }).then(function (r) {
       if (!r) return;
+      conRed();
       if (r.activa === false) return acabar();
       if (!!r.repaso !== repasando) {
         repasando = !!r.repaso;
@@ -167,7 +172,36 @@
         pintarPropuesta();
       }
       if (Number(r.ensenaN) > visto && r.ensena) proponer(r.ensena, Number(r.ensenaN));
-    }, function () {});
+    }, function (e) { if (e.red) sinRed(); });
+    preguntar();
+  }
+
+  /* ---------- T1225 · sin conexión: puede que llegue otro cliente ----------
+   * El iPad no se entera de que Marta ha acabado. Con 10 s de corte sale una franja con «Empezar de nuevo» y, si nadie lo toca en 3
+   * minutos y hay algo del anterior a la vista, lo pregunta. Empezar de nuevo limpia la pantalla; lo que marcó el anterior sigue en la
+   * cola y le llega a Marta al volver (lo de después de acabar la reunión, la base lo descarta: T0802). */
+  var CORTE = 10000, QUIETO = 3 * 60000, cortado = 0;
+  /** ya: es seguro (se ha abierto sin conexión), sin esperar los 10 s. */
+  function sinRed(ya) {
+    if (!cortado || ya) cortado = ya ? Date.now() - CORTE : Date.now();
+    if (llave && Date.now() - cortado >= CORTE) ponerCorte(true);
+  }
+  function conRed() { cortado = 0; ponerCorte(false); }
+  function ponerCorte(si) {
+    if (si === !$('ru-corte').hidden) return;
+    $('ru-corte').hidden = !si; document.body.classList.toggle('ru-cortado', si);
+    if (si) tocado = Date.now(); else $('ru-sigues').hidden = true;
+  }
+  function preguntar() {
+    if ($('ru-corte').hidden || !$('ru-sigues').hidden || repasando || capa === 'fin' || Date.now() - tocado < QUIETO) return;
+    if (!marcadas().length && !suyo.vistas.length && !suyo.busquedas.length) return;
+    $('ru-sigues').hidden = false; $('ru-sigues').querySelector('[data-sigo]').focus({ preventScroll: true });
+  }
+  function deNuevo() {
+    clearTimeout(tBusca); cerrarCapa(); CAT.cerrar(); CAT.limpiar();
+    suyo = { gusta: {}, vistas: [], busquedas: [], propuesta: null, visto: visto, nuevo: true };
+    $('ru-sigues').hidden = true; tocado = Date.now(); I.deEntrada();
+    guardarSuyo(); CAT.sellos(); window.scrollTo(0, 0);
   }
 
   /* ---------- T1173 · la tela que le propone Marta ---------- */
@@ -272,7 +306,7 @@
   function acabar() {
     if (!llave) return;
     var m = 'La reunión ha acabado. Gracias por venir.';
-    if (!marcadas().length) return pedirCodigo(m, true);
+    if (!marcadas().length || suyo.nuevo) return pedirCodigo(m, true); // T1225: lo de otro cliente no le ha llegado a Marta
     CAT.cerrar(); clearTimeout(tBusca); clearInterval(tEstado);
     // La página ya no guarda nada suyo: si se recarga ahora, empieza de limpio.
     S.acabada(llave); llave = ''; codigo = '';
@@ -299,6 +333,12 @@
   $('ru-propuesta').addEventListener('click', function (e) {
     var b = e.target.closest('button'); if (!b) return;
     if (b.hasAttribute('data-ver-propuesta')) verPropuesta(); else cerrarPropuesta();
+  });
+  [$('ru-corte'), $('ru-sigues')].forEach(function (x) {
+    x.addEventListener('click', function (e) {
+      var b = e.target.closest('button'); if (!b) return;
+      if (b.hasAttribute('data-nuevo')) deNuevo(); else $('ru-sigues').hidden = true;
+    });
   });
   $('ru-tuyas').addEventListener('click', function () { abrirCapa('lista'); });
   $('ru-ultimo').addEventListener('click', function (e) {
@@ -345,11 +385,12 @@
     if (/^[0-9]$/.test(e.key)) teclear(e.key); else if (e.key === 'Backspace') borrar();
   });
 
-  var deQr = (/[?&]c=(\d{4})\b/.exec(location.search) || [])[1] || '';
+  var deQr = (/^#([0-9a-f]{32})$/.exec(location.hash) || [])[1] || ''; // T1225: detrás del #, que no llega a ningún servidor
   var guardado = ''; try { guardado = sessionStorage.getItem(GUARDA) || ''; } catch (e) {}
-  if (deQr && guardado && deQr !== guardado) I.deEntrada(); // T1129: otra reunión
-  if (deQr) history.replaceState(null, '', location.pathname); // que el código no se quede en la dirección
+  if (deQr && guardado) I.deEntrada(); // T1129: otra reunión
+  if (deQr) history.replaceState(null, '', location.pathname); // que la clave no se quede en la dirección
+  window.addEventListener('hashchange', function () { if (/^#[0-9a-f]{32}$/.test(location.hash)) location.reload(); }); // el QR, con la página ya abierta
   pedirCodigo('');
-  if (deQr || guardado) { codigo = deQr || guardado; pintarCajas(); unirse(codigo); }
+  if (deQr || guardado) unirse(deQr || guardado);
   else SR.preparar(null); // T0802: la página, para que el iPad la abra sin conexión
 })();

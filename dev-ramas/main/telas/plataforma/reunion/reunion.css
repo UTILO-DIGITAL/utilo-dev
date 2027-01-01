@@ -11,8 +11,9 @@
 /* ---------- el iPad: el código ---------- */
 .ru-codigo { max-width: 420px; margin: 24px auto 48px; padding: 0 16px; display: flex; flex-direction: column; align-items: center; gap: 18px; text-align: center; }
 .ru-codigo h2 { font-family: var(--fuente-display); font-weight: var(--peso-display); font-size: 26px; line-height: 1.2; margin: 0; text-wrap: balance; }
-.ru-cajas { display: flex; gap: 12px; }
-.ru-cajas span { width: 58px; height: 68px; border: 1px solid #E3E1DA; border-radius: var(--radio); background: var(--color-superficie); display: flex; align-items: center; justify-content: center;
+.ru-cajas { display: flex; gap: 8px; justify-content: center; width: 100%; }
+.ru-cajas span:nth-child(4) { margin-left: 10px; } /* T1225: 6 cifras, de 3 en 3, como en el Mac */
+.ru-cajas span { flex: 0 1 58px; min-width: 0; height: 68px; border: 1px solid #E3E1DA; border-radius: var(--radio); background: var(--color-superficie); display: flex; align-items: center; justify-content: center;
   font-size: 32px; font-variant-numeric: tabular-nums; }
 .ru-cajas span.ru-aqui { border-color: var(--color-accion); box-shadow: 0 0 0 1px var(--color-accion); }
 .ru-teclado { display: grid; grid-template-columns: repeat(3, 84px); gap: 10px; }
@@ -26,7 +27,8 @@
 @media (min-width: 768px) {
   .ru-codigo { margin-top: 12vh; gap: 22px; }
   .ru-codigo h2 { font-size: 32px; }
-  .ru-cajas span { width: 70px; height: 82px; font-size: 38px; }
+  .ru-codigo { max-width: 520px; }
+  .ru-cajas span { flex-basis: 70px; height: 82px; font-size: 38px; }
   .ru-teclado { grid-template-columns: repeat(3, 104px); gap: 12px; }
   .ru-teclado button { height: 72px; font-size: 28px; }
   .ru-aviso { font-size: 15px; }
@@ -49,6 +51,16 @@
 .ru-con-propuesta .ca-ficha { padding-bottom: 120px; }
 @media (min-width: 880px) { .ru-con-propuesta .ca-ficha { padding-bottom: 24px; } }
 @media (prefers-reduced-motion: no-preference) { .ru-propuesta:not([hidden]) { animation: ru-llega .25s ease-out; } @keyframes ru-llega { from { transform: translateY(16px); opacity: 0; } } }
+/* T1225 · Sin conexión: una franja bajo la cabecera con «Empezar de nuevo» y, tras un rato sin tocarlo, la pregunta, encima de todo. */
+.ru-corte { background: var(--color-bloque); }
+.ru-corte .ca-env { height: 60px; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.ru-corte p { margin: 0; font-size: 14px; line-height: 1.3; color: #5A564E; }
+.ru-corte .ca-boton, .ru-sigues .ca-boton { min-height: 44px; border-radius: var(--radio); flex: none; }
+.ru-ipad.ru-cortado { --ru-alto: calc(124px + env(safe-area-inset-top, 0px)); }
+.ru-sigues { position: fixed; z-index: 75; left: max(20px, env(safe-area-inset-left, 0px)); bottom: calc(20px + env(safe-area-inset-bottom, 0px)); width: min(480px, calc(100vw - 40px)); padding: 20px; background: var(--color-superficie); border-radius: 8px; box-shadow: 0 6px 24px rgba(28, 27, 24, .24); }
+.ru-sigues h2 { font-family: var(--fuente-display); font-weight: var(--peso-display); font-size: 26px; line-height: 1.2; margin: 0 0 6px; }
+.ru-sigues p { margin: 0; color: #5A564E; }
+.ru-sigues div { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
 .ru-ensena { display: inline-block; margin: 10px 0 0; font-size: 13px; color: var(--color-sobre-accion); background: var(--color-accion); border-radius: 999px; padding: 4px 12px; }
 
 /* ---------- el iPad: a toda la pantalla (T1151) ---------- */
@@ -129,8 +141,9 @@ body.ru-en-reunion .ca-ficha { right: min(400px, 40vw); }
 .ru-union { display: flex; gap: 14px; align-items: center; margin-top: 16px; padding: 12px; border-radius: var(--radio); background: var(--color-bloque); }
 .ru-qr { width: 112px; flex: none; }
 .ru-qr svg { display: block; width: 100%; height: auto; border-radius: 4px; }
-.ru-unido .ru-qr { width: 64px; }
-.ru-codigo-mac { font-size: 34px; letter-spacing: .18em; font-variant-numeric: tabular-nums; margin: 0 0 4px; font-weight: 500; }
+.ru-cerrado { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; margin-top: 14px; padding-top: 12px; border-top: 1px solid #E3E1DA; } /* T1225 */
+.ru-cerrado .ca-nota { margin: 0; }
+.ru-codigo-mac { font-size: 32px; letter-spacing: .06em; white-space: nowrap; font-variant-numeric: tabular-nums; margin: 0 0 4px; font-weight: 500; }
 .ru-union .ca-nota { margin: 0; overflow-wrap: anywhere; }
 .ru-punto { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--color-accion); margin-right: 6px; vertical-align: 1px; }
 .ru-ahora { margin: 0; }

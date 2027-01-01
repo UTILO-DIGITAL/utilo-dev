@@ -79,8 +79,8 @@
 .u, .u * { box-sizing: border-box; }
 body.u { margin: 0; background: var(--color-fondo); color: var(--color-texto);
   font: 400 var(--letra-m) / 1.45 var(--fuente-texto); -webkit-text-size-adjust: var(--letra-sistema, 100%); text-size-adjust: var(--letra-sistema, 100%);
-  /* T0224: sin zoom con doble toque (el pellizco lo quita kanban4/app.js) y nada bajo el notch con el móvil en horizontal */
-  touch-action: manipulation; padding-left: env(safe-area-inset-left, 0px); padding-right: env(safe-area-inset-right, 0px); }
+  /* T0224 y T1242: sin zoom, ni con doble toque ni con pellizco (en el iPhone, también nucleo.js y kanban4/app.js), y nada bajo el notch con el móvil en horizontal */
+  touch-action: pan-x pan-y; padding-left: env(safe-area-inset-left, 0px); padding-right: env(safe-area-inset-right, 0px); }
 .u h1, .u h2, .u h3 { font-family: var(--fuente-titulos); font-weight: var(--peso-titulos); line-height: 1.2; margin: 0; }
 .u a { color: var(--color-principal-oscuro); }
 .u :focus-visible { outline: 3px solid var(--color-principal-oscuro); outline-offset: 2px; }

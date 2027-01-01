@@ -138,6 +138,7 @@
     reunion_guardar: function (a) { return yaCreada(a.la_sala).then(function () { return pedir('reunion_guardar', a, 12000); }); },
     reunion_acabar: function (a) { return yaCreada(a.la_sala).then(function () { return pedir('reunion_acabar', a, 12000); }); },
     reunion_ensenar: function (a) { return pedir('reunion_ensenar', a); },
+    reunion_dejar_entrar: function (a) { return pedir('reunion_dejar_entrar', a).then(function (s) { return recordar(s); }); }, // T1225
     // Lo que está en la cola no se ofrece para repasar: ya se repasó.
     reunion_pendiente: function (a) {
       return subir().then(function () { return pedir('reunion_pendiente', a); }).then(function (s) {

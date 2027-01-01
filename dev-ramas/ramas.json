@@ -4,10 +4,10 @@
    "tarea": "",
    "titulo": "Lo fusionado (aún no publicado)",
    "pr": null,
-   "commit": "71a3af87",
-   "ultimo": "Registro de instalaciones y CHANGELOG · supabase-utilo-20270101-0701 (acción Publicar)",
+   "commit": "e2a496ec",
+   "ultimo": "Merge pull request #880 from UTILO-DIGITAL/T1242-sin-zoom",
    "quien": "",
-   "fecha": "2027-01-01T06:04:00.080Z",
+   "fecha": "2027-01-01T10:43:59.262Z",
    "toca": [],
    "comun": false,
    "paginas": [
@@ -742,7 +742,8 @@
      "20261230100000_precio_reunion.sql",
      "20261231160000_sesion_de_claude.sql",
      "20261231160100_codigo_de_reunion.sql",
-     "20261231160200_seguridad_hallazgos.sql"
+     "20261231160200_seguridad_hallazgos.sql",
+     "20270101100000_codigo_cerrado.sql"
     ],
     "utilo": [
      "20261105150000_latido.sql",

@@ -81,6 +81,8 @@
   /** T1151 · Las que ha marcado el cliente y Marta no ha apuntado, la última primero. */
   function sinPasar(marcadas, ap) { return (marcadas || []).filter(function (m) { return !ap.some(function (a) { return a.tela === m.tela; }); }).reverse(); }
 
+  /** T1225 · Detrás de esta línea, todo es del cliente: la app lo pinta aparte (plataforma/secciones/seguimiento.json · NOTAS · aparte). */
+  var DEL_CLIENTE = 'El cliente, en el iPad:';
   /** Lo que queda escrito en el historial de la marca. r: lo que da resumir() (lo que marcó, filtró y buscó). */
   function textoHistorial(ap, r, nota, nombre) {
     var una = function (a) {
@@ -88,9 +90,12 @@
     };
     var si = gustan(ap), no = noVan(ap);
     var busco = ((r && r.filtros) || []).map(function (f) { return f.texto; }).concat(((r && r.busquedas) || []).map(function (b) { return '«' + b.texto + '»'; }));
+    // T1225 · Lo del iPad lo ha escrito el cliente: aparte, lo último (si no cabe todo, no se corta lo de Marta) y con un tope.
+    var ms = (r && r.marcadas) || [], tope = function (l, n, sep) { return l.slice(0, n).join(sep) + (l.length > n ? ' y ' + (l.length - n) + ' más' : '') + '.'; };
+    var suyo = [ms.length ? 'Marcó: ' + tope(ms.map(function (m) { return nombre(m.tela) + ' (' + m.tela + ')'; }), 30, '; ') : '', busco.length ? 'Buscó: ' + tope(busco, 20, ', ') : ''].filter(Boolean);
     return [si.length ? 'Le gustan: ' + si.map(una).join('; ') + '.' : '', no.length ? 'No le van: ' + no.map(una).join('; ') + '.' : '',
-      r && r.marcadas && r.marcadas.length ? 'Marcó en el iPad: ' + r.marcadas.map(function (m) { return nombre(m.tela) + ' (' + m.tela + ')'; }).join('; ') + '.' : '',
-      busco.length ? 'Buscó: ' + busco.join(', ') + '.' : '', String(nota || '').trim()].filter(Boolean).join('\n');
+      String(nota || '').trim(),
+      suyo.length ? DEL_CLIENTE + '\n' + suyo.join('\n') : ''].filter(Boolean).join('\n');
   }
 
   /* ---------- lo que se pinta ---------- */

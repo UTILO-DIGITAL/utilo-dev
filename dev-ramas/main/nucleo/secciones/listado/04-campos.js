@@ -18,6 +18,7 @@
       // puede no decir nada en vez de «—» (enBlanco: «¿Vas?» hasta que decide).
       fin: d.fin ? String(d.fin) : '', columna: d.columna ? String(d.columna) : '', enBlanco: !!d.enBlanco,
       mayuscula: !!d.mayuscula, // T0751: lo escrito, con la primera letra en mayúscula al enseñarlo (lo guardado no cambia)
+      aparte: d.aparte && d.aparte.titulo ? { titulo: String(d.aparte.titulo), icono: d.aparte.icono || '' } : null, // T1225: lo que va detrás de esa línea, en su recuadro
       soloAlta: !!d.soloAlta }; // T0651: se elige al dar de alta y después no se cambia (el diseño de una tela: su código sale de él)
   }
   /** T0642 · Un valor como se enseña: sin el número de delante («1 Contactado» → «Contactado», con «sinNumero») y con su
@@ -28,6 +29,11 @@
     if (cp && cp.sinNumero) s = s.replace(/^\s*\d+[.)]?\s+(?=\S)/, '');
     if (cp && cp.mayuscula) s = s.replace(/^(\s*)(\S)/, function (x, e, l) { return e + l.toLocaleUpperCase('es'); }); // T0751
     return s;
+  }
+  /** T1225 · «…\nEl cliente, en el iPad:\nMarcó: …» → [lo de antes, lo de después]; sin esa línea (o sin nada detrás), null. */
+  function partirAparte(t, tit) {
+    var ls = String(t).split('\n'), i = ls.map(function (l) { return l.trim(); }).indexOf(tit + ':'), d = i < 0 ? '' : ls.slice(i + 1).join('\n').trim();
+    return d ? [ls.slice(0, i).join('\n').trim(), d] : null;
   }
   function columnasDe(ap, vista) { return (vista && vista.columnas) || (ap.columnas && ap.columnas.length ? ap.columnas : [ap.nombre]); }
   /** Lo que una vista no enseña: lo que dice ocultar y, si es para enseñar a un cliente, todos los campos privados. */

@@ -25,6 +25,10 @@
     dentro: '<circle cx="9" cy="9" r="3"/><path d="M3 19c1-4 3-5 6-5s5 1 6 5M16 6a3 3 0 0 1 0 6M18 14c2 1 3 2 3 5"/>',
     portal: '<circle cx="12" cy="8" r="4"/><path d="M4 20c1-4 4-6 8-6s7 2 8 6"/>'
   };
+  // T1242: sin zoom. El iPhone no hace caso del viewport con el pellizco: se quita aquí, y el doble toque, en cabecera.css.
+  ['gesturestart', 'gesturechange', 'gestureend'].forEach(function (t) {
+    document.addEventListener(t, function (e) { e.preventDefault(); }, { passive: false });
+  });
   var D = window.DIRECCIONES || {}, el = document.getElementById('kn-cab'), oyentes = [];
 
   function guardado(v) { try { if (v) localStorage.setItem('ins_lang', v); return localStorage.getItem('ins_lang') || ''; } catch (e) { return ''; } }

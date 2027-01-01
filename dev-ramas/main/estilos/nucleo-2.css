@@ -128,6 +128,10 @@ body.u { box-sizing: border-box; min-height: 100vh; min-height: 100dvh; }
 .u .li-dato { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .u .li-dato.u-ancho { grid-column: 1 / -1; }
 .u .li-valor { overflow-wrap: anywhere; white-space: pre-line; }
+/* T1225 · Dentro de una nota, lo que ha escrito otro (el cliente, en el iPad): en su recuadro, con quién ha sido. */
+.u .li-aparte { display: block; margin-top: 12px; padding: 12px 14px; background: var(--color-bloque); border-radius: var(--radio); }
+.u .li-aparte b { display: flex; align-items: center; gap: 6px; margin-bottom: 4px; font-weight: 600; }
+.u .li-aparte svg { width: 18px; height: 18px; flex: none; fill: currentColor; color: var(--color-accion-letra, var(--color-accion)); }
 .u .li-rel { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--e1); }
 .u .li-rel-f { width: 100%; display: flex; flex-wrap: wrap; align-items: center; gap: var(--e1) var(--e3); text-align: left; cursor: pointer;
   padding: var(--e2) var(--e3); border-radius: var(--radio-peq); border: 1px solid var(--color-linea); background: var(--color-superficie);

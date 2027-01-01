@@ -185,6 +185,9 @@
         }
         // T0679: primero cuándo, en palabras («hace 9 días»); debajo, el día, pequeño («mar 10/11»).
         if (cp.tipo === 'fecha') { var hy = hoyIso(), cu = cuando(v, hy); return cu ? '<span class="li-cuando-1">' + texto(cu.charAt(0).toUpperCase() + cu.slice(1)) + '</span><span class="u-nota li-fecha-d">' + texto(fechaDia(v, hy)) + '</span>' : texto(t); }
+        // T1225: en la ficha, lo que escribió otro (el cliente, en el iPad) no se mezcla con lo de quien lleva la nota.
+        var ap2 = cp.aparte && conEnlaces === true ? partirAparte(t, cp.aparte.titulo) : null;
+        if (ap2) return texto(ap2[0]) + '<span class="li-aparte"><b>' + (cp.aparte.icono ? '<svg viewBox="0 0 24 24" aria-hidden="true">' + cp.aparte.icono + '</svg>' : '') + texto(cp.aparte.titulo) + '</b>' + texto(ap2[1]) + '</span>';
         return texto(t);
       }
       /**
