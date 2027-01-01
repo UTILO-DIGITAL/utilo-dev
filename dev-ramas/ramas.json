@@ -4931,10 +4931,10 @@
    "tarea": "T1241",
    "titulo": "Cada liga sale por su nombre en Inscripciones",
    "pr": 883,
-   "commit": "a6d96d2c",
-   "ultimo": "T1241: Pruebas del nombre de la liga en la portada, las noches y el formulario",
+   "commit": "03c06ce2",
+   "ultimo": "T1241: Competiciones y la guía de Inscripciones, al día con la portada nueva",
    "quien": "Javi Canela",
-   "fecha": "2027-01-01T11:22:10.168Z",
+   "fecha": "2027-01-01T15:26:14.826Z",
    "toca": [
     "konamigas"
    ],
