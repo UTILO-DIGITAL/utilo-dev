@@ -8297,9 +8297,9 @@
  },
  "bases": {
   "konamigas": {
-   "rama": "main y las ramas abiertas",
-   "commit": "e2a496ec",
-   "fecha": "2027-01-01T11:54:55.500Z",
+   "rama": "T1222-firmar-uso",
+   "commit": "d5ffeb64",
+   "fecha": "2027-01-01T15:21:29.301Z",
    "migraciones": [
     "20261105150000_latido.sql",
     "20261105170000_acceso.sql",
@@ -8481,7 +8481,9 @@
     "20261231120000_talla_de_la_camiseta.sql",
     "20261231130000_capitana_pagos_y_seguir.sql",
     "20261231170000_arbitro_en_el_partido.sql",
-    "20270101120000_capitana_en_la_plantilla.sql"
+    "20270101120000_capitana_en_la_plantilla.sql",
+    "20270101130000_uso_pase.sql",
+    "20270101130100_uso_roles.sql"
    ]
   },
   "utilo": {
