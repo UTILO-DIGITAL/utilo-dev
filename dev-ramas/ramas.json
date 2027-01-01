@@ -10838,10 +10838,10 @@
    "tarea": "T1221",
    "titulo": "Cerrar los códigos por correo en las tres bases",
    "pr": 893,
-   "commit": "648062e2",
-   "ultimo": "Merge remote-tracking branch 'origin/main' into T1221-codigos-por-correo",
+   "commit": "bdd400dc",
+   "ultimo": "T1221: Caso de pantalla para confirmar un correo en dos pasos",
    "quien": "Javi Canela",
-   "fecha": "2027-01-01T16:04:50.455Z",
+   "fecha": "2027-01-01T16:10:01.490Z",
    "toca": [
     "konamigas",
     "telas",
