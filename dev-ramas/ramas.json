@@ -4520,6 +4520,15 @@
    "quien": "Javi Canela",
    "rama": "T0733-economia-gestoria",
    "carpeta": "T0733-economia-gestoria"
+  },
+  "DEV-2": {
+   "cliente": "telas",
+   "modo": "ejemplo",
+   "commit": "5a7e6c34",
+   "subido": "1/1/27, 20:51",
+   "quien": "Javi Canela",
+   "rama": "T1230-quitar-codigo-sin-uso",
+   "carpeta": "T1230-quitar-codigo-sin-uso"
   }
  },
  "daily": {
