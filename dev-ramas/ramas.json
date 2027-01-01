@@ -9325,9 +9325,9 @@
    ]
   },
   "utilo": {
-   "rama": "main y las ramas abiertas",
-   "commit": "e2a496ec",
-   "fecha": "2027-01-01T11:51:02.819Z",
+   "rama": "T1222-firmar-uso",
+   "commit": "d5ffeb64",
+   "fecha": "2027-01-01T15:21:20.800Z",
    "migraciones": [
     "20261105150000_latido.sql",
     "20261105170000_acceso.sql",
@@ -9416,7 +9416,9 @@
     "20261231122839_iva_y_devoluciones.sql",
     "20261231122900_iva_y_devoluciones_reglas.sql",
     "20261231170000_seguridad.sql",
-    "20261231180000_seguridad_analisis.sql"
+    "20261231180000_seguridad_analisis.sql",
+    "20270101130000_uso_pase.sql",
+    "20270101130200_uso_firmado.sql"
    ]
   },
   "telas": {
