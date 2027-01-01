@@ -4923,9 +4923,9 @@
  },
  "bases": {
   "konamigas": {
-   "rama": "T1199-pagina-real-jugadora",
-   "commit": "f38f3748",
-   "fecha": "2026-12-31T13:57:14.183Z",
+   "rama": "T1210-equipo-y-portada-web",
+   "commit": "d5761483",
+   "fecha": "2027-01-01T00:11:12.432Z",
    "migraciones": [
     "20261105150000_latido.sql",
     "20261105170000_acceso.sql",
@@ -5105,7 +5105,8 @@
     "20261230100000_mi_equipo_una_pagina.sql",
     "20261231110000_plazas_sin_repetir.sql",
     "20261231120000_talla_de_la_camiseta.sql",
-    "20261231130000_capitana_pagos_y_seguir.sql"
+    "20261231130000_capitana_pagos_y_seguir.sql",
+    "20261231170000_arbitro_en_el_partido.sql"
    ]
   },
   "utilo": {
