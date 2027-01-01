@@ -1918,7 +1918,6 @@
         if (typeof DecompressionStream === 'undefined') return Promise.reject(new Error('Este navegador no abre el Excel: copia las líneas y pégalas.'));
         return new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer().then(function (b) { return new Uint8Array(b); });
       }
-      function equipoExt(ie) { return (S.ext && S.ext.d.equipos || []).filter(function (e) { return e.ie === ie; })[0]; }
       /** Lo que se hará con una línea, en palabras: [lo que manda, el detalle]. */
       function decEnPalabras(h, eqs) {
         if (!h) return ['', ''];

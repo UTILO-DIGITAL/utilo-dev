@@ -2215,10 +2215,6 @@
       }
       function numFac(f) { return f.NUMERO ? String(f.NUMERO) : (f._nueva ? 'Se numera al guardar' : String(f.ID)); }
       function nomPeriodo() { return per ? per.nombre : ''; }
-      /** Las partes del desglose de este periodo (si su tabla tiene la columna del periodo, solo las de ese periodo). */
-      function desDelPeriodo() {
-        return d.des.filter(function (r) { return !per || !P || !(P in r) || String(r[P]) === per.id; });
-      }
       /** Movimiento con su signo: lo que entra (+) o sale (−); un interno, 0. */
       function signo(m) { var t = importe(m).total; return m.TIPO === 'Gasto' ? -t : m.TIPO === 'Ingreso' ? t : 0; }
 

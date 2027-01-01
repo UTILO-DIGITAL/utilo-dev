@@ -25,7 +25,6 @@ h1, h2, h3 { font-family: var(--fuente-titulos); font-weight: var(--peso-titulos
 h1 { font-size: 28px; margin: 4px 0 12px; }
 h2 { font-size: 20px; margin: 28px 0 8px; }
 h3 { font-size: 16px; margin: 0 0 4px; }
-.ins-pintada { font-family: var(--fuente-destacar); font-weight: 400; background: var(--color-principal); color: var(--color-destacado); padding: 0 .25em; border-radius: var(--radio-peq); }
 .ins-ayuda { font-size: 14px; opacity: .8; margin: 4px 0 8px; }
 .ins-aviso { background: var(--color-bloque); border-radius: var(--radio); padding: 12px 14px; margin: 12px 0; }
 .ins-error { background: #FDE2E2; color: #8A1020; border-radius: var(--radio); padding: 12px 14px; margin: 16px 0; font-weight: 600; }
@@ -94,13 +93,7 @@ h3 { font-size: 16px; margin: 0 0 4px; }
 .ins-precio { font: var(--peso-titulos) 22px/1.2 var(--fuente-titulos); color: var(--color-principal); }
 .ins-dos { display: grid; gap: 12px; margin: 20px 0 8px; }
 @media (min-width: 560px) { .ins-dos { grid-template-columns: 1fr 1fr; } }
-.ins-grande { display: block; width: 100%; text-align: left; border: 2px solid var(--color-principal); background: var(--color-superficie); border-radius: var(--radio);
-  padding: 16px; cursor: pointer; text-decoration: none; color: var(--color-texto); }
-.ins-grande b { display: block; font: var(--peso-titulos) 18px/1.2 var(--fuente-titulos); color: var(--color-principal); margin-bottom: 4px; }
-.ins-grande span { font-size: 14px; }
-.ins-grande.es-accion { background: var(--color-accion); border-color: var(--color-accion); color: var(--color-sobre-accion); }
-.ins-grande.es-accion b { color: var(--color-sobre-accion); }
-.ins-grande:focus-visible, .ins-boton:focus-visible { outline: 3px solid var(--color-destacado); outline-offset: 2px; box-shadow: 0 0 0 5px var(--color-principal); }
+.ins-boton:focus-visible { outline: 3px solid var(--color-destacado); outline-offset: 2px; box-shadow: 0 0 0 5px var(--color-principal); }
 
 /* Formulario */
 .ins-volver { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 16px 0 10px; margin-bottom: 8px; border: 1.5px solid var(--color-tarjeta-cab);
