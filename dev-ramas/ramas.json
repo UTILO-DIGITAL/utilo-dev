@@ -4,10 +4,10 @@
    "tarea": "",
    "titulo": "Lo fusionado (aún no publicado)",
    "pr": null,
-   "commit": "55dcab4b",
-   "ultimo": "Merge pull request #895 from UTILO-DIGITAL/T1212-reordenar-temporada",
+   "commit": "5a6ca2c5",
+   "ultimo": "Merge pull request #896 from UTILO-DIGITAL/T1239-historial-jugadora",
    "quien": "",
-   "fecha": "2027-01-01T18:34:45.955Z",
+   "fecha": "2027-01-01T18:52:40.763Z",
    "toca": [],
    "comun": false,
    "paginas": [
@@ -374,6 +374,7 @@
       "web/konamigas/camiseta.js",
       "web/konamigas/competiciones/datos.js",
       "web/konamigas/competiciones/historia.js",
+      "web/konamigas/competiciones/jugadora.js",
       "web/konamigas/competiciones/mio.js",
       "web/konamigas/competiciones/montaje.js",
       "web/konamigas/competiciones/plano.js",
@@ -694,7 +695,9 @@
      "20270101150100_iva_y_gestoria.sql",
      "20270101170000_codigos_cerrados.sql",
      "20270101170100_al_dia_sin_contar.sql",
-     "20270101180000_temporada_por_fases.sql"
+     "20270101180000_temporada_por_fases.sql",
+     "20270101183000_historial_jugadora.sql",
+     "20270101183100_privacidad_historial.sql"
     ],
     "telas": [
      "20261105150000_latido.sql",

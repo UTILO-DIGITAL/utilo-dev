@@ -952,6 +952,42 @@ window.NUCLEO_MONTAJE = {
     ],
     "restricciones": {}
    },
+   "HISTORIAL_JUGADORAS": {
+    "db": "historial_jugadoras",
+    "clave": "ID",
+    "soloLeer": true,
+    "columnas": [
+     {
+      "nombre": "ID",
+      "tipo": "texto"
+     },
+     {
+      "nombre": "ID_JUGADORA",
+      "tipo": "texto"
+     },
+     {
+      "nombre": "ID_INSCRIPCION_EQUIPO",
+      "tipo": "texto"
+     },
+     {
+      "nombre": "DORSAL",
+      "tipo": "texto"
+     },
+     {
+      "nombre": "PARTIDOS",
+      "tipo": "numero"
+     },
+     {
+      "nombre": "GOLES",
+      "tipo": "numero"
+     },
+     {
+      "nombre": "SIN_APUNTAR",
+      "tipo": "numero"
+     }
+    ],
+    "restricciones": {}
+   },
    "LIGAS_RESUMEN": {
     "db": "ligas_resumen",
     "clave": "ID_LIGA",

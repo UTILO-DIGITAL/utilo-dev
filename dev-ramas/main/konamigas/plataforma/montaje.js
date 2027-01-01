@@ -583,6 +583,7 @@ window.NUCLEO_MONTAJE = {
   ],
   "temporadas": [
    "TEMPORADAS",
+   "HISTORIAL_JUGADORAS",
    "PERSONAS_AJUSTES",
    "ECONOMIA_EQUIPOS",
    "ECONOMIA_COMPETICIONES",
@@ -604,6 +605,7 @@ window.NUCLEO_MONTAJE = {
    "CLASIFICACION",
    "LIGAS_RESUMEN",
    "GOLEADORAS",
+   "HISTORIAL_JUGADORAS",
    "EQUIPOS_DETALLE",
    "PARTIDOS_PUBLICOS",
    "GOLES_PUBLICOS",
@@ -648,6 +650,7 @@ window.NUCLEO_MONTAJE = {
    "CLASIFICACION",
    "LIGAS_RESUMEN",
    "GOLEADORAS",
+   "HISTORIAL_JUGADORAS",
    "LIGAS_GESTIONADAS",
    "EQUIPOS_DETALLE",
    "PARTIDOS_PUBLICOS",
@@ -710,6 +713,7 @@ window.NUCLEO_MONTAJE = {
    "CLASIFICACION",
    "LIGAS_RESUMEN",
    "GOLEADORAS",
+   "HISTORIAL_JUGADORAS",
    "PARTIDOS_DETALLE",
    "JORNADAS",
    "EQUIPOS_DETALLE",
@@ -735,6 +739,7 @@ window.NUCLEO_MONTAJE = {
   "goles": [
    "GOLES",
    "GOLEADORAS",
+   "HISTORIAL_JUGADORAS",
    "GOLES_PUBLICOS",
    "PREMIOS_DETALLE"
   ],
@@ -917,6 +922,7 @@ window.NUCLEO_MONTAJE = {
    "NOMBRES_JUGADORAS",
    "CONTACTOS_CAPITANAS",
    "CLASIFICACION",
+   "HISTORIAL_JUGADORAS",
    "EQUIPOS_DETALLE",
    "ECONOMIA_EQUIPOS",
    "ECONOMIA_PENDIENTE",
@@ -958,6 +964,7 @@ window.NUCLEO_MONTAJE = {
    "NOMBRES_JUGADORAS",
    "CONTACTOS_CAPITANAS",
    "GOLEADORAS",
+   "HISTORIAL_JUGADORAS",
    "PARTIDOS_DETALLE",
    "EQUIPOS_DETALLE",
    "EQUIPOS_LISTA",
@@ -978,6 +985,7 @@ window.NUCLEO_MONTAJE = {
   "jugadoras": [
    "NOMBRES_JUGADORAS",
    "CONTACTOS_CAPITANAS",
+   "HISTORIAL_JUGADORAS",
    "EQUIPOS_LISTA",
    "LIGAS_RESUMEN_EQUIPOS",
    "JUGADORAS_LISTA",
@@ -4853,6 +4861,42 @@ window.NUCLEO_MONTAJE = {
      },
      {
       "nombre": "PUESTO",
+      "tipo": "numero"
+     }
+    ],
+    "restricciones": {}
+   },
+   "HISTORIAL_JUGADORAS": {
+    "db": "historial_jugadoras",
+    "clave": "ID",
+    "soloLeer": true,
+    "columnas": [
+     {
+      "nombre": "ID",
+      "tipo": "texto"
+     },
+     {
+      "nombre": "ID_JUGADORA",
+      "tipo": "texto"
+     },
+     {
+      "nombre": "ID_INSCRIPCION_EQUIPO",
+      "tipo": "texto"
+     },
+     {
+      "nombre": "DORSAL",
+      "tipo": "texto"
+     },
+     {
+      "nombre": "PARTIDOS",
+      "tipo": "numero"
+     },
+     {
+      "nombre": "GOLES",
+      "tipo": "numero"
+     },
+     {
+      "nombre": "SIN_APUNTAR",
       "tipo": "numero"
      }
     ],

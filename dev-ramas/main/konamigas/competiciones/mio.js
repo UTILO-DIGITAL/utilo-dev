@@ -21,6 +21,7 @@
   var nodo = typeof window === 'undefined';
   var MA = nodo ? require('../secciones/miarea.js') : window.MIAREA, ME = nodo ? require('../secciones/miequipo.js') : window.MIEQUIPO;
   var di = (nodo ? require('./datos.js') : window.KN_DATOS).di;
+  var JU = nodo ? require('./jugadora.js') : window.KN_JUGADORA; // T1239: su historial
 
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return '&#' + c.charCodeAt(0) + ';'; }); }
   function mayus(s) { return s.charAt(0).toUpperCase() + s.slice(1); }
@@ -241,19 +242,22 @@
     return '<div class="w"><section class="portada oscuro"><h1>' + esc(e.nombre) + '</h1><p>' + esc(e.liga_nombre || e.competicion || '') + '. ' + esc(L.yo.sinWeb) + '</p></section>' +
       (ps.length ? '<section class="panel mios"><div class="tit"><h2>' + esc(L.yo.tusPartidos) + '</h2></div>' + ps.map(function (p) { return htmlGrupo([p], d, M, L); }).join('') + '</section>' : '') + htmlDentro(id, d, M, L) + '</div>';
   }
-  /** T1199 · Su perfil: quién es, su temporada, las de antes y sus datos. Los correos y los avisos se cambian en la plataforma. */
-  function htmlPerfil(d, M, L, IR) {
+  /** T1199 · Su perfil: quién es, su historia (T1239) y sus datos. Los correos y los avisos se cambian en la plataforma. mini(id): la camiseta. */
+  function htmlPerfil(d, M, L, IR, mini) {
     var Y = L.yo, f = d.ficha, n = MA.numeros(d), cs = clubes(d), una = function (t, xs) { return xs.length ? di(t, { X: lista(xs, L) }) + '.' : ''; };
     var caps = cs.filter(function (c) { return c.es.some(function (e) { return e.soy_capitana; }); }), otros = cs.filter(function (c) { return caps.indexOf(c) < 0; }), nom = function (c) { return c.nombre; };
-    var antes = (d.temporadas || []).filter(function (t) { return !d.temporada || t.id !== d.temporada.id; });
+    var h = JU.historia(d.historial || [], M), comp = d.viendo ? [] : MA.misTemporadas(d);
+    // Debajo de la temporada de ahora: a cuántos partidos ha ido y, si ha marcado, compartirla en historias.
+    var pie = function (t) {
+      if (!d.temporada || t.id !== d.temporada.id) return '';
+      return (n.partidos_equipo ? '<p class="ej">' + esc(n.partidos < n.partidos_equipo ? di(Y.jugados[t.equipos.length > 1 ? 1 : 0], { N: n.partidos, M: n.partidos_equipo }) : di(Y.jugadosTodos, { N: n.partidos })) + '</p>' : '') +
+        (comp.length ? '<p class="fila comp">' + comp.map(function (x) { return '<a class="btn" href="#historia-temporada" data-mi-temporada="' + esc(x.equipo) + '">' + esc(comp.length > 1 ? di(Y.compartirTX, { X: x.equipo_nombre }) : Y.compartirT) + '</a>'; }).join('') + '</p>' : '');
+    };
     var datos = !f ? [] : [[Y.telefono, ME.telefono(f.telefono)], [Y.correo, f.email], ['Instagram', f.instagram ? '@' + String(f.instagram).replace(/^@/, '') : ''], [Y.documento, f.documento ? (f.tipo_documento || '') + ' •••••' + f.documento : ''], [Y.enWeb, f.publico]].filter(function (x) { return x[1]; });
     return '<div class="w"><section class="portada oscuro"><h1>' + esc(f ? [f.nombre, f.apellidos].filter(Boolean).join(' ') : Y.perfil) + '</h1>' + (cs.length ? '<p>' + esc([una(Y.capitanaDe, caps.map(nom)), una(Y.juegasEn, otros.map(nom))].filter(Boolean).join(' ')) + '</p>' : '') + '</section>' +
-      (!f ? '' : '<section class="panel"><div class="tit"><h2>' + esc(Y.tuTemp) + '</h2></div><dl class="nums"><div><dt>' + esc(Y.partidosJ) + '</dt><dd>' + esc(n.partidos) + (n.partidos_equipo > n.partidos ? '<small>' + esc(di(Y.deN, { N: n.partidos_equipo })) + '</small>' : '') + '</dd></div><div><dt>' + esc(Y.golesJ) + '</dt><dd>' + esc(n.goles) + '</dd></div></dl>' +
-        (d.viendo ? '' : MA.misTemporadas(d).map(function (t, i, ts) { return '<a class="btn sep" href="#historia-temporada" data-mi-temporada="' + esc(t.equipo) + '">' + esc(ts.length > 1 ? di(Y.compartirTX, { X: t.equipo_nombre }) : Y.compartirT) + '</a>'; }).join(' ')) + '</section>') +
-      (antes.length ? '<section class="panel"><div class="tit"><h2>' + esc(Y.antesT) + '</h2></div><ul class="gente temps">' + antes.map(function (t) {
-        return '<li><span>' + esc(t.nombre) + '<small>' + esc((t.equipos || []).map(function (e) { return e.nombre + (e.liga ? ', ' + e.liga : ''); }).join('. ')) + '</small></span><b>' + esc((t.goles || 0) + ' ' + L.gol[t.goles === 1 ? 0 : 1]) + '</b></li>';
-      }).join('') + '</ul></section>' : '') +
-      (datos.length ? '<section class="panel"><div class="tit"><h2>' + esc(Y.tusDatos) + '</h2><small>' + esc(Y.soloTu) + '</small></div><dl class="suyos">' + datos.map(function (x) { return '<div><dt>' + esc(x[0]) + '</dt><dd>' + esc(x[1]) + '</dd></div>'; }).join('') + '</dl><p class="ej">' + esc(Y.malDato) + '</p>' + (IR.contacto && !d.viendo ? '<a class="btn sep" href="' + esc(IR.contacto) + '" target="_blank" rel="noopener">' + esc(Y.escribir) + '</a>' : '') + '</section>' : '') +
+      (!f || !d.historial ? '' : '<section class="panel"><div class="tit"><h2>' + esc(L.jug.tuya) + '</h2></div>' + (h.temporadas.length ? JU.htmlTotales(h, L) + JU.htmlTemporadas(h, L, mini, pie) : '<p class="vacio">' + esc(L.jug.vacia) + '</p>') + '</section>') +
+      (datos.length ? '<section class="panel"><div class="tit"><h2>' + esc(Y.tusDatos) + '</h2><small>' + esc(Y.soloTu) + '</small></div><dl class="suyos">' + datos.map(function (x) { return '<div><dt>' + esc(x[0]) + '</dt><dd>' + esc(x[1]) + '</dd></div>'; }).join('') + '</dl><p class="ej">' + esc(Y.malDato) + '</p>' +
+        (d.viendo ? '' : '<div class="fila sep">' + (f.publico && h.temporadas.length ? '<a class="btn" href="#jugadora-' + esc(f.id) + '">' + esc(Y.verFicha) + '</a>' : '') + (IR.contacto ? '<a class="btn" href="' + esc(IR.contacto) + '" target="_blank" rel="noopener">' + esc(Y.escribir) + '</a>' : '') + '</div>') + '</section>' : '') +
       (d.viendo ? '' : '<div class="fila sep pfin"><a class="btn" href="' + esc(IR.perfil) + '">' + esc(Y.cuenta) + '</a><a class="btn" href="' + esc(IR.portal) + '?salir">' + esc(Y.salir) + '</a></div>') + '</div>';
   }
   function htmlSinEquipo(d, L, IR) {
