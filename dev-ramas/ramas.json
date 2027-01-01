@@ -5895,7 +5895,7 @@
   "konamigas": {
    "rama": "T1249-inscripciones-por-liga",
    "commit": "50194997",
-   "fecha": "2027-01-01T23:07:05.553Z",
+   "fecha": "2027-01-01T23:43:15.450Z",
    "migraciones": [
     "20261105150000_latido.sql",
     "20261105170000_acceso.sql",
