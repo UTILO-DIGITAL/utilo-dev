@@ -4132,9 +4132,9 @@
  },
  "bases": {
   "konamigas": {
-   "rama": "T1198-avisar-ligas-abiertas",
-   "commit": "cfdb8224",
-   "fecha": "2027-01-01T20:45:40.730Z",
+   "rama": "main",
+   "commit": "50194997",
+   "fecha": "2027-01-01T22:11:53.575Z",
    "migraciones": [
     "20261105150000_latido.sql",
     "20261105170000_acceso.sql",
