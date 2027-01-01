@@ -6,8 +6,8 @@
  * barriga. Un equipo sale por delante y una jugadora, por detrás con su dorsal (Javi). Las cifras y el logo son los de
  * ../camiseta.js, que dibuja las de la plataforma.
  *
- *   KN_TELA.camiseta({ hex, tinta, dorsal, corte })   el SVG, como texto. dorsal: undefined, por delante; si no, por detrás ('' sin
- *                                                     número). corte: 'media' (hasta el pecho) o 'entera'.
+ *   KN_TELA.camiseta({ hex, tinta, dorsal, corte, capitana })   el SVG, como texto. dorsal: undefined, por delante; si no, por detrás ('' sin
+ *                                                     número). corte: 'media' (hasta el pecho) o 'entera'. capitana: por detrás, con su brazalete (T1238).
  *   KN_TELA.mini({ hex, tinta })                      la de una lista de partidos: pequeña, lisa y con la K (T1179).
  *   KN_TELA.color(hex)                                el color de un equipo en una lista: una barrita, sin camiseta.
  *   KN_TELA.pintar(ctx, o, x, y, ancho)               lo mismo en un canvas, para las historias (T1138); con o.apagada, sin apenas color.
@@ -43,13 +43,24 @@
     if (e) {
       h += '<use href="#kc-K" fill="' + ti + '" transform="translate(270 74) scale(.027)"/>' + p.cifras.map(function (c) {
         return '<use href="#kc-' + c.c + '" fill="' + ti + '" transform="translate(' + c.x.toFixed(1) + ' 160) scale(' + p.s.toFixed(4) + ')"/>';
-      }).join('');
+      }).join('') + (o.capitana ? brazalete(p.borde) : '');
     } else {
       h += '<use href="#kc-K" fill="' + ti + '" transform="translate(255 150) scale(.066)"/><g fill="' + ti + '" text-anchor="middle">' +
         '<text x="280" y="280" class="cam-l1" font-size="27" textLength="180" lengthAdjust="spacingAndGlyphs">COOL GIRLS</text>' +
         '<text x="280" y="307" class="cam-l2" font-size="27" textLength="186" lengthAdjust="spacingAndGlyphs">PLAY FOOTBALL</text></g>';
     }
     return h + '<image href="' + AQUI + 'tela-' + (e ? 'e' : 'f') + '.webp' + V + '" width="560" height="560"/></svg>';
+  }
+
+  /** T1238 · El brazalete de la capitana, en su brazo izquierdo (por detrás, a la izquierda): el de Equipos (../camiseta.js,
+   *  T1215) en la camiseta de tela. Sigue la curva del puño y va entero entre el puño y la axila; la tela se pinta encima. */
+  var CINTA = 'M152 279L120 274.5C88 268.5 48 250.5 24 228.5L-4 201';
+  var MANGA = 'M94 84C60 124 30 196 8 262C32 284 72 302 104 308C112 286 120 268 128 250L150 84Z';
+  var nb = 0;
+  function brazalete(borde) {
+    var id = 'kt-manga' + (++nb), b = K.BRAZALETE, cinta = function (c, g) { return '<path d="' + CINTA + '" fill="none" stroke="' + c + '" stroke-width="' + g + '"/>'; };
+    return '<clipPath id="' + id + '"><path d="' + MANGA + '"/></clipPath><g class="cam-brazalete" clip-path="url(#' + id + ')">' + cinta(b[1], 46) + cinta(b[0], 34) + '<path d="M7.2 -6A8.6 8.6 0 1 0 7.2 6" fill="none" stroke="' + b[1] + '" stroke-width="6" transform="translate(69 257.5) rotate(25.2)"/></g>' +
+      (borde ? '<path d="M94 84C60 124 30 196 8 262C32 284 72 302 104 308C112 286 120 268 128 250" fill="none" stroke="' + borde[0] + '" stroke-opacity="' + borde[1] + '" stroke-width="2.5"/>' : '');
   }
 
   /** La de una lista: lisa y con la K, que a ese tamaño la tela no se ve. */

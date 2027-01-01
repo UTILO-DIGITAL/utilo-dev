@@ -243,7 +243,7 @@ window.NUCLEO_MONTAJE = {
    "titulo": "Ligas",
    "icono": "<path d=\"M8 4h8v5a4 4 0 0 1-8 0z\"/><path d=\"M8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4\"/><path d=\"M12 13v4M9 20h6\"/>",
    "web": "konamigas/secciones/competicion.js",
-   "version": "a71f9b4cc5",
+   "version": "6d2f17d970",
    "perfiles": [
     "admin",
     "socio",
@@ -911,6 +911,7 @@ window.NUCLEO_MONTAJE = {
   "inscripciones_equipos": [
    "INSCRIPCIONES_EQUIPOS",
    "EQUIPOS_INSCRITOS",
+   "PLANTILLAS",
    "NOMBRES_JUGADORAS",
    "CONTACTOS_CAPITANAS",
    "CLASIFICACION",
@@ -4630,6 +4631,10 @@ window.NUCLEO_MONTAJE = {
      },
      {
       "nombre": "COMPLETA",
+      "tipo": "booleano"
+     },
+     {
+      "nombre": "ES_CAPITANA",
       "tipo": "booleano"
      }
     ],

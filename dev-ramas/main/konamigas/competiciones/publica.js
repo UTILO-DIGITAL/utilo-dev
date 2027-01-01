@@ -89,7 +89,7 @@
     var de = M.deQuien(id), t = M.nombre(id).split(' '), u = t.pop();
     return (t.length ? esc(t.join(' ')) + ' ' : '') + '<span class="ult">' + esc(u) + ico('sig', 'p') + '</span>' + (de ? '<small>' + esc(de) + '</small>' : '');
   }
-  function camiseta(id, dorsal, corte) { return TELA.camiseta({ hex: M.hex(id), tinta: M.tinta(id), dorsal: dorsal, corte: corte }); }
+  function camiseta(id, dorsal, corte, capitana) { return TELA.camiseta({ hex: M.hex(id), tinta: M.tinta(id), dorsal: dorsal, corte: corte, capitana: capitana }); }
   /** El nombre y, de una selección de la Kopa, su equipo debajo. */
   function nombre(id, extra) { var de = M.deQuien(id); return esc(M.nombre(id)) + (de ? '<small>' + esc(de) + '</small>' : '') + (extra || ''); }
   function panel(h, x, s, c) {
@@ -464,22 +464,24 @@
   };
 
   // El perchero: las camisetas de la plantilla cuelgan de la barra; la elegida, de frente, y su jugadora al lado.
+  // T1238 · Se abre por la capitana, con su brazalete; sin capitana, por la del centro.
   var GANCHO = '<svg class="gan" viewBox="0 0 560 100" aria-hidden="true"><path d="M262 36a19 19 0 1 1 27 17c-6 4-9 8-9 16v20M280 84L170 130M280 84L390 130"/></svg>';
   function perchero(id, ij) {
     var js = M.plantilla(id), llega = !S.leidas[id] && !js.length;
     if (llega) return panel(L.plantilla, '<div class="esq esq-perchero" role="status" aria-label="' + esc(L.cargando) + '"></div>', '', 'perch');
     if (!js.length) return panel(L.plantilla, nada(L.sinPlantilla));
     var k = js.map(function (j) { return j.ID; }).indexOf(String(ij || ''));
+    if (k < 0) k = js.map(function (j) { return j.CAPITANA; }).indexOf(true);
     R = { js: js, id: id, k: -1, ini: k < 0 ? Math.floor(js.length / 2) : k, goles: M.golesDe(id) };
-    var quien = function (j) { return esc((M.nombreJugadora(j.ID) || '') + ', ' + (j.DORSAL ? di(L.dorsal, { N: j.DORSAL }) : L.sinDorsal)); };
+    var quien = function (j) { return esc((M.nombreJugadora(j.ID) || '') + ', ' + (j.DORSAL ? di(L.dorsal, { N: j.DORSAL }) : L.sinDorsal) + (j.CAPITANA ? ', ' + L.yo.capitana : '')); };
     return '<section class="panel perch" id="plantilla"><div class="tit"><h2>' + esc(L.plantilla) + '</h2><small>' + esc(di(L.nJug, { N: js.length })) + '</small></div><div class="pdos"><div class="rk"><div class="rack" tabindex="0" role="group" aria-label="' + esc(L.camisetas) + '"><div class="barra"></div>' +
-      js.map(function (j, n) { return '<button type="button" class="perc" tabindex="-1" data-k="' + n + '" aria-label="' + quien(j) + '"><span>' + GANCHO + camiseta(id, j.DORSAL, 'entera') + '</span></button>'; }).join('') +
+      js.map(function (j, n) { return '<button type="button" class="perc" tabindex="-1" data-k="' + n + '" aria-label="' + quien(j) + '"><span>' + GANCHO + camiseta(id, j.DORSAL, 'entera', j.CAPITANA) + '</span></button>'; }).join('') +
       '</div><button type="button" class="fle iz" data-mueve="-1" aria-label="' + esc(L.anterior) + '">‹</button><button type="button" class="fle de" data-mueve="1" aria-label="' + esc(L.siguiente) + '">›</button></div><div class="fj" aria-live="polite"></div></div>' +
       '<div class="dors">' + js.map(function (j, n) { return '<button type="button" data-k="' + n + '" aria-label="' + quien(j) + '">' + esc(j.DORSAL || '–') + '</button>'; }).join('') + '</div></section>';
   }
-  /** Lo que sabemos de una jugadora: su dorsal y, si las actas dicen quién marca, sus goles. */
+  /** Lo que sabemos de una jugadora: su dorsal, si es la capitana (T1238) y, si las actas dicen quién marca, sus goles. */
   function fichaJug(j) {
-    var g = R.goles[j.ID] || 0, l = M.liga(M.equipo(R.id).ID_LIGA), h = '<p class="dn">' + esc(j.DORSAL ? di(L.dorsal, { N: j.DORSAL }) : L.sinDorsal) + '</p><h3>' + nomJug(j.ID) + '</h3>', antes = M.golesJugadora(j.JUGADORA).total - g, t = [];
+    var g = R.goles[j.ID] || 0, l = M.liga(M.equipo(R.id).ID_LIGA), h = '<p class="dn">' + esc((j.DORSAL ? di(L.dorsal, { N: j.DORSAL }) : L.sinDorsal) + (j.CAPITANA ? ' · ' + L.yo.capitana : '')) + '</p><h3>' + nomJug(j.ID) + '</h3>', antes = M.golesJugadora(j.JUGADORA).total - g, t = [];
     if (g) {
       h += '<dl><div><dt>' + esc(mayus(goles(g))) + '</dt><dd>' + g + '</dd></div></dl>';
       var n = 1 + M.goleadoras(l.ids).filter(function (x) { return x.goles > g; }).length;
@@ -859,7 +861,7 @@
     mideFranja();
   }
   function pinta(igual) {
-    var x = vista(), y = window.scrollY, f = igual && firma(document.activeElement), kk = igual && R ? R.js[R.k] : null;
+    var x = vista(), y = window.scrollY, f = igual && firma(document.activeElement), kk = igual && R && (R.movida || R.k !== R.ini) ? R.js[R.k] : null; // T1238: sin tocar el perchero, al llegar las demás se abre por la capitana
     if (x.v === 'miequipo') {
       if (!MIO.dentro() && MIO.estado() !== 'caducada') return location.replace(IR.entrar);
       var cs = clubes();
@@ -875,7 +877,7 @@
     m.removeAttribute('aria-busy');
     if (x.v === 'equipo' && M.equipo(x.id)) leerEquipo(x.id);
     if (x.v === 'historia') haz(x);
-    if (R) cuelga(R.ini);
+    if (R) { R.movida = !!kk; cuelga(R.ini); }
     if (x.v === 'partidos') rueda();
     var t = $('.dias'), a = t && (t.querySelector('[aria-pressed=true]') || t.querySelector('button:not(.ju)'));
     if (a) t.scrollLeft = a.offsetLeft - (window.innerWidth > 760 ? 230 : 0);

@@ -375,13 +375,14 @@
     (filas || []).forEach(function (c) { var hex = String(c.COLOR_HEX || '').trim(); r[c.ID] = { NOMBRE: String(c.NOMBRE || ''), HEX: /^#[0-9a-f]{6}$/i.test(hex) ? hex : '' }; });
     return r;
   }
-  /** Las jugadoras de cada inscripción (PLANTILLAS y NOMBRES_JUGADORAS): { IJ: { ID, JUGADORA, EQUIPO, NOMBRE, DORSAL, ACTIVA } }. */
+  /** Las jugadoras de cada inscripción (PLANTILLAS y NOMBRES_JUGADORAS): { IJ: { ID, JUGADORA, EQUIPO, NOMBRE, DORSAL, ACTIVA, CAPITANA } }. */
   function jugadorasDe(plantillas, nombres) {
     var nom = {}, r = {};
     (nombres || []).forEach(function (n) { nom[n.ID] = String(n.NOMBRE || ''); });
     (plantillas || []).forEach(function (i) {
       r[i.ID] = { ID: String(i.ID), JUGADORA: String(i.ID_JUGADORA || ''), EQUIPO: String(i.ID_INSCRIPCION_EQUIPO || ''),
-        NOMBRE: nom[i.ID_JUGADORA] || 'Sin nombre', DORSAL: String(i.DORSAL == null ? '' : i.DORSAL), ACTIVA: i.ESTADO !== 'Baja' };
+        NOMBRE: nom[i.ID_JUGADORA] || 'Sin nombre', DORSAL: String(i.DORSAL == null ? '' : i.DORSAL), ACTIVA: i.ESTADO !== 'Baja',
+        CAPITANA: i.ES_CAPITANA === true || i.ES_CAPITANA === 'true' };
     });
     return r;
   }
