@@ -344,8 +344,8 @@
   };
   /** T1199 · Los equipos que sigue (el de siempre); null si no ha entrado, si se mira a otra o si la base aún no lo da. */
   API.sigue = function () { var d = API.d(); return d && !d.viendo && Array.isArray(d.sigue) ? d.sigue : null; };
-  /** Seguir a un equipo o dejar de seguirlo; pintar: al momento. Si no se puede guardar, vuelve a como estaba y lo dice. */
-  API.seguir = function (club, si, pintar) {
+  /** Seguir a un equipo o dejar de seguirlo; pintar: al momento. Si no se puede guardar, vuelve a como estaba y lo dice. listo: lo llama la web, no ella (T1210): avisa al quedar guardado y, si falla, no dice nada. */
+  API.seguir = function (club, si, pintar, listo) {
     var antes = API.sigue(), de = correo, n = ++X.sigo;
     if (!antes) return;
     X.d.sigue = antes.filter(function (x) { return x !== club; }).concat(si ? [club] : []);
@@ -354,10 +354,11 @@
       if (correo !== de || !X.d) return;
       if (n === X.sigo) X.d.sigue = r; // si no, lo último que ha tocado está por llegar
       MA.poner(ctx, X.d);
+      if (listo) listo();
     }, function () {
       if (correo !== de || !X.d) return;
       X.d.sigue = (X.d.sigue || []).filter(function (x) { return x !== club; }).concat(si ? [] : [club]);
-      pintar(); if (dice) dice('sinSeguir');
+      pintar(); if (dice && !listo) dice('sinSeguir');
     });
   };
   /** Deja en este móvil su temporada con ese equipo, para la pantalla de compartir (publica.js, miTemporada). */

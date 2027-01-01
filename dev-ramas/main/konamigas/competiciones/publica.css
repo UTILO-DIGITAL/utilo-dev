@@ -72,7 +72,6 @@ body.kn-web {
 .his-ac p { flex-basis: 100%; margin-top: 0; }
 .his-ac [hidden] { display: none; }
 .his-l { margin-left: 18px; }
-.his-eq { margin-top: 12px; }
 
 /* Buscador */
 .busca { position: relative; max-width: 620px; }
@@ -193,9 +192,6 @@ body.kn-web {
 .aviso:empty { display: none; }
 
 /* El próximo partido y la ficha de un partido */
-.proximo { text-align: center; }
-.kn-web .proximo h1, .kn-web .proximo h2 { font-size: var(--t4); }
-.proximo .cuando { margin-top: 8px; font-size: var(--t1); color: var(--color-sobre-menu); }
 .vs { display: grid; grid-template-columns: minmax(0, 230px) auto minmax(0, 230px); justify-content: center; align-items: center; gap: clamp(10px, 4vw, 48px); margin-top: 22px; border-bottom: 2px solid var(--color-destacado); }
 .hora { font: 700 var(--t4)/1 var(--fuente-titulos); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .hora small { margin-top: 6px; font: 400 var(--t1)/1.3 var(--fuente-texto); white-space: normal; }
@@ -203,11 +199,6 @@ body.kn-web {
 .nom { padding: 11px 4px; font: 700 var(--t2)/1.2 var(--fuente-titulos); overflow-wrap: anywhere; }
 a.nom { min-height: 44px; text-decoration: none; }
 .nom small { margin-top: 4px; font: 400 var(--t1)/1.3 var(--fuente-texto); }
-.desta { display: block; padding: 18px 24px 16px; text-align: center; text-decoration: none; }
-.desta .dt b { font: 700 var(--t3)/1.25 var(--fuente-titulos); }
-.desta .vs, .desta .noms { grid-template-columns: minmax(0, 170px) auto minmax(0, 170px); justify-content: space-between; max-width: 560px; margin-inline: auto; }
-.desta .vs { margin-top: 10px; }
-.desta .nom { min-height: 0; padding: 8px 4px 0; }
 
 /* La ficha de un partido (T1179): las mismas tres columnas, equipo, dato y equipo, de arriba abajo */
 .col { max-width: 712px; margin: 0 auto; padding-inline: 16px; }
@@ -452,22 +443,37 @@ tr.mio td a { font-weight: 600; }
 .podio b { display: block; margin-top: 8px; font: 700 var(--t2)/1.2 var(--fuente-titulos); }
 
 /* Equipo */
-.feq { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 250px); gap: 20px 40px; align-items: end; border-bottom: 2px solid var(--color-destacado); }
-.feq > div:first-child { padding-bottom: 22px; }
-.kn-web .feq h1 { font-size: var(--t4); overflow-wrap: anywhere; }
-.feq p { margin: 10px 0 14px; }
-.feq p.ya { margin: 0; font-weight: 600; }
-.feq small { margin-top: 8px; }
-.ya .lnk { margin-left: 8px; }
-.sig { padding-top: 24px; }
-.kn-web .sig h2 { font: 400 var(--t2)/1.3 var(--fuente-texto); }
-.sig > div { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 14px 44px; align-items: center; margin-top: 8px; }
-.sig .gr { font: 700 var(--t4)/1.1 var(--fuente-titulos); }
-.sig small a { display: inline-block; margin: -11px 0; padding: 11px 0; text-underline-offset: 4px; }
-.sig .con .nom { display: block; padding: 10px 0; }
-.invita { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px 28px; margin-top: 14px; padding: 16px 24px; border-radius: 8px; background: var(--color-destacado); }
+/* T1210 · La cabecera de un equipo, recogida: quién es, cómo va y qué se puede hacer. */
+.cabeq .w { padding-block: 10px 22px; }
+.feq { display: grid; grid-template-columns: minmax(0, 1fr) minmax(96px, 170px); gap: 8px 32px; align-items: center; }
+.kn-web .feq h1 { font-size: var(--t4); overflow-wrap: break-word; }
+.feq p { margin-top: 4px; font-size: var(--t1); color: var(--color-sobre-menu); }
+.acc { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+.acc .btn { display: inline-flex; justify-content: center; align-items: center; gap: 8px; }
+.guardar[aria-pressed=true] { background: var(--color-destacado); border-color: var(--color-destacado); color: var(--color-principal); }
+.guardar[aria-pressed=true] .ic { fill: currentColor; }
+/* El próximo partido, en su tarjeta: cuándo, dónde y contra quién. */
+.suprox .cuando { margin-top: 8px; font: 700 var(--t3)/1.25 var(--fuente-titulos); }
+.suprox .sitio { font-size: var(--t1); color: var(--suave); }
+.suprox .sitio a { display: inline-block; margin: -12px 0; padding: 12px 0; text-underline-offset: 4px; }
+.suprox .con { display: flex; align-items: center; gap: 14px; margin-top: 14px; }
+.suprox .con .mini { width: 48px; height: 44px; flex: none; }
+.suprox .nom { display: block; font: 700 var(--t2)/1.3 var(--fuente-titulos); overflow-wrap: anywhere; }
+.suprox .nom { padding: 0; }
+.suprox a.nom { min-height: 0; margin: -10px 0; padding: 10px 0; text-decoration: none; }
+.suprox .voy > div, .suprox .btn.ancho { max-width: 420px; }
+/* Sus partidos: los siguientes o los ya jugados */
+.cuales { display: grid; grid-template-columns: 1fr 1fr; margin: 8px 0 4px; padding: 3px; border-radius: var(--radio); background: var(--color-tarjeta-cab); }
+.cuales button { min-height: 44px; padding: 4px 8px; border: 0; border-radius: 4px; background: none; font-size: var(--t1); }
+.cuales [aria-pressed=true] { background: var(--color-superficie); font-weight: 600; }
+.cal .eq > span { font-weight: 600; }
+.cal .eq small { font-weight: 400; }
+.invita { margin-top: 14px; padding: 16px 24px; border-radius: 8px; background: var(--color-destacado); }
 .kn-web .invita h2 { font-size: var(--t3); line-height: 1.25; }
-.invita p { margin-top: 3px; }
+.invita p { margin: 3px 0 12px; }
+.invita div { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; }
+.invita .btn { background: var(--color-principal); border-color: var(--color-principal); color: var(--color-sobre-principal); }
+.invita .lnk { min-height: 44px; margin: 0; }
 .gep { display: flex; gap: 3px; margin: 12px 0 20px; border-radius: var(--radio); overflow: hidden; }
 .gep div { min-width: max-content; padding: 10px 12px; font-size: var(--t1); white-space: nowrap; }
 .gep b { font: 700 var(--t2)/1.2 var(--fuente-titulos); }
@@ -577,7 +583,6 @@ tr.mio td a { font-weight: 600; }
   .op { display: none; }
   .kn-web th, .kn-web td { padding-inline: 5px; }
   .podio small { overflow-wrap: anywhere; }
-  .desta { padding: 14px 12px 12px; }
   .lider .cm { flex-basis: 104px; }
   .cuadro { grid-auto-columns: minmax(205px, 78%); }
   .cara .racha { gap: 1px; }
@@ -585,16 +590,6 @@ tr.mio td a { font-weight: 600; }
   .marcan { grid-template-columns: minmax(0, 1fr); gap: 14px; }
   .gep div { padding: 8px 9px; }
   .nums { grid-template-columns: 1fr 1fr; }
-  .feq { display: block; position: relative; }
-  .feq .cm { position: absolute; right: 0; bottom: 0; width: 112px; }
-  .feq > div:first-child { padding-bottom: 18px; }
-  .feq p { margin: 6px 0 12px; }
-  .feq small { max-width: calc(100% - 128px); }
-  .feq p.ya { max-width: calc(100% - 128px); }
-  .ya .lnk { display: block; margin-left: 0; }
-  .sig > div { grid-template-columns: minmax(0, 1fr); gap: 12px; }
-  .sig .con { margin-top: 2px; }
-  .sig .btn { justify-self: start; }
   .rack { height: 268px; margin-inline: -10px; }
   .perc { width: 226px; margin-left: -113px; }
   .fle { top: 100%; margin-top: 22px; }
@@ -605,16 +600,12 @@ tr.mio td a { font-weight: 600; }
 @media (prefers-reduced-motion: reduce) { .kn-web * { transition: none !important; animation: none !important; } }
 
 /* T1199 · Con la sesión abierta: el buscador arriba, los equipos que sigue, el panel de la capitana y mirar a una jugadora */
-.busq .w { padding-block: 24px 28px; }
-.kn-web .busq h1 { max-width: none; margin-bottom: 16px; font-size: var(--t4); }
 .sigues ul { margin: 6px 0 0; padding: 0; list-style: none; }
 .sigues li + li { border-top: 1px solid var(--linea); }
 .sigues a { display: flex; align-items: center; gap: 14px; min-height: 72px; padding: 10px 0; text-decoration: none; }
 .sigues a > span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .sigues b { font-weight: 600; }
 .sigues small { display: block; font-size: var(--t1); color: var(--suave); }
-.seg-eq { margin: 12px 8px 0 0; }
-.oscuro .seg-eq[aria-pressed=true] { background: var(--color-superficie); border-color: var(--color-superficie); color: var(--color-principal); }
 .capi ol { margin: 10px 0 0; padding: 0; list-style: none; }
 .capi ol > li { padding: 16px 0; border-top: 1px solid var(--linea); }
 .capi ol > li:last-child { padding-bottom: 0; }
@@ -631,5 +622,4 @@ tr.mio td a { font-weight: 600; }
 .kn-yo[aria-current] { box-shadow: 0 0 0 3px var(--color-principal), 0 0 0 5px var(--color-destacado); }
 #kn-mira ~ .pub-dev { position: static; }
 #kn-mira { position: sticky; top: 0; z-index: 96; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 16px; background: var(--color-destacado); color: var(--color-texto); font-size: var(--t1); font-weight: 600; }
-@media (max-width: 760px) { .seg-eq { display: block; margin: 12px 0 0; } }
 @media (min-width: 900px) { .quien .grupos { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 36px; } .capi ol:has(> li + li + li) { display: grid; grid-template-columns: 1.2fr 1fr 1fr; gap: 0 36px; } .capi ol:has(> li + li):not(:has(> li + li + li)) { display: grid; grid-template-columns: 1fr 1fr; gap: 0 36px; } }

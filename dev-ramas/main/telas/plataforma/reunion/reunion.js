@@ -120,7 +120,10 @@
 
   function unirse(c) {
     $('ru-teclado').classList.add('ru-espera');
-    return llamar('reunion_unirse', { el_codigo: c }).then(function (r) {
+    // T1204: primero el turno (así todo código probado queda contado) y con él, la respuesta.
+    return llamar('reunion_unirse', { el_codigo: c }).then(function (t) {
+      return t && t.turno ? llamar('reunion_unirse', { el_codigo: c, el_turno: t.turno }) : t;
+    }).then(function (r) {
       $('ru-teclado').classList.remove('ru-espera');
       if (!r || r.error || !r.llave) {
         // T1129: la de antes acabó con el iPad cerrado: quien llega ahora es otro.

@@ -466,20 +466,25 @@ p.ins-hecho > b { display: block; font: var(--peso-titulos) var(--letra-g)/1.3 v
 .ins-elige { margin-top: -1px; padding-block: 20px 56px; }
 .ins-elige h2 { color: inherit; }
 .ins-para { margin: 6px 0 0; max-width: 36em; color: var(--color-sobre-menu); }
-.ins-parte { margin-top: 32px; }
+.ins-parte { margin-top: 32px; scroll-margin-top: 16px; }
+.ins-parte h2:focus { outline: 0; }
 .ins-dn { position: relative; display: inline-block; font-family: var(--fuente-titulos); font-weight: var(--peso-titulos); letter-spacing: -.02em; line-height: 1.2; }
 .ins-trazo { position: absolute; left: -12px; top: -11px; width: calc(100% + 24px); height: calc(100% + 22px); overflow: visible; fill: none; stroke: var(--color-accion); stroke-width: 3; stroke-linecap: round; opacity: 0; pointer-events: none; }
 [aria-pressed=true] > .ins-dn > .ins-trazo { opacity: 1; }
 .ya .ins-trazo path { animation: ins-traza .5s ease-out; }
 @keyframes ins-traza { from { stroke-dasharray: 1.5; stroke-dashoffset: 1.5; } to { stroke-dasharray: 1.5; stroke-dashoffset: 0; } }
-/* Con quién vienes: botones con su borde, y debajo si hay sitio */
+/* Con quién vienes: lo que tiene sitio, en lima; lo completo, en una línea (T1210) */
 .ins-quienes { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 10px; margin-top: 16px; }
-.ins-quienes button { min-height: 84px; padding: 12px 18px; border: 2px solid var(--color-sobre-principal); border-radius: var(--radio); background: none; text-align: left; cursor: pointer; transition: background .2s, color .2s, transform .15s; }
+.ins-quienes button { min-height: 84px; padding: 12px 18px; border: 0; border-radius: var(--radio); background: var(--color-destacado); color: var(--color-principal); text-align: left; cursor: pointer; transition: background .2s, color .2s, transform .15s; }
 .ins-quienes .ins-dn { font-size: var(--letra-g); }
-.ins-quienes small { display: block; margin-top: 12px; color: var(--color-sobre-menu); }
-.ins-quienes small.hay { color: var(--color-destacado); font-weight: 600; }
-.ins-quienes [aria-pressed=true] { background: var(--color-superficie); color: var(--color-principal); }
-.ins-quienes [aria-pressed=true] small { color: var(--color-principal); }
+.ins-quienes small { display: block; margin-top: 12px; }
+.ins-quienes [aria-pressed=true] { background: var(--color-superficie); }
+.ins-llenas { max-width: 560px; margin-top: 24px; }
+.ins-llenas h3 { margin: 0 0 4px; font: 400 var(--letra)/1.4 var(--fuente-texto); color: var(--color-sobre-menu); }
+.ins-llenas button { display: flex; justify-content: space-between; align-items: center; gap: 12px; width: 100%; min-height: 46px; padding: 6px 0; border: 0; border-top: 1px solid var(--color-menu-elegido); background: none; color: var(--color-sobre-menu); font-size: var(--letra); text-align: left; cursor: pointer; }
+.ins-llenas .ins-dn { font: inherit; letter-spacing: 0; }
+.ins-llenas small { flex: none; font-size: inherit; color: inherit; text-decoration: underline; text-underline-offset: 3px; }
+.ins-llenas [aria-pressed=true] { color: var(--color-sobre-principal); font-weight: 600; }
 .ins-quienes button:active, .ins-noche:not(.sola):active { transform: scale(.98); }
 .es-portada button:focus-visible, .es-portada .ins-elige a:focus-visible { outline: 3px solid var(--color-accion); outline-offset: 3px; }
 /* Las noches */
@@ -500,7 +505,7 @@ button.ins-noche { cursor: pointer; transition: background .2s, color .2s, trans
 .ins-noche[aria-pressed=true] { background: var(--color-superficie); color: var(--color-principal); }
 .ins-fechas { margin: 20px 0 0; max-width: 60em; font-size: var(--letra); color: var(--color-sobre-menu); }
 @media (hover: hover) {
-  .ins-quienes button:not([aria-pressed=true]):hover { background: var(--color-menu-elegido); }
+  .ins-llenas button:hover { color: var(--color-sobre-principal); }
   .ins-quienes button:not([aria-pressed=true]):hover, button.ins-noche:not(.es-completo):not([aria-pressed=true]):hover { transform: translateY(-4px); }
   .ins-noche.es-completo:not([aria-pressed=true]):hover { color: var(--color-sobre-principal); }
 }

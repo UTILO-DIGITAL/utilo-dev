@@ -169,7 +169,7 @@
     M.deQuien = function (id) { var e = M.equipo(id); return e && e.SELECCION ? String(e.NOMBRE_EQUIPO || '') : ''; };
     M.hex = function (id) { var e = M.equipo(id); return (e && col[e.ID_COLOR] || {}).HEX || ''; };
     M.tinta = function (id) { var e = M.equipo(id), c = e && F('COLORES').filter(function (x) { return x.ID === e.ID_COLOR; })[0]; return /^(blanco|negro)$/i.test(String(c && c.ESTAMPADO || '')) ? c.ESTAMPADO : ''; };
-    /** El equipo de siempre, sea en la liga o en la Kopa: lo que se guarda en «Es mi equipo». */
+    /** El equipo de siempre, sea en la liga o en la Kopa: lo que se guarda en «Guardar equipo». */
     M.club = function (id) { var e = M.equipo(id); return e ? String(e.ID_EQUIPO || e.ID) : ''; };
     M.partidosDe = function (ids) {
       ids = [].concat(ids).map(String);

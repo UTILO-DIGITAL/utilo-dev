@@ -1,14 +1,14 @@
 /*
  * La web pública de las ligas de Konamigas · T1137 · web/konamigas/competiciones/publica.js de utilo-apps
  *
- * Lo que ven las jugadoras sin entrar: la portada, Partidos, Clasificación y Goleadoras con la misma liga elegida (T1191: el botón «Elige tu liga» y su cuadro), la ficha de un
+ * Lo que ven las jugadoras sin entrar: Partidos (con el lema y el buscador, T1210), Clasificación y Goleadoras con la misma liga elegida (T1191: el botón «Elige tu liga» y su cuadro), la ficha de un
  * equipo (con su plantilla en un perchero) y la de un partido. Maqueta aprobada por Javi. La abre nucleo/publica-supabase.js
  * (KANBAN.pantalla) y las cuentas son las de la sección Ligas (def.calc), a través de datos.js; los textos, en textos.js; las
  * camisetas, en tela.js. Las historias de Instagram (T1138) las dibuja
  * historia.js, y el plano del colegio con el camino a la pista (T1140), plano.js. Aquí solo se pinta.
  *
  * Cada pantalla tiene su dirección, para compartirla y volver atrás: #partidos, #clasificacion, #goleadoras, #equipo-IE…,
- * #historia-…, #jugadora-IE…-IJ…, #partido-PAR…, #partido-PAR…-pista (la ficha, en su plano) (y ?partido=PAR…, la de antes). El equipo que se sigue se queda en este dispositivo (kn_mio).
+ * #historia-…, #jugadora-IE…-IJ…, #partido-PAR…, #partido-PAR…-pista (la ficha, en su plano) (y ?partido=PAR…, la de antes). Los equipos guardados sin entrar se quedan en este dispositivo (kn_guardados) y, al entrar, pasan a la cuenta.
  */
 (function () {
   'use strict';
@@ -17,7 +17,7 @@
   var idioma = CAB ? CAB.idioma() : 'es', L = window.KN_TEXTOS[idioma], di = D.di;
   var M = null, m = null, T = null, calc = null;
   // d: el día ('todo', el calendario entero); l, w y temp: la liga, el día de la semana (0, domingo) y la temporada elegidos; lo demás, lo que se ha desplegado.
-  var S = { d: '', l: '', w: '', temp: '', pas: false, res: '', hist: false, mas: 30, mios: false, kopa: '', leidas: {}, todas: 0 };
+  var S = { d: '', l: '', w: '', temp: '', pas: false, res: '', ya: '', hist: false, mas: 30, mios: false, kopa: '', leidas: {}, todas: 0 };
   var R = null; // el perchero: { js, k }
 
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return '&#' + c.charCodeAt(0) + ';'; }); }
@@ -26,17 +26,46 @@
   function unicos(l) { return l.filter(function (x, i) { return l.indexOf(x) === i; }); }
   function goles(n) { return di(L.gol, { N: n }); }
 
-  /* ---------- el equipo que se sigue ---------- */
+  /* ---------- los equipos guardados y los suyos ---------- */
 
-  var mio = (function () { try { return localStorage.getItem('kn_mio') || ''; } catch (e) { return ''; } })();
-  function seguir(club) { mio = club; try { if (club) localStorage.setItem('kn_mio', club); else localStorage.removeItem('kn_mio'); } catch (e) { /* sin guardar */ } }
-  /** T1178 · Los suyos de verdad, de quien ha entrado y juega: si los hay, mandan sobre el que sigue. */
+  // T1210 · Guardar un equipo no es jugar en él. Sin entrar, en este móvil (kn_guardados; el de antes, kn_mio, es el primero);
+  // con la sesión, en su cuenta (MIO.sigue). SOLO: los que ha dicho que solo sigue, para no volver a preguntarle si juega en ellos.
+  function lee(k) { try { var x = JSON.parse(localStorage.getItem(k)); return Array.isArray(x) ? x.map(String) : []; } catch (e) { return []; } }
+  function apunta(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* sin guardar */ } return v; }
+  var SOLO = lee('kn_solo_sigo'), GUA = lee('kn_guardados');
+  try {
+    var viejo = localStorage.getItem('kn_mio');
+    if (viejo) { if (GUA.indexOf(viejo) < 0) apunta('kn_guardados', GUA = [viejo].concat(GUA)); localStorage.removeItem('kn_mio'); }
+  } catch (e) { /* sin guardar */ }
+  function guardados() { return MIO.viendo() ? [] : MIO.sigue() || GUA; }
+  function guarda(club) {
+    var ya = GUA.indexOf(club) >= 0;
+    GUA = apunta('kn_guardados', GUA.filter(function (c) { return c !== club; }).concat(ya ? [] : [club]));
+    SOLO = apunta('kn_solo_sigo', SOLO.filter(function (c) { return c !== club; }));
+  }
+  /** Al entrar, los guardados en el móvil pasan a su cuenta, de uno en uno; el que no se pueda se queda para la próxima vez. */
+  var subiendo = false;
+  function aLaCuenta() {
+    var s = MIO.sigue();
+    if (!s || subiendo || !GUA.length) return;
+    GUA = apunta('kn_guardados', GUA.filter(function (c) { return s.indexOf(c) < 0 && !clubes().some(function (x) { return x.club === c; }); }));
+    var c = GUA[0];
+    if (!c) return;
+    subiendo = true;
+    MIO.seguir(c, true, function () {}, function () {
+      subiendo = false;
+      GUA = apunta('kn_guardados', GUA.filter(function (x) { return x !== c; }));
+      aLaCuenta(); alDia();
+    });
+  }
+  /** T1178 · Los suyos de verdad, de quien ha entrado y juega: si los hay, mandan sobre los guardados. */
   function clubes() { var d = MIO.d(); return d ? MIO.clubes(d) : []; }
   function juegaEn(id) { return !!id && clubes().some(function (c) { return c.es.some(function (e) { return e.id === String(id); }) || (c.club === M.club(id) && !M.deQuien(id)); }); }
-  function esMio(id) { return !!id && (clubes().length ? juegaEn(id) : !!mio && M.club(id) === mio); }
+  function esMio(id) { return !!id && (clubes().length ? juegaEn(id) : guardados().indexOf(M.club(id)) >= 0); }
+  /** Las inscripciones de sus equipos; si no juega en ninguno, las de los guardados. */
   function miEquipo() {
     var cs = clubes();
-    return !cs.length ? (mio ? M.inscripciones(mio) : []) : [].concat.apply([], cs.map(function (c) { return M.inscripciones(c.club).filter(juegaEn); }));
+    return [].concat.apply([], cs.length ? cs.map(function (c) { return M.inscripciones(c.club).filter(juegaEn); }) : guardados().map(function (c) { return M.inscripciones(c); }));
   }
   /** Un equipo tiene una sola página: sus inscripciones de esta temporada, la que se mira primero (una selección de la Kopa, sola, si no es la suya). */
   function deUno(id) {
@@ -51,7 +80,7 @@
 
   function color(id) { return TELA.color(M.hex(id)); }
   function mini(id) { return TELA.mini({ hex: M.hex(id), tinta: M.tinta(id) }); }
-  var ICO = { atras: '<path d="M15 5l-7 7 7 7"/>', sig: '<path d="M9 5l7 7-7 7"/>', comp: '<path d="M12 15V3M8 7l4-4 4 4M5 12v8h14v-8"/>', cal: '<path d="M4 6h16v14H4zM4 10h16M8 3v4M16 3v4"/>', x: '<path d="M6 6l12 12M18 6L6 18"/>',
+  var ICO = { gua: '<path d="M6 3h12v18l-6-5-6 5z"/>', sil: '<circle cx="9" cy="14" r="6"/><path d="M9 8h12v4h-6M9 5V2"/>', atras: '<path d="M15 5l-7 7 7 7"/>', sig: '<path d="M9 5l7 7-7 7"/>', comp: '<path d="M12 15V3M8 7l4-4 4 4M5 12v8h14v-8"/>', cal: '<path d="M4 6h16v14H4zM4 10h16M8 3v4M16 3v4"/>', x: '<path d="M6 6l12 12M18 6L6 18"/>',
     ir: '<path d="M12 21s7-6 7-11a7 7 0 0 0-14 0c0 5 7 11 7 11z"/><circle cx="12" cy="10" r="2.5"/>',
     lupa: '<circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/>', filtro: '<path d="M4 7h16M7 12h10M10 17h4"/>', baja: '<path d="M5 9l7 7 7-7"/>', wa: '<path d="M4 20l1.3-4A8 8 0 1 1 8 18.8z"/>', enl: '<path d="M10 14a4 4 0 0 0 6 0l3-3a4 4 0 0 0-6-6l-1 1M14 10a4 4 0 0 0-6 0l-3 3a4 4 0 0 0 6 6l1-1"/>' };
   function ico(n, c) { return '<svg class="ic' + (c ? ' ' + c : '') + '" viewBox="0 0 24 24" aria-hidden="true">' + ICO[n] + '</svg>'; }
@@ -87,16 +116,8 @@
   /** Un partido en el calendario de un equipo: el día, el rival y la hora o el resultado. nota: lo que se dice debajo. */
   function fila(p, id, nota) {
     var x = M.resultado(p, id), c = M.estado(p), otro = String(p.ID_INSCRIPCION_LOCAL) === String(id) ? 'v' : 'l', o = M.lado(p, otro), av = [nota, p.ID_PARTIDO_ORIGEN ? '' : M.aviso(p)].filter(Boolean).join('. ').replace(/\.\. /g, '. ');
-    return '<a class="cal" href="#partido-' + esc(p.ID) + '"><span class="cu">' + esc(M.corto(p.FECHA)) + '</span><span class="eq">' + (o.id ? mini(o.id) + '<span>' + nombre(o.id) + '</span>' : '<span>' + esc(o.txt) + '</span>') + '</span>' +
+    return '<a class="cal" href="#partido-' + esc(p.ID) + '"><span class="cu">' + esc(M.corto(p.FECHA)) + '</span><span class="eq">' + (o.id ? mini(o.id) : '') + '<span><small>' + esc(L.contra) + '</small>' + (o.id ? nombre(o.id) : esc(o.txt)) + '</span></span>' +
       '<span class="qu"><b>' + (x.hay ? x.a + ' - ' + x.b : esc(c.grande)) + '</b><small>' + esc(x.hay ? L[DICHO[x.r]] : c.chico) + '</small></span>' + (av ? '<small class="av">' + esc(av) + '</small>' : '') + '</a>';
-  }
-  /** Los dos equipos con su camiseta. */
-  function versus(p, enlazado) {
-    var c = M.estado(p), n = function (l) {
-      var x = M.lado(p, l), t = x.id ? nombre(x.id) : esc(x.txt) + (x.hoy ? '<small>' + esc(di(L.hoySeria, { X: M.nombre(x.hoy) })) + '</small>' : '');
-      return enlazado && x.id ? '<a class="nom" href="#equipo-' + esc(x.id) + '">' + conFlecha(x.id) + '</a>' : '<b class="nom">' + t + '</b>';
-    }, cam = function (l) { var x = M.lado(p, l); return '<div class="cm">' + (x.id ? camiseta(x.id) : TELA.camiseta({})) + '</div>'; };
-    return '<div class="vs">' + cam('l') + '<div class="hora">' + esc(c.grande) + '<small>' + esc(c.chico) + '</small></div>' + cam('v') + '</div><div class="noms">' + n('l') + '<i></i>' + n('v') + '</div>';
   }
   /** Los dos equipos en la ficha: al bajar se encogen con el dedo y se quedan arriba, cada uno sobre su columna (encoge). */
   function duelo(p) {
@@ -107,36 +128,36 @@
     };
     return '<div class="duelo oscuro"><div class="col">' + n('l') + '<div class="cuan"><b>' + esc(c.grande) + '</b><span>' + esc(c.chico) + '</span></div>' + n('v') + '</div></div>';
   }
-  /** n: 2 si ya hay otro título principal encima (el buscador, con la sesión abierta). */
-  function tuProximo(p, n) {
-    return '<section class="portada oscuro proximo"><h' + (n || 1) + '>' + esc(L.tuProximo) + '</h' + (n || 1) + '><p class="cuando">' + esc(M.largo(p.FECHA)) + '</p>' + versus(p, true) +
-      '<div class="fila c"><a class="btn ac" href="#partido-' + esc(p.ID) + '">' + esc(L.verPartido) + '</a></div></section>';
+  /** El próximo partido de un equipo (id, su inscripción), en su tarjeta: cuándo, dónde y contra quién. h: el título; c: la clase del botón. */
+  function tarjetaProximo(p, id, h, c) {
+    var o = M.lado(p, String(p.ID_INSCRIPCION_LOCAL) === String(id) ? 'v' : 'l'), i = M.instalacion(p), n = o.id && !M.deQuien(o.id) && M.puesto(o.id), pista = M.campo(p);
+    return panel(h, '<p class="cuando">' + esc([M.largo(p.FECHA), M.hora(p)].filter(Boolean).join(', ')) + '</p><p class="sitio">' +
+      (M.pista(p) ? '<a href="#partido-' + esc(p.ID) + '-pista">' + esc(pista) + '</a>' + esc(i ? ', ' + i.nombre : '') : esc([pista, i && i.nombre].filter(Boolean).join(', '))) + '</p>' +
+      '<div class="con">' + (o.id ? mini(o.id) : '') + '<div><small>' + esc(mayus(L.contra)) + '</small>' + (o.id ? '<a class="nom" href="#equipo-' + esc(o.id) + '">' + nombre(o.id) + '</a>' : '<b class="nom">' + esc(o.txt) + '</b>') + (n ? '<small>' + esc(di(L.van, { P: M.ord(n) })) + '</small>' : '') + '</div></div>' +
+      vas(p.ID) + '<a class="btn ancho' + (c || '') + '" href="#partido-' + esc(p.ID) + '">' + esc(L.verPartido) + '</a>', '', 'suprox');
   }
-  /** T1199 · Con la sesión abierta, el buscador sigue arriba: para ver también cómo va una amiga. */
-  function buscaOtro() { return '<section class="port oscuro busq"><div class="w"><h1>' + esc(L.yo.buscaT) + '</h1>' + buscador(L.yo.buscaP) + '</div></section>'; }
-  /** T1199 · Los equipos que sigue: cuándo juegan y cómo quedaron. Sin sesión, nada; uno que esta temporada no juega no sale. */
+  /** Guardado y sin entrar: si juega en él, que entre; si no, se queda guardado y no se le vuelve a preguntar. */
+  function invita(club) {
+    var id = M.inscripciones(club)[0];
+    if (!id || MIO.viendo() || MIO.dentro() || GUA.indexOf(club) < 0 || SOLO.indexOf(club) >= 0) return '';
+    return '<section class="invita"><h2>' + esc(di(L.juegasEn, { X: M.nombre(id) })) + '</h2><p>' + esc(L.enPortal) + '</p><div><a class="btn" href="' + esc(IR.entrar || '../plataforma/') + '">' + esc(L.entrarPortal) + '</a><button type="button" class="lnk" data-solo="' + esc(club) + '">' + esc(L.soloSigo) + '</button></div></section>';
+  }
+  /** T1210 · Lo primero de Partidos: el próximo partido de su equipo o, si no juega en ninguno, lo que tiene guardado. */
+  function loMio() {
+    if (S.temp) return '';
+    var suyos = clubes().length > 0, gs = guardados(), ids = suyos ? miEquipo() : gs.length === 1 ? M.inscripciones(gs[0]) : [], p = ids.length && M.proximo(ids), id = p && deEste(p, ids);
+    var h = (p ? tarjetaProximo(p, id, suyos ? L.tuProximo : di(L.suProximo, { X: M.nombre(id) })) : '') + (p && !suyos ? '' : sigues()) + gs.reduce(function (x, c) { return x || invita(c); }, '');
+    return h && '<div class="w">' + h + '</div>';
+  }
+  /** T1199 · Los equipos guardados: cuándo juegan y cómo quedaron. Uno que esta temporada no juega no sale. */
   function sigues() {
-    var s = MIO.sigue(), Y = L.yo;
-    if (!s) return '';
-    var x = s.filter(function (c) { return !juegaEn((M.inscripciones(c) || [])[0]); }).map(function (c) {
+    var Y = L.yo, x = guardados().filter(function (c) { return !juegaEn((M.inscripciones(c) || [])[0]); }).map(function (c) {
       var ids = M.inscripciones(c), ps = ids.length ? M.partidosDe(ids) : [], p = ps.filter(M.porJugar)[0], u = ps.filter(function (q) { return M.resultado(q, deEste(q, ids)).hay; }).pop(), r = u && M.resultado(u, deEste(u, ids));
       var con = function (q) { return M.nombreLado(q, String(q.ID_INSCRIPCION_LOCAL) === deEste(q, ids) ? 'v' : 'l'); };
       return !ids.length ? '' : '<li><a href="#equipo-' + esc(ids[0]) + '">' + color(ids[0]) + '<span><b>' + esc(M.nombre(ids[0])) + '</b>' + (p ? '<small>' + esc(di(Y.juegaCon, { DIA: M.corto(p.FECHA), HORA: M.hora(p), X: con(p) })) + '</small>' : '') +
         (r ? '<small>' + esc(di(Y.ultimo, { DIA: M.corto(u.FECHA), M: r.a + ' - ' + r.b, X: con(u) })) + '</small>' : '') + '</span>' + ico('sig', 'p') + '</a></li>';
     }).join('');
-    return '<div class="w">' + panel(Y.sigues, x ? '<ul>' + x + '</ul>' : '<p>' + esc(Y.siguesTxt) + '</p>', '', 'sigues') + '</div>';
-  }
-  function puntos(id) { var f = M.fila(id); return f ? f.pts : 0; }
-  /** Lo mejor de un día: el partido entre los que van más arriba o, si ya se han jugado, el de más goles. */
-  function destacado(ps) {
-    var hechos = ps.filter(function (p) { return p.ESTADO === 'Jugado' && M.conMarcador(p); }), v = hechos.length ? hechos : ps.filter(function (p) { return M.porJugar(p) && p.ID_INSCRIPCION_LOCAL && p.ID_INSCRIPCION_VISITANTE; });
-    if (v.length < 2) return '';
-    var n = function (p) { var a = puntos(p.ID_INSCRIPCION_LOCAL), b = puntos(p.ID_INSCRIPCION_VISITANTE); return hechos.length ? D.num(p.GOLES_LOCAL) + D.num(p.GOLES_VISITANTE) : a + b - Math.abs(a - b); };
-    var p = v.slice().sort(function (a, b) { return n(b) - n(a); })[0];
-    if (!n(p)) return '';
-    var x = M.liga(p.ID_LIGA), a = M.puesto(p.ID_INSCRIPCION_LOCAL), b = M.puesto(p.ID_INSCRIPCION_VISITANTE);
-    return '<a class="portada oscuro desta" href="#partido-' + esc(p.ID) + '"><span class="dt"><b>' + esc(hechos.length ? L.masGoles : v.every(function (q) { return M.hora(q) >= '18:00'; }) ? L.deLaNoche : L.delDia) + '</b><small>' +
-      esc(x.nombre + (a && b ? ', ' + di(L.contra, { A: M.ord(a), B: M.ord(b) }) : '')) + '</small></span>' + versus(p) + '</a>';
+    return x && panel(Y.sigues, '<ul>' + x + '</ul>', '', 'sigues');
   }
   function juega(sinPalabras) {
     return '<section class="juega oscuro"><div class="w"><div><h2>' + esc(L.jugar) + '</h2><p>' + esc(L.jugarTxt) + '</p><a class="btn" href="' + esc(IR.inscripcion || '../inscribir/') + '">' + esc(L.inscribir) + '</a></div>' +
@@ -170,7 +191,7 @@
   }
   /** La hoja para elegir liga: tu liga, buscar un equipo y el cuadro de días y niveles. */
   function hojaLigas() {
-    var Q = M.cuadroLigas(), n = Q.dias.length, f = 1, eqs = vieja() ? [] : miEquipo(), hoy = S.l ? -1 : S.w ? +S.w : diaVisto();
+    var Q = M.cuadroLigas(), n = Q.dias.length, f = 1, eqs = vieja() ? [] : miEquipo().slice(0, 3), hoy = S.l ? -1 : S.w ? +S.w : diaVisto();
     var celda = function (z, est) {
       return '<button type="button" class="cs"' + (est ? ' style="' + est + '"' : '') + ' data-l="' + esc(z.x.id) + '" aria-pressed="' + (z.x.id === S.l) + '" aria-label="' + esc(z.x.nombre + (z.pronto ? '. ' + L.pronto : '')) + '"' + (z.pronto ? ' disabled' : '') + '>' +
         (z.color ? '<i class="' + z.color + '"></i>' : '') + esc(z.texto) + [z.sede, z.pronto ? L.pronto : ''].filter(Boolean).map(function (t) { return '<small>' + esc(t) + '</small>'; }).join('') + '</button>';
@@ -188,15 +209,15 @@
     var sueltas = Q.bloques.filter(function (b) { return b.sueltas.length; }).map(function (b) { return '<h3 class="com">' + tit(b) + '</h3><div class="sue">' + b.sueltas.map(function (z) { return celda(z); }).join('') + '</div>'; }).join('');
     return [L.eligeLiga, eqs.map(function (id) {
       var x = M.liga(M.equipo(id).ID_LIGA);
-      return '<button type="button" class="tu" data-l="' + esc(x.id) + '">' + mini(id) + '<span><b>' + esc(L.tuLiga) + '</b>' + esc(di(L.con, { X: x.nombre, Y: M.nombre(id) })) + '</span></button>';
+      return '<button type="button" class="tu" data-l="' + esc(x.id) + '">' + mini(id) + '<span><b>' + esc(juegaEn(id) ? L.tuLiga : L.yo.loSigues) + '</b>' + esc(di(L.con, { X: x.nombre, Y: M.nombre(id) })) + '</span></button>';
     }).join('') + (M.ligas.length ? '<label class="beq">' + ico('lupa') + '<input id="qe" type="search" autocomplete="off" placeholder="' + esc(L.buscaEquipo) + '" aria-label="' + esc(L.buscaEquipo) + '" aria-controls="res"></label><div class="res" id="res" aria-live="polite"></div>' : nada(L.sinLigas)) +
       '<div class="cdr">' + (n ? '<p class="ej">' + esc(Q.oro ? L.eligeNivel : L.eligeDia) + '</p><div class="tab" style="--n:' + n + '">' + cab + filas + '</div>' : '') + sueltas +
       '<button type="button" class="btn" data-todas>' + esc(L.verTodas) + '</button>' +
       (M.temporadas.length > 1 ? '<label class="tem">' + esc(L.temporadaF) + '<select id="ft">' + M.temporadas.map(function (t) { return '<option value="' + esc(t.ID) + '"' + (t.ID === M.temporada.ID ? ' selected' : '') + '>' + esc(t.NOMBRE) + '</option>'; }).join('') + '</select></label>' : '') + '</div>'];
   }
-  /** El día de la semana que se está viendo: en Partidos, el elegido; en Inicio, el próximo. */
+  /** El día de la semana que se está viendo en Partidos. */
   function diaVisto() {
-    var v = vista().v, p = v === 'inicio' ? M.partidosLigas(ligas()).filter(M.porJugar)[0] : null, f = p ? p.FECHA : v === 'partidos' && S.d !== 'todo' ? S.d : '';
+    var f = vista().v === 'partidos' && S.d !== 'todo' ? S.d : '';
     return f ? new Date(+f.slice(0, 4), +f.slice(5, 7) - 1, +f.slice(8, 10)).getDay() : -1;
   }
   function abreLigas() { quitaHoja(); dialogo('ligas', hojaLigas()); }
@@ -241,13 +262,6 @@
     if (reloj === null) reloj = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : setInterval(function () { if (!document.hidden) gira(1); }, 2600);
   }
 
-  V.inicio = function () {
-    var ids = miEquipo(), p = ids.length && !S.temp && M.proximo(ids), todos = M.partidosLigas(M.ligas).filter(M.porJugar), ls = ligas(), ps = S.l || S.w || S.temp ? M.partidosLigas(ls).filter(M.porJugar) : todos, d = ps[0] && ps[0].FECHA, hoy = ps.filter(function (x) { return x.FECHA === d; }), por = porLiga(hoy, ls);
-    return (p ? (MIO.d() ? buscaOtro() : '') + '<div class="w">' + tuProximo(p, MIO.d() ? 2 : 1) + '</div>' : portada(todos)) + sigues() +
-      '<div class="w"><section class="panel prox"><h2 class="t3"><span class="' + (d ? 'oculto' : '') + '">' + esc(L.proxima) + (d ? ': ' : '') + '</span>' + esc(d ? M.largo(d) : '') + '</h2>' + elige() +
-      (hoy.length ? '<div class="pars">' + por.map(function (o) { return ligaEn(o, por.length > 1 ? 2 : 6); }).join('') + '</div><a class="btn ancho" href="#partidos">' + esc(hoy.length > 1 ? di(L.verPartidos, { N: hoy.length }) : L.todosPartidos) + '</a>' : nada(S.l || S.w ? L.noHay : L.sinPartidos)) + '</section></div>' + juega(!p);
-  };
-
   /** Los partidos de un día, por liga: [{ x, ps }]. */
   function porLiga(ps, ls) { return ls.map(function (x) { return { x: x, ps: ps.filter(function (p) { return x.ids.indexOf(String(p.ID_LIGA)) >= 0; }) }; }).filter(function (o) { return o.ps.length; }); }
   /** Lo que dice de sí un partido dentro de su liga: en la Kopa y la fase final, su grupo o su ronda. */
@@ -265,10 +279,9 @@
     return panel(o.x.nombre, pars(o.ps.map(function (p) { return partido(p, ronda(p)); })) + (des.length ? '<p class="ej">' + des.map(function (e) { return esc(di(L.descansa, { X: M.nombre(e) })); }).join('. ') + '.</p>' : ''), jornadas(o));
   }
   V.partidos = function () {
-    var ids = miEquipo(), p = ids.length && !S.temp && M.proximo(ids), ls = ligas(), x;
-    var cab = function (t) { return pestanas('partidos') + (p ? '' : enc(t, 1)) + '<div class="w">' + (p ? tuProximo(p) + enc(t, 2, true) : ''); };
+    var ls = ligas(), x, cab = function (t) { return pestanas('partidos') + portada(M.partidosLigas(M.ligas).filter(M.porJugar)) + loMio() + '<div class="w">' + enc(t, 2, true); };
     var ps = M.partidosLigas(ls), F = unicos(ps.map(function (q) { return q.FECHA; })), todo = S.d === 'todo', hoy = M.hoy;
-    if (!F.length) return cab(L.partidos) + panel('', nada(!M.ligas.length ? L.sinLigas : S.w || S.l ? L.noHay : L.sinPartidos)) + '</div>' + juega();
+    if (!F.length) return cab(L.partidos) + panel('', nada(!M.ligas.length ? L.sinLigas : S.w || S.l ? L.noHay : L.sinPartidos)) + '</div>' + juega(true);
     if (!todo && F.indexOf(S.d) < 0) S.d = F.filter(function (d) { return d >= (S.d > hoy ? S.d : hoy); })[0] || F.filter(function (d) { return d >= hoy; })[0] || F[F.length - 1];
     var delDia = function (d) { return ps.filter(function (q) { return q.FECHA === d; }); };
     var dia = function (d) {
@@ -280,8 +293,8 @@
       return '<button type="button" data-d="' + d + '"' + (d < hoy ? ' class="ju"' : '') + ' aria-pressed="' + (d === S.d) + '" aria-label="' + esc(M.largo(d)) + '">' + esc(mayus(t.s)) + ' <b>' + t.n + '</b> ' + esc(t.m) + '</button>';
     }).join('') + '</div></div>';
     if (todo) x += fut.map(dia).join('') + (!pas.length ? '' : S.pas || !fut.length ? '<h2 class="h">' + esc(L.yaJugados) + '</h2>' + pas.map(dia).join('') : '<button type="button" class="btn sep" data-pas>' + esc(L.verJugados) + '</button>');
-    else { var hoyPs = delDia(S.d); x += (p ? '' : destacado(hoyPs)) + '<div class="dos">' + porLiga(hoyPs, ls).map(ligaDia).join('') + '</div>'; }
-    return cab(todo ? L.todosPartidos : M.largo(S.d)) + x + '</div>' + juega();
+    else { var hoyPs = delDia(S.d); x += '<div class="dos">' + porLiga(hoyPs, ls).map(ligaDia).join('') + '</div>'; }
+    return cab(todo ? L.todosPartidos : M.largo(S.d)) + x + '</div>' + juega(true);
   };
 
   /* ---------- clasificación ---------- */
@@ -421,28 +434,33 @@
     return panel(L.temporada, '<div class="gep">' + s(t.pg, 'g', L.ganados) + s(t.pe, 'e', L.empates) + s(t.pp, 'p', L.perdidos) + '</div><dl class="nums"><div><dt>' + esc(L.aFavor) + '</dt><dd>' + t.gf + '</dd><small>' + esc(n(t.gf)) + '</small></div><div><dt>' + esc(L.enContra) + '</dt><dd>' + t.gc + '</dd><small>' + esc(n(t.gc)) + '</small></div>' +
       (mx && g[mx] ? '<div><dt>' + esc(L.maxima) + '</dt><dd class="tx">' + nomJug(mx) + '</dd><small>' + g[mx] + ' ' + esc(goles(g[mx])) + '</small></div>' : '') + '</dl>');
   }
-  /** T1199 · «Seguir», en la ficha de un equipo que no es suyo; con la sesión abierta. */
-  function seguirlo(id) {
-    var s = MIO.sigue(), si = s && s.indexOf(M.club(id)) >= 0;
-    return s ? '<button type="button" class="btn seg-eq" data-sigue="' + esc(M.club(id)) + '" aria-pressed="' + si + '">' + esc(si ? L.yo.siguiendo : L.yo.seguir) + '</button>' : '';
+  /** Guardar un equipo: en su cuenta si ha entrado; si no, en este móvil. Uno dado de baja solo se puede quitar. */
+  function botonGuardar(id) {
+    var c = M.club(id), si = guardados().indexOf(c) >= 0;
+    if (MIO.viendo() || juegaEn(id) || (MIO.dentro() && !MIO.sigue()) || (!si && M.equipo(id).ESTADO === 'Baja')) return '';
+    return '<button type="button" class="btn guardar" ' + (MIO.sigue() ? 'data-sigue' : 'data-seg') + '="' + esc(c) + '" aria-pressed="' + si + '">' + ico('gua') + esc(si ? L.yo.siguiendo : L.yo.seguir) + '</button>';
+  }
+  /** Sus partidos, siempre contra quién: los siguientes o los ya jugados. */
+  function susPartidos(id, ids, fut, u) {
+    var propia = function (x) { return fila(x, deEste(x, ids), [ids.length > 1 && deEste(x, ids) !== ids[0] ? M.liga(x.ID_LIGA).nombre : '', marcaste(x.ID)].filter(Boolean).join('. ')); };
+    var ya = !fut.length || (S.ya === id && u.length > 0), n = S.res === id ? u.length : 5;
+    var b = function (k, t) { return '<button type="button" data-ya="' + k + '" aria-pressed="' + (ya === !!k) + '">' + esc(t) + '</button>'; };
+    return panel(di(L.losPartidos, { X: M.nombre(id) }), !fut.length && !u.length ? nada(L.sinJugados) : (fut.length && u.length ? '<div class="cuales" role="group">' + b('', L.siguientes) + b(id, L.yaJugados) + '</div>' : '') +
+      pars((ya ? u.slice(0, n) : fut).map(propia)) + (!ya ? '<button type="button" class="lnk" data-ics="' + esc(id) + '">' + esc(L.aMovil) + '</button>' : u.length > n ? '<button type="button" class="lnk" data-res="' + esc(id) + '">' + esc(di(L.verResultados, { N: u.length })) + '</button>' : ''), '', 'delequipo');
   }
   V.equipo = function (id, ij) {
     var e = M.equipo(id), l = e && M.liga(e.ID_LIGA);
     if (!e || !l) return (MIO.equipo(id) && MIO.htmlSinWeb(String(id), MIO.d(), M, L)) || noEsta();
-    var f = M.fila(id), t = M.tabla(e.ID_LIGA).filter(function (x) { return !x.baja; }), ids = deUno(id), ps = M.partidosDe(ids), fut = ps.filter(M.porJugar), p = fut[0], u = ps.filter(function (x) { return !M.porJugar(x); }).reverse(), yo = esMio(id), dentro = juegaEn(id), propia = function (x) { return fila(x, deEste(x, ids), [ids.length > 1 && deEste(x, ids) !== ids[0] ? M.liga(x.ID_LIGA).nombre : '', marcaste(x.ID)].filter(Boolean).join('. ')); };
-    var pos = M.puesto(id), va = pos ? ' ' + di(L.va, { P: M.ord(pos), N: t.length, PTS: di(L.puntos, { N: f.pts }) }) : '', inst = p && M.instalacion(p);
-    var otro = p && M.lado(p, String(p.ID_INSCRIPCION_LOCAL) === deEste(p, ids) ? 'v' : 'l');
-    return pestanas('') + '<div class="w"><section class="portada oscuro"><div class="feq"><div><h1>' + esc(M.nombre(id)) + '</h1><p>' + (M.deQuien(id) ? esc(di(L.juegaDe, { X: M.deQuien(id) })) + ' ' : '') + esc(l.nombre + (l.kopa && e.ID_LIGA !== l.id ? ', ' + M.grupo(e.ID_LIGA) : '') + '.' + va + (e.ESTADO === 'Baja' ? ' ' + L.baja + '.' : '')) + '</p>' +
-      (dentro ? '<p class="ya">' + esc(L.esTuEquipo) + '</p>' : yo ? '<p class="ya">' + esc(L.esTuEquipo) + ' <button type="button" class="lnk" data-dejar>' + esc(L.quitar) + '</button></p>' : e.ESTADO === 'Baja' || clubes().length || MIO.sigue() ? seguirlo(id) : '<button type="button" class="btn" data-seg="' + esc(M.club(id)) + '">' + esc(L.esMio) + '</button><small>' + esc(L.teSaldra) + '</small>') + (e.ESTADO === 'Baja' ? '' : enlaceEq(id, '', 'btn his-eq')) + '</div><div class="cm">' + camiseta(id) + '</div></div>' +
-      (p ? '<div class="sig"><h2>' + esc(L.proximo) + '</h2><div><p class="gr">' + esc(M.largo(p.FECHA)) + '<br>' + esc(M.hora(p)) + '</p><p class="con">' + di(esc(L.contraX), { X: otro.id ? '<a class="nom" href="#equipo-' + esc(otro.id) + '">' + esc(M.nombre(otro.id)) + '</a>' : '<b class="nom">' + esc(otro.txt) + '</b>' }) +
-        '<small>' + (M.pista(p) ? '<a href="#partido-' + esc(p.ID) + '-pista">' + esc(M.campo(p)) + '</a>' + esc(', ' + inst.nombre) : esc([M.campo(p), inst && inst.nombre].filter(Boolean).join(', '))) + '</small></p><a class="btn ac" href="#partido-' + esc(p.ID) + '">' + esc(L.verPartido) + '</a></div></div>' + vas(p.ID) : '') + '</section>' + (dentro ? MIO.htmlDentro(String(id), MIO.d(), M, L) : '') + suTemporada(id) +
-      (yo && !MIO.dentro() ? '<section class="invita"><div><h2>' + esc(di(L.juegasEn, { X: M.nombre(id) })) + '</h2><p>' + esc(L.enPortal) + '</p></div><a class="btn" href="' + esc(IR.entrar || '../plataforma/') + '">' + esc(L.entrarPortal) + '</a></section>' : '') +
-      '<div class="dos"><div>' + (fut.length ? panel(L.calendario, pars(fut.map(propia)) + '<button type="button" class="lnk" data-ics="' + esc(id) + '">' + esc(L.aMovil) + '</button>') : '') +
+    var f = M.fila(id), t = M.tabla(e.ID_LIGA).filter(function (x) { return !x.baja; }), ids = deUno(id), ps = M.partidosDe(ids), fut = ps.filter(M.porJugar), p = fut[0], u = ps.filter(function (x) { return !M.porJugar(x); }).reverse(), dentro = juegaEn(id);
+    var pos = M.puesto(id), comp = e.ESTADO === 'Baja' ? '' : enlaceEq(id, '', 'btn'), botones = botonGuardar(id) + comp.replace(/>[^<]*</, '>' + ico('comp') + esc(L.compartir) + '<');
+    var dice = [dentro ? L.esTuEquipo : '', M.deQuien(id) ? di(L.juegaDe, { X: M.deQuien(id) }) : '', l.nombre + (l.kopa && e.ID_LIGA !== l.id ? ', ' + M.grupo(e.ID_LIGA) : '') + '.', pos ? di(L.va, { P: M.ord(pos), N: t.length, PTS: di(L.puntos, { N: f.pts }) }) : '', e.ESTADO === 'Baja' ? L.baja + '.' : ''];
+    return pestanas('') + '<section class="cabeq oscuro"><div class="w"><div class="feq"><div><h1>' + esc(M.nombre(id)) + '</h1>' + dice.filter(Boolean).map(function (x) { return '<p>' + esc(x) + '</p>'; }).join('') + '</div><div class="cm">' + camiseta(id) + '</div></div>' + (botones ? '<div class="acc">' + botones + '</div>' : '') + '</div></section><div class="w">' +
+      invita(M.club(id)) + (p ? tarjetaProximo(p, deEste(p, ids), L.proximo, ' ac') : '') + (dentro ? MIO.htmlDentro(String(id), MIO.d(), M, L) : '') +
+      '<div class="dos"><div>' + susPartidos(String(id), ids, fut, u) + '</div><div>' + suTemporada(id) +
       ids.map(function (i) {
         var suya = M.equipo(i), li = M.liga(suya.ID_LIGA);
         return li.copa || !M.tabla(suya.ID_LIGA).some(function (x) { return !x.baja; }) ? '' : panel(li.kopa ? M.grupo(suya.ID_LIGA) : L.clasificacion, tabla(suya.ID_LIGA, { cerca: i }) + '<button type="button" class="lnk" data-cl="' + esc(li.id) + '" data-kopa="grupos">' + esc(L.verEntera) + '</button>', ids.length > 1 ? li.nombre : '');
-      }).join('') + '</div><div>' +
-      panel(L.resultados, u.length ? pars((S.res === id ? u : u.slice(0, 5)).map(propia)) + (u.length > 5 && S.res !== id ? '<button type="button" class="lnk" data-res="' + esc(id) + '">' + esc(di(L.verResultados, { N: u.length })) + '</button>' : '') : nada(L.sinJugados)) + '</div></div>' + perchero(id, ij) + '</div>';
+      }).join('') + '</div></div>' + perchero(id, ij) + '</div>';
   };
 
   // El perchero: las camisetas de la plantilla cuelgan de la barra; la elegida, de frente, y su jugadora al lado.
@@ -535,6 +553,8 @@
   }
   function direccion(p) { return location.href.split('#')[0].split('?')[0] + '#partido-' + p.ID; }
   function suyo(p) { return [p.ID_INSCRIPCION_LOCAL, p.ID_INSCRIPCION_VISITANTE].filter(esMio)[0] || ''; }
+  /** Con el que juega, no el que solo tiene guardado: para invitar en su nombre («¿Vienes a animarnos?»). */
+  function conElQueJuega(p) { return [p.ID_INSCRIPCION_LOCAL, p.ID_INSCRIPCION_VISITANTE].filter(juegaEn)[0] || ''; }
   /* Compartir (T1191), en la misma hoja: primero cómo (WhatsApp, historia o enlace) y, en la historia, con qué equipo y qué enseñar. */
   var HP = null, WA = null; // HP: la historia elegida { que, id, eq }; WA: lo de WhatsApp, ya hecho { texto, archivo }
   function lados(p) { return [p.ID_INSCRIPCION_LOCAL, p.ID_INSCRIPCION_VISITANTE].filter(Boolean).map(String); }
@@ -542,7 +562,7 @@
   /** Lo que se puede enseñar de un partido con un equipo; con los dos, solo el partido. */
   function queHay(p, eq) { return (conPartido(p) ? ['partido'] : []).concat(eq ? hayDe(eq).map(function (x) { return x[0]; }) : []); }
   function hojaCompartir(p) {
-    var V1 = L.via, y = suyo(p), w = HS.invita(M, { id: p.ID, eq: y, url: direccion(p) }), mas = lados(p).some(function (e) { return hayDe(e).length; });
+    var V1 = L.via, w = HS.invita(M, { id: p.ID, eq: conElQueJuega(p), url: direccion(p) }), mas = lados(p).some(function (e) { return hayDe(e).length; });
     var via = function (tag, dib, t, s) { return '<' + tag + ' class="via">' + dib + '<span>' + esc(t) + '<small>' + esc(s) + '</small></span></' + tag.split(' ')[0] + '>'; };
     return [L.compartirPartido, '<div class="paso">' +
       via('a href="https://wa.me/?text=' + esc(encodeURIComponent(w.texto)) + '" target="_blank" rel="noopener" data-wa', '<span class="cir">' + ico('wa') + '</span>', V1.wa, V1.waTxt) +
@@ -551,7 +571,7 @@
   }
   /** La imagen de WhatsApp se hace al abrir la hoja: el móvil solo deja compartir justo al tocar. */
   function hazWa(p) {
-    var w = HS.invita(M, { id: p.ID, eq: suyo(p), url: direccion(p) }), yo = WA = { texto: w.texto, archivo: null };
+    var w = HS.invita(M, { id: p.ID, eq: conElQueJuega(p), url: direccion(p) }), yo = WA = { texto: w.texto, archivo: null };
     if (w.img) HS.dibujar(w.img).then(function (c) { c.toBlob(function (b) { if (b) yo.archivo = new File([b], 'konamigas-partido.jpg', { type: 'image/jpeg' }); }, 'image/jpeg', .9); }).catch(function (e) { if (window.console) console.error(e); }); // sin imagen, va el texto
   }
   /** En el móvil, la imagen con su texto; en el ordenador, o si no sabe, el enlace de WhatsApp de siempre. Devuelve si lo ha hecho. */
@@ -659,7 +679,8 @@
     var fut = M.porJugar(p), a = p.ID_INSCRIPCION_LOCAL, b = p.ID_INSCRIPCION_VISITANTE, i = M.instalacion(p), av = M.aviso(p), A = a && M.fila(a), B = b && M.fila(b), h, jor = M.jornada(p);
     var pista = fut && window.KN_PLANO ? M.pista(p) : '', lugar = i && i.nombre || '', fila1 = pista ? '<a class="fic" href="#partido-' + esc(p.ID) + '-pista"><span class="cua">' + mapita(pista) + '</span><span>' + esc(L.pistaYLlegar) : fut && i && i.mapa ? '<a class="fic" href="' + esc(i.mapa) + '" target="_blank" rel="noopener"><span class="cua">' + ico('ir') + '</span><span>' + esc(L.comoLlegar) : '';
     var donde = [fut || p.ESTADO === 'Libre' ? '' : M.campo(p), fila1 ? '' : lugar].filter(Boolean).join(', ');
-    var filas = (fila1 ? fila1 + '<small>' + esc(lugar) + '</small></span>' + ico('sig', 'p') + '</a>' : '') + (fut && p.HORA ? '<button type="button" class="fic" data-ics-p="' + esc(p.ID) + '"><span class="cua">' + ico('cal') + '</span><span>' + esc(L.aCalendario) + '</span>' + ico('sig', 'p') + '</button>' : '');
+    var arb = String(p.ARBITRO || ''); // T1210 · su nombre, solo aquí
+    var filas = (arb ? '<div class="fic"><span class="cua">' + ico('sil') + '</span><span><small>' + esc(fut ? L.arbitra : L.arbitro) + '</small>' + esc(arb) + '</span></div>' : '') + (fila1 ? fila1 + '<small>' + esc(lugar) + '</small></span>' + ico('sig', 'p') + '</a>' : '') + (fut && p.HORA ? '<button type="button" class="fic" data-ics-p="' + esc(p.ID) + '"><span class="cua">' + ico('cal') + '</span><span>' + esc(L.aCalendario) + '</span>' + ico('sig', 'p') + '</button>' : '');
     h = '<div class="volver oscuro"><div class="col"><a href="#partidos">' + ico('atras') + esc(L.partidos) + '</a><a class="cmp" href="#partido-' + esc(p.ID) + '-compartir">' + esc(L.compartir) + ico('comp') + '</a></div></div>' +
       '<section class="heroe sube oscuro"><h1>' + esc(M.largo(p.FECHA)) + '</h1><p>' + esc(M.sinDia(l) + (jor ? ', ' + jor.charAt(0).toLowerCase() + jor.slice(1) : '') + (donde ? '. ' + donde : '')) + '</p></section>' + duelo(p) +
       '<section class="heroe baja oscuro"><div class="col">' + ([av, marcaste(p.ID)].filter(Boolean).map(function (x) { return '<p class="nota">' + esc(x) + '</p>'; }).join('')) + vas(p.ID) + '<a class="btn ac" href="#partido-' + esc(p.ID) + '-compartir">' + ico('comp') + esc(L.compartirPartido) + '</a></div></section>' +
@@ -792,7 +813,7 @@
     var js = r.jugadoras;
     s.innerHTML = (!r.equipos.length && !js.length ? '<p>' + esc(S.todas === 1 ? L.cargando + '…' : L.nadie) + '</p>' : '') +
       (r.equipos.length ? '<h3>' + esc(L.equipos) + '</h3>' + r.equipos.slice(0, js.length ? 4 : 6).map(function (e) {
-        var p = M.proximo(e.id), t = color(e.id) + '<span><b>' + marca(e.n) + '</b><small>' + esc((juegaEn(e.id) ? L.yo.tuEquipo + '. ' : (MIO.sigue() || []).indexOf(M.club(e.id)) >= 0 ? L.yo.loSigues + '. ' : '') + (M.deQuien(e.id) ? M.deQuien(e.id) + ', ' : '') + liga(e.id) + (p ? '. ' + di(L.juegaEl, { DIA: M.corto(p.FECHA), HORA: M.hora(p) }) : '')) + '</small></span>';
+        var p = M.proximo(e.id), t = color(e.id) + '<span><b>' + marca(e.n) + '</b><small>' + esc((juegaEn(e.id) ? L.yo.tuEquipo + '. ' : guardados().indexOf(M.club(e.id)) >= 0 ? L.yo.loSigues + '. ' : '') + (M.deQuien(e.id) ? M.deQuien(e.id) + ', ' : '') + liga(e.id) + (p ? '. ' + di(L.juegaEl, { DIA: M.corto(p.FECHA), HORA: M.hora(p) }) : '')) + '</small></span>';
         return '<a href="#equipo-' + esc(e.id) + '">' + t + '</a>';
       }).join('') : '') +
       (js.length ? '<h3>' + esc(L.jugadoras) + '</h3>' + js.slice(0, 8).map(function (j) { return '<a href="' + enlaceJug(j.eq, j.id) + '">' + color(j.eq) + '<span><b>' + marca(j.n) + '</b><small>' + esc(M.nombre(j.eq) + ', ' + liga(j.eq)) + '</small></span></a>'; }).join('') + (js.length > 8 ? '<p><small>' + esc(di(L.hayMas, { N: js.length - 8 })) + '</small></p>' : '') : '');
@@ -811,10 +832,10 @@
     if (s) return s[1] === 'partido' ? { v: 'historia', que: s[1], id: s[2], eq: s[3] || '' } : { v: 'historia', que: s[1], eq: s[2] || '' };
     if (j) return { v: 'equipo', id: j[1], ij: j[2] };
     if (x) return { v: x[1], id: x[2] };
-    return { v: /^(partidos|clasificacion|goleadoras)$/.test(h) ? h : 'inicio' };
+    return { v: /^(clasificacion|goleadoras)$/.test(h) ? h : 'partidos' };
   }
   function titulo(x) {
-    var p = x.v === 'partido' && M.partido(x.id), t = x.v === 'equipo' && M.equipo(x.id) ? M.nombre(x.id) : p ? M.nombreLado(p, 'l') + ' - ' + M.nombreLado(p, 'v') : x.v === 'historia' ? L.his.compartir : x.v === 'miequipo' ? L.yo.misEquipos : x.v === 'perfil' ? L.yo.perfil : L[x.v] && x.v !== 'partido' ? L[x.v] : L.titulo;
+    var p = x.v === 'partido' && M.partido(x.id), t = x.v === 'equipo' && M.equipo(x.id) ? M.nombre(x.id) : p ? M.nombreLado(p, 'l') + ' - ' + M.nombreLado(p, 'v') : x.v === 'historia' ? L.his.compartir : x.v === 'miequipo' ? L.yo.misEquipos : x.v === 'perfil' ? L.yo.perfil : L[x.v] && x.v !== 'partido' && location.hash ? L[x.v] : L.titulo;
     document.title = t + ' · ' + (K.nombreApp || 'Konamigas');
   }
   function modelo() {
@@ -846,6 +867,7 @@
     }
     if (x.v === 'perfil' && !MIO.dentro() && MIO.estado() !== 'caducada') return location.replace(IR.entrar);
     mirando();
+    aLaCuenta();
     if (CAB && CAB.activar) CAB.activar(x.v === 'perfil' ? 'perfil' : x.v === 'miequipo' || (x.v === 'equipo' && (juegaEn(x.id) || !!MIO.equipo(x.id))) ? 'portal' : 'ligas');
     quitaHoja();
     R = null;
@@ -854,7 +876,7 @@
     if (x.v === 'equipo' && M.equipo(x.id)) leerEquipo(x.id);
     if (x.v === 'historia') haz(x);
     if (R) cuelga(R.ini);
-    if (x.v === 'inicio') rueda();
+    if (x.v === 'partidos') rueda();
     var t = $('.dias'), a = t && (t.querySelector('[aria-pressed=true]') || t.querySelector('button:not(.ju)'));
     if (a) t.scrollLeft = a.offsetLeft - (window.innerWidth > 760 ? 230 : 0);
     titulo(x); pie();
@@ -950,8 +972,9 @@
       else if (h('otra')) return verPista(PLN.suya);
       else if (h('cierra')) return cierraHoja();
       else if (h('mueve')) return cuelga(R.k + +g('mueve'));
-      else if (h('seg')) seguir(g('seg'));
-      else if (h('dejar')) seguir('');
+      else if (h('seg')) guarda(g('seg'));
+      else if (h('solo')) SOLO = apunta('kn_solo_sigo', SOLO.concat(g('solo')));
+      else if (h('ya')) S.ya = g('ya');
       else if (h('res')) S.res = g('res');
       else if (h('pas')) S.pas = true;
       else if (h('mas')) S.mas += 30;

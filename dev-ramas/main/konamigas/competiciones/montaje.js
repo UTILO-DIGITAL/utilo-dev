@@ -468,6 +468,10 @@ window.NUCLEO_MONTAJE = {
      {
       "nombre": "ORIGEN_VISITANTE",
       "tipo": "texto"
+     },
+     {
+      "nombre": "ARBITRO",
+      "tipo": "texto"
      }
     ],
     "restricciones": {}

@@ -752,6 +752,7 @@ window.NUCLEO_MONTAJE = {
   "staff": [
    "STAFF",
    "STAFF_NOMBRES",
+   "PARTIDOS_PUBLICOS",
    "PERSONAS_AJUSTES",
    "ECONOMIA_SALDOS",
    "ECONOMIA_PENDIENTE",
@@ -5098,6 +5099,10 @@ window.NUCLEO_MONTAJE = {
      },
      {
       "nombre": "ORIGEN_VISITANTE",
+      "tipo": "texto"
+     },
+     {
+      "nombre": "ARBITRO",
       "tipo": "texto"
      }
     ],

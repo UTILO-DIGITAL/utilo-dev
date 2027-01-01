@@ -8,7 +8,8 @@
  *   2. Se piden a Auth los detalles (GET /auth/v1/oauth/authorizations/<id>): quién pide entrar y adónde vuelve. Si ya lo
  *      había permitido, Auth da directamente la vuelta y se va.
  *   3. «Permitir» o «No permitir» (POST …/consent con { action }) y Auth da la dirección de vuelta a Claude.
- * Si quien pide entrar no vuelve a claude.ai, se avisa en ocre: «esto no es Claude».
+ * Si quien pide entrar no vuelve a claude.ai, no se puede permitir (T1204): cualquiera puede registrarse en el OAuth con el
+ * nombre «Claude» y mandarle a Marta su enlace. Solo queda «No permitir».
  */
 (function () {
   'use strict';
@@ -92,11 +93,13 @@
   /* ---------- permitir ---------- */
 
   function esClaude(u) {
-    try { var h = new URL(u).hostname; return h === 'claude.ai' || /\.claude\.ai$/.test(h) || h === 'claude.com' || /\.claude\.com$/.test(h) || h === 'localhost' && UG.entorno === 'local'; }
+    try { var x = new URL(u), h = x.hostname; if (x.protocol !== 'https:' && h !== 'localhost') return false; return h === 'claude.ai' || /\.claude\.ai$/.test(h) || h === 'claude.com' || /\.claude\.com$/.test(h) || h === 'localhost' && UG.entorno === 'local'; }
     catch (e) { return false; }
   }
 
   function detalles() {
+    // T1204: metida en otra página no se pinta «Permitir»: no se sabría qué se está tocando.
+    if (window.top !== window.self) { error('Abre esta página sola, en su pestaña.'); return Promise.resolve(); }
     pintar('<p class="cc-nota">Cargando…</p>');
     return auth('GET', '').then(function (d) {
       if (d.redirect_url && !d.authorization_id) { irA(d.redirect_url, 'Ya lo habías permitido.'); return; }
@@ -104,15 +107,24 @@
       var vuelta = d.redirect_uri || (d.client && d.client.redirect_uris && d.client.redirect_uris[0]) || '';
       var host = ''; try { host = new URL(vuelta).hostname; } catch (e) {}
       var yo = (d.user && d.user.email) || UG.correo();
+      if (!esClaude(vuelta)) {
+        pintar('<h1>Esto no es Claude</h1>' +
+          '<p class="cc-ojo"><strong>' + texto(cliente) + '</strong> pide usar tu app de Telas, pero no vuelve a Claude, sino a <strong>' + texto(host || 'otro sitio') + '</strong>. No se puede permitir.</p>' +
+          '<p>Si no lo has pedido tú, cierra esta página y avisa a Utilo.</p>' +
+          '<div class="cc-botones"><button class="cc-boton" type="button" id="cc-no">No permitir</button></div>');
+        document.getElementById('cc-no').onclick = function () { decidir('deny', this); };
+        return;
+      }
       pintar('<h1>¿Dejas que ' + texto(cliente) + ' use tu app de Telas?</h1>' +
-        (esClaude(vuelta) ? '' : '<p class="cc-ojo"><strong>Ojo: esto no vuelve a Claude</strong>, sino a ' + texto(host || 'otro sitio') + '. Si no lo has pedido tú, no lo permitas.</p>') +
         '<p><strong>' + texto(cliente) + '</strong> entrará como <strong>' + texto(yo) + '</strong> y podrá:</p>' +
         '<ul><li>Leer lo que tú ves en la app.</li>' +
         '<li>Cuando se lo pidas, dar de alta y cambiar marcas, proveedores, telas, seguimiento, ferias, documentos y referentes.</li></ul>' +
         '<p class="cc-nota">No borra nada ni toca Economía, Pedidos ni Ajustes. Lo que escriba queda apuntado con «(Claude)». Puedes quitarle el permiso cuando quieras desde Claude (Ajustes › Conectores).</p>' +
         '<div class="cc-botones"><button class="cc-boton cc-si" type="button" id="cc-si">Permitir</button><button class="cc-boton" type="button" id="cc-no">No permitir</button></div>' +
         '<p class="cc-nota" style="margin-top:16px">¿No eres ' + texto(yo) + '? <button class="cc-enlace" type="button" id="cc-salir">Entrar con otra cuenta</button></p>');
-      document.getElementById('cc-si').onclick = function () { decidir('approve', this); };
+      var si = document.getElementById('cc-si');
+      si.disabled = true; setTimeout(function () { si.disabled = false; }, 1000); // un doble clic dado en otra ventana no permite nada
+      si.onclick = function () { decidir('approve', this); };
       document.getElementById('cc-no').onclick = function () { decidir('deny', this); };
       document.getElementById('cc-salir').onclick = function () { UG.salir(); entrar(''); };
     }, fallo);

@@ -65,7 +65,8 @@
    * («color:» al quitarlo); «suyas:1», que está viendo las que le han gustado. En «ahora», color, dibujo y suyas solo si los hay.
    */
   function resumir(eventos, ahora) {
-    var por = {}, orden = [], tecnica = 'Todas', busca = '', abierta = null, unido = false, filtros = {}, busquedas = {}, otros = {}, marcadas = [];
+    // T1204: sin prototipo, que la tela y el texto los manda el iPad («__proto__» dejaba el panel sin poder acabar).
+    var por = Object.create(null), orden = [], tecnica = 'Todas', busca = '', abierta = null, unido = false, filtros = Object.create(null), busquedas = Object.create(null), otros = {}, marcadas = [];
     function de(id) { if (!por[id]) { por[id] = { tela: id, puntos: 0, segundos: 0, visitas: 0, colores: 0, marta: false }; orden.push(id); } return por[id]; }
     /** T1173 · «sigue»: ha vuelto a ella tras una propuesta de Marta; suma el rato, pero no es otra vuelta suya. */
     function vez(id, s, sigue) { if (s >= MINIMO) { var x = de(id); x.segundos += s; if (!sigue || !x.visitas) x.visitas++; } }

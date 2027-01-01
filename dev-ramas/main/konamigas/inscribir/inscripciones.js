@@ -537,11 +537,8 @@
     });
     return [].concat.apply([], ORDEN.map(function (g) { return xs.filter(function (x) { return x.g === g; }); }));
   }
-  /** El grupo que se ve: el tocado; si no, amigas si tiene sitio; si no, el primero que lo tenga. */
-  function grupoVisto(gs) {
-    function primero(f) { return gs.filter(f)[0]; }
-    return primero(function (g) { return g.id === elec.g; }) || primero(function (g) { return g.g === 'amigas' && !llena(g.c); }) || primero(function (g) { return !llena(g.c); }) || gs[0];
-  }
+  /** El grupo que se ve: el tocado. Al abrir, ninguno (T1210): lo elige ella y la página la lleva al paso siguiente. */
+  function grupoVisto(gs) { return gs.filter(function (g) { return g.id === elec.g; })[0] || null; }
 
   function fichaNoche(n, sola) {
     var si = elec.dias.indexOf(n.d) >= 0, P = 'portada.', est;
@@ -561,7 +558,7 @@
     (corta(c) ? [] : c.opciones || []).forEach(function (o) { var s = o.split(' · ')[1]; s = s && sedeTxt(s); if (s && sedes.indexOf(s) < 0) sedes.push(s); });
     var fechas = !c.inicio ? '' : corta(c) ? fechasCorta(c) : t('detalle.del', { A: fechaLarga(c.inicio), B: c.fin ? fechaLarga(c.fin) : '…' });
     var hay = conSitio(ns).length;
-    return '<h2>' + esc(t(P + pide[0], V)) + '</h2><p class="ins-para">' + esc(t(P + pide[1], V)) + '</p>' +
+    return '<h2 id="ins-paso" tabindex="-1">' + esc(t(P + pide[0], V)) + '</h2><p class="ins-para">' + esc(t(P + (llena(c) ? 'llenaPara' : pide[1]), V)) + '</p>' +
       '<p class="ins-que">' + (g.para ? '<span>' + esc(g.para) + '</span> ' : '') + '<small>' + esc(precioTxt(c)) + '</small></p>' +
       (ns.length ? '<div class="ins-noches' + (sola ? ' una' : '') + '" style="--k:' + ns.map(function (n) { return n.est === 'completo' && hay ? '.7fr' : '1fr'; }).join(' ') + '">' + ns.map(function (n) { return fichaNoche(n, sola); }).join('') + '</div>' : '') +
       '<p class="ins-fechas">' + esc([fechas && fechas + '.', sedes.length ? t(P + 'seJuega', { S: sedes.length > 1 ? sedes.slice(0, -1).join(', ') + ' ' + t('general.y') + ' ' + sedes[sedes.length - 1] : sedes[0] }) : '',
@@ -569,7 +566,7 @@
   }
   function solaHtml() {
     var cs = datos.competiciones || [], q = 'f=jugadora&sin=1' + (cs.length === 1 ? '&c=' + encodeURIComponent(cs[0].id) : '');
-    return '<h2>' + esc(t('portada.solaCorto')) + '</h2><p class="ins-para">' + esc(t('portada.solaPara')) + '</p><div class="ins-solas">' +
+    return '<h2 id="ins-paso" tabindex="-1">' + esc(t('portada.solaCorto')) + '</h2><p class="ins-para">' + esc(t('portada.solaPara')) + '</p><div class="ins-solas">' +
       boton('?' + q, t('portada.solaBoton'), 'lima', ' data-ir="' + esc(q) + '"') + boton('?f=banco', t('portada.solaBanco'), 'linea', ' data-ir="f=banco"') + '</div>';
   }
   /** Las que aún no abren (COMPETICIONES.INSCRIPCION_DESDE en el futuro), con su día. */
@@ -595,11 +592,15 @@
       elec.dias = ns.map(function (n) { return n.d; }).filter(function (d) { return elec.dias.indexOf(d) >= 0; }); // en orden, y solo las que siguen
       if (u && !elec.dias.length && (ns.length === 1 || !elec.quitada)) { elec.dias = [u]; elec.ya = elec.ya || u; }
     }
-    caja.innerHTML = '<h2 id="ins-quien">' + esc(t('portada.quien')) + '</h2><div class="ins-quienes" role="group" aria-labelledby="ins-quien">' + gs.map(function (x) {
-      var no = llena(x.c);
-      return '<button type="button" id="ins-g-' + esc(x.id) + '" data-grupo="' + esc(x.id) + '"' + (elec.ya === x.id ? ' class="ya"' : '') + ' aria-pressed="' + (x === g) + '"><span class="ins-dn">' + esc(x.txt) + TRAZO + '</span><small' + (no ? '' : ' class="hay"') + '>' + esc(t(no ? 'portada.completo' : 'portada.hayPlazas')) + '</small></button>';
-    }).join('') + '<button type="button" id="ins-g-' + SOLA + '" data-grupo="' + SOLA + '"' + (elec.ya === SOLA ? ' class="ya"' : '') + ' aria-pressed="' + sola + '"><span class="ins-dn">' + esc(t('portada.sola')) + TRAZO + '</span><small class="hay">' + esc(t('portada.solaCorto')) + '</small></button></div>' +
-      '<div class="ins-parte">' + (sola ? solaHtml() : nochesHtml(g)) + '</div>' + proximas();
+    var boton1 = function (id, txt, nota, lleno) {
+      return '<button type="button" id="ins-g-' + esc(id) + '" data-grupo="' + esc(id) + '"' + (elec.ya === id ? ' class="ya"' : '') + ' aria-pressed="' + (elec.g === id) + '"><span class="ins-dn">' + esc(txt) + (lleno ? '' : TRAZO) + '</span><small>' + esc(nota) + '</small></button>';
+    };
+    // Lo que se puede llenar, grande; lo completo, en una línea y con su lista de espera (T1210).
+    var llenas = gs.filter(function (x) { return llena(x.c); });
+    caja.innerHTML = '<h2 id="ins-quien">' + esc(t('portada.quien')) + '</h2><div class="ins-quienes" role="group" aria-labelledby="ins-quien">' +
+      gs.filter(function (x) { return !llena(x.c); }).map(function (x) { return boton1(x.id, x.txt, t('portada.hayPlazas')); }).join('') + boton1(SOLA, t('portada.sola'), t('portada.solaCorto')) + '</div>' +
+      (llenas.length ? '<div class="ins-llenas" role="group" aria-labelledby="ins-llenas"><h3 id="ins-llenas">' + esc(t('portada.llenas')) + '</h3>' + llenas.map(function (x) { return boton1(x.id, x.txt, t('portada.espera'), true); }).join('') + '</div>' : '') +
+      (sola || g ? '<div class="ins-parte">' + (sola ? solaHtml() : nochesHtml(g)) + '</div>' : '') + proximas();
     var lleva = g && (elec.dias.length || !nochesDe(g.c).length);
     barra.hidden = !lleva;
     barra.innerHTML = lleva ? barraHtml(g) : '';
@@ -621,15 +622,25 @@
     var g = b.getAttribute('data-grupo'), d = b.getAttribute('data-noche');
     if (g) { elec = { g: g, dias: [], ya: g }; }
     else {
-      var gs = gruposDe(datos.competiciones || []), visto = grupoVisto(gs), estaba = elec.dias.indexOf(d) >= 0;
-      elec.g = visto.id;
+      var estaba = elec.dias.indexOf(d) >= 0;
       elec.dias = estaba ? elec.dias.filter(function (x) { return x !== d; }) : elec.dias.concat(d);
       elec.quitada = estaba;
       elec.ya = estaba ? '' : d;
     }
     pintarNoches();
+    if (g) return alPaso(!ev.detail);
     if (!ev.detail) { var x = document.getElementById(b.id); if (x) x.focus({ preventScroll: true }); } // con teclado, el foco sigue en lo tocado
   });
+
+  /** Elegido con quién viene, la página baja sola a lo siguiente (T1210); con teclado, el foco también. */
+  function alPaso(teclado) {
+    var h = document.getElementById('ins-paso');
+    if (!h) return;
+    var quieto = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+    var caja = h.parentNode;
+    if (caja && caja.scrollIntoView) caja.scrollIntoView({ behavior: quieto ? 'auto' : 'smooth', block: 'start' });
+    if (teclado) h.focus({ preventScroll: true });
+  }
 
   function pintarPortada() {
     var faq = t('portada.preguntas') || [];
