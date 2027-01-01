@@ -4088,10 +4088,10 @@
    "tarea": "T1210",
    "titulo": "Ordenar equipo y portada en la web de Konamigas",
    "pr": 875,
-   "commit": "d5065c20",
-   "ultimo": "T1210: Pruebas, documentación y retoques: equipo guardado, árbitro en la ficha e Inscripciones",
+   "commit": "ca80857f",
+   "ultimo": "T1210: La prueba C-06 espera a la fila antes de medirla",
    "quien": "Javi Canela",
-   "fecha": "2027-01-01T00:10:14.321Z",
+   "fecha": "2027-01-01T00:33:51.236Z",
    "toca": [
     "konamigas"
    ],
