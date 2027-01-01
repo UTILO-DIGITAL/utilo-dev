@@ -16,8 +16,9 @@
   var D = window.KN_DATOS, TELA = window.KN_TELA, CAB = window.KN_CABECERA, MIO = window.KN_MIO, IR = window.DIRECCIONES || {}, K = window.KANBAN || {};
   var idioma = CAB ? CAB.idioma() : 'es', L = window.KN_TEXTOS[idioma], di = D.di;
   var M = null, m = null, T = null, calc = null;
-  // d: el día ('todo', el calendario entero); l, w y temp: la liga, el día de la semana (0, domingo) y la temporada elegidos; lo demás, lo que se ha desplegado.
-  var S = { d: '', l: '', w: '', temp: '', pas: false, res: '', ya: '', hist: false, mas: 30, mios: false, kopa: '', leidas: {}, todas: 0 };
+  // d: el día ('todo', el calendario entero); l, w y temp: la liga, el día de la semana (0, domingo) y la temporada elegidos; suya: la liga puesta sola a quien juega;
+  // tocado: ya ha cambiado ella la liga, y no se le vuelve a poner; lo demás, lo que se ha desplegado.
+  var S = { d: '', l: '', w: '', temp: '', pas: false, res: '', ya: '', hist: false, mas: 30, mios: false, kopa: '', leidas: {}, todas: 0, suya: '', tocado: false };
   var R = null; // el perchero: { js, k }
 
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return '&#' + c.charCodeAt(0) + ';'; }); }
@@ -171,7 +172,13 @@
       return '<a href="#' + x + '"' + (x === v ? ' aria-current="page"' : '') + '>' + esc(L[x]) + '</a>';
     }).join('') + '</nav></div>';
   }
-  function limpiar() { S.l = ''; S.w = ''; }
+  function limpiar() { S.l = ''; S.w = ''; S.tocado = true; }
+  /** T1245 · A quien ha entrado y juega, su liga ya elegida (con varias, la que antes juega), hasta que la cambie o la quite. Al salir, se quita. */
+  function ponSuya() {
+    if (S.tocado) return;
+    var suyas = MIO.ligas(M);
+    if (!S.suya || suyas.indexOf(S.suya) < 0) S.l = S.suya = suyas[0] || ''; // ya puesta, no salta sola de una a otra
+  }
   function vieja() { return !!M.temporada && !!M.actual && M.temporada.ID !== M.actual.ID; }
   /** Las ligas que se ven con lo elegido; la de tu equipo, la primera. */
   function ligas() {
@@ -842,6 +849,7 @@
   }
   function modelo() {
     M = D.crear({ calc: calc, filas: function (n) { return T.filas(n); }, textos: L, idioma: idioma, hoy: calc.hoy(), temporada: S.temp });
+    ponSuya();
   }
   /** Lo que tenía el foco, para dejarlo donde estaba al volver a pintar. */
   function firma(a) {

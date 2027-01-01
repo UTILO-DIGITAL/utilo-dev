@@ -41,6 +41,17 @@
     out.forEach(function (c) { c.es.sort(function (a, b) { return cuando([a.id]) - cuando([b.id]) || (a.liga ? 0 : 1) - (b.liga ? 0 : 1); }); c.orden = cuando(c.es.map(function (e) { return e.id; })); });
     return out.map(function (c, i) { return { c: c, i: i }; }).sort(function (a, b) { return a.c.orden - b.c.orden || a.i - b.i; }).map(function (x) { return x.c; });
   }
+  /** T1245 · Sus ligas que salen en la web y ya tienen partidos, sin repetir; primero, la que antes juega. */
+  function ligasDe(d, M) {
+    var out = [];
+    clubes(d).forEach(function (c) {
+      c.es.forEach(function (e) {
+        var q = M.equipo(e.id), id = q && M.entradaDe(q.ID_LIGA), x = id && M.ligas.filter(function (l) { return l.id === id; })[0];
+        if (x && out.indexOf(id) < 0 && M.partidosLigas([x]).length) out.push(id);
+      });
+    });
+    return out;
+  }
   /** Los otros partidos suyos que se pisan con este. */
   function choca(d, p) { return ((p.asistencia && p.asistencia.a_la_vez) || []).map(function (id) { return partidoDe(d, id); }).filter(Boolean); }
   /** Sus próximos por fecha, sin repetir, en grupos: los que se pisan, juntos. [[p], [p, q]] */
@@ -261,7 +272,7 @@
     return di(Y.rec, { DIA: dia(p.fecha, M, L), HORA: p.hora || '--:--', X: p.rival_nombre }) + (sin.length ? ' ' + di(Y.recSin, { N: sin.length, Q: lista(sin, L), URL: url }) : '');
   }
 
-  var API = { clubes: clubes, choca: choca, grupos: grupos, cuantas: cuantas, htmlVas: htmlVas, htmlQuien: htmlQuien, htmlQuienVa: htmlQuienVa, htmlCapitana: htmlCapitana, comoPagar: comoPagar, htmlPerfil: htmlPerfil, htmlMisEquipos: htmlMisEquipos, htmlDentro: htmlDentro,
+  var API = { clubes: clubes, ligasDe: ligasDe, choca: choca, grupos: grupos, cuantas: cuantas, htmlVas: htmlVas, htmlQuien: htmlQuien, htmlQuienVa: htmlQuienVa, htmlCapitana: htmlCapitana, comoPagar: comoPagar, htmlPerfil: htmlPerfil, htmlMisEquipos: htmlMisEquipos, htmlDentro: htmlDentro,
     htmlSinWeb: htmlSinWeb, htmlSinEquipo: htmlSinEquipo, htmlFallo: htmlFallo, htmlEspera: htmlEspera, recordatorio: recordatorio, queFalta: function (f, L) { return queFalta(f, L); } };
   if (nodo) { module.exports = API; return; }
 
@@ -333,6 +344,7 @@
   API.otra = function () { X.estado = 'pidiendo'; leer(true); };
   /** Lo suyo, solo mientras la sesión sigue abierta: se mira cada vez que se pinta. */
   API.d = function () { if (X.d && !dentro()) olvidar(); return X.d; };
+  API.ligas = function (M) { var d = API.d(); return d ? ligasDe(d, M) : []; };
   API.estado = function () { return X.estado; };
   API.dentro = dentro;
   /** Voy (o No puedo) en unos partidos; pintar: al momento. */
