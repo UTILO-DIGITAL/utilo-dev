@@ -227,6 +227,12 @@ a.nom { min-height: 44px; text-decoration: none; }
 .ficha .tit, .ficha .pars { max-width: 680px; margin-inline: auto; }
 .filas .fic { display: grid; grid-template-columns: 52px minmax(0, 1fr) 16px; gap: 12px; align-items: center; width: 100%; max-width: 680px; min-height: 62px; margin: 0 auto; padding: 8px 0; border: 0; border-radius: 0; background: none; line-height: 1.35; text-align: left; text-decoration: none; }
 .filas .fic + .fic { border-top: 1px solid var(--linea); }
+/* T1216 · el calendario: toda la fila lo abre, menos «Cambiar» */
+.filas .cal-f { position: relative; grid-template-columns: 52px minmax(0, 1fr) auto; }
+.cal-va { padding: 0; border: 0; background: none; font: inherit; color: inherit; text-align: left; text-decoration: none; }
+.cal-va::after { content: ""; position: absolute; inset: 0; }
+.cal-f .lnk { position: relative; z-index: 1; padding-inline: 8px; margin-right: -8px; }
+.hoja.calendario .lnk { margin-top: 8px; }
 .filas .aviso { max-width: 680px; margin: 0 auto; padding: 0 0 12px 64px; font-size: var(--t1); }
 .cua { display: flex; justify-content: center; align-items: center; height: 46px; border-radius: var(--radio); background: var(--color-tarjeta-cab); }
 .cua.sin { background: none; }

@@ -106,6 +106,7 @@
       aviso: aviso,
       ponerTitulo: function (t) { var h = $('pub-titulo'); if (h && !C.palabra) h.textContent = t; },
       abierta: function () { return true; },
+      servidor: String(P.url).replace(/\/$/, '') + '/functions/v1/', // T1216 · las funciones del servidor que se pueden abrir sin entrar
       enDirecto: null
     };
     if (PROPIA) PROPIA.abrir($('pub'), ctx, DEF); else DEF.abrir($('pub'), ctx);

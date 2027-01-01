@@ -31,6 +31,7 @@
 
   // T1210 · Guardar un equipo no es jugar en él. Sin entrar, en este móvil (kn_guardados; el de antes, kn_mio, es el primero);
   // con la sesión, en su cuenta (MIO.sigue). SOLO: los que ha dicho que solo sigue, para no volver a preguntarle si juega en ellos.
+  var SERVIDOR = ''; // T1216 · las funciones del servidor que se abren sin entrar (ctx.servidor)
   function lee(k) { try { var x = JSON.parse(localStorage.getItem(k)); return Array.isArray(x) ? x.map(String) : []; } catch (e) { return []; } }
   function apunta(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* sin guardar */ } return v; }
   var SOLO = lee('kn_solo_sigo'), GUA = lee('kn_guardados');
@@ -453,7 +454,7 @@
     var ya = !fut.length || (S.ya === id && u.length > 0), n = S.res === id ? u.length : 5;
     var b = function (k, t) { return '<button type="button" data-ya="' + k + '" aria-pressed="' + (ya === !!k) + '">' + esc(t) + '</button>'; };
     return panel(di(L.losPartidos, { X: M.nombre(id) }), !fut.length && !u.length ? nada(L.sinJugados) : (fut.length && u.length ? '<div class="cuales" role="group">' + b('', L.siguientes) + b(id, L.yaJugados) + '</div>' : '') +
-      pars((ya ? u.slice(0, n) : fut).map(propia)) + (!ya ? '<button type="button" class="lnk" data-ics="' + esc(id) + '">' + esc(L.aMovil) + '</button>' : u.length > n ? '<button type="button" class="lnk" data-res="' + esc(id) + '">' + esc(di(L.verResultados, { N: u.length })) + '</button>' : ''), '', 'delequipo');
+      pars((ya ? u.slice(0, n) : fut).map(propia)) + (!ya ? calEquipo(ids, fut) : u.length > n ? '<button type="button" class="lnk" data-res="' + esc(id) + '">' + esc(di(L.verResultados, { N: u.length })) + '</button>' : ''), '', 'delequipo');
   }
   V.equipo = function (id, ij) {
     var e = M.equipo(id), l = e && M.liga(e.ID_LIGA);
@@ -666,7 +667,7 @@
     if (h) { h.close(); h.remove(); }
   }
   function cierraHoja() {
-    if (HOJA && HOJA.classList.contains('ligas')) { quitaHoja(); var b = $('[data-ligas]'); if (b) b.focus({ preventScroll: true }); return; }
+    if (HOJA && /ligas|calendario/.test(HOJA.className)) { var de = HOJA.classList.contains('ligas') ? '[data-ligas]' : '.cal-f button, .cal-f a'; quitaHoja(); var b = $(de); if (b) b.focus({ preventScroll: true }); return; }
     if (atras) { atras = false; history.back(); return; }
     history.replaceState(null, '', '#partido-' + vista().id);
     quitaHoja();
@@ -711,7 +712,7 @@
     var pista = fut && window.KN_PLANO ? M.pista(p) : '', lugar = i && i.nombre || '', fila1 = pista ? '<a class="fic" href="#partido-' + esc(p.ID) + '-pista"><span class="cua">' + mapita(pista) + '</span><span>' + esc(L.pistaYLlegar) : fut && i && i.mapa ? '<a class="fic" href="' + esc(i.mapa) + '" target="_blank" rel="noopener"><span class="cua">' + ico('ir') + '</span><span>' + esc(L.comoLlegar) : '';
     var donde = [fut || p.ESTADO === 'Libre' ? '' : M.campo(p), fila1 ? '' : lugar].filter(Boolean).join(', ');
     var arb = String(p.ARBITRO || ''); // T1210 · su nombre, solo aquí
-    var filas = (arb ? '<div class="fic"><span class="cua">' + ico('sil') + '</span><span><small>' + esc(fut ? L.arbitra : L.arbitro) + '</small>' + esc(arb) + '</span></div>' : '') + (fila1 ? fila1 + '<small>' + esc(lugar) + '</small></span>' + ico('sig', 'p') + '</a>' : '') + (fut && p.HORA ? '<button type="button" class="fic" data-ics-p="' + esc(p.ID) + '"><span class="cua">' + ico('cal') + '</span><span>' + esc(L.aCalendario) + '</span>' + ico('sig', 'p') + '</button>' : '');
+    var filas = (arb ? '<div class="fic"><span class="cua">' + ico('sil') + '</span><span><small>' + esc(fut ? L.arbitra : L.arbitro) + '</small>' + esc(arb) + '</span></div>' : '') + (fila1 ? fila1 + '<small>' + esc(lugar) + '</small></span>' + ico('sig', 'p') + '</a>' : '') + (fut && p.HORA ? calPartido(p) : '');
     h = '<div class="volver oscuro"><div class="col"><a href="#partidos">' + ico('atras') + esc(L.partidos) + '</a><a class="cmp" href="#partido-' + esc(p.ID) + '-compartir">' + esc(L.compartir) + ico('comp') + '</a></div></div>' +
       '<section class="heroe sube oscuro"><h1>' + esc(M.largo(p.FECHA)) + '</h1><p>' + esc(M.sinDia(l) + (jor ? ', ' + jor.charAt(0).toLowerCase() + jor.slice(1) : '') + (donde ? '. ' + donde : '')) + '</p></section>' + duelo(p) +
       '<section class="heroe baja oscuro"><div class="col">' + ([av, marcaste(p.ID)].filter(Boolean).map(function (x) { return '<p class="nota">' + esc(x) + '</p>'; }).join('')) + vas(p.ID) + '<a class="btn ac" href="#partido-' + esc(p.ID) + '-compartir">' + ico('comp') + esc(L.compartirPartido) + '</a></div></section>' +
@@ -950,8 +951,44 @@
 
   /* ---------- calendario y compartir ---------- */
 
+  // T1216 · Cada una, en su calendario: Google con el evento escrito o, en el iPhone, el suyo. En el iPhone se pregunta una vez; en
+  // los demás es Google mientras no diga otra cosa. Se recuerda en este dispositivo (kn_calendario). Los de un equipo, juntos, solo en el
+  // iPhone y suscritos: si un partido cambia, cambia solo. Google tarda un día en enterarse, así que ahí van de uno en uno (Javi).
+  var IPHONE = /iPhone|iPad|iPod/.test(navigator.userAgent || '') || (/Macintosh/.test(navigator.userAgent || '') && navigator.maxTouchPoints > 1);
+  function miCalendario() {
+    var c = '';
+    try { c = localStorage.getItem('kn_calendario') || ''; } catch (e) { /* sin guardar */ }
+    return c === 'google' || c === 'otro' || (c === 'iphone' && IPHONE) ? c : IPHONE ? '' : 'google';
+  }
+  function dirCalendario(q) { return SERVIDOR + 'calendario?' + q + (idioma === 'es' ? '' : '&i=' + idioma); }
+  /** El enlace (o el botón) que lo añade al calendario c; dentro, lo que se lee. */
+  function calAbre(p, c, clase, dentro) {
+    var id = esc(p.ID);
+    if (c === 'google' || (c === 'iphone' && SERVIDOR)) return '<a class="' + clase + '" data-cal="' + c + '" href="' + esc(c === 'google' ? D.google(M, p, direccion(p)) : dirCalendario('partido=' + encodeURIComponent(p.ID))) + '"' + (c === 'google' ? ' target="_blank" rel="noopener"' : '') + '>' + dentro + '</a>';
+    return '<button type="button" class="' + clase + '" ' + (c ? 'data-ics-p' : 'data-cal-elige') + '="' + id + '">' + dentro + '</button>';
+  }
+  function calPartido(p) {
+    var c = miCalendario();
+    return '<div class="fic cal-f"><span class="cua">' + ico('cal') + '</span>' + calAbre(p, c, 'cal-va', esc(L.aCalendario) + (c ? '<small>' + esc({ google: 'Google Calendar', iphone: L.delIphone, otro: L.archivo }[c]) + '</small>' : '')) +
+      (c ? '<button type="button" class="lnk" data-cal-elige="' + esc(p.ID) + '" aria-label="' + esc(L.cambiarCalendario) + '">' + esc(L.cambiar) + '</button>' : ico('sig', 'p')) + '</div>';
+  }
+  function calEquipo(ids, fut) {
+    if (!fut.some(function (p) { return p.HORA; })) return '';
+    if (!IPHONE || !SERVIDOR) return '<p class="ej">' + esc(L.tocaUno) + '</p>';
+    return '<a class="btn ancho" href="' + esc(dirCalendario('equipo=' + ids.map(encodeURIComponent).join(',')).replace(/^https?:/, 'webcal:')) + '">' + esc(L.aMovil) + '</a><p class="ej">' + esc(L.aMovilNota) + '</p>';
+  }
+  function eligeCalendario(p) {
+    quitaHoja();
+    dialogo('calendario', [L.queCalendario, '<p>' + esc(L.loRecordamos) + '</p>' + calAbre(p, 'google', 'btn', 'Google Calendar') + (IPHONE && SERVIDOR ? calAbre(p, 'iphone', 'btn', esc(L.delIphone)) : '') + calAbre(p, 'otro', 'lnk', esc(L.otroCalendario))]);
+  }
+  /** Elegido en la hoja o usado: se recuerda. La página se repinta después, para no quitar el enlace mientras se abre. */
+  function usaCalendario(c) {
+    try { localStorage.setItem('kn_calendario', c); } catch (e) { /* sin guardar */ }
+    if (HOJA && HOJA.classList.contains('calendario')) setTimeout(function () { cierraHoja(); pinta(true); }, 0);
+  }
+
   function bajar(ps, nombre) {
-    var u = URL.createObjectURL(new Blob([D.ics(M, ps)], { type: 'text/calendar;charset=utf-8' })), a = document.createElement('a');
+    var u = URL.createObjectURL(new Blob([D.ics(M, ps, 0, direccion)], { type: 'text/calendar;charset=utf-8' })), a = document.createElement('a');
     a.href = u; a.download = D.llano(nombre).replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') + '.ics';
     document.body.appendChild(a); a.click(); a.remove();
     setTimeout(function () { URL.revokeObjectURL(u); }, 60000);
@@ -988,6 +1025,7 @@
       var b = ev.target.closest('button, a');
       if (!b) return;
       if (b.hasAttribute('data-wa')) { if (mandaWa(b)) ev.preventDefault(); return; }
+      if (b.hasAttribute('data-cal')) return usaCalendario(b.getAttribute('data-cal'));
       if (b.hasAttribute('data-mi-temporada')) MIO.temporada(b.getAttribute('data-mi-temporada'));
       if (b.tagName === 'A') { if (/^#/.test(b.getAttribute('href') || '')) { alturas[location.hash] = window.scrollY; pulsado = true; if (b.getAttribute('href') === location.hash) { pulsado = false; pinta(); window.scrollTo(0, 0); } } return; }
       var g = function (k) { return b.getAttribute('data-' + k); }, h = function (k) { return b.hasAttribute('data-' + k); };
@@ -999,6 +1037,7 @@
       if (h('cl')) { limpiar(); S.l = g('cl'); S.kopa = g('kopa') || ''; S.temp = String(M.liga(S.l).comp.ID_TEMPORADA) === String(M.actual.ID) ? '' : String(M.liga(S.l).comp.ID_TEMPORADA); modelo(); if (vista().v === 'clasificacion') { pinta(true); window.scrollTo(0, 0); } else { alturas[location.hash] = window.scrollY; pulsado = true; location.hash = 'clasificacion'; } return; }
       if (h('his')) { history.replaceState(null, '', g('his')); return pinta(true); }
       if (h('his-comparte') || h('his-baja') || h('his-enlace')) return comparteHis(b, HP || vista());
+      if (h('cal-elige')) return eligeCalendario(M.partido(g('cal-elige')));
       if (h('ligas')) return abreLigas();
       if (h('l')) { limpiar(); S.l = g('l'); return elegido(); }
       if (h('w')) { limpiar(); S.w = g('w'); S.d = ''; return elegido(); }
@@ -1023,8 +1062,7 @@
       else if (h('mios-todos')) S.mios = true;
       else if (h('hist')) S.hist = !S.hist;
       else if (h('d')) { S.d = g('d'); S.pas = false; }
-      else if (h('ics')) { bajar(M.partidosDe(deUno(g('ics'))).filter(M.porJugar), M.nombre(g('ics'))); return decir(b, L.bajado); }
-      else if (h('ics-p')) { var p = M.partido(g('ics-p')); bajar([p], M.nombreLado(p, 'l') + ' ' + M.nombreLado(p, 'v')); return decir(b, L.bajado); }
+      else if (h('ics-p')) { var p = M.partido(g('ics-p')); bajar([p], M.nombreLado(p, 'l') + ' ' + M.nombreLado(p, 'v')); usaCalendario('otro'); return setTimeout(function () { var f = $('.cal-f'); if (f) decir(f, L.bajado); }, 0); }
       else if (h('copia')) return copiar(b, M.partido(g('copia')));
       else return;
       pinta(true);
@@ -1102,7 +1140,7 @@
     history.replaceState(null, '', x.tema === 'clasificacion' ? '#clasificacion' : '#partidos');
   }
   function abrir(el, ctx, def) {
-    m = el; T = ctx.tablas; calc = def.calc;
+    m = el; T = ctx.tablas; calc = def.calc; SERVIDOR = ctx.servidor || '';
     var u = new URL(location.href), p = u.searchParams.get('partido');
     if (p && !location.hash) history.replaceState(null, '', u.pathname + '#partido-' + encodeURIComponent(p));
     var leer = function () {

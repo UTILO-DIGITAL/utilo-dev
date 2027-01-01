@@ -6,6 +6,7 @@
  *
  *   KN_DATOS.crear({ calc, filas (nombre → filas), textos (los de un idioma), idioma, hoy, temporada })   el modelo, sin tocar el DOM.
  *   KN_DATOS.buscar(M, texto)                                                             { equipos, jugadoras }, sin tildes.
+ *   KN_DATOS.google(M, partido, direccion)                                                la dirección de Google Calendar con el evento ya escrito (T1216).
  *   KN_DATOS.ics(M, partidos, ahora)                                                      los partidos para el calendario del móvil.
  */
 (function (raiz) {
@@ -395,7 +396,17 @@
     var r = t - ver(t - ver(t));
     return new Date(r + (mas || 0) * 60000).toISOString().replace(/[-:]|\.\d+/g, '');
   }
-  function ics(M, ps, ahora) {
+  /** Qué es, dónde y a qué hora: lo mismo en Google y en el archivo. El enlace y el aviso, porque un evento suelto no se mueve solo. */
+  function evento(M, p, url) {
+    var i = M.instalacion(p), l = M.liga(p.ID_LIGA);
+    return { titulo: M.nombreLado(p, 'l') + ' - ' + M.nombreLado(p, 'v'), sitio: [M.campo(p), i && i.nombre, i && i.direccion].filter(Boolean).join(', '),
+      texto: [[l && l.nombre, M.jornada(p)].filter(Boolean).join(', '), url ? M.L.eventoSuelto + ' ' + url : ''].filter(Boolean).join('\n'), de: utc(p.FECHA, p.HORA), a: utc(p.FECHA, p.HORA, M.minutos(p)) };
+  }
+  function google(M, p, url) {
+    var e = evento(M, p, url), q = { action: 'TEMPLATE', text: e.titulo, dates: e.de + '/' + e.a, location: e.sitio, details: e.texto };
+    return 'https://calendar.google.com/calendar/render?' + Object.keys(q).map(function (k) { return k + '=' + encodeURIComponent(q[k]); }).join('&');
+  }
+  function ics(M, ps, ahora, urlDe) {
     var e = function (s) { return String(s).replace(/([\\;,])/g, '\\$1').replace(/\r?\n/g, '\\n'); };
     var bytes = function (c) { var k = c.codePointAt(0); return k < 128 ? 1 : k < 2048 ? 2 : k < 65536 ? 3 : 4; };
     // Las líneas de un .ics no pasan de 75 bytes: se parten, sin partir una letra.
@@ -403,15 +414,14 @@
     var sello = new Date(ahora || Date.now()).toISOString().replace(/[-:]|\.\d+/g, '');
     var ls = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Konamigas//Ligas//ES', 'CALSCALE:GREGORIAN'];
     ps.filter(function (p) { return p.FECHA && /^\d\d:\d\d/.test(String(p.HORA || '')); }).forEach(function (p) {
-      var i = M.instalacion(p), l = M.liga(p.ID_LIGA);
-      ls.push('BEGIN:VEVENT', 'UID:' + p.ID + '@app.konamigas.com', 'DTSTAMP:' + sello, 'DTSTART:' + utc(p.FECHA, p.HORA), 'DTEND:' + utc(p.FECHA, p.HORA, M.minutos(p)),
-        'SUMMARY:' + e(M.nombreLado(p, 'l') + ' - ' + M.nombreLado(p, 'v')), 'LOCATION:' + e([M.campo(p), i && i.nombre, i && i.direccion].filter(Boolean).join(', ')),
-        'DESCRIPTION:' + e((l ? l.nombre + ', ' : '') + M.jornada(p)), 'END:VEVENT');
+      var v = evento(M, p, urlDe && urlDe(p));
+      ls.push('BEGIN:VEVENT', 'UID:' + p.ID + '@app.konamigas.com', 'DTSTAMP:' + sello, 'DTSTART:' + v.de, 'DTEND:' + v.a,
+        'SUMMARY:' + e(v.titulo), 'LOCATION:' + e(v.sitio), 'DESCRIPTION:' + e(v.texto), 'END:VEVENT');
     });
     return ls.concat('END:VCALENDAR').map(linea).join('\r\n') + '\r\n';
   }
 
-  var API = { crear: crear, buscar: buscar, ics: ics, di: di, ordinal: ordinal, llano: llano, num: num };
+  var API = { crear: crear, buscar: buscar, ics: ics, google: google, di: di, ordinal: ordinal, llano: llano, num: num };
   if (typeof module !== 'undefined' && module.exports) { module.exports = API; return; }
   raiz.KN_DATOS = API;
 })(typeof window !== 'undefined' ? window : null);
