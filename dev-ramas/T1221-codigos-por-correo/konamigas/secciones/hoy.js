@@ -8,11 +8,12 @@
  *   días. Al tocar una fila, a su ficha (Ligas, Equipos, Camisetas, Economía, Tareas; T0864: el paso que toca de cada
  *   competición, a su tarjeta de Temporada). Muchas cosas iguales (las 102
  *   señales sin pagar de una socia), en una fila que lo dice y lleva a su lista.
- * - El árbitro sin partidos esta semana: lo dice y le da el siguiente. Lo que cobra este mes, con «Ver por partido».
+ * - El árbitro sin partidos esta semana: lo dice y le da el siguiente. T1244: lo que se le debe, que lleva a su perfil.
  * - Su caja, hasta que la entrega, y sus tareas (las 5 siguientes, con «Ver todas en Tareas»).
- * - «Tu perfil» (perfil(el, ctx), en el Perfil del marco bajo su nombre): su nivel de árbitro con los tramos de la tarifa,
- *   lo que cobra este mes y por qué, lo que se le debe (con «Pedir el cobro por WhatsApp»), sus pagos, su caja y sus datos
- *   (teléfono y talla, que cambia él).
+ * - «Tu perfil» (perfil(el, ctx), en el Perfil del marco bajo su nombre; T1244, maqueta aprobada por Javi el 01/01/2027): lo que
+ *   se le debe, en grande, con «Pedir el cobro por WhatsApp», y cuatro apartados que se abren dentro: «Partidos y pagos» (lo
+ *   generado partido a partido, qué está sin pagar y qué cubrió cada pago), «Tu caja» (todos los movimientos), «Cuándo puedes»
+ *   (las horas a las que se juega, que se tocan, y los días sueltos que no) y «Tus datos». El detalle lo da hoy_perfil.
  * - Las socias: «Ver lo que ve» otra persona, solo para mirar (su Hoy y su perfil, con una franja que no se pasa por alto). Se
  *   abre desde su ficha de Ajustes › Personas (?s=hoy&como=<persona>, T0863); en Hoy no hay lista para elegir (T0868).
  * - T0875 · A las socias, los premios por entregar: una fila por competición («Kopa di Mondo 2026: 3 premios por entregar»),
@@ -323,27 +324,6 @@
     return r;
   }
 
-  /** Lo que cobra en un mes, por concepto y precio: [{ texto, importe }] y el total; «Partidos pitados: 4 × 18 €». */
-  function cobroMes(c) {
-    var filas = (c && c.filas) || [], por = {}, orden = [];
-    var NOM = { 'Árbitro partido': ['Partido pitado', 'Partidos pitados'], 'Gestor partido': ['Partido gestionado', 'Partidos gestionados'],
-      'Gestor jornada': ['Jornada gestionada', 'Jornadas gestionadas'], 'Multa': ['Parte de una multa', 'Parte de multas'] };
-    filas.forEach(function (f) {
-      var k = f.concepto + '|' + (f.importe == null ? '' : Number(f.importe));
-      if (!por[k]) { por[k] = { concepto: f.concepto, precio: f.importe == null ? null : Number(f.importe), n: 0, importe: 0 }; orden.push(k); }
-      por[k].n++; por[k].importe += Number(f.importe || 0);
-    });
-    var lineas = orden.map(function (k) {
-      var x = por[k], nom = NOM[x.concepto] || [x.concepto, x.concepto];
-      var t = (x.n === 1 ? nom[0] : nom[1]);
-      if (x.concepto === 'Multa') return { texto: t, importe: x.importe, sin: false };
-      if (x.precio == null) return { texto: t + ': ' + x.n + ', sin tarifa todavía', importe: 0, sin: true };
-      return { texto: t + ': ' + x.n + ' × ' + euros(x.precio), importe: x.importe, sin: false };
-    });
-    var pitados = filas.filter(function (f) { return f.concepto === 'Árbitro partido'; }).length;
-    return { lineas: lineas, total: lineas.reduce(function (s, l) { return s + l.importe; }, 0), partidos: filas.filter(function (f) { return f.concepto !== 'Multa'; }).length, pitados: pitados };
-  }
-
   /**
    * Su nivel de árbitro: el tramo en el que cae su próximo partido (los que lleva + 1), y el siguiente.
    * { lleva, nivel, desde, hasta, precio, siguiente: { nivel, desde, precio } | null } o null sin tramos.
@@ -359,13 +339,12 @@
       siguiente: s ? { nivel: s.nivel, desde: Number(s.desde), precio: Number(s.precio) } : null };
   }
 
-  /** «Llevas 4 partidos en Konamigas: el siguiente es de nivel 1, que va del 1 al 20 y se paga a 18 €. Desde el 21, nivel 2 y 20 €.» */
+  /** «Cobras 18 € por partido. Desde el partido 31, nivel 2 y 20 €. Llevas 24.» */
   function porQue(n, como) {
     if (!n || n.nivel == null) return '';
-    var t = (n.lleva ? (como ? 'Lleva ' : 'Llevas ') + plural(n.lleva, 'partido pitado', 'partidos pitados') + ' en Konamigas: el siguiente es de ' : (como ? 'Aún no ha pitado en Konamigas: empieza en el ' : 'Aún no has pitado en Konamigas: empiezas en el ')) +
-      'nivel ' + n.nivel + ', que va ' + (n.hasta == null ? 'desde el ' + n.desde : 'del ' + n.desde + ' al ' + n.hasta) + ' y se paga a ' + euros(n.precio) + '.';
-    if (n.siguiente) t += ' Desde el ' + n.siguiente.desde + ', nivel ' + n.siguiente.nivel + ' y ' + euros(n.siguiente.precio) + '.';
-    return t;
+    return (como ? 'Cobra ' : 'Cobras ') + euros(n.precio) + ' por partido.' +
+      (n.siguiente ? ' Desde el partido ' + n.siguiente.desde + ', nivel ' + n.siguiente.nivel + ' y ' + euros(n.siguiente.precio) + '.' : '') +
+      (n.lleva ? (como ? ' Lleva ' : ' Llevas ') + n.lleva + '.' : (como ? ' Aún no ha pitado ninguno.' : ' Aún no has pitado ninguno.'));
   }
 
   /** «Árbitro de nivel 1 y gestor de Martes, nivel 3»: sus papeles, en una línea. */
@@ -421,7 +400,7 @@
   function htmlFranja(volver) {
     return '<div class="va-franja" role="status"><span>Estás viendo lo que ve <b></b>. No puedes cambiar nada.</span><button type="button" class="u-btn" data-hy-volver>' + texto(volver) + '</button></div>';
   }
-  /** Lo que sale en su menú: Hoy, sus partidos (con el título que tiene para esa persona: Mis partidos o Ligas) y su perfil, si lo tiene. */
+  /** Lo que sale en su menú: Hoy, sus partidos (con el título que tiene para esa persona: Partidos o Ligas) y su perfil, si lo tiene. */
   function vistasDe(d, ligas) {
     return [['hoy', 'Hoy']].concat(ligas ? [['ligas', ligas]] : [], ((d || {}).persona || {}).staff ? [['perfil', 'Su perfil']] : []);
   }
@@ -434,33 +413,93 @@
     }).join('') + '</div></nav>';
   }
 
-  /* ---------- T0301 · «Cuándo puedes» (DISPONIBILIDAD_STAFF) ---------- */
+  /* ---------- T1244 · Lo que ha generado, lo pagado y su caja (hoy_perfil) ---------- */
+
+  /** «6 oct», con el año si no es el de hoy. */
+  function diaMes(iso, hoyI) { var d = deIso(iso), h = deIso(hoyI); return d ? d.getUTCDate() + ' ' + MESES[d.getUTCMonth()].slice(0, 3) + (h && h.getUTCFullYear() !== d.getUTCFullYear() ? ' ' + d.getUTCFullYear() : '') : ''; }
+  /** «12 de noviembre», con el año si no es el de hoy. */
+  function diaLargo(iso, hoyI) { var d = deIso(iso), h = deIso(hoyI); return d ? d.getUTCDate() + ' de ' + MESES[d.getUTCMonth()] + (h && h.getUTCFullYear() !== d.getUTCFullYear() ? ' de ' + d.getUTCFullYear() : '') : ''; }
+  function centimos(n) { return Math.round(Number(n || 0) * 100); }
+  function suma(l, f) { return l.reduce(function (a, x) { return a + centimos(f(x)); }, 0) / 100; }
+  /** Lo generado y lo pagado en total: { generado, pagado, dos (arbitra y gestiona: hay que poder separarlo) }. */
+  function totales(c) {
+    var l = (c && c.lineas) || [], pg = (c && c.pagos) || [];
+    var hay = function (de) { return l.some(function (x) { return x.de === de; }) || pg.some(function (x) { return x.de === de; }); };
+    return { generado: suma(l, function (x) { return x.importe; }), pagado: suma(l, function (x) { return x.pagado; }), dos: hay('Arbitraje') && hay('Gestión') };
+  }
+  /** Una línea en palabras: { titulo: «Arbitrado el 6 oct», detalle: «Las Rayos y Chutazo» }. */
+  function lineaEnClaro(x, hoyI) {
+    if (x.tipo === 'Antes') return { titulo: 'De temporadas anteriores', detalle: x.de === 'Gestión' ? 'Gestión' : 'Arbitraje' };
+    var el = ' el ' + diaMes(x.fecha, hoyI);
+    if (x.tipo === 'Multa') return { titulo: 'Parte de una multa' + el, detalle: x.cruce || '' };
+    if (x.tipo === 'Arbitrado') return { titulo: 'Arbitrado' + el, detalle: x.cruce || x.liga || '' };
+    return { titulo: 'Gestionado' + el, detalle: (x.liga || '') + (x.jornada != null ? (x.liga ? ', jornada ' : 'Jornada ') + Number(x.jornada) : '') + ': ' + plural(Number(x.n), 'partido', 'partidos') };
+  }
+  /** Lo que está sin pagar (o sin tarifa todavía), por meses, lo último arriba: [{ titulo, total, lineas }]. de: '' todo. */
+  function sinPagar(c, de, hoyI) {
+    var r = [], h = deIso(hoyI);
+    ((c && c.lineas) || []).filter(function (x) { return (!de || x.de === de) && (centimos(x.importe) > centimos(x.pagado) || Number(x.sin) > 0); }).forEach(function (x) {
+      var d = deIso(x.fecha), k = d ? mayus(MESES[d.getUTCMonth()]) + (h && h.getUTCFullYear() !== d.getUTCFullYear() ? ' de ' + d.getUTCFullYear() : '') : 'Antes';
+      var u = r[r.length - 1];
+      if (!u || u.titulo !== k) r.push(u = { titulo: k, total: 0, lineas: [] });
+      u.lineas.push(x); u.total = (centimos(u.total) + centimos(x.importe) - centimos(x.pagado)) / 100;
+    });
+    return r;
+  }
+  /**
+   * Los pagos recibidos, el último arriba; el arbitraje y la gestión pagados el mismo día, en uno: [{ fecha, importe, otra,
+   * concepto, sobra, cubre: [{ linea (la línea entera), importe }] }]. sobra: lo que aún no tiene partido.
+   */
+  function pagosEnClaro(c, de) {
+    var por = {}, r = [], ls = {};
+    ((c && c.lineas) || []).forEach(function (x, i) { ls[x.id] = { x: x, i: i }; });
+    ((c && c.pagos) || []).filter(function (p) { return !de || p.de === de; }).forEach(function (p) {
+      var k = (p.fecha || 'antes') + '|' + !!p.otra, u = por[k];
+      if (!u) { u = por[k] = { fecha: p.fecha, importe: 0, otra: !!p.otra, concepto: p.concepto, sobra: 0, cubre: [] }; r.push(u); }
+      u.importe = (centimos(u.importe) + centimos(p.importe)) / 100; u.sobra = (centimos(u.sobra) + centimos(p.sobra)) / 100;
+      (p.cubre || []).forEach(function (q) { if (ls[q.linea]) u.cubre.push({ linea: ls[q.linea].x, importe: Number(q.importe), i: ls[q.linea].i }); });
+    });
+    r.forEach(function (u) { u.cubre.sort(function (a, b) { return a.i - b.i; }); });
+    return r;
+  }
+
+  /** «Cubre del 6 oct al 3 nov»: de qué días es lo que paga. */
+  function queCubre(u, hoyI) {
+    var fs = u.cubre.map(function (q) { return q.linea.fecha; }).filter(Boolean).sort();
+    if (!u.cubre.length) return 'Aún no cubre ningún partido';
+    if (!fs.length) return 'Cubre lo de temporadas anteriores';
+    return fs[0] === fs[fs.length - 1] ? 'Cubre lo del ' + diaMes(fs[0], hoyI) : 'Cubre del ' + diaMes(fs[0], hoyI) + ' al ' + diaMes(fs[fs.length - 1], hoyI);
+  }
+
+  /* ---------- T0301 y T1244 · «Cuándo puedes» (DISPONIBILIDAD_STAFF y STAFF_NO_PUEDE) ---------- */
 
   var SEMANA = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo'];
-  function fechaCorta(iso) { var d = deIso(iso); return d ? d.getUTCDate() + '/' + (d.getUTCMonth() + 1) : ''; }
-  /** Una franja en una línea: «Jueves» y «de 20:00 a 23:30, hasta el 31/1» (con «desde el …» si aún no ha empezado). */
-  function franja(f, hoyIso) {
-    var x = [];
-    x.push('de ' + f.desde + ' a ' + f.hasta + (String(f.hasta) < String(f.desde) ? ' (del día siguiente)' : ''));
-    if (f.fecha_desde && hoyIso && String(f.fecha_desde) > String(hoyIso)) x.push('desde el ' + fechaCorta(f.fecha_desde));
-    if (f.fecha_hasta) x.push((hoyIso && String(f.fecha_hasta) < String(hoyIso) ? 'acabó el ' : 'hasta el ') + fechaCorta(f.fecha_hasta));
-    return { dia: f.dia, detalle: x.join(', '), pasada: !!(f.fecha_hasta && hoyIso && String(f.fecha_hasta) < String(hoyIso)) };
+  /** Su semana en una línea, para la fila del perfil: «Martes y jueves», «A cualquier hora». */
+  function resumenSemana(s) {
+    if (!s || s.siempre) return 'A cualquier hora';
+    var ds = (s.dias || []).filter(function (d) { return d.horas.some(function (x) { return x.si; }); }).map(function (d) { return d.dia.toLowerCase(); });
+    if (!ds.length) return 'Ningún día';
+    return mayus(ds.length > 1 ? ds.slice(0, -1).join(', ') + ' y ' + ds[ds.length - 1] : ds[0]);
   }
-  /** Las franjas, por día de la semana (de lunes a domingo) y hora; las que ya acabaron, al final. */
-  function franjas(l, hoyIso) {
-    return (l || []).map(function (f) { var y = franja(f, hoyIso); y.f = f; return y; }).sort(function (a, b) {
-      return (a.pasada - b.pasada) || (SEMANA.indexOf(a.dia) - SEMANA.indexOf(b.dia)) || String(a.f.desde).localeCompare(String(b.f.desde));
-    });
+  /** Lo que se manda a guardar: [{ dia, horas: ['21:00'] }], con todos los días de la pantalla. */
+  function semanaParaGuardar(s) { return ((s && s.dias) || []).map(function (d) { return { dia: d.dia, horas: d.horas.filter(function (x) { return x.si; }).map(function (x) { return x.hora; }) }; }); }
+  /** Unos días sueltos: «Del 15 al 19 de febrero», «Del 30 de enero al 2 de febrero», «Jueves 4 de marzo». */
+  function diasSueltos(n, hoyI) {
+    var a = deIso(n.desde), b = deIso(n.hasta);
+    if (!a || !b) return '';
+    if (String(n.desde) === String(n.hasta)) return mayus(DIAS_L[a.getUTCDay()]) + ' ' + diaLargo(n.desde, hoyI);
+    var mismo = a.getUTCMonth() === b.getUTCMonth() && a.getUTCFullYear() === b.getUTCFullYear();
+    return 'Del ' + (mismo ? a.getUTCDate() : diaLargo(n.desde, hoyI)) + ' al ' + diaLargo(n.hasta, hoyI);
   }
-  /** Lo que avisa antes de guardar: los partidos que ya pita y quedarían fuera. */
+  /** Lo que avisa antes de guardar: los partidos que ya arbitra y quedarían fuera. { fuerte, resto }. */
   function avisoFuera(l) {
-    if (!l || !l.length) return '';
-    return (l.length === 1 ? 'Pitas 1 partido que queda fuera' : 'Pitas ' + l.length + ' partidos que quedan fuera') + ': ' +
-      l.slice(0, 3).map(function (p) { return p.cruce + ', ' + diaCorto(p.fecha) + (p.hora ? ' a las ' + p.hora : ''); }).join('; ') +
-      (l.length > 3 ? ' y ' + (l.length - 3) + ' más' : '') + '. Si guardas, se avisa a tu gestor para que busque otro árbitro.';
+    if (!l || !l.length) return null;
+    var uno = function (p) { var d = deIso(p.fecha); return 'el ' + DIAS_L[d.getUTCDay()] + ' ' + d.getUTCDate() + ' de ' + MESES[d.getUTCMonth()] + (p.hora ? ' a las ' + hora(p.hora) : ''); };
+    return { fuerte: 'Ya arbitras ' + (l.length === 1 ? uno(l[0]) : plural(l.length, 'partido', 'partidos') + ': ' + l.slice(0, 3).map(uno).join('; ') + (l.length > 3 ? ' y ' + (l.length - 3) + ' más' : '')) + '.',
+      resto: 'Si guardas, avisamos a tu gestor para que busque a otra persona.' };
   }
 
-  var CALC = { htmlFranja: htmlFranja, htmlMenu: htmlMenu, vistasDe: vistasDe, franja: franja, franjas: franjas, avisoFuera: avisoFuera, SEMANA: SEMANA, htmlCompromiso: htmlCompromiso, grupos: grupos, esPrimero: esPrimero, porSeccion: porSeccion, atrasados: atrasados, BLOQUEA: BLOQUEA, fila: fila, cuando: cuando, juntar: juntar, filaSemana: filaSemana, cobroMes: cobroMes, nivel: nivel, porQue: porQue,
+  var CALC = { htmlFranja: htmlFranja, htmlMenu: htmlMenu, vistasDe: vistasDe, avisoFuera: avisoFuera, resumenSemana: resumenSemana, semanaParaGuardar: semanaParaGuardar, diasSueltos: diasSueltos, totales: totales, lineaEnClaro: lineaEnClaro, sinPagar: sinPagar, pagosEnClaro: pagosEnClaro, queCubre: queCubre, diaMes: diaMes, diaLargo: diaLargo, SEMANA: SEMANA, htmlCompromiso: htmlCompromiso, grupos: grupos, esPrimero: esPrimero, porSeccion: porSeccion, atrasados: atrasados, BLOQUEA: BLOQUEA, fila: fila, cuando: cuando, juntar: juntar, filaSemana: filaSemana, nivel: nivel, porQue: porQue,
     papeles: papeles, mensajeCobro: mensajeCobro, enlaceWhatsApp: enlaceWhatsApp, euros: euros, diaCorto: diaCorto, nombreMes: nombreMes, JUNTAR: JUNTAR };
   if (typeof window === 'undefined' || !window.UN) { if (typeof module !== 'undefined') module.exports = CALC; return; }
 
@@ -596,17 +635,12 @@
         '</ul></section>';
     }
     html += gs.filter(function (g) { return g.id !== 'adelante' && g.id !== 'atrasado' && g.id !== 'primero'; }).map(function (g) { return htmlGrupo(g, ves); }).join('');
-    // Lo que cobra este mes (árbitro y gestor): «Diciembre: 4 partidos, 72 €», con «Ver por partido».
-    var cm = cobroMes(d.cobro), mes = mayus(nombreMes(h));
-    if (p.staff && (p.arbitro || (p.gestor && cm.partidos))) { // sin nada este mes, solo al árbitro (la maqueta: «Este mes no has pitado»)
-      html += '<section class="hy-grupo"><h2 class="hy-grupo-t"><span>' + texto(mes) + '</span><span class="hy-cifra">' +
-        (cm.partidos ? texto(plural(cm.partidos, 'partido', 'partidos') + ': ' + euros(cm.total)) : '') + '</span></h2>' +
-        (cm.partidos ? '<details class="hy-caja hy-por"><summary><span>Ver por partido</span><span class="hy-abajo">' + ICO_ABAJO + '</span></summary><ul class="hy-lista">' +
-          ((d.cobro || {}).filas || []).map(function (f) {
-            return '<li><div class="hy-fila"><span class="hy-tx"><b>' + texto(diaCorto(f.fecha)) + ', ' + texto(f.concepto === 'Árbitro partido' ? 'pitado' : f.concepto === 'Multa' ? 'parte de una multa' : 'gestionado') +
-              '</b><span>' + texto(f.detalle || '') + '</span></span><span class="hy-der">' + (f.importe == null ? 'Sin tarifa' : euros(f.importe)) + '</span></div></li>';
-          }).join('') + '</ul></details>' :
-          '<p class="hy-caja hy-nota">Este mes no ' + (como ? 'ha ' : 'has ') + (p.arbitro ? 'pitado' : 'gestionado') + ' ningún partido todavía.</p>') + '</section>';
+    // T1244 · Lo que se le debe, que lleva a su perfil (partido a partido). Sin deuda, no sale.
+    var de = d.deuda || {};
+    if (p.staff && Number(de.debe) > 0) {
+      var deb = '<span class="hy-tx"><b>' + (como ? 'Le' : 'Te') + ' debemos ' + euros(de.debe) + '</b><span>' + (como ? 'Sus' : 'Tus') + ' partidos y pagos</span></span>' + ICO_IR;
+      html += '<section class="hy-grupo"><ul class="hy-lista"><li>' + (como ? '<button type="button" class="hy-fila" data-hy-vista="perfil">' + deb + '</button>' :
+        '<a class="hy-fila" href="?s=perfil" data-sx="PERFIL">' + deb + '</a>') + '</li></ul></section>';
     }
     // Sus tareas (las 5 siguientes) y «Ver todas en Tareas».
     var ta = d.tareas || {}, sig = ta.siguientes || [];
@@ -626,152 +660,135 @@
     return izq && html ? '<div class="hy-cols"><div class="hy-col">' + izq + '</div><div class="hy-col">' + html + '</div></div>' : izq + html;
   }
 
-  /** «Tu perfil» de una persona: sus papeles, lo que cobra y por qué, lo que se le debe, su caja, sus pagos y sus datos. */
-  function htmlPerfil(d, o) {
-    var p = d.persona || {}, st = p.staff;
-    if (!st) return '';
-    var n = nivel(d.nivel), cm = cobroMes(d.cobro), de = d.deuda || {}, html = '';
-    html += '<p class="hy-papeles">' + texto(papeles(d)) + '</p>';
-    html += htmlCuando(d, o);
-    // Lo que cobra este mes.
-    html += '<section class="hy-ap"><h3><span>Lo que ' + (o.como ? 'cobra' : 'cobras') + '</span><small>' + texto(nombreMes(d.hoy)) + '</small></h3>' +
-      (cm.lineas.length ? cm.lineas.map(function (l) { return '<p class="hy-per' + (l.sin ? ' hy-gris' : '') + '"><span>' + texto(l.texto) + '</span><span class="hy-num">' + (l.sin ? '' : euros(l.importe)) + '</span></p>'; }).join('') +
-        '<p class="hy-per hy-total"><span>Total</span><span class="hy-num">' + euros(cm.total) + '</span></p>' :
-        '<p class="hy-per hy-gris"><span>Este mes no ' + (o.como ? 'ha ' : 'has ') + (p.arbitro ? 'pitado' : 'gestionado') + ' ningún partido.</span></p>') + '</section>';
-    // Por qué cobra lo que cobra.
-    if (p.arbitro && n && n.nivel != null) html += '<section class="hy-ap"><h3><span>Por qué ' + euros(n.precio) + ' por partido</span></h3><p class="hy-per hy-texto">' + texto(porQue(n, o.como)) + '</p></section>';
-    // Lo que se le debe (y pedirlo por WhatsApp).
-    if (Number(de.debe) > 0) {
-      html += '<section class="hy-ap"><h3><span>' + (o.como ? 'Le debemos' : 'Te debemos') + '</span></h3>' +
-        (Number(de.debe_arbitraje) > 0 ? '<p class="hy-per"><span>De arbitraje</span><span class="hy-num">' + euros(de.debe_arbitraje) + '</span></p>' : '') +
-        (Number(de.debe_gestion) > 0 ? '<p class="hy-per"><span>De gestión</span><span class="hy-num">' + euros(de.debe_gestion) + '</span></p>' : '') +
-        (Number(de.sin_tarifa) > 0 ? '<p class="hy-per hy-gris"><span>' + texto(plural(Number(de.sin_tarifa), 'partido sin tarifa todavía: no cuenta', 'partidos sin tarifa todavía: no cuentan')) + '</span></p>' : '') +
-        (o.como ? (st.telefono ? '<p class="hy-boton"><a class="u-btn" target="_blank" rel="noopener" href="' + texto(enlaceWhatsApp(mensajeCobro(d, true), st.telefono)) + '">Mandarle el resumen por WhatsApp</a></p>' : '') :
-          '<p class="hy-boton"><a class="u-btn" target="_blank" rel="noopener" href="' + texto(enlaceWhatsApp(mensajeCobro(d, false))) + '">Pedir el cobro por WhatsApp</a></p>') +
-        '</section>';
-    }
-    // T1114 · Lo pagado de más, aparte de lo que se le debe.
-    if (Number(de.de_mas) > 0) {
-      html += '<section class="hy-ap"><h3><span>Pagado de más</span></h3>' +
-        '<p class="hy-per"><span>Se descuenta de lo próximo</span><span class="hy-num">' + euros(de.de_mas) + '</span></p></section>';
-    }
-    // Su caja.
-    var cj = d.caja;
-    if (cj) {
-      var pe = cj.por_entregar || [];
-      html += '<section class="hy-ap"><h3><span>' + (o.como ? 'Su caja' : 'Tu caja') + '</span></h3><p class="hy-per"><span>' +
-        (Number(cj.saldo) > 0 ? texto(plural(pe.length, 'cobro por entregar', 'cobros por entregar')) : 'Nada por entregar') +
-        (cj.ultima_entrega ? '<small>Última entrega el ' + texto(diaCorto(cj.ultima_entrega)) + '</small>' : '') + '</span><span class="hy-num hy-grande">' + euros(cj.saldo) + '</span></p></section>';
-    }
-    // Sus pagos.
-    var pg = d.pagos || [];
-    if (pg.length) {
-      html += '<details class="hy-ap hy-pagos"><summary><h3><span>Pagos recibidos</span><span class="hy-abajo">' + ICO_ABAJO + '</span></h3></summary>' +
-        pg.map(function (x) { return '<p class="hy-per"><span>' + texto(x.concepto) + '<small>' + texto(diaCorto(x.fecha)) + ', ' + texto(String(x.de || '').toLowerCase()) + '</small></span><span class="hy-num">' + euros(x.importe) + '</span></p>'; }).join('') +
-        '</details>';
-    }
-    // Sus datos (los cambia él; mirando como otra, solo se ven).
-    html += '<section class="hy-ap hy-datos"><h3><span>' + (o.como ? 'Sus datos' : 'Tus datos') + '</span>' + (o.como ? '' : '<button type="button" class="u-btn-texto" data-hy-editar>Cambiar tus datos</button>') + '</h3>' +
-      '<p class="hy-per"><span>Teléfono</span><span>' + texto(st.telefono || 'Sin teléfono') + '</span></p>' +
-      '<p class="hy-per"><span>Talla</span><span>' + texto(st.talla || 'Sin talla') + '</span></p>' +
-      (o.como ? '' : '<p class="hy-per hy-gris"><span>Los correos con los que entras, en «Tus correos», más abajo.</span></p>') + '</section>';
-    return html;
+  /* ---------- T1244 · «Tu perfil» y sus apartados ---------- */
+
+  var ICO_ATRAS = '<svg class="hy-ir" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>';
+  function htmlIr(sub, titulo, detalle) {
+    return '<li><button type="button" class="hy-fila" data-hy-sub="' + sub + '"><span class="hy-tx"><b>' + texto(titulo) + '</b><span>' + texto(detalle) + '</span></span>' + ICO_IR + '</button></li>';
+  }
+  function htmlMov(titulo, lineas, importe, bajo) {
+    return '<li><div class="hy-mov"><span class="hy-tx"><b>' + texto(titulo) + '</b>' + lineas.filter(Boolean).map(function (x) { return '<span>' + texto(x) + '</span>'; }).join('') + '</span>' +
+      '<span class="hy-num">' + texto(importe) + (bajo ? '<small>' + texto(bajo) + '</small>' : '') + '</span></div></li>';
+  }
+  function htmlBotones(attr, ops, v, etiqueta) {
+    return '<div class="hy-sel" role="group" aria-label="' + texto(etiqueta) + '">' + ops.map(function (o) {
+      return '<button type="button" ' + attr + '="' + o[0] + '" aria-pressed="' + (o[0] === v) + '">' + texto(o[1]) + '</button>';
+    }).join('') + '</div>';
   }
 
-  /** T0301 · «Cuándo puedes»: una línea por franja, con «Cambiar»; mirando como otra, solo se ve. */
-  function htmlCuando(d, o) {
-    var p = d.persona || {}, l = franjas(p.disponibilidad, d.hoy);
-    if (!p.arbitro && !p.gestor) return '';
-    return '<section class="hy-ap hy-cuando"><h3><span>' + (o.como ? 'Cuándo puede' : 'Cuándo puedes') + '</span>' +
-      (o.como ? '' : '<button type="button" class="u-btn-texto" data-hy-franja="">Añadir</button>') + '</h3>' +
-      (l.length ? l.map(function (x) {
-        return '<p class="hy-per' + (x.pasada ? ' hy-gris' : '') + '"><span>' + texto(x.dia) + '<small>' + texto(x.detalle) + (x.f.notas ? ' (' + texto(x.f.notas) + ')' : '') + '</small></span>' +
-          (o.como ? '' : '<button type="button" class="u-btn-texto" data-hy-franja="' + texto(x.f.id) + '">Cambiar</button>') + '</p>';
-      }).join('') + '<p class="hy-per hy-gris"><span>' + (o.como ? 'Los días que no están, no cuentan con ' + texto(((p.staff || {}).apodo) || 'esta persona') + '.' :
-        'Los días que no están, no cuentan contigo' + (p.arbitro ? ' para pitar' : '') + '.') + '</span></p>' :
-        '<p class="hy-per hy-gris"><span>' + (o.como ? 'No ha dicho cuándo puede: cuentan con ' + texto(((p.staff || {}).apodo) || 'esta persona') + ' cualquier día.' :
-          'No has dicho cuándo puedes: cuentan contigo cualquier día.') + '</span></p>') + '</section>';
+  /** La portada: lo que se le debe y los cuatro apartados. V: lo que hay en pantalla (d, de hoy; p, de hoy_perfil). */
+  function htmlPerfil(V, como) {
+    var d = V.d, P = V.p, p = d.persona || {}, st = p.staff, de = d.deuda || {}, cj = d.caja, tr = p.arbitro || p.gestor;
+    var h = '<p class="hy-papeles">' + texto(papeles(d)) + '</p>', debe = Number(de.debe) > 0, mas = Number(de.de_mas) > 0;
+    var nota = [];
+    if (Number(de.sin_tarifa) > 0) nota.push(plural(Number(de.sin_tarifa), 'partido sin tarifa todavía: no cuenta.', 'partidos sin tarifa todavía: no cuentan.'));
+    if (debe) {
+      var partes = [[de.debe_arbitraje, 'arbitraje'], [de.debe_gestion, 'gestión']].filter(function (x) { return Number(x[0]) > 0; }).map(function (x) { return euros(x[0]) + ' de ' + x[1]; });
+      if (mas) nota.push((como ? 'Le' : 'Te') + ' hemos pagado ' + euros(de.de_mas) + ' de más de lo otro: se descuenta de lo próximo.');
+      h += '<section class="hy-azul"><h3>' + (como ? 'Le debemos' : 'Te debemos') + '</h3><p class="hy-gran">' + euros(de.debe) + '</p><p>' + texto((partes.length > 1 ? partes.join(' y ') : 'De ' + partes[0].split(' de ')[1]) + '.') + '</p>' +
+        nota.map(function (x) { return '<p>' + texto(x) + '</p>'; }).join('') +
+        (!como ? '<a class="u-btn u-btn-accion" target="_blank" rel="noopener" href="' + texto(enlaceWhatsApp(mensajeCobro(d, false))) + '">Pedir el cobro por WhatsApp</a>' :
+          st.telefono ? '<a class="u-btn u-btn-accion" target="_blank" rel="noopener" href="' + texto(enlaceWhatsApp(mensajeCobro(d, true), st.telefono)) + '">Mandarle el resumen por WhatsApp</a>' : '') + '</section>';
+    } else if (tr || mas) {
+      if (mas) nota.unshift((como ? 'Le' : 'Te') + ' hemos pagado ' + euros(de.de_mas) + ' de más: se descuenta de lo próximo.');
+      h += '<section class="hy-azul"><h3>Ahora no ' + (como ? 'le' : 'te') + ' debemos nada</h3>' + nota.map(function (x) { return '<p>' + texto(x) + '</p>'; }).join('') + '</section>';
+    }
+    var falta = V.error ? 'No se ha podido leer. Ábrelo para probar otra vez.' : 'Leyendo…';
+    var c = P && P.cuentas, t = c && totales(c), filas = '';
+    if (tr || (c && (c.lineas.length || c.pagos.length))) filas += htmlIr('pagos', 'Partidos y pagos', !c ? falta : !c.lineas.length && !c.pagos.length ? 'Aún no hay ningún partido' :
+      (c.esta_temporada ? 'Esta temporada' : 'Desde el ' + diaLargo(c.desde, d.hoy)) + ': ' + euros(t.generado) + ' generados, ' + euros(t.pagado) + ' pagados');
+    if (cj) filas += htmlIr('caja', como ? 'Su caja' : 'Tu caja', Number(cj.saldo) !== 0 ? (como ? 'Guarda ' : 'Guardas ') + euros(cj.saldo) + ' de Konamigas' : 'Nada por entregar');
+    if (tr) filas += htmlIr('cuando', como ? 'Cuándo puede' : 'Cuándo puedes', V.semana ? 'Tienes cambios sin guardar' : P ? resumenSemana(P.semana) : falta);
+    filas += htmlIr('datos', como ? 'Sus datos' : 'Tus datos', 'Teléfono y talla');
+    h += '<ul class="hy-lista">' + filas + '</ul>';
+    var n = p.arbitro ? nivel(d.nivel) : null;
+    if (n && n.nivel != null) h += '<p class="hy-pie">' + texto(porQue(n, como)) + '</p>';
+    return h;
   }
 
-  /**
-   * T0301 · Añadir (varios días a la vez) o cambiar una franja, en la caja de «Cuándo puedes». Antes de guardar, pregunta a la
-   * base qué partidos que ya pita quedarían fuera (hoy_disponibilidad con probar) y lo dice; «Guardar igual» lo guarda.
-   */
-  function editarFranja(caja, d, ctx, id, alGuardar) {
-    var p = d.persona || {}, st = p.staff || {}, f = (p.disponibilidad || []).filter(function (x) { return x.id === id; })[0] || null;
-    var sel = f ? [f.dia] : [];
-    caja.innerHTML = '<h3><span>' + (f ? 'Cambiar cuándo puedes' : 'Añadir cuándo puedes') + '</span></h3><form class="hy-form" novalidate>' +
-      '<fieldset class="u-campo hy-dias"><legend class="u-etiqueta">' + (f ? 'Día' : 'Días') + '</legend><div class="lg-fila-chips" role="group">' +
-      SEMANA.map(function (x) { return '<button type="button" data-dia="' + x + '" aria-pressed="' + (sel.indexOf(x) >= 0) + '" aria-label="' + x + '">' + x.slice(0, 2).toLowerCase() + '</button>'; }).join('') + '</div></fieldset>' +
-      '<div class="hy-dos"><label class="u-campo"><span class="u-etiqueta">Desde las</span><input type="time" name="desde" value="' + texto(f ? f.desde : '19:00') + '"></label>' +
-      '<label class="u-campo"><span class="u-etiqueta">Hasta las</span><input type="time" name="hasta" value="' + texto(f ? f.hasta : '23:30') + '"></label></div>' +
-      '<div class="hy-dos"><label class="u-campo"><span class="u-etiqueta">Desde el</span><input type="date" name="fd" value="' + texto(f ? f.fecha_desde : d.hoy) + '"></label>' +
-      '<label class="u-campo"><span class="u-etiqueta">Hasta el (si acaba)</span><input type="date" name="fh" value="' + texto(f && f.fecha_hasta || '') + '"></label></div>' +
-      '<p class="hy-aviso" role="status" hidden></p><p class="hy-error" role="alert"></p>' +
-      '<div class="n-botones">' + (f ? '<button type="button" class="u-btn u-btn-texto" data-hy-quitar>Quitar este día</button>' : '') +
-      '<button type="button" class="u-btn" data-hy-cancelar>Cancelar</button><button type="submit" class="u-btn u-btn-accion">Guardar los días</button></div></form>';
-    var fo = caja.querySelector('form'), err = caja.querySelector('.hy-error'), av = caja.querySelector('.hy-aviso'), b = fo.querySelector('[type=submit]'), visto = null;
-    function datos(extra) {
-      var x = { staff: st.id, dias: sel.slice(), desde: fo.desde.value, hasta: fo.hasta.value, fecha_desde: fo.fd.value, fecha_hasta: fo.fh.value };
-      if (f) x.id = f.id;
-      Object.keys(extra || {}).forEach(function (k) { x[k] = extra[k]; });
-      return x;
+  function htmlPagos(V, como) {
+    var c = V.p.cuentas, hoyI = V.d.hoy, t = totales(c), de = t.dos ? V.de : '', te = como ? 'le' : 'te';
+    if (!c.lineas.length && !c.pagos.length) return '<div class="hy-nada"><b>Aún no hay ningún partido</b><span>Cada partido que ' + (como ? 'arbitre o gestione' : 'arbitres o gestiones') + ' sale aquí con lo que vale, y cada pago con los partidos que cubre.</span></div>';
+    var h = htmlBotones('data-hy-est', [['no', 'Sin pagar'], ['si', 'Pagado']], V.est, 'Qué ver') +
+      (t.dos ? htmlBotones('data-hy-de', [['', 'Todo'], ['Arbitraje', 'Arbitrados'], ['Gestión', 'Gestionados']], de, 'De qué').replace('hy-sel', 'hy-sel hy-sel-2') : '');
+    if (V.est === 'no') {
+      var ms = sinPagar(c, de, hoyI);
+      if (!ms.length) return h + '<div class="hy-nada"><b>Todo pagado</b><span>Lo próximo que ' + (como ? 'arbitre o gestione' : 'arbitres o gestiones') + ' sale aquí hasta que se ' + te + ' pague.</span></div>';
+      return h + '<section class="hy-azul"><h3>Sin pagar</h3><p class="hy-gran">' + euros(suma(ms, function (m) { return m.total; })) + '</p></section>' + ms.map(function (m) {
+        return '<section class="hy-grupo"><h3 class="hy-grupo-t"><span>' + texto(m.titulo) + '</span><span class="hy-num">' + euros(m.total) + '</span></h3><ul class="hy-lista">' + m.lineas.map(function (x) {
+          var y = lineaEnClaro(x, hoyI), resta = (centimos(x.importe) - centimos(x.pagado)) / 100;
+          return htmlMov(y.titulo, [y.detalle, Number(x.pagado) > 0 ? 'De ' + euros(x.importe) + ', ya ' + te + ' pagamos ' + euros(x.pagado) : '',
+            Number(x.sin) > 0 && resta ? plural(Number(x.sin), 'sin tarifa todavía', 'sin tarifa todavía') : ''], resta ? euros(resta) : 'Sin tarifa');
+        }).join('') + '</ul></section>';
+      }).join('');
     }
-    function nuevo() { visto = null; av.hidden = true; b.textContent = 'Guardar los días'; }
-    function noSale(x, boton, txt) { // T1006: el error dice qué hacer (UN.fallo), no el texto de la base
-      boton.disabled = false; boton.textContent = txt;
-      err.textContent = x ? fallo(x) : 'No se ha podido guardar.';
-    }
-    function hecho(r, que) {
-      p.disponibilidad = r.franjas || [];
-      ctx.aviso(que + ((r.fuera || []).length ? ': se avisa a tu gestor de ' + plural(r.fuera.length, 'partido', 'partidos') + '.' : '.'));
-      alGuardar(r);
-    }
-    caja.querySelector('.hy-dias').onclick = function (e) {
-      var t = e.target.closest && e.target.closest('[data-dia]');
-      if (!t) return;
-      var x = t.getAttribute('data-dia');
-      if (f) sel = [x]; else if (sel.indexOf(x) >= 0) sel.splice(sel.indexOf(x), 1); else sel.push(x);
-      [].forEach.call(caja.querySelectorAll('[data-dia]'), function (y) { y.setAttribute('aria-pressed', String(sel.indexOf(y.getAttribute('data-dia')) >= 0)); });
-      nuevo();
-    };
-    fo.oninput = nuevo;
-    caja.querySelector('[data-hy-cancelar]').onclick = function () { alGuardar(null); };
-    var q = caja.querySelector('[data-hy-quitar]');
-    if (q) q.onclick = function () {
-      q.disabled = true; q.textContent = 'Quitando…'; err.textContent = '';
-      ctx.llamar('hoy_disponibilidad', [{ datos: datos({ quitar: true }) }]).then(function (r) { hecho(r, 'Quitado'); }, function (x) { noSale(x, q, 'Quitar este día'); });
-    };
-    fo.onsubmit = function (e) {
-      e.preventDefault();
-      err.textContent = '';
-      if (!sel.length) { err.textContent = 'Elige al menos un día.'; return; }
-      var guardar = visto !== null; // ya se ha dicho lo que queda fuera: «Guardar igual»
-      b.disabled = true; b.textContent = guardar ? 'Guardando…' : 'Mirando tus partidos…';
-      ctx.llamar('hoy_disponibilidad', [{ datos: datos(guardar ? {} : { probar: true }) }]).then(function (r) {
-        if (guardar || !(r.fuera || []).length) {
-          if (!guardar) return ctx.llamar('hoy_disponibilidad', [{ datos: datos() }]).then(function (r2) { hecho(r2, 'Guardado'); });
-          return hecho(r, 'Guardado');
-        }
-        visto = r.fuera; av.textContent = avisoFuera(r.fuera); av.hidden = false;
-        b.disabled = false; b.textContent = 'Guardar igual';
-      }).catch(function (x) { noSale(x, b, visto !== null ? 'Guardar igual' : 'Guardar los días'); });
-    };
-    var primero = caja.querySelector('[data-dia]'); if (primero) primero.focus();
+    var ps = pagosEnClaro(c, de);
+    if (!ps.length) return h + '<div class="hy-nada"><b>Ningún pago todavía</b><span>Cuando se ' + te + ' pague, sale aquí con los partidos que cubre.</span></div>';
+    return h + '<p class="hy-pie">Cada pago cubre primero lo que lleva más tiempo sin pagar.</p><ul class="hy-lista">' + ps.map(function (u, i) {
+      var tit = u.fecha ? 'Pago del ' + diaLargo(u.fecha, hoyI) : 'Pagado de más antes';
+      if (!u.cubre.length && !u.sobra) return htmlMov(tit, [u.otra ? 'De una temporada anterior' : u.concepto], euros(u.importe));
+      var k = (u.fecha || 'antes');
+      return '<li><details data-hy-cubre="' + texto(k) + '"' + (V.abiertos[k] || (V.abiertos[k] === undefined && i === 0) ? ' open' : '') + '><summary class="hy-mov"><span class="hy-tx"><b>' + texto(tit) + '</b><span>' +
+        texto(queCubre(u, hoyI)) + '</span></span><span class="hy-num">' + euros(u.importe) + '</span><span class="hy-abajo">' + ICO_ABAJO + '</span></summary><ul class="hy-dentro">' +
+        u.cubre.map(function (q) {
+          var y = lineaEnClaro(q.linea, hoyI);
+          return htmlMov(y.titulo, [y.detalle, centimos(q.importe) < centimos(q.linea.importe) ? 'Una parte: vale ' + euros(q.linea.importe) : ''], euros(q.importe));
+        }).join('') + (u.sobra > 0 ? htmlMov('De más', ['Se descuenta de lo próximo'], euros(u.sobra)) : '') + '</ul></details></li>';
+    }).join('') + '</ul>';
   }
 
-  /** El formulario de sus datos (teléfono y talla), en la caja de «Tus datos». */
+  function htmlCaja(V, como) {
+    var c = V.p.caja || { saldo: 0, movimientos: [] }, hoyI = V.d.hoy, s = Number(c.saldo);
+    return '<section class="hy-azul"><h3>' + (como ? 'Guarda' : 'Guardas') + '</h3><p class="hy-gran">' + euros(s) + '</p><p>' +
+      (s > 0 ? 'Es dinero de Konamigas que ' + (como ? 'ha cobrado esta persona. Lo entrega' : 'has cobrado tú. Entrégalo') + ' a una socia.' : 'Nada por entregar.') + '</p></section>' +
+      (c.movimientos.length ? '<section class="hy-grupo"><h3 class="hy-grupo-t"><span>Todos los movimientos</span></h3><ul class="hy-lista">' + c.movimientos.map(function (m) {
+        var n = Number(m.importe);
+        return htmlMov(String(m.concepto || '').replace(/ · /g, ', ') || (n > 0 ? 'Cobro' : 'Entrega'), [(n > 0 ? 'Entró' : 'Salió') + ' el ' + diaMes(m.fecha, hoyI)], (n > 0 ? '+' : '−') + euros(Math.abs(n)), 'Quedan ' + euros(m.quedan));
+      }).join('') + '</ul></section>' : '<div class="hy-nada"><b>Ningún movimiento todavía</b><span>Lo que ' + (como ? 'cobre' : 'cobres') + ' en mano (una sanción, una camiseta) sale aquí hasta que se entrega.</span></div>');
+  }
+
+  /** Las horas a las que se juega, por día: se tocan (mirando como otra, no). El nombre del día marca o quita el día entero. */
+  function htmlCuando(V, como) {
+    var s = V.semana || V.p.semana, hoyI = V.d.hoy, no = V.p.no_puede || [], quien = ((V.d.persona || {}).staff || {}).apodo || 'esta persona';
+    var h = '<p class="hy-pie">' + texto(como ? (s.siempre ? 'No ha dicho cuándo puede: cuentan con ' + quien + ' a cualquier hora.' : 'Fuera de estas horas no cuentan con ' + quien + '.') :
+      V.p.semana.siempre ? 'Ahora cuentan contigo a cualquier hora. Quita las que no puedas una semana normal.' : 'Toca las horas a las que puedes una semana normal. Fuera de ellas no cuentan contigo.') + '</p>';
+    h += s.dias.length ? '<div class="hy-semana">' + s.dias.map(function (d, i) {
+      var todo = d.horas.every(function (x) { return x.si; });
+      var fechas = d.desde ? 'Desde el ' + diaMes(d.desde, hoyI) : d.hasta ? 'Hasta el ' + diaMes(d.hasta, hoyI) : '';
+      return '<div class="hy-dia" role="group" aria-label="' + texto(d.dia) + '">' + (como ? '<span class="hy-dia-n"><b>' + texto(d.dia) + '</b>' : '<button type="button" class="hy-dia-n" data-hy-dia="' + i + '" aria-pressed="' + todo + '" aria-label="Todo el ' + texto(d.dia.toLowerCase()) + '"><b>' + texto(d.dia) + '</b>') +
+        (fechas ? '<small>' + texto(fechas) + '</small>' : '') + (como ? '</span>' : '</button>') + '<div class="hy-horas">' + d.horas.map(function (x, j) {
+          var dentro = window.UN.icono('ok') + '<span>' + texto(x.hora) + '</span>';
+          return como ? '<span class="hy-h" data-si="' + !!x.si + '">' + dentro + '<span class="hy-oculto">' + (x.si ? 'puede' : 'no puede') + '</span></span>' :
+            '<button type="button" class="hy-h" data-hy-h="' + i + '-' + j + '" aria-pressed="' + !!x.si + '" aria-label="' + texto(d.dia + ' a las ' + x.hora) + '">' + dentro + '</button>';
+        }).join('') + '</div></div>';
+    }).join('') + '</div>' : '<p class="hy-pie">Aún no hay horarios de liga puestos.</p>';
+    if (!como && s.dias.length) h += '<p class="hy-aviso" role="status" data-hy-av="semana"' + (V.fuera ? '' : ' hidden') + '>' + htmlFuera(V.fuera) + '</p><p class="hy-error" role="alert" data-hy-err="semana"></p>' +
+      '<button type="button" class="u-btn' + (V.nuevo ? '' : ' u-btn-accion') + ' hy-ancho" data-hy-guardar>' + (V.fuera ? 'Guardar igual' : 'Guardar tu semana') + '</button>';
+    h += '<section class="hy-grupo hy-sueltos"><h3 class="hy-grupo-t"><span>Días que no ' + (como ? 'puede' : 'puedes') + '</span></h3>' +
+      (no.length ? '<ul class="hy-lista">' + no.map(function (n) {
+        return '<li><div class="hy-mov"><span class="hy-tx"><b>' + texto(diasSueltos(n, hoyI)) + '</b>' + (n.motivo ? '<span>' + texto(n.motivo) + '</span>' : '') + '</span>' +
+          (como ? '' : '<button type="button" class="u-btn-texto" data-hy-quitar="' + texto(n.id) + '" aria-label="Quitar: ' + texto(diasSueltos(n, hoyI)) + '">Quitar</button>') + '</div></li>';
+      }).join('') + '</ul>' : '<p class="hy-pie">' + (como ? 'No ha apuntado ninguno.' : 'Un viaje o un examen: apúntalo aquí sin tocar tu semana.') + '</p>');
+    if (!como) h += V.nuevo ? '<form class="hy-form hy-nuevo" novalidate><div class="hy-dos"><label class="u-campo"><span class="u-etiqueta">Primer día</span><input type="date" name="desde" min="' + texto(hoyI) + '"></label>' +
+      '<label class="u-campo"><span class="u-etiqueta">Último día</span><input type="date" name="hasta" min="' + texto(hoyI) + '"></label></div>' +
+      '<label class="u-campo"><span class="u-etiqueta">Motivo (si quieres)</span><input type="text" name="motivo" maxlength="120"></label><p class="u-nota">El motivo solo lo ven las socias.</p>' +
+      '<p class="hy-aviso" role="status" hidden></p><p class="hy-error" role="alert"></p><div class="n-botones"><button type="button" class="u-btn" data-hy-cancelar>Cancelar</button><button type="submit" class="u-btn u-btn-accion">Añadir estos días</button></div></form>' :
+      '<button type="button" class="u-btn hy-ancho" data-hy-nuevo>Añadir días que no puedes</button>';
+    return h + '</section>';
+  }
+  function htmlFuera(l) { var a = avisoFuera(l); return a ? '<b>' + texto(a.fuerte) + '</b> ' + texto(a.resto) : ''; }
+
+  /** El formulario de sus datos (teléfono y talla). */
   function editarDatos(caja, d, ctx, alGuardar) {
     var st = (d.persona || {}).staff || {};
-    caja.innerHTML = '<h3><span>Tus datos</span></h3><form class="hy-form" novalidate>' +
+    caja.innerHTML = '<form class="hy-form" novalidate>' +
       '<label class="u-campo"><span class="u-etiqueta">Teléfono</span><input type="tel" name="tel" autocomplete="tel" inputmode="tel" value="' + texto(st.telefono || '') + '"></label>' +
       '<p class="u-nota">Con su prefijo si no es de España (+44…).</p>' +
       '<label class="u-campo"><span class="u-etiqueta">Talla</span><select name="talla"><option value="">Sin talla</option>' +
       ['XS', 'S', 'M', 'L', 'XL', 'XXL'].map(function (t) { return '<option' + (t === st.talla ? ' selected' : '') + '>' + t + '</option>'; }).join('') + '</select></label>' +
-      '<p class="hy-error" role="alert"></p>' +
-      '<div class="n-botones"><button type="button" class="u-btn" data-hy-cancelar>Cancelar</button><button type="submit" class="u-btn u-btn-accion">Guardar tus datos</button></div></form>';
+      '<p class="hy-error" role="alert"></p><button type="submit" class="u-btn u-btn-accion hy-ancho">Guardar tus datos</button>' +
+      '<p class="u-nota">Los correos con los que entras, en tu perfil, en «Tus correos».</p></form>';
     var f = caja.querySelector('form'), err = caja.querySelector('.hy-error'), b = f.querySelector('[type=submit]');
-    caja.querySelector('[data-hy-cancelar]').onclick = function () { alGuardar(null); };
     f.onsubmit = function (e) {
       e.preventDefault();
       b.disabled = true; b.textContent = 'Guardando…'; err.textContent = '';
@@ -784,7 +801,139 @@
         err.textContent = x ? fallo(x) : 'No se ha podido guardar.';
       });
     };
-    f.tel.focus();
+  }
+
+  var TITULOS = { pagos: ['Partidos y pagos', 'Partidos y pagos'], caja: ['Tu caja', 'Su caja'], cuando: ['Cuándo puedes', 'Cuándo puede'], datos: ['Tus datos', 'Sus datos'] };
+
+  /**
+   * El perfil en el: la portada y sus apartados, que se abren dentro (Atrás vuelve a la portada: la pila del marco, T1130).
+   * como: el id de la persona a la que se mira (''; lo tuyo). { poner(d), soltar() }.
+   */
+  function montarPerfil(el, ctx, como) {
+    var V = { d: null, p: null, error: '', sub: '', est: 'no', de: '', abiertos: {}, semana: null, fuera: null, nuevo: false }, quitar = null, mira = null, pidiendo = false;
+    function vivo() { return document.body.contains(el); }
+    function soltar() {
+      if (mira) { mira.disconnect(); mira = null; }
+      if (quitar) { var q = quitar; quitar = null; q(); }
+    }
+    function pintar() {
+      if (!vivo() || !V.d) return;
+      if (!V.sub) { el.innerHTML = htmlPerfil(V, como); return; }
+      var h = '<div class="hy-sub"><div class="hy-sub-cab"><button type="button" class="hy-atras" data-hy-atras aria-label="Volver al perfil">' + ICO_ATRAS + '</button><h2 tabindex="-1">' + texto(TITULOS[V.sub][como ? 1 : 0]) + '</h2></div><div class="hy-sub-c">';
+      var st = (V.d.persona || {}).staff || {};
+      if (V.sub === 'datos') h += como ? '<ul class="hy-lista">' + htmlMov('Teléfono', [], st.telefono || 'Sin teléfono') + htmlMov('Talla', [], st.talla || 'Sin talla') + '</ul>' : '';
+      else if (!V.p) h += V.error ? '<div class="hy-nada"><b>No se ha podido cargar</b><span>' + texto(V.error) + '</span><button type="button" class="u-btn" data-hy-otra>Probar otra vez</button></div>' : window.UN.esqueleto('bloques', [96, 't', 52, 52], 'Leyendo…');
+      else h += V.sub === 'pagos' ? htmlPagos(V, como) : V.sub === 'caja' ? htmlCaja(V, como) : htmlCuando(V, como);
+      el.innerHTML = h + '</div></div>';
+      if (V.sub === 'datos' && !como) editarDatos(el.querySelector('.hy-sub-c'), V.d, ctx, function () { volver(); });
+    }
+    function leer() {
+      if (pidiendo) return;
+      pidiendo = true; V.error = '';
+      ctx.llamar('hoy_perfil', [como ? { como: como } : {}]).then(function (p) { pidiendo = false; V.p = p; V.error = ''; repintar(); },
+        function (e) { pidiendo = false; if (!V.p) { V.error = fallo(e); repintar(); } });
+    }
+    /** Al llegar lo de la base: sin borrar lo que se esté escribiendo. */
+    function repintar() { if (V.sub === 'datos' || V.nuevo || (V.sub === 'cuando' && V.semana)) return; pintar(); }
+    function abrir(sub) {
+      V.sub = sub; pintar();
+      var pila = window.TELAS_ATRAS;
+      if (pila && !quitar) quitar = pila.poner(function () { volver(); });
+      // Si se cierra la ventana del perfil con un apartado abierto, se quita su paso del historial.
+      if (!mira && window.MutationObserver) { mira = new MutationObserver(function () { if (!vivo()) soltar(); }); mira.observe(document.body, { childList: true, subtree: true }); }
+      var t = el.querySelector('.hy-sub-cab');
+      if (t) { t.scrollIntoView({ block: 'start' }); t.querySelector('h2').focus({ preventScroll: true }); }
+    }
+    function volver() {
+      var de = V.sub;
+      soltar();
+      V.sub = ''; V.nuevo = false; V.fuera = null;
+      pintar();
+      var b = el.querySelector('[data-hy-sub="' + de + '"]'); if (b) b.focus();
+    }
+    function cambiada() { Object.keys(ULTIMO).forEach(function (k) { delete ULTIMO[k]; }); }
+    /** Guarda: primero pregunta qué partidos quedarían fuera (probar); si hay, lo dice y espera a «Guardar igual». */
+    function guardar(datos, igual) {
+      datos.staff = ((V.d.persona || {}).staff || {}).id;
+      var manda = function (probar) { return ctx.llamar('hoy_disponibilidad', [{ datos: Object.assign({}, datos, probar ? { probar: true } : {}) }]); };
+      return (igual ? manda(false) : manda(true).then(function (r) { return r.fuera && r.fuera.length ? { espera: r.fuera } : manda(false); })).then(function (r) {
+        if (r.espera) return r;
+        V.p.semana = r.semana; V.p.no_puede = r.no_puede; cambiada();
+        return r;
+      });
+    }
+    function tocada() {
+      V.fuera = null;
+      var a = el.querySelector('[data-hy-av]'), b = el.querySelector('[data-hy-guardar]');
+      a.hidden = true; b.textContent = 'Guardar tu semana'; el.querySelector('[data-hy-err]').textContent = '';
+      [].forEach.call(el.querySelectorAll('[data-hy-h]'), function (x) { var k = x.getAttribute('data-hy-h').split('-'); x.setAttribute('aria-pressed', String(!!V.semana.dias[k[0]].horas[k[1]].si)); });
+      [].forEach.call(el.querySelectorAll('[data-hy-dia]'), function (x) { x.setAttribute('aria-pressed', String(V.semana.dias[x.getAttribute('data-hy-dia')].horas.every(function (y) { return y.si; }))); });
+    }
+    function guardarSemana(b) {
+      var err = el.querySelector('[data-hy-err]'), igual = !!V.fuera;
+      b.disabled = true; b.textContent = igual ? 'Guardando…' : 'Mirando tus partidos…'; err.textContent = '';
+      guardar({ semana: semanaParaGuardar(V.semana || V.p.semana) }, igual).then(function (r) {
+        if (r.espera) { V.fuera = r.espera; } else { V.semana = null; V.fuera = null; ctx.aviso('Tu semana, guardada.' + ((r.fuera || []).length ? ' Avisamos a tu gestor.' : '')); }
+        if (!vivo()) return;
+        pintar();
+        var x = el.querySelector('[data-hy-guardar]'); if (x) x.focus();
+      }, function (e) { if (!vivo()) return; b.disabled = false; b.textContent = igual ? 'Guardar igual' : 'Guardar tu semana'; err.textContent = fallo(e); });
+    }
+    function nuevos(f) {
+      var b = f.querySelector('[type=submit]'), av = f.querySelector('.hy-aviso'), err = f.querySelector('.hy-error'), igual = !av.hidden;
+      err.textContent = '';
+      if (!f.desde.value) { err.textContent = 'Pon el primer día que no puedes.'; f.desde.focus(); return; }
+      b.disabled = true; b.textContent = igual ? 'Guardando…' : 'Mirando tus partidos…';
+      guardar({ no: { desde: f.desde.value, hasta: f.hasta.value || f.desde.value, motivo: f.motivo.value } }, igual).then(function (r) {
+        if (r.espera) { av.innerHTML = htmlFuera(r.espera); av.hidden = false; b.disabled = false; b.textContent = 'Guardar igual'; return; }
+        V.nuevo = false; ctx.aviso('Apuntado.' + ((r.fuera || []).length ? ' Avisamos a tu gestor.' : ''));
+        if (!vivo()) return;
+        pintar();
+        var x = el.querySelector('[data-hy-nuevo]'); if (x) x.focus();
+      }, function (e) { b.disabled = false; b.textContent = igual ? 'Guardar igual' : 'Añadir estos días'; err.textContent = fallo(e); });
+    }
+    function quitarDias(b) {
+      var id = b.getAttribute('data-hy-quitar'), n = V.p.no_puede.filter(function (x) { return x.id === id; })[0];
+      b.disabled = true;
+      guardar({ no: { id: id, quitar: true } }, true).then(function () {
+        if (vivo()) pintar();
+        ctx.aviso('Quitado: ' + minus(diasSueltos(n, V.d.hoy)) + '.', function () {
+          guardar({ no: { desde: n.desde, hasta: n.hasta, motivo: n.motivo } }, true).then(function () { ctx.aviso('Deshecho.'); if (vivo()) pintar(); }, function (e) { ctx.aviso('No se ha deshecho: ' + fallo(e)); });
+        });
+      }, function (e) { b.disabled = false; ctx.aviso('No se ha quitado: ' + fallo(e)); });
+    }
+    el.addEventListener('click', function (e) {
+      var t = e.target.closest ? e.target.closest('button') : null, v;
+      if (!t || !V.d) return;
+      var es = function (a) { v = t.getAttribute(a); return v !== null; };
+      if (es('data-hy-sub')) abrir(v);
+      else if (es('data-hy-atras')) volver();
+      else if (es('data-hy-otra')) { leer(); pintar(); }
+      else if (es('data-hy-est') || es('data-hy-de')) {
+        var at = t.hasAttribute('data-hy-est') ? 'data-hy-est' : 'data-hy-de';
+        if (at === 'data-hy-est') V.est = v; else V.de = v;
+        pintar();
+        var x = el.querySelector('[' + at + '="' + v + '"]'); if (x) x.focus();
+      } else if (como) return; // mirando, lo demás no está
+      else if (es('data-hy-h') || es('data-hy-dia')) {
+        if (!V.semana) V.semana = JSON.parse(JSON.stringify(V.p.semana));
+        var k = v.split('-'), hs = V.semana.dias[k[0]].horas;
+        if (k.length > 1) hs[k[1]].si = !hs[k[1]].si; else { var todo = hs.every(function (y) { return y.si; }); hs.forEach(function (y) { y.si = !todo; }); }
+        tocada();
+      } else if (es('data-hy-guardar')) guardarSemana(t);
+      else if (es('data-hy-nuevo')) { V.nuevo = true; pintar(); el.querySelector('.hy-nuevo [name=desde]').focus(); }
+      else if (es('data-hy-cancelar')) { V.nuevo = false; pintar(); el.querySelector('[data-hy-nuevo]').focus(); }
+      else if (es('data-hy-quitar')) quitarDias(t);
+    });
+    el.addEventListener('submit', function (e) { if (e.target.classList.contains('hy-nuevo')) { e.preventDefault(); nuevos(e.target); } });
+    el.addEventListener('input', function (e) { // al cambiar las fechas, el aviso de antes ya no vale
+      var f = e.target.closest && e.target.closest('.hy-nuevo');
+      if (!f) return;
+      f.querySelector('.hy-aviso').hidden = true; f.querySelector('[type=submit]').textContent = 'Añadir estos días';
+      if (e.target.name === 'desde') f.hasta.min = f.desde.value || V.d.hoy;
+    });
+    el.addEventListener('toggle', function (e) { var k = e.target.getAttribute && e.target.getAttribute('data-hy-cubre'); if (k) V.abiertos[k] = e.target.open; }, true);
+    return { poner: function (d) { V.d = d; repintar(); leer(); }, soltar: soltar };
   }
 
   function vesDe(ctx) {
@@ -809,6 +958,8 @@
        * cambie algo. Ligas se abre dentro, con sus permisos (ctx.mirar). La franja y el menú se pintan una vez (T0980). */
       var suLigas = null; // lo abierto de Ligas ({ cerrar })
       S.vista = 'hoy'; S.mira = null;
+      var suPerfil = null; // T1244: su perfil, con sus apartados
+      function soltarPerfil() { if (suPerfil) { suPerfil.soltar(); suPerfil = null; } }
       function franja(nombre) {
         var f = $('hy-franja');
         if (!f.firstChild) f.innerHTML = htmlFranja(S.desde ? 'Volver a ' + S.desde.titulo : 'Volver a lo tuyo');
@@ -823,7 +974,7 @@
       }
       function soltarLigas() { if (suLigas) { suLigas.cerrar(); suLigas = null; } }
       function ver(vista, partido) {
-        soltarLigas();
+        soltarLigas(); soltarPerfil();
         S.vista = vista;
         el.classList.toggle('hy-ligas', vista === 'ligas'); // a lo ancho, como en su sección
         [].forEach.call(el.querySelectorAll('[data-hy-vista]'), function (b) { if (b.getAttribute('data-hy-vista') === vista) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
@@ -835,7 +986,7 @@
         suLigas = S.mira.abrir('LIGAS', caja, { partido: partido || '' });
       }
       function dejarDeMirar() {
-        soltarLigas();
+        soltarLigas(); soltarPerfil();
         document.body.classList.remove('va-mirando');
         el.classList.remove('hy-ligas');
         S.como = ''; S.d = null; S.mira = null; S.vista = 'hoy';
@@ -855,8 +1006,12 @@
         if (S.vista === 'ligas') return;
         var suyo = function (id) { return !!tituloLigas() && String(id).toUpperCase() === 'LIGAS'; };
         suyo.mira = tituloLigas() || 'Ligas';
-        $('hy-cuerpo').innerHTML = S.vista === 'perfil' ? '<div class="hy-perfil">' + htmlPerfil(d, { como: true }) + '</div>' :
-          htmlCompromiso(d.compromiso, true) + (S.mira && S.mira.error ? '<p class="u-nota">' + texto('No se han podido abrir sus partidos. ' + S.mira.error) + '</p>' : '') + htmlHoy(d, suyo, ctx, false, true);
+        if (S.vista === 'perfil') {
+          if (!suPerfil) { $('hy-cuerpo').innerHTML = '<div class="hy-perfil"></div>'; suPerfil = montarPerfil($('hy-cuerpo').firstChild, ctx, S.como); }
+          suPerfil.poner(d);
+          return;
+        }
+        $('hy-cuerpo').innerHTML = htmlCompromiso(d.compromiso, true) + (S.mira && S.mira.error ? '<p class="u-nota">' + texto('No se han podido abrir sus partidos. ' + S.mira.error) + '</p>' : '') + htmlHoy(d, suyo, ctx, false, true);
       }
       if (S.como) {
         document.body.classList.add('va-mirando');
@@ -935,31 +1090,18 @@
     perfil: function (el, ctx) {
       el.classList.add('hy-perfil');
       el.innerHTML = window.UN.esqueleto('bloques', [52, 52]);
-      var D = null;
-      function pintar(d) {
+      var suyo = null;
+      pedir(ctx, '', function (d) {
         if (!document.body.contains(el)) return;
-        D = d;
-        var h = htmlPerfil(d, {});
-        if (!h) { el.innerHTML = ''; el.hidden = true; return; }
+        el.hidden = !((d.persona || {}).staff);
+        if (el.hidden) { el.innerHTML = ''; return; }
+        if (!suyo) suyo = montarPerfil(el, ctx, '');
+        suyo.poner(d);
+      }).catch(function (e) {
+        if (!document.body.contains(el) || (suyo && e.message !== 'OTRA_CUENTA')) return;
         el.hidden = false;
-        el.innerHTML = h;
-      }
-      pedir(ctx, '', function (d) { pintar(d); }).catch(function (e) {
-        if (!document.body.contains(el) || (D && e.message !== 'OTRA_CUENTA')) return;
-        el.hidden = false;
-        el.innerHTML = '<p class="u-nota">' + (e.message === 'OTRA_CUENTA' ? texto(AVISO_OTRA) : 'No se ha podido leer lo que cobras ni tu caja. ' + texto(fallo(e))) + '</p>';
-      });
-      el.addEventListener('click', function (e) {
-        var fr = e.target.closest && e.target.closest('[data-hy-franja]');
-        if (fr && D) { // T0301 · añadir o cambiar cuándo puede
-          var cj = fr.closest('.hy-cuando'), id = fr.getAttribute('data-hy-franja');
-          editarFranja(cj, D, ctx, id, function () { Object.keys(ULTIMO).forEach(function (k) { delete ULTIMO[k]; }); pintar(D); var x = el.querySelector('.hy-cuando [data-hy-franja]'); if (x) x.focus(); });
-          return;
-        }
-        var b = e.target.closest && e.target.closest('[data-hy-editar]');
-        if (!b || !D) return;
-        var caja = b.closest('.hy-datos');
-        editarDatos(caja, D, ctx, function () { pintar(D); var x = el.querySelector('[data-hy-editar]'); if (x) x.focus(); });
+        if (suyo) suyo.soltar();
+        el.innerHTML = '<p class="u-nota">' + (e.message === 'OTRA_CUENTA' ? texto(AVISO_OTRA) : 'No se ha podido leer lo que te debemos ni tu caja. ' + texto(fallo(e))) + '</p>';
       });
     }
   });

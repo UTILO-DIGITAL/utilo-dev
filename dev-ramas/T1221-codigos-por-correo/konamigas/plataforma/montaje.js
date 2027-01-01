@@ -19,7 +19,7 @@ window.NUCLEO_MONTAJE = {
    "titulo": "Hoy",
    "icono": "<rect x=\"3.5\" y=\"5\" width=\"17\" height=\"15.5\" rx=\"2\"/><path d=\"M3.5 9.5h17M8 3v4M16 3v4M9 14.5l2 2 4-4\"/>",
    "web": "konamigas/secciones/hoy.js",
-   "version": "42eb94e907",
+   "version": "ae3a840604",
    "perfiles": [
     "socio",
     "gestor",
@@ -31,6 +31,7 @@ window.NUCLEO_MONTAJE = {
     "hoy",
     "hoy_mis_datos",
     "hoy_disponibilidad",
+    "hoy_perfil",
     "proteccion_aceptar"
    ],
    "perfil": true
@@ -243,7 +244,7 @@ window.NUCLEO_MONTAJE = {
    "titulo": "Ligas",
    "icono": "<path d=\"M8 4h8v5a4 4 0 0 1-8 0z\"/><path d=\"M8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4\"/><path d=\"M12 13v4M9 20h6\"/>",
    "web": "konamigas/secciones/competicion.js",
-   "version": "6d2f17d970",
+   "version": "53d1540371",
    "perfiles": [
     "admin",
     "socio",
@@ -285,8 +286,9 @@ window.NUCLEO_MONTAJE = {
     "justificante"
    ],
    "titulos": {
-    "arbitro": "Mis partidos",
-    "staff": "Mis partidos"
+    "gestor": "Partidos",
+    "arbitro": "Partidos",
+    "staff": "Partidos"
    }
   },
   {
@@ -295,7 +297,7 @@ window.NUCLEO_MONTAJE = {
    "titulo": "Temporada",
    "icono": "<circle cx=\"5.5\" cy=\"18\" r=\"2\"/><circle cx=\"18.5\" cy=\"6\" r=\"2\"/><path d=\"M7.5 18h7a3 3 0 0 0 0-6h-5a3 3 0 0 1 0-6h7\"/>",
    "web": "konamigas/secciones/temporada.js",
-   "version": "9e757d6aff",
+   "version": "30d4c81ae7",
    "perfiles": [
     "socio"
    ],
@@ -389,7 +391,7 @@ window.NUCLEO_MONTAJE = {
    "titulo": "Cómo se hace",
    "icono": "<path d=\"M4 5a2 2 0 0 1 2-2h14v16H6a2 2 0 0 0-2 2z\"/><path d=\"M4 21h16M8 7h8M8 11h5\"/>",
    "web": "konamigas/secciones/guias.js",
-   "version": "a09f9f748d",
+   "version": "3acde066ec",
    "perfiles": [],
    "config": {},
    "api": [],
@@ -478,8 +480,7 @@ window.NUCLEO_MONTAJE = {
     "id": "HOY"
    },
    {
-    "id": "LIGAS",
-    "corto": "Partidos"
+    "id": "LIGAS"
    },
    {
     "id": "CAMISETAS"
@@ -493,8 +494,7 @@ window.NUCLEO_MONTAJE = {
     "id": "HOY"
    },
    {
-    "id": "LIGAS",
-    "corto": "Partidos"
+    "id": "LIGAS"
    },
    {
     "id": "TAREAS"
@@ -1005,6 +1005,9 @@ window.NUCLEO_MONTAJE = {
   "equipos": [
    "ECONOMIA_EQUIPOS",
    "POR_REVISAR"
+  ],
+  "staff_no_puede": [
+   "STAFF_AUSENCIAS"
   ],
   "avisos_revisados": [
    "EQUIPOS_LISTA",
@@ -5952,6 +5955,30 @@ window.NUCLEO_MONTAJE = {
      {
       "nombre": "SIN_PAGOS",
       "tipo": "texto"
+     }
+    ],
+    "restricciones": {}
+   },
+   "STAFF_AUSENCIAS": {
+    "db": "staff_ausencias",
+    "clave": "ID",
+    "soloLeer": true,
+    "columnas": [
+     {
+      "nombre": "ID",
+      "tipo": "texto"
+     },
+     {
+      "nombre": "ID_STAFF",
+      "tipo": "texto"
+     },
+     {
+      "nombre": "FECHA_DESDE",
+      "tipo": "fecha"
+     },
+     {
+      "nombre": "FECHA_HASTA",
+      "tipo": "fecha"
      }
     ],
     "restricciones": {}

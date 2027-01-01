@@ -158,16 +158,12 @@ window.NUCLEO_MONTAJE = {
    "titulo": "Uso",
    "icono": "<path d=\"M4 20V10\"/><path d=\"M10 20V4\"/><path d=\"M16 20v-7\"/><path d=\"M22 20H2\"/>",
    "web": "utilo/secciones/uso.js",
-   "version": "4ea097c13c",
+   "version": "28cbe066a9",
    "perfiles": [
     "admin",
     "responsable"
    ],
    "config": {
-    "NO_CUENTAN": [
-     "utilo.digital@gmail.com",
-     "javier.canela3@gmail.com"
-    ],
     "SECCIONES": {
      "telas": [
       "Hoy",

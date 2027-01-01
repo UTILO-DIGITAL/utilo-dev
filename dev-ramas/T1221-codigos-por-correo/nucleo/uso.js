@@ -32,6 +32,9 @@
  *   T1183 · Y el código del error («Ha fallado (sin su texto), código 42501 (tablasLeer)»), que no lleva datos de nadie.
  * T1183 · Un corte de red, una sesión caducada o un fallo de fuera de la app se apuntan igual; que avisen o no a Javi lo decide
  *   la base (avisos.error_suelto, docs/USO.md).
+ * T1222 · Con su pase: la base de la app firma uno con la sesión de quien entra (firmar) y cada envío lo lleva. Sin él (aún no ha
+ *   llegado, no hay o ha caducado) el Supabase de Utilo guarda poco y un error no avisa. Se pide al empezar, un envío lo espera
+ *   5 segundos como mucho y se renueva cuando le quedan menos de 12 horas, sin dejar de usar el que hay.
  * Cada evento lleva la visita (sesion), quién (correo, persona, perfil), el aparato (movil u ordenador) y la sección en la
  * que estaba. Nada de lo que hay en las tablas: ni lo que escribe ni lo que lee.
  */
@@ -48,6 +51,9 @@
   var FALLOS_PAGINA = 5;
   var FOTOS_SECCION = 6;     // T0780: las fotos que se miden por sección abierta (las primeras, las que se ven)
   var TIEMPOS_VISITA = 60;   // T0780: los «tiempo» de una visita, como mucho
+  var ESPERA_PASE = 5000;    // T1222: lo que un envío espera al pase
+  var RENOVAR = 12 * 3600000; // con menos de esto por delante, se pide otro
+  var OTRO_PASE = 60000;     // si no se pudo, no se vuelve a pedir hasta pasado un minuto
   // T0780: las llamadas que guardan, crean o mandan algo no son una lista: su tiempo no se apunta (su espera, sí).
   var GUARDA = /crear|editar|borrar|actualizar|apuntar|subir|emitir|adjuntar|aplicar|firmar|guardar|mover|enviar|correo|pdf|ticket|cambiar|quitar|anadir|añadir|pagar|cobrar|conectar/i;
 
@@ -100,7 +106,7 @@
   function limpio(m) { return String((m && m.message) || m || '').replace(/^[A-Z]+:\s*/, '').replace(/\s+/g, ' ').trim().slice(0, 280); }
 
   /**
-   * o: { app, url, clave, correo, persona, perfil, version, sinTexto (T1119), local (no manda: lo deja en local), aparato,
+   * o: { app, url, clave, correo, persona, perfil, version, sinTexto (T1119), firmar() → { pase, hasta } (T1222), local (no manda: lo deja en local), aparato,
    *      fetch, ahora, programar(f, ms), cancelar(id), documento } (los cuatro últimos, para las pruebas).
    */
   function crear(o) {
@@ -111,6 +117,7 @@
     var cola = [], reintento = [], temporizador = null, pronto = false, actual = '', ultimaSeccion = { id: '', t: 0 };
     var sesion = azar(), inicio = ahora(), fuera = 0, salido = false, fallosPagina = 0, parado = false;
     var avisos = {}, titulos = {}, ocultoAntes = 0, tiempos = 0, fotos = 0;
+    var firma = null, pidiendo = null, pedido = 0, esperando = []; // esperando: los envíos que esperan al pase
     var local = o.local ? (raiz.NUCLEO_USO && raiz.NUCLEO_USO.local) || [] : null;
 
     function evento(tipo, x) {
@@ -134,6 +141,7 @@
     function enviar(final) {
       if (temporizador) { cancelar(temporizador); temporizador = null; }
       pronto = false;
+      if (final) esperando.slice().forEach(function (f) { f(); });
       while (cola.length) {
         var lote = cola.splice(0, LOTE);
         if (local) { Array.prototype.push.apply(local, lote); continue; }
@@ -141,13 +149,37 @@
         mandar(lote, final);
       }
     }
-    function mandar(lote, final) {
+    /** T1222 · ¿Vale todavía el pase que hay? */
+    function vale() { return !!firma && firma.hasta > ahora(); }
+    /** T1222 · Pide un pase si hace falta. Nunca falla: sin él, el uso va sin firmar. */
+    function firmar() {
+      var t = ahora();
+      if (!o.firmar || local || pidiendo || (firma && firma.hasta - t > RENOVAR) || (pedido && t - pedido < OTRO_PASE)) return;
+      pedido = t;
       var p;
+      try { p = o.firmar(); } catch (e) { return; }
+      if (!p || typeof p.then !== 'function') return;
+      var fin = function () { pidiendo = null; };
+      pidiendo = p.then(function (f) { if (f && f.pase && f.hasta > ahora()) firma = f; }).then(fin, fin);
+    }
+    /** Al dejar la página no se espera al pase: sale con el que haya. */
+    function mandar(lote, final) {
+      if (!final) firmar();
+      if (final || vale() || !pidiendo) { soltar(lote, final); return; }
+      var ya = false, id = null;
+      var sale = function () { if (ya) return; ya = true; esperando.splice(esperando.indexOf(sale), 1); cancelar(id); soltar(lote, salido); };
+      esperando.push(sale);
+      id = programar(sale, ESPERA_PASE);
+      pidiendo.then(sale);
+    }
+    function soltar(lote, final) {
+      var p, cuerpo = { app: o.app, eventos: lote };
+      if (vale()) cuerpo.pase = firma.pase;
       try {
         p = traer(o.url.replace(/\/$/, '') + '/rest/v1/rpc/apuntar_uso', {
           method: 'POST', keepalive: !!final,
           headers: { apikey: o.clave, 'Content-Type': 'application/json' },
-          body: JSON.stringify({ app: o.app, eventos: lote })
+          body: JSON.stringify(cuerpo)
         });
       } catch (e) { p = null; }
       if (!p || typeof p.then !== 'function') return;
@@ -229,6 +261,7 @@
     function parar() { if (!parado) { if (!salido) salir(); parado = true; } }
 
     evento('entrar', { que: o.version || '', seccion: '' });
+    firmar();
     return {
       correo: o.correo || '', evento: evento, seccion: seccion, aviso: aviso, medido: medido, oculto: oculto, falloPagina: falloPagina, foto: foto,
       salir: salir, volver: volver, parar: parar, enviar: enviar,

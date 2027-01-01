@@ -40,7 +40,7 @@ window.INS_TEXTOS.es = {
   portada: {
     // T1197 · Con quién vienes, qué noches hay plaza y lo elegido, en la barra de abajo.
     entrada: 'Ligas de fútbol para jugar con tus amigas en Barcelona. Una noche fija a la semana, cinco contra cinco y con equipos de vuestro nivel.',
-    quien: '¿Con quién vienes?',
+    quien: '¿A qué te apuntas?', desde: 'desde {M}',
     grupos: { amigas: ['Con mis amigas', 'Para equipos de amigas, de cualquier nivel.'], mayores: ['Con amigas de +23', 'Si todas tenéis más de 23 años.'], empresa: ['Con mi empresa', 'Para equipos de empresa.'] },
     llenas: "Completas esta temporada", llenaPara: "Está completo: os apuntamos en la lista de espera y no pagáis nada hasta que haya plaza.",
     hayPlazas: 'Hay plazas', abierto: 'Abierto', completo: 'Completo', espera: 'Lista de espera', ultima: 'última plaza', ultimas: 'últimas plazas',
@@ -271,7 +271,7 @@ window.INS_TEXTOS.ca = {
 
   portada: {
     entrada: "Lligues de futbol per jugar amb les teves amigues a Barcelona. Una nit fixa a la setmana, cinc contra cinc i amb equips del vostre nivell.",
-    quien: 'Amb qui véns?',
+    quien: "A què t'apuntes?", desde: 'des de {M}',
     grupos: { amigas: ['Amb les meves amigues', "Per a equips d'amigues, de qualsevol nivell."], mayores: ['Amb amigues de +23', 'Si totes teniu més de 23 anys.'], empresa: ['Amb la meva empresa', "Per a equips d'empresa."] },
     llenas: "Completes aquesta temporada", llenaPara: "Està complet: us apuntem a la llista d'espera i no pagueu res fins que hi hagi plaça.",
     hayPlazas: 'Hi ha places', abierto: 'Obert', completo: 'Complet', espera: "Llista d'espera", ultima: 'última plaça', ultimas: 'últimes places',
@@ -501,7 +501,7 @@ window.INS_TEXTOS.en = {
 
   portada: {
     entrada: 'Football leagues to play with your friends in Barcelona. One fixed night a week, five-a-side, against teams at your level.',
-    quien: 'Who are you coming with?',
+    quien: 'What are you signing up for?', desde: 'from {M}',
     grupos: { amigas: ['With my friends', 'For teams of friends, at any level.'], mayores: ['With friends over 23', 'If all of you are over 23.'], empresa: ['With my company', 'For company teams.'] },
     llenas: "Full this season", llenaPara: "It's full: we'll put you on the waiting list and you pay nothing until a place opens up.",
     hayPlazas: 'Places left', abierto: 'Open', completo: 'Full', espera: 'Waiting list', ultima: 'last place', ultimas: 'last places',

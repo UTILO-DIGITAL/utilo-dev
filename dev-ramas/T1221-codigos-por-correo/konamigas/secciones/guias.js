@@ -47,23 +47,24 @@
       ir: { s: 'camisetas', texto: 'Ir a Camisetas' } },
     { id: 'puedes', titulo: 'Decir qué días puedes', roles: ['arbitro'], cuando: 'Cuando cambie tu horario. Sin decir nada, cuentan contigo cualquier día.',
       pasos: [
-        { que: 'En tu Perfil, busca «Cuándo puedes».', mas: 'Toca «Añadir».' },
-        { que: 'Marca los días y las horas.', mas: 'Con «Hasta el (si acaba)» vale solo una temporada. Para acabar, «Guardar los días».' }
+        { que: 'En tu Perfil, abre «Cuándo puedes».', mas: 'Salen los días y las horas a las que se juega.' },
+        { que: 'Deja marcadas las que puedes.', mas: 'Un toque marca o quita; el nombre del día, el día entero. Para acabar, «Guardar tu semana».' },
+        { que: '¿Un viaje o un examen?', mas: 'Más abajo, «Añadir días que no puedes»: tu semana se queda como está.' }
       ], ojo: { que: '¿Ya tienes un partido ese día?', mas: 'Guardarlo no te lo quita: avisa a la gestora de la liga para que ponga a otra persona.' },
       ir: { s: 'perfil', texto: 'Ir a mi Perfil' } },
-    { id: 'cobrar', titulo: 'Ver lo que cobras y pedirlo', roles: ['arbitro'], cuando: 'Cuando quieras.',
+    { id: 'cobrar', titulo: 'Ver lo que te debemos y pedirlo', roles: ['arbitro'], cuando: 'Cuando quieras.',
       pasos: [
-        { que: 'En tu Perfil, mira «Lo que cobras».', mas: 'Son los partidos de este mes, con lo que se paga por cada uno.' },
-        { que: 'Más abajo está lo que «Te debemos».', mas: 'Toca «Pedir el cobro por WhatsApp»: se abre el mensaje ya escrito y solo tienes que enviarlo.' }
+        { que: 'En tu Perfil, arriba, está lo que «Te debemos».', mas: 'Abre «Partidos y pagos»: lo que está sin pagar, partido a partido, y qué cubrió cada pago.' },
+        { que: 'Pídelo cuando quieras.', mas: 'Toca «Pedir el cobro por WhatsApp»: se abre el mensaje ya escrito y solo tienes que enviarlo.' }
       ], ojo: { que: '¿No cuadra un partido?', mas: 'Solo cuentan los que tienen el acta cerrada. Mira si te falta alguna.' },
       ir: { s: 'perfil', texto: 'Ir a mi Perfil' } },
 
     { id: 'arbitro', titulo: 'Poner árbitro a un partido', roles: ['gestor'], cuando: 'En cuanto veas un partido sin árbitro.',
       pasos: [
-        { que: 'En Hoy, toca «Buscar árbitro».', mas: 'También puedes abrir el partido desde Ligas.' },
+        { que: 'En Hoy, toca «Buscar árbitro».', mas: 'También puedes abrir el partido desde Partidos.' },
         { que: 'Toca «Acta y estado».', mas: '' },
         { que: 'Elige a alguien en «Árbitro».', mas: 'Quien no puede ese día sale debajo, con el motivo. Para acabar, «Guardar el partido».' }
-      ], ir: { s: 'ligas', texto: 'Ir a Ligas' } },
+      ], ir: { s: 'ligas', texto: 'Ir a Partidos' } },
     { id: 'recuperar', titulo: 'Recuperar un partido aplazado', roles: ['gestor'], cuando: 'Cuando los dos equipos saben qué día pueden.',
       pasos: [
         { que: 'En Hoy, toca «Aplazado sin fecha».', mas: '' },
@@ -71,14 +72,14 @@
         { que: 'Elige el día y la hora.', mas: 'Solo salen los huecos libres. Para acabar, «Recuperar el partido».' },
         { que: 'Avisa a las dos capitanas.', mas: 'Al guardar sale la lista, con el mensaje ya escrito para WhatsApp.', sinFoto: true }
       ], ojo: { que: 'El partido aplazado no se borra.', mas: 'Se queda como estaba y la recuperación es un partido nuevo.' },
-      ir: { s: 'ligas', texto: 'Ir a Ligas' } },
+      ir: { s: 'ligas', texto: 'Ir a Partidos' } },
     { id: 'multa', titulo: 'Cobrar una multa y entregar tu caja', roles: ['gestor'], cuando: 'Antes de que el equipo vuelva a jugar.',
       pasos: [
-        { que: 'En Ligas, abre el partido y toca la multa.', mas: 'Pone «la debe».' },
+        { que: 'En Partidos, abre el partido y toca la multa.', mas: 'Pone «la debe».' },
         { que: 'Toca «La ha pagado».', mas: '' },
         { que: 'Mira el día y dónde entra el dinero.', mas: 'Si te lo dan a ti, entra en tu caja. Para acabar, «Apuntar el cobro».' },
-        { que: 'Entrega el dinero a una socia.', mas: 'En tu Perfil, «Tu caja» dice cuánto tienes. Baja a cero cuando ella apunta que lo ha pasado al banco.' }
-      ], ir: { s: 'ligas', texto: 'Ir a Ligas' } },
+        { que: 'Entrega el dinero a una socia.', mas: 'En tu Perfil, «Tu caja» dice cuánto tienes y todo lo que ha entrado y salido. Baja a cero cuando ella apunta que lo ha pasado al banco.' }
+      ], ir: { s: 'ligas', texto: 'Ir a Partidos' } },
     { id: 'capitana', titulo: 'Hablar con una capitana', roles: ['gestor'], cuando: 'Para un cambio de partido, un aplazamiento o una multa.',
       pasos: [
         { que: 'En Equipos, abre el equipo.', mas: 'Salen los de tus ligas.' },
