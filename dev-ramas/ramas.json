@@ -7940,9 +7940,9 @@
    ]
   },
   "telas": {
-   "rama": "T1221-codigos-por-correo",
-   "commit": "e5adc43a",
-   "fecha": "2027-01-01T16:05:41.885Z",
+   "rama": "T1226-ayuda-sin-averiguar",
+   "commit": "89ef8c8b",
+   "fecha": "2027-01-01T20:20:08.345Z",
    "migraciones": [
     "20261105150000_latido.sql",
     "20261105170000_acceso.sql",
@@ -8018,7 +8018,8 @@
     "20270101130000_uso_pase.sql",
     "20270101150000_facturas_cerradas.sql",
     "20270101170000_codigos_cerrados.sql",
-    "20270101170100_al_dia_sin_contar.sql"
+    "20270101170100_al_dia_sin_contar.sql",
+    "20270101190000_ayuda_sin_averiguar.sql"
    ]
   }
  },
