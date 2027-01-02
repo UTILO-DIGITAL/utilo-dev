@@ -40,12 +40,10 @@ body.kn-web {
 
 /* La camiseta y el color de un equipo */
 .cam { display: block; width: 100%; height: auto; overflow: hidden; }
-.cam-l1, .cam-l2 { font-family: var(--fuente-titulos); font-weight: 800; }
 .co { display: inline-block; flex: none; width: 9px; height: 22px; border: 1px solid var(--borde); border-radius: 3px; }
 .co-sin { background: var(--color-superficie); }
 .cm { align-self: end; line-height: 0; }
 .mini { display: block; flex: none; width: 34px; height: 31px; }
-.mini path { stroke: var(--borde); stroke-width: 9; }
 .ic { flex: none; width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .ic.p { width: 16px; height: 16px; }
 .ult { white-space: nowrap; }
@@ -98,7 +96,7 @@ body.kn-web {
 .port h1 i { display: block; width: max-content; font: 400 .865em/1.15 var(--fuente-destacar); letter-spacing: 0; color: var(--color-destacado); transform: rotate(-3deg); transform-origin: 0 50%; }
 .port .pinta { animation: pinta .8s cubic-bezier(.6, 0, .2, 1); }
 @keyframes pinta { from { clip-path: inset(-10% 100% -10% 0); } to { clip-path: inset(-10% -5% -10% 0); } }
-.ros { display: block; position: relative; width: 100%; height: min(29cqw, 176px); padding: 0; border: 0; background: none; text-align: center; }
+.ros { display: block; position: relative; width: 100%; height: calc(min(33.2cqw, 212px) + 28px); padding: 0; border: 0; background: none; text-align: center; }
 .ros > span { position: absolute; inset: 0; opacity: 0; transform: translateX(60%) scale(.6) rotate(8deg); transition: transform .6s cubic-bezier(.3, 1.3, .5, 1), opacity .35s; }
 .ros .p0 { opacity: 1; transform: none; }
 .ros .pm { transform: translateX(-60%) scale(.6) rotate(-8deg); }
@@ -217,7 +215,7 @@ a.nom { min-height: 44px; text-decoration: none; }
 .duelo { position: sticky; top: calc(var(--franja, 0px) + env(safe-area-inset-top) + 43px); z-index: 60; margin-top: -1px; padding-bottom: 14px; text-align: center; container-type: inline-size; }
 .duelo .col { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: clamp(6px, 4cqw, 40px); align-items: start; }
 .due { display: block; text-decoration: none; }
-.duelo .cam { border-bottom: 2px solid var(--color-destacado); }
+.duelo .cam { max-width: 220px; margin-inline: auto; border-bottom: 2px solid var(--color-destacado); } /* T1252: entera, no hasta el pecho */
 .duelo .cam, .duelo b { transform-origin: 50% 0; will-change: transform; }
 .due b { display: block; margin-top: 10px; font: 700 clamp(12.5px, 3.85cqw, 16px)/1.25 var(--fuente-titulos); overflow-wrap: anywhere; }
 .due small { margin-top: 3px; font-family: var(--fuente-texto); }
@@ -460,7 +458,7 @@ tr.mio td a { font-weight: 600; }
 .lider > span:first-child { padding: 4px 0 14px; }
 .lider b { display: block; margin: 2px 0; font: 700 var(--t3)/1.2 var(--fuente-titulos); overflow-wrap: anywhere; }
 .lider b small { font: 400 var(--t1)/1.3 var(--fuente-texto); }
-.lider .cm { flex: 0 0 128px; }
+.lider .cm { flex: 0 0 112px; }
 .lider + .lider { margin-top: 14px; }
 .camp { padding-top: 14px; }
 .racha { display: flex; gap: 4px; margin-top: 4px; }
@@ -490,7 +488,7 @@ tr.mio td a { font-weight: 600; }
 
 /* Goleadoras */
 .podio { display: flex; justify-content: center; gap: clamp(8px, 5vw, 60px); margin: 26px 0 30px; text-align: center; }
-.podio a { flex: 0 1 220px; text-decoration: none; }
+.podio a { flex: 0 1 180px; text-decoration: none; }
 .podio .cam { margin-bottom: 10px; border-bottom: 2px solid var(--color-principal); }
 .podio strong { font: 700 var(--t3)/1.2 var(--fuente-titulos); }
 .podio b { display: block; margin-top: 8px; font: 700 var(--t2)/1.2 var(--fuente-titulos); }
@@ -636,7 +634,7 @@ tr.mio td a { font-weight: 600; }
   .op { display: none; }
   .kn-web th, .kn-web td { padding-inline: 5px; }
   .podio small { overflow-wrap: anywhere; }
-  .lider .cm { flex-basis: 104px; }
+  .lider .cm { flex-basis: 92px; }
   .cuadro { grid-auto-columns: minmax(205px, 78%); }
   .cara .racha { gap: 1px; }
   .cara .racha i { width: 21px; }

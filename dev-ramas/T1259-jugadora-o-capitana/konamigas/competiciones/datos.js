@@ -40,6 +40,7 @@
     var M = { L: L, idioma: o.idioma, hoy: hoy, partidos: F('PARTIDOS'), equipos: F('EQUIPOS_INSCRITOS'), clas: F('CLASIFICACION'), gole: F('GOLEADORAS') };
     var eq = indice(M.equipos), par = indice(M.partidos), lig = indice(F('LIGAS')), com = indice(F('COMPETICIONES')), cam = indice(F('CAMPOS')), ins = indice(F('INSTALACIONES'));
     var col = C.coloresDe(F('COLORES')), jug = C.jugadorasDe(F('PLANTILLAS'), F('NOMBRES_JUGADORAS')), noms = indice(F('NOMBRES_JUGADORAS')), memo = {};
+    var KC = raiz ? raiz.KN_CAMISETA : require('../camiseta.js'), disenos = KC ? KC.porCompeticion(F('DISENOS_PUBLICOS')) : {};
     M.di = di;
     M.ord = function (n, fem) { return ordinal(n, o.idioma, fem); };
 
@@ -165,6 +166,8 @@
     M.deQuien = function (id) { var e = M.equipo(id); return e && e.SELECCION ? String(e.NOMBRE_EQUIPO || '') : ''; };
     M.hex = function (id) { var e = M.equipo(id); return (e && col[e.ID_COLOR] || {}).HEX || ''; };
     M.tinta = function (id) { var e = M.equipo(id), c = e && F('COLORES').filter(function (x) { return x.ID === e.ID_COLOR; })[0]; return /^(blanco|negro)$/i.test(String(c && c.ESTAMPADO || '')) ? c.ESTAMPADO : ''; };
+    /** T1252 · Lo impreso en su camiseta: el diseño de su competición; sin él, undefined (la de Konamigas sin sponsors). */
+    M.diseno = function (id) { var e = M.equipo(id); return e ? disenos[e.ID_COMPETICION] : undefined; };
     /** El equipo de siempre, sea en la liga o en la Kopa: lo que se guarda en «Guardar equipo». */
     M.club = function (id) { var e = M.equipo(id); return e ? String(e.ID_EQUIPO || e.ID) : ''; };
     M.partidosDe = function (ids) {

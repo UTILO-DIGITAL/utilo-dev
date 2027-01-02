@@ -62,7 +62,7 @@
     return js.map(function (j) { return { j: j, pos: tabla(j, n).map(function (x) { return x.id; }).indexOf(String(eq)) + 1 }; });
   }
 
-  function camiseta(M, id, dorsal) { var o = { hex: M.hex(id), tinta: M.tinta(id) }; if (dorsal !== undefined) o.dorsal = String(dorsal || ''); return o; }
+  function camiseta(M, id, dorsal) { var o = { hex: M.hex(id), tinta: M.tinta(id) }, d = M.diseno && M.diseno(id); if (d) o.diseno = d; if (dorsal !== undefined) o.dorsal = String(dorsal || ''); return o; }
   function lado(M, p, l) { var x = M.lado(p, l); return { id: x.id || '', n: x.id ? M.nombre(x.id) : x.txt, cam: x.id ? camiseta(M, x.id) : {} }; }
   function dondeEs(M, p) {
     var c = M.campo(p), i = M.instalacion(p) || {}, H = M.L.his;
@@ -196,7 +196,7 @@
   function gris(h) { var l = [1, 3, 5].reduce(function (n, i, k) { return n + parseInt(h.slice(i, i + 2), 16) * [.299, .587, .114][k]; }, 0), v = Math.round(62 + l * .5).toString(16).padStart(2, '0'); return '#' + v + v + v; }
   /** Una camiseta de cerca, con la luz por un lado para que la tela tenga cuerpo. dorsal: por detrás ('' sin número); undefined, por delante. */
   function cam(o, x, y, w, dorsal, g, izq) {
-    var hex = colorDe(o), q = { hex: g ? gris(hex) : hex, tinta: o && o.tinta, corte: 'entera' }, h = Math.ceil(w * 516 / 560), l = document.createElement('canvas'), k = l.getContext('2d');
+    var hex = colorDe(o), q = { hex: g ? gris(hex) : hex, tinta: o && o.tinta, diseno: o && o.diseno }, h = Math.ceil(w * 516 / 560), l = document.createElement('canvas'), k = l.getContext('2d');
     if (dorsal !== undefined) q.dorsal = String(dorsal);
     l.width = Math.ceil(w); l.height = h; TELA.pintar(k, q, 0, 0, w);
     k.globalCompositeOperation = 'source-atop';
@@ -274,7 +274,7 @@
       h.filas.forEach(function (f, i) {
         var y = y0 + i * F, t = y + F / 2 + tam * .36, k = f.mio ? AZ : BL;
         if (f.mio) { c.fillStyle = BL; c.fillRect(48, y, 984, F); }
-        pon(f.pos, IZ, t, tam, f.mio ? AZ : SU, { peso: 800 }); mini(f.cam, 138, y + F / 2, Math.min(54, F * .84), f.mio);
+        pon(f.pos, IZ, t, tam, f.mio ? AZ : SU, { peso: 800 }); mini(f.cam, 138, y + F / 2, Math.min(54, F * .84));
         pon(f.n, 218, t, cabe(f.n, tam, 680, f.mio ? 800 : 600), k, { peso: f.mio ? 800 : 600 }); pon(f.pts, DE, t, tam, k, { peso: 800, al: 'right' });
       });
       pon(h.puntos, DE, y0 - 16, 36, SU, { al: 'right' });
@@ -319,12 +319,8 @@
       if (h.liga) pc(h.liga, y + (k - 1) * m * 1.06 + 88, cabe(h.liga, 56, 540, 800), LIMA);
     }
   };
-  /** La camiseta pequeña de una fila, lisa y con la K. */
-  function mini(o, x, y, w, claro) {
-    var s = w / 560, hex = colorDe(o), p = new Path2D(TELA.CUERPO);
-    c.save(); c.translate(x, y - 282 * s); c.scale(s, s); c.fillStyle = hex; c.fill(p); c.strokeStyle = claro ? '#9CA3C7' : 'rgba(255,255,255,.55)'; c.lineWidth = 9; c.stroke(p);
-    TELA.logoK(c, 212, 170, .18, KC.tinta(hex, o && o.tinta)); c.restore();
-  }
+  /** La camiseta pequeña de una fila, lisa. */
+  function mini(o, x, y, w) { o = o || {}; TELA.pintar(c, { hex: colorDe(o), tinta: o.tinta, diseno: o.diseno, mini: true }, x, y - w * 516 / 560 / 2, w); }
 
   /** El logotipo, con sus medidas puestas (sin ellas, Firefox no lo dibuja en un canvas). */
   var pideLogo = null;
@@ -336,11 +332,17 @@
       });
     }).catch(function () { pideLogo = null; return null; })); // sin él, el nombre escrito
   }
+  /** T1252 · Los diseños de las camisetas que salen en la historia, estén donde estén: sus logos se cargan antes. */
+  function disenosDe(h) {
+    var r = [], mira = function (x) { if (x && typeof x === 'object') Object.keys(x).forEach(function (k) { if (k === 'diseno') { if (r.indexOf(x[k]) < 0) r.push(x[k]); } else mira(x[k]); }); };
+    mira(h);
+    return r;
+  }
   /** formato: 'historia' (1080 × 1920), 'publicacion' (1080 × 1350, también para WhatsApp) o 'enlace' (1200 × 630). */
   function dibujar(h, formato) {
     var f = h.que === 'enlace' ? 'enlace' : formato || 'historia', todo = JSON.stringify(h);
     var letras = document.fonts && document.fonts.load ? [['600', 'Montserrat'], ['700', 'Montserrat'], ['800', 'Montserrat'], ['400', '"Permanent Marker"']].map(function (x) { return document.fonts.load(x[0] + ' 40px ' + x[1], todo + 'COOL GIRLS'); }) : [];
-    return Promise.all([TELA.lista(), logotipo(), Promise.all(letras).catch(function () { /* con la letra del móvil */ })]).then(function (r) {
+    return Promise.all([TELA.lista(disenosDe(h)), logotipo(), Promise.all(letras).catch(function () { /* con la letra del móvil */ })]).then(function (r) {
       var l = document.createElement('canvas'), m = MEDIDAS[f];
       W = l.width = m[0]; H1 = l.height = m[1]; Y = m[2]; T = m[3]; S = m[4]; LOGO = r[1]; c = l.getContext('2d');
       V[h.que](h);

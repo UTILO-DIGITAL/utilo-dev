@@ -41,7 +41,7 @@
   'use strict';
 
   var TABLAS = ['TEMPORADAS', 'COMPETICIONES', 'LIGAS', 'PARTIDOS', 'GOLES', 'CAMPOS', 'INSTALACIONES', 'CALENDARIO', 'HUECOS', 'SANCIONES',
-    'EQUIPOS_INSCRITOS', 'STAFF', 'STAFF_NOMBRES', 'COLORES', 'CONFIG', 'CLASIFICACION', 'GOLEADORAS', 'LIGAS_RESUMEN', 'KOPA_CONJUNTA'];
+    'EQUIPOS_INSCRITOS', 'STAFF', 'STAFF_NOMBRES', 'COLORES', 'DISENOS_PUBLICOS', 'CONFIG', 'CLASIFICACION', 'GOLEADORAS', 'LIGAS_RESUMEN', 'KOPA_CONJUNTA'];
   /** Lo que cambia en la base al escribir con cada función: se vuelve a leer al acabar (la base no devuelve las filas). */
   var CAMBIA = {
     ligas_acta: ['PARTIDOS', 'GOLES', 'CLASIFICACION', 'GOLEADORAS', 'LIGAS_RESUMEN', 'KOPA_CONJUNTA'],
@@ -56,8 +56,6 @@
     ligas_premio_quitar: ['PREMIOS_DETALLE', 'ECONOMIA_PREMIOS']
   };
   /** T0298 · Lo que leen los premios: solo a los socios (para los demás, la base no da nada). */
-  // T1244 · El contorno de la camiseta de la web pública (competiciones/tela.js · CUERPO), para las listas de árbitros y gestores.
-  var CUERPO_CAM = 'M204 40C222 80 338 80 356 40C398 48 438 58 466 84C500 124 530 196 552 262C528 284 488 302 456 308C448 286 440 268 432 250C434 330 435 430 438 524C340 536 220 536 122 524C125 430 126 330 128 250C120 268 112 286 104 308C72 302 32 284 8 262C30 196 60 124 94 84C122 58 162 48 204 40Z';
   var TABLAS_PREMIOS = ['PREMIOS_DETALLE', 'ECONOMIA_PREMIOS'];
   var DIAS = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
   var DIAS_CORTOS = ['do', 'lu', 'ma', 'mi', 'ju', 'vi', 'sá']; // T0829 · protocolo de diseño 1.5: dos letras (con una, martes y miércoles son iguales)
@@ -1161,7 +1159,7 @@
         colores = coloresDe(T.filas('COLORES'));
         M = { temp: T.filas('TEMPORADAS'), comp: T.filas('COMPETICIONES'), ligas: T.filas('LIGAS'), propios: T.filas('PARTIDOS'),
           cal: T.filas('CALENDARIO'), eq: T.filas('EQUIPOS_INSCRITOS'), san: T.filas('SANCIONES'), clas: T.filas('CLASIFICACION'), goleadoras: T.filas('GOLEADORAS'),
-          conj: T.filas('KOPA_CONJUNTA') };
+          conj: T.filas('KOPA_CONJUNTA'), disenos: window.KN_CAMISETA ? window.KN_CAMISETA.porCompeticion(T.filas('DISENOS_PUBLICOS')) : {} }; // T1252 · disenos, lo impreso
         M.ix = { comp: indice(M.comp), liga: indice(M.ligas), cam: indice(T.filas('CAMPOS')), ins: indice(T.filas('INSTALACIONES')), cal: indice(M.cal, 'FECHA'),
           eq: indice(M.eq), staff: indice(staff.staff), det: indice(T.filas('PARTIDOS_DETALLE')), eqd: indice(T.filas('EQUIPOS_DETALLE')),
           jor: indice(T.filas('JORNADAS')), gest: indice(T.filas('LIGAS_GESTIONADAS')) };
@@ -1427,12 +1425,10 @@
         return [[p.ID_INSCRIPCION_LOCAL, d.DEBE_LOCAL], [p.ID_INSCRIPCION_VISITANTE, d.DEBE_VISITANTE]].filter(function (x) { return num(x[1]) > 0; })
           .map(function (x) { return equipo(x[0]) + ' debe ' + euros(x[1]) + ' de multas: tiene que pagarlas antes de jugar'; });
       }
-      /** T1244 · La camiseta de un equipo en una lista, la misma que la de la web pública (competiciones/tela.js · mini). */
+      /** T1244, T1252 · La camiseta de un equipo, la de siempre (../camiseta.js): su color y el diseño de su competición. */
       function camiseta(id) {
-        var K = window.KN_CAMISETA, hex = K && K.color(color(id).HEX);
-        if (!K) return punto(id);
-        K.piezas();
-        return '<svg class="lg-cam' + (hex ? '' : ' lg-cam-sin') + '" viewBox="0 30 560 502" aria-hidden="true"><path d="' + CUERPO_CAM + '"' + (hex ? ' fill="' + texto(hex) + '"/><use href="#kc-K" fill="' + K.tinta(hex) + '" transform="translate(212 170) scale(.18)"/>' : '/>') + '</svg>';
+        var K = window.KN_CAMISETA, e = M.ix.eq[String(id)] || {};
+        return K ? K.dibujo({ hex: color(id).HEX, tinta: (T.fila('COLORES', e.ID_COLOR) || {}).ESTAMPADO, diseno: M.disenos[e.ID_COMPETICION], mini: true }) : punto(id);
       }
       /** T1244 · Lo que hace en un partido quien mira: «Arbitras», «Arbitra Pau», «Sin árbitro»; de uno público no se sabe. */
       function quienArbitra(p) {

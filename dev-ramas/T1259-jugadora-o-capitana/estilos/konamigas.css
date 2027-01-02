@@ -3032,8 +3032,7 @@ body.va-mirando .sx:not(.va-sx) { display: none; }
 
 /* T1244 · Ligas para árbitros y gestores: «Tus partidos» y las listas con las camisetas de la web pública. */
 .u .lg-vista { max-width: 30rem; }
-.u .lg-cam { display: block; width: 38px; height: 34px; margin: 0 auto var(--e1); }
-.u .lg-cam-sin path { fill: var(--color-linea); }
+.u .lg-pl > .kc, .u .lg-pv > .kc, .u .lg-duelo .kc { width: 38px; margin: 0 auto var(--e1); }
 .u .lg-par { grid-template-columns: minmax(0, 1fr) minmax(84px, auto) minmax(0, 1fr); grid-template-areas: "l c v" "a a a"; align-items: start; padding: var(--e3) var(--e2); text-align: center; }
 .u .lg-par .lg-pl, .u .lg-par .lg-pv { display: block; text-align: center; font-size: var(--letra); }
 .u .lg-par .lg-pc { display: flex; flex-direction: column; align-items: center; align-self: center; min-width: 0; padding: 0; background: none; color: inherit; }
@@ -3056,7 +3055,7 @@ body.va-mirando .sx:not(.va-sx) { display: none; }
 .u .lg-tus .lg-lista { display: block; }
 .u .lg-duelo { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: var(--e2); margin: var(--e3) 0 0; text-align: center; font-size: var(--letra); }
 .u .lg-duelo > span > b { overflow-wrap: anywhere; }
-.u .lg-duelo .lg-cam { width: 60px; height: 54px; }
+.u .lg-duelo .kc { width: 60px; }
 .u .lg-duelo .lg-med { display: flex; flex-direction: column; align-items: center; }
 .u .lg-duelo .lg-med b { font: 800 var(--tam-display)/1.1 var(--fuente-titulos); color: var(--color-destacado); }
 .u .lg-abre:focus-visible, .u .lg-gest:focus-visible, .u .lg-pill:focus-visible { outline: 3px solid var(--color-principal-oscuro); outline-offset: -3px; }

@@ -1320,32 +1320,50 @@
    * T1130 · Atrás (el gesto o el botón) cierra solo lo que está encima: cada cosa que se abre pone un paso en el historial y, al
    * cerrarla con su botón, se quita. Es la misma pila de web/telas/fotos y ambientes (T1129, window.TELAS_ATRAS: se crea
    * al cargar el marco), para que una pregunta sobre una foto cierre la pregunta y no la foto. poner(cerrar) → quitar().
+   * T1253 · Atrás tocado nada más abrir lo primero, antes de que tenga su paso (o de que el navegador lo sepa), vuelve a la
+   * sección de antes: se cierra lo abierto y se adelanta uno (go(1)), para quedarse en la sección en la que se estaba.
    */
   function atras() {
     if (window.TELAS_ATRAS) return window.TELAS_ATRAS;
     if (!window.history || !window.history.pushState || !window.addEventListener) return null;
     var capas = [], puestas = 0, volviendo = false, pedido = false, puesto = 0;
+    var desde = '', base = '', vez = 0; // T1253: la dirección al abrir lo primero, el sitio que queda debajo y qué vuelta se espera
+    function dir() { return String((window.location && window.location.href) || ''); }
+    function sitio() { return dir() + ' ' + JSON.stringify(window.history.state || null); }
     function cuadrar() {
       pedido = false;
       if (volviendo) return;
+      if (!puestas) base = sitio();
       while (puestas < capas.length) { puestas++; puesto = Date.now(); window.history.pushState(Object.assign({}, window.history.state, { encima: puestas }), ''); }
       if (puestas > capas.length) { var n = puestas - capas.length; puestas = capas.length; volviendo = true; window.history.go(-n); }
     }
     function luego() { if (!pedido) { pedido = true; window.setTimeout(cuadrar, 0); } }
+    /** Un enlace a un ancla («#…») también da popstate, sin que nadie haya tocado Atrás. */
+    function ancla(e) { var d = dir(); return !e.state && d !== desde && d.split('#')[0] === desde.split('#')[0]; }
+    /** Otra vez a la sección en la que se estaba. Si no hubiera a dónde adelantar, no se queda esperando. */
+    function adelante() {
+      var v = ++vez;
+      volviendo = true; window.history.go(1);
+      window.setTimeout(function () { if (volviendo && vez === v) { volviendo = false; cuadrar(); } }, 1000);
+    }
     window.addEventListener('popstate', function (e) {
-      if (!volviendo && !puestas) return; // es de otro: la ficha o la sección
+      if (!volviendo && !puestas && (!capas.length || ancla(e))) return; // es de otro: la ficha o la sección
       e.stopImmediatePropagation();
-      if (volviendo) { volviendo = false; cuadrar(); return; }
+      if (volviendo) { volviendo = false; vez++; cuadrar(); return; }
+      // T1253: sin paso puesto, o recién puesto y el navegador no ha parado en lo de debajo: se ha ido a lo de antes
+      var fuera = !puestas || (!(e.state && e.state.encima) && Date.now() - puesto < 1000 && sitio() !== base);
       var sinPaso = capas.length > puestas; // T1109: lo último se acaba de abrir y aún no ha puesto su paso: atrás es solo suyo
       var quedan = Math.min(puestas - 1, Number(e.state && e.state.encima) || 0);
       // T1189: atrás tocado con la página ocupada, justo antes de poner el paso: el navegador vuelve uno de más, y sigue siendo solo de lo último
       if (quedan < puestas - 1 && Date.now() - puesto < 1000) sinPaso = true;
-      puestas = quedan;
+      puestas = Math.max(0, quedan);
+      if (fuera) adelante();
       capas.slice(sinPaso ? -1 : puestas).reverse().forEach(function (c) { c.cerrar(); });
       luego();
     }, true);
     window.TELAS_ATRAS = { poner: function (cerrar) {
       var c = { cerrar: cerrar };
+      if (!capas.length) desde = dir();
       capas.push(c); luego();
       return function () { var i = capas.indexOf(c); if (i >= 0) { capas.splice(i, 1); luego(); } };
     } };

@@ -11,7 +11,7 @@ window.NUCLEO_MONTAJE = {
    "titulo": "Competiciones",
    "icono": "<path d=\"M8 4h8v5a4 4 0 0 1-8 0z\"/><path d=\"M8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4\"/><path d=\"M12 13v4M9 20h6\"/>",
    "web": "konamigas/secciones/competicion.js",
-   "version": "f8fcbe165e",
+   "version": "801fb0dc00",
    "config": {},
    "api": []
   }
@@ -698,6 +698,22 @@ window.NUCLEO_MONTAJE = {
      ]
     },
     "soloLeer": true
+   },
+   "DISENOS_PUBLICOS": {
+    "db": "disenos_publicos",
+    "clave": "ID",
+    "soloLeer": true,
+    "columnas": [
+     {
+      "nombre": "ID",
+      "tipo": "texto"
+     },
+     {
+      "nombre": "DISENO",
+      "tipo": "texto"
+     }
+    ],
+    "restricciones": {}
    },
    "EQUIPOS_INSCRITOS": {
     "db": "equipos_inscritos",

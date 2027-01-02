@@ -4144,10 +4144,10 @@
    "tarea": "T1259",
    "titulo": "La jugadora se apunta a su equipo sin volver a inscribirlo",
    "pr": 912,
-   "commit": "0ea83c80",
-   "ultimo": "T1259: La prueba de cerrar sesión de Telas no espera a las letras de Google",
+   "commit": "315af6ad",
+   "ultimo": "Merge remote-tracking branch 'origin/main' into T1259-jugadora-o-capitana",
    "quien": "Javi Canela",
-   "fecha": "2027-01-02T11:49:00.096Z",
+   "fecha": "2027-01-02T12:33:11.738Z",
    "toca": [
     "konamigas"
    ],
@@ -4164,6 +4164,8 @@
       "web/konamigas/cabecera.css",
       "web/konamigas/cabecera.js",
       "web/konamigas/camiseta.js",
+      "web/konamigas/competiciones/tela-e.webp",
+      "web/konamigas/competiciones/tela-f.webp",
       "web/konamigas/direcciones.js",
       "web/konamigas/entrada.js",
       "web/konamigas/logotipo.svg",
@@ -4219,6 +4221,8 @@
       "web/kanban4/tablas.js",
       "web/konamigas/cabecera.css",
       "web/konamigas/camiseta.js",
+      "web/konamigas/competiciones/tela-e.webp",
+      "web/konamigas/competiciones/tela-f.webp",
       "web/konamigas/direcciones.js",
       "web/konamigas/marca.css",
       "web/konamigas/plataforma/montaje.js",
@@ -4555,6 +4559,9 @@
       "web/estilos/nucleo.css",
       "web/konamigas/cabecera.css",
       "web/konamigas/cabecera.js",
+      "web/konamigas/camiseta.js",
+      "web/konamigas/competiciones/tela-e.webp",
+      "web/konamigas/competiciones/tela-f.webp",
       "web/konamigas/direcciones.js",
       "web/konamigas/icono-180.png",
       "web/konamigas/icono-192.png",
@@ -4846,7 +4853,8 @@
      "20270101210100_privacidad_avisar_al_abrir.sql",
      "20270101233000_inscripciones_de_una_liga.sql",
      "20270102003000_goles_no_presentados.sql",
-     "20270102140000_peticiones_y_quien_va.sql"
+     "20270102140000_peticiones_y_quien_va.sql",
+     "20270102150000_misma_camiseta.sql"
     ],
     "telas": [
      "20261105150000_latido.sql",
