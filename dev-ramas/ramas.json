@@ -5036,10 +5036,10 @@
    "tarea": "T1231",
    "titulo": "Avisar de los errores que hoy se callan",
    "pr": 918,
-   "commit": "9539d1e4",
-   "ultimo": "T1231: Las pruebas de uso y fichas, con el motivo dentro del aviso",
+   "commit": "6689354f",
+   "ultimo": "T1231: B-04, que falla a ratos en iPhone, en cuarentena con la T1260",
    "quien": "Javi Canela",
-   "fecha": "2027-01-02T15:06:00.925Z",
+   "fecha": "2027-01-02T15:41:38.409Z",
    "toca": [
     "konamigas",
     "telas",
