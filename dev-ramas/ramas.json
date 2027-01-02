@@ -5333,9 +5333,9 @@
    ]
   },
   "telas": {
-   "rama": "T1226-ayuda-sin-averiguar",
-   "commit": "89ef8c8b",
-   "fecha": "2027-01-01T20:20:08.345Z",
+   "rama": "main y las ramas abiertas",
+   "commit": "0f964b98",
+   "fecha": "2027-01-02T10:49:13.364Z",
    "migraciones": [
     "20261105150000_latido.sql",
     "20261105170000_acceso.sql",
