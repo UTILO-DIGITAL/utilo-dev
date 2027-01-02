@@ -5027,10 +5027,10 @@
    "tarea": "T1259",
    "titulo": "La jugadora se apunta a su equipo sin volver a inscribirlo",
    "pr": 912,
-   "commit": "723b894e",
-   "ultimo": "T1259: Las pruebas eligen el equipo por su ID",
+   "commit": "0ea83c80",
+   "ultimo": "T1259: La prueba de cerrar sesión de Telas no espera a las letras de Google",
    "quien": "Javi Canela",
-   "fecha": "2027-01-02T11:03:05.287Z",
+   "fecha": "2027-01-02T11:49:00.096Z",
    "toca": [
     "konamigas"
    ],
