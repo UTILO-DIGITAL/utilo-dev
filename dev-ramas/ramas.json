@@ -4145,10 +4145,10 @@
    "tarea": "T1231",
    "titulo": "Avisar de los errores que hoy se callan",
    "pr": 918,
-   "commit": "6689354f",
-   "ultimo": "T1231: B-04, que falla a ratos en iPhone, en cuarentena con la T1260",
+   "commit": "2c164fee",
+   "ultimo": "T1231: BO-13, que se atasca a ratos en iPhone como B-04, en cuarentena con la T1260",
    "quien": "Javi Canela",
-   "fecha": "2027-01-02T15:41:38.409Z",
+   "fecha": "2027-01-02T16:17:35.723Z",
    "toca": [
     "konamigas",
     "telas",
@@ -4857,7 +4857,8 @@
      "20270101233000_inscripciones_de_una_liga.sql",
      "20270102003000_goles_no_presentados.sql",
      "20270102140000_peticiones_y_quien_va.sql",
-     "20270102150000_misma_camiseta.sql"
+     "20270102150000_misma_camiseta.sql",
+     "20270102160000_pase_sin_mirar.sql"
     ],
     "telas": [
      "20261105150000_latido.sql",
