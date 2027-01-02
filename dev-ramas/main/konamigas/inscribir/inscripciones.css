@@ -456,13 +456,20 @@ p.ins-hecho > b { display: block; font: var(--peso-titulos) var(--letra-g)/1.3 v
 .ins-opciones.solo-una .ins-ficha:not(:has(:checked)) { display: none; }
 .ins-opciones.solo-una .ins-enl { align-self: flex-start; }
 .ins-quienes [aria-pressed=true] { background: var(--color-superficie); }
-.ins-llenas { max-width: 560px; margin-top: 24px; }
-.ins-llenas h3 { margin: 0 0 4px; font: 400 var(--letra)/1.4 var(--fuente-texto); color: var(--color-sobre-menu); }
-.ins-llenas button { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 0 12px; width: 100%; min-height: 46px; padding: 6px 0; border: 0; border-top: 1px solid var(--color-menu-elegido); background: none; color: var(--color-sobre-menu); font-size: var(--letra); text-align: left; cursor: pointer; }
-.ins-llenas .ins-dn { font: inherit; letter-spacing: 0; }
-.ins-llenas small { flex: none; font-size: inherit; color: inherit; text-decoration: underline; text-underline-offset: 3px; }
-.ins-llenas [aria-pressed=true] { color: var(--color-sobre-principal); font-weight: 600; }
-.ins-quienes button:active, .ins-noche:not(.sola):active { transform: scale(.98); }
+/* T1256 · Lo completo, con forma de botón: un recuadro con borde sobre el azul, por debajo en peso de lo que tiene sitio (lima) */
+.ins-llenas { max-width: 560px; margin-top: 28px; }
+.ins-llenas h3 { margin: 0 0 10px; font: 400 var(--letra)/1.4 var(--fuente-texto); color: var(--color-sobre-menu); }
+.ins-llenas button { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 2px 12px; width: 100%; min-height: 64px; margin: 0 0 8px; padding: 12px 18px; border: 1px solid color-mix(in srgb, var(--color-sobre-menu) 45%, transparent); border-radius: var(--radio); background: var(--color-menu-elegido); color: var(--color-sobre-principal); font-size: var(--letra); text-align: left; cursor: pointer; transition: background .2s, color .2s, transform .15s; }
+.ins-llenas .ins-dn { font-size: var(--letra-m); }
+.ins-llenas small { display: flex; align-items: center; gap: 10px; font-size: inherit; font-weight: 600; color: inherit; }
+.ins-llenas small::after { content: ''; width: 7px; height: 7px; border: solid currentColor; border-width: 2px 2px 0 0; transform: rotate(45deg); }
+.ins-llenas [aria-pressed=true] { border-color: var(--color-superficie); background: var(--color-superficie); color: var(--color-principal); }
+@media (min-width: 761px) {
+  .ins-llenas { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; max-width: none; }
+  .ins-llenas h3 { grid-column: 1 / -1; margin: 0; }
+  .ins-llenas button { margin: 0; }
+}
+.ins-quienes button:active, .ins-llenas button:active, .ins-noche:not(.sola):active { transform: scale(.98); }
 .es-portada button:focus-visible, .es-portada .ins-elige a:focus-visible { outline: 3px solid var(--color-accion); outline-offset: 3px; }
 /* Las noches */
 .ins-que { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 16px; margin: 14px 0; }
@@ -482,7 +489,7 @@ button.ins-noche { cursor: pointer; transition: background .2s, color .2s, trans
 .ins-noche[aria-pressed=true] { background: var(--color-superficie); color: var(--color-principal); }
 .ins-fechas { margin: 20px 0 0; max-width: 60em; font-size: var(--letra); color: var(--color-sobre-menu); }
 @media (hover: hover) {
-  .ins-llenas button:hover { color: var(--color-sobre-principal); }
+  .ins-llenas button:not([aria-pressed=true]):hover { border-color: var(--color-sobre-principal); }
   .ins-quienes button:not([aria-pressed=true]):hover, button.ins-noche:not(.es-completo):not([aria-pressed=true]):hover { transform: translateY(-4px); }
   .ins-noche.es-completo:not([aria-pressed=true]):hover { color: var(--color-sobre-principal); }
 }
@@ -562,7 +569,7 @@ body:has(.ins-lleva:not([hidden])) .ins-pie { padding-bottom: 120px; }
   .ins-lleva .ins-boton { grid-column: 2; grid-row: 1 / span 2; align-self: center; max-width: 44vw; padding: 8px 16px; }
   body:has(.ins-lleva:not([hidden])) .ins-pie { padding-bottom: 130px; }
 }
-@media (prefers-reduced-motion: reduce) { .ins-lema i, .ya .ins-trazo path, .ins-lleva { animation: none; } .ins-quienes button, .ins-noche { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .ins-lema i, .ya .ins-trazo path, .ins-lleva { animation: none; } .ins-quienes button, .ins-llenas button, .ins-noche { transition: none; } }
 
 /* ---------- T1217 · la inscripción del equipo por pasos y «Buscar equipo» ---------- */
 .ins-una { max-width: 560px; margin-inline: auto; }
