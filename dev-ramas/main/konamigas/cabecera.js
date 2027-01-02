@@ -8,7 +8,7 @@
  * iniciales, al perfil. Las iniciales y cuántos equipos los dice Competiciones (KN_CABECERA.yo) y se guardan en kn_yo hasta que sale.
  *
  * En el HTML: <header id="kn-cab" class="kn-cab" data-activa="ligas"></header> y, detrás, este archivo. data-idioma="fuera": el
- * idioma lo lleva la página (inscripciones.js, en #ins-idioma), que avisa aquí con KN_CABECERA.poner(idioma). La entrada la pone con montar().
+ * idioma lo lleva la página (inscripciones.js, en #ins-idioma; los botones salen ya de aquí, T1206), que avisa aquí con KN_CABECERA.poner(idioma). La entrada la pone con montar().
  * El logotipo va en su <img> del HTML, para que «Publicar» se lo lleve.
  */
 (function () {
@@ -50,7 +50,17 @@
       return JSON.parse(localStorage.getItem('kn_yo') || '{}') || {};
     } catch (e) { return x || {}; }
   }
-  function atr(s) { return String(s).replace(/[&<>"]/g, function (c) { return '&#' + c.charCodeAt(0) + ';'; }); }
+  /** T1206 · Pone al día un enlace de la barra sin hacerlo de nuevo: si se rehace entre que se aprieta y se suelta, el toque se pierde. */
+  function enlace(a, href, aqui, ico, texto) {
+    a.setAttribute('href', href);
+    if (aqui) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
+    if (!a._texto || a._ico !== ico) {
+      a._ico = ico;
+      a.innerHTML = ico ? '<svg viewBox="0 0 24 24" aria-hidden="true">' + ico + '</svg>' : '';
+      a._texto = a.appendChild(document.createTextNode(''));
+    }
+    if (a._texto.data !== texto) a._texto.data = texto;
+  }
 
   function pintar() {
     if (!el) return;
@@ -61,16 +71,21 @@
       nav = el.querySelector('nav'); idi = el.querySelector('.kn-idi');
     }
     nav.setAttribute('aria-label', t.menu);
-    nav.innerHTML = ['ligas', 'inscripcion', 'portal'].map(function (k) {
+    ['ligas', 'inscripcion', 'portal'].forEach(function (k, i) {
       var x = k === 'portal' && dentro ? 'dentro' : k;
-      return '<a href="' + atr((x === 'portal' && D.entrar) || (x === 'dentro' && D.equipo) || D[k] || './') + '"' + (k === activa ? ' aria-current="page"' : '') + '><svg viewBox="0 0 24 24" aria-hidden="true">' + ICO[x] + '</svg>' + t[x === 'dentro' && mia.n > 1 ? 'varios' : x] + '</a>';
-    }).join('');
-    if (circulo) circulo.remove();
-    if (dentro && (D.yo || D.perfil)) el.insertAdjacentHTML('beforeend', '<a class="kn-yo" href="' + atr(D.yo || D.perfil) + '"' + (activa === 'perfil' ? ' aria-current="page"' : '') + ' aria-label="' + t.perfil + '">' + (mia.i ? atr(mia.i) : '<svg viewBox="0 0 24 24" aria-hidden="true">' + ICO.portal + '</svg>') + '</a>');
+      enlace(nav.children[i] || nav.appendChild(document.createElement('a')), (x === 'portal' && D.entrar) || (x === 'dentro' && D.equipo) || D[k] || './', k === activa, ICO[x], t[x === 'dentro' && mia.n > 1 ? 'varios' : x]);
+    });
+    if (dentro && (D.yo || D.perfil)) {
+      if (!circulo) { circulo = el.appendChild(document.createElement('a')); circulo.className = 'kn-yo'; }
+      enlace(circulo, D.yo || D.perfil, activa === 'perfil', mia.i ? '' : ICO.portal, mia.i || '');
+      circulo.setAttribute('aria-label', t.perfil);
+    } else if (circulo) circulo.remove();
     idi.setAttribute('aria-label', t.idioma);
-    if (el.getAttribute('data-idioma') !== 'fuera') idi.innerHTML = Object.keys(T).map(function (k) {
+    var botones = Object.keys(T).map(function (k) {
       return '<button type="button" data-lang="' + k + '" aria-pressed="' + (k === lang) + '" title="' + NOMBRES[k] + '">' + k.toUpperCase() + '</button>';
     }).join('');
+    // Con el idioma fuera, solo la primera vez (T1206): si salieran al llegar la página, la barra se movería con el dedo encima.
+    if (idi._botones !== botones && !(el.getAttribute('data-idioma') === 'fuera' && idi.firstChild)) { idi._botones = botones; idi.innerHTML = botones; }
     document.documentElement.lang = lang;
   }
   function poner(k) {
@@ -87,8 +102,8 @@
     if (!b) { idi.classList.remove('ab'); return; }
     if (window.matchMedia('(max-width: 760px)').matches && !idi.classList.contains('ab')) { idi.classList.add('ab'); ev.stopPropagation(); return; }
     idi.classList.remove('ab');
+    guardado(b.getAttribute('data-lang')); // también con el idioma fuera: si la página aún no ha llegado, lo lee al llegar
     if (el.getAttribute('data-idioma') === 'fuera') return;
-    guardado(b.getAttribute('data-lang'));
     poner(b.getAttribute('data-lang'));
   }, true);
 
