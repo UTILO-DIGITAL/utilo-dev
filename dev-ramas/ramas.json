@@ -5931,10 +5931,10 @@
    "tarea": "T1240",
    "titulo": "Las ligas de la 23-24 a la 25-26, con sus partidos, sus goles y quién los marcó",
    "pr": 920,
-   "commit": "1ca99f52",
-   "ultimo": "Merge remote-tracking branch 'origin/main' into T1240-goleadoras-historico",
+   "commit": "3916d6d0",
+   "ultimo": "T1240: BO-13 en cuarentena con la T1260, la misma línea que la T1231",
    "quien": "Javi Canela",
-   "fecha": "2027-01-02T16:13:29.416Z",
+   "fecha": "2027-01-02T16:38:35.195Z",
    "toca": [
     "konamigas"
    ],
