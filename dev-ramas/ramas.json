@@ -5017,10 +5017,10 @@
    "tarea": "T1254",
    "titulo": "Añadir avisos y quién va en cada partido",
    "pr": 909,
-   "commit": "ed11755f",
-   "ultimo": "T1254: Datos de ejemplo de quién va y de las peticiones, también en DEV",
+   "commit": "14abebec",
+   "ultimo": "T1254: La liga de ejemplo de DEV empieza en martes",
    "quien": "Javi Canela",
-   "fecha": "2027-01-02T07:28:49.155Z",
+   "fecha": "2027-01-02T07:32:03.982Z",
    "toca": [
     "konamigas"
    ],
