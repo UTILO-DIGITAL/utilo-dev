@@ -4135,10 +4135,10 @@
    "tarea": "T1251",
    "titulo": "Al elegir una liga en Inscripciones, el menú sigue a la vista",
    "pr": 907,
-   "commit": "803a80b9",
-   "ultimo": "T1251: PS-06, en cuarentena con la T1253",
+   "commit": "de10c457",
+   "ultimo": "T1251: IN-05, en cuarentena con la T1255",
    "quien": "Javi Canela",
-   "fecha": "2027-01-02T00:31:45.056Z",
+   "fecha": "2027-01-02T06:12:32.582Z",
    "toca": [
     "konamigas"
    ],
@@ -4834,7 +4834,9 @@
      "20270101190000_faltan_jugadoras.sql",
      "20270101200000_mis_datos_inscripcion.sql",
      "20270101210000_avisar_al_abrir.sql",
-     "20270101210100_privacidad_avisar_al_abrir.sql"
+     "20270101210100_privacidad_avisar_al_abrir.sql",
+     "20270101233000_inscripciones_de_una_liga.sql",
+     "20270102003000_goles_no_presentados.sql"
     ],
     "telas": [
      "20261105150000_latido.sql",

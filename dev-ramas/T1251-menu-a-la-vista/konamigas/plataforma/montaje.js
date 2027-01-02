@@ -106,7 +106,7 @@ window.NUCLEO_MONTAJE = {
    "titulo": "Equipos",
    "icono": "<circle cx=\"9\" cy=\"8\" r=\"3.2\"/><path d=\"M3 19.5c.6-3.3 3-5.2 6-5.2s5.4 1.9 6 5.2\"/><circle cx=\"17\" cy=\"9\" r=\"2.5\"/><path d=\"M16.5 14.3c2.4.1 4 1.7 4.5 4.6\"/>",
    "web": "konamigas/secciones/equipos.js",
-   "version": "afdc4665ed",
+   "version": "c967e566ad",
    "perfiles": [
     "socio",
     "gestor"
@@ -299,7 +299,7 @@ window.NUCLEO_MONTAJE = {
    "titulo": "Temporada",
    "icono": "<circle cx=\"5.5\" cy=\"18\" r=\"2\"/><circle cx=\"18.5\" cy=\"6\" r=\"2\"/><path d=\"M7.5 18h7a3 3 0 0 0 0-6h-5a3 3 0 0 1 0-6h7\"/>",
    "web": "konamigas/secciones/temporada.js",
-   "version": "aba0739f82",
+   "version": "c2df3a4026",
    "perfiles": [
     "socio"
    ],
@@ -315,6 +315,8 @@ window.NUCLEO_MONTAJE = {
     "temporada_calendario_deshacer",
     "temporada_avisar",
     "temporada_avisar_abierta",
+    "temporada_inscripciones",
+    "temporada_reenviar_confirmacion",
     "temporada_traer_equipos",
     "temporada_horario",
     "temporada_franja",
@@ -357,7 +359,7 @@ window.NUCLEO_MONTAJE = {
    "titulo": "La web",
    "icono": "<circle cx=\"12\" cy=\"12\" r=\"8.5\"/><path d=\"M3.5 12h17M12 3.5c2.6 2.4 3.8 5.3 3.8 8.5s-1.2 6.1-3.8 8.5c-2.6-2.4-3.8-5.3-3.8-8.5s1.2-6.1 3.8-8.5z\"/>",
    "web": "konamigas/secciones/laweb.js",
-   "version": "b01ae736aa",
+   "version": "57f8c4569a",
    "perfiles": [
     "socio"
    ],
