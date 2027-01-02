@@ -1630,7 +1630,9 @@
     // sección también lo atendía la anterior, y volver a una le duplicaba los suyos).
     // T1218: y sin las clases que se puso la anterior: con la de Hoy (su ancho de lectura), Economía se quedaba estrecha.
     var viejo = $('n-sec'), el = viejo.cloneNode(false);
+    // T1248: ni su style: si se sale de una sección aún escondida (espera su hoja de estilos), la nueva no se veía.
     el.className = 'u-main n-main';
+    el.removeAttribute('style');
     if (fondo) { el.classList.add('n-sobre'); el.appendChild(fondo); }
     viejo.parentNode.replaceChild(el, viejo);
     if (fondo) bajarA(yDeja);

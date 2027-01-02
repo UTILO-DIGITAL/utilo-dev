@@ -5035,10 +5035,10 @@
    "tarea": "T1206",
    "titulo": "La barra de la web de Konamigas no pierde el toque al entrar en Inscripciones",
    "pr": 915,
-   "commit": "6c7c5fd2",
+   "commit": "562791ce",
    "ultimo": "Merge remote-tracking branch 'origin/main' into T1206-toque-perdido-inscripciones",
    "quien": "Javi Canela",
-   "fecha": "2027-01-02T12:07:36.931Z",
+   "fecha": "2027-01-02T12:36:20.498Z",
    "toca": [
     "konamigas"
    ],
