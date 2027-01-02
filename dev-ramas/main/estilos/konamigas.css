@@ -2736,6 +2736,27 @@ body.va-mirando .sx:not(.va-sx) { display: none; }
 /* T1125 · «Ver lo que ve»: qué botones tiene esa persona en una ficha, el compromiso en una línea y las filas que abren un partido. */
 .u .va-tiene { margin: var(--e4) 0 0; padding: var(--e2) var(--e3); border-left: 4px solid var(--color-linea); color: var(--color-suave); font-size: var(--letra); line-height: 1.5; }
 .u .va-tiene b { color: var(--color-texto); }
+
+/* T1254 · Ligas: quién va de cada equipo (una barra que se abre) y lo que pide una capitana, en la ficha del partido */
+.u .lg-van { margin: var(--e4) 0; }
+.u .lg-van:empty, .u .lg-piden:empty { display: none; }
+.u .lg-va + .lg-va { margin-top: var(--e2); }
+.u .lg-va { border: 1px solid var(--color-linea); border-radius: var(--radio); background: var(--color-superficie); }
+.u .lg-va summary { position: relative; display: grid; gap: var(--e1); min-height: 56px; align-content: center; padding: var(--e2) 44px var(--e2) var(--e3); cursor: pointer; list-style: none; }
+.u .lg-va summary::-webkit-details-marker { display: none; }
+.u .lg-va summary::after { content: ''; position: absolute; right: 18px; top: 50%; width: 9px; height: 9px; margin-top: -7px; border: solid currentColor; border-width: 0 2px 2px 0; transform: rotate(45deg); }
+.u .lg-va[open] summary::after { margin-top: -2px; transform: rotate(225deg); }
+.u .lg-va summary:focus-visible { outline: 3px solid var(--color-principal-oscuro); outline-offset: 2px; border-radius: var(--radio); }
+.u .lg-va-t { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 var(--e3); }
+.u .lg-va-t strong { font-size: var(--letra-m); }
+.u .lg-va-b { display: block; height: 10px; border-radius: 3px; overflow: hidden; background: color-mix(in srgb, var(--color-texto) 10%, var(--color-superficie)); }
+.u .lg-va-b i { display: block; height: 100%; border-radius: 3px; background: var(--color-principal-oscuro); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-texto) 35%, transparent); }
+.u .lg-va dl { margin: 0; padding: 0 var(--e3) var(--e3); display: grid; gap: var(--e2); }
+.u .lg-va dt { color: var(--color-suave); font-size: var(--letra); }
+.u .lg-va dd { margin: 0; overflow-wrap: anywhere; }
+.u .lg-pide { margin: 0 0 var(--e4); padding: var(--e3); border-radius: var(--radio); background: color-mix(in srgb, var(--estado-pr) 10%, var(--color-superficie)); display: grid; gap: var(--e2); }
+.u .lg-pide p, .u .lg-cita { margin: 0; overflow-wrap: anywhere; }
+.u .lg-pide .n-botones { margin: 0; }
 .u .hy-hoy.hy-ligas { max-width: none; }
 .u .hy-ligas .filtros { padding-left: 0; padding-right: 0; }
 @media (min-width: 1000px) { .u .hy-ligas .lg-cuerpo { padding-top: var(--e3); } }

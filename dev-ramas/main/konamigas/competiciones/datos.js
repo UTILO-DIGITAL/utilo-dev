@@ -421,7 +421,7 @@
     return ls.concat('END:VCALENDAR').map(linea).join('\r\n') + '\r\n';
   }
 
-  var API = { crear: crear, buscar: buscar, ics: ics, google: google, di: di, ordinal: ordinal, llano: llano, num: num };
+  var API = { crear: crear, buscar: buscar, ics: ics, google: google, di: di, ordinal: ordinal, llano: llano, num: num, si: si };
   if (typeof module !== 'undefined' && module.exports) { module.exports = API; return; }
   raiz.KN_DATOS = API;
 })(typeof window !== 'undefined' ? window : null);

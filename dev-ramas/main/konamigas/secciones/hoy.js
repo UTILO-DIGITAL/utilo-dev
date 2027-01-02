@@ -37,6 +37,7 @@
   var JUNTAR = 3; // más de 3 cosas iguales en un grupo: una fila que lo dice y lleva a su lista
   /** Cómo se llama un montón de cosas iguales (tipo → [uno, varios]); lo que no está aquí, con su título. */
   var MONTON = {
+    pide_acta: ['cambio pedido en un acta', 'cambios pedidos en actas'], pide_aplazar: ['equipo que pide aplazar', 'equipos que piden aplazar'], // T1254
     acta: ['acta sin cerrar', 'actas sin cerrar'], aplazado: ['aplazado sin fecha', 'aplazados sin fecha'], sin_arbitro: ['partido sin árbitro', 'partidos sin árbitro'],
     doble_arbitro: ['árbitro con partidos a la vez', 'árbitros con partidos a la vez'], doble_equipo: ['equipo con dos partidos el mismo día', 'equipos con dos partidos el mismo día'],
     sin_gestor: ['jornada sin gestor', 'jornadas sin gestor'], sancion: ['sanción sin pagar', 'sanciones sin pagar'], tarea: ['tarea', 'tareas'],
@@ -62,7 +63,7 @@
    * botón de lo que toca hacer; va arriba, en «Lo primero», con lo que más para en grande.
    */
   var BLOQUEA = { sin_arbitro: 'Buscar árbitro', doble_arbitro: 'Cambiar el árbitro', doble_equipo: 'Mover el partido', sin_gestor: 'Poner gestor',
-    avisar_cambio: 'Avisar del cambio', no_puede_dia: 'Mover el partido', arbitro_no_puede: 'Cambiar el árbitro' };
+    avisar_cambio: 'Avisar del cambio', no_puede_dia: 'Mover el partido', arbitro_no_puede: 'Cambiar el árbitro', pide_aplazar: 'Ver qué piden' };
   /** T1007 · El orden de las secciones en lo atrasado y cómo se llaman. */
   var SECCIONES = [['LIGAS', 'Ligas'], ['EQUIPOS', 'Equipos'], ['COBRAR', 'Por cobrar'], ['CAMISETAS', 'Camisetas'], ['ECONOMIA', 'Economía'], ['TEMPORADA', 'Temporada'], ['TAREAS', 'Tareas']];
   /** T1192 · Lo que se cobra va en «Por cobrar», no en Equipos (lo que hay que devolver, no: es al revés). */
@@ -70,7 +71,7 @@
   /** T1192 · Lo atrasado que se dice con su cifra también cuando es uno («1 acta sin cerrar»); lo demás, con su título. */
   var CON_CIFRA = /^(acta|aplazado|sancion|cobro_.*|equipos_.*)$/;
   /** T1192 · El botón de lo atrasado cuando va en grande: [uno, varios]. */
-  var BOTON = [[/^aplazado$/, 'Ponerle fecha', 'Ponerles fecha'], [/^acta$/, 'Cerrar el acta', 'Cerrar las actas'], [/^sancion$/, 'Ver la sanción', 'Ver las sanciones'],
+  var BOTON = [[/^aplazado$/, 'Ponerle fecha', 'Ponerles fecha'], [/^acta$/, 'Cerrar el acta', 'Cerrar las actas'], [/^pide_acta$/, 'Ver qué piden', 'Ver qué piden'], [/^sancion$/, 'Ver la sanción', 'Ver las sanciones'],
     [/^cobro_/, 'Ver el cobro', 'Ver los cobros'], [/^equipos_/, 'Ver el equipo', 'Ver los equipos'], [/^tarea$/, 'Abrir la tarea', 'Ver las tareas']];
   /** Adónde lleva un montón (la lista de su sección). */
   var LISTA = { EQUIPOS: { seccion: 'EQUIPOS', vista: 'cobros' } };
@@ -350,7 +351,7 @@
   /** «Árbitro de nivel 1 y gestor de Martes, nivel 3»: sus papeles, en una línea. */
   function papeles(d) {
     var p = d.persona || {}, xs = [], n = nivel(d.nivel);
-    if (p.socia) xs.push('socia');
+    if (p.socia) xs.push('socio');
     if (p.arbitro) xs.push('árbitro' + (n && n.nivel != null ? ' de nivel ' + n.nivel : ''));
     if (p.gestor) {
       var ls = (p.ligas || []).map(function (l) { return l.nombre; });
@@ -628,10 +629,10 @@
       var pe = cj.por_entregar || [];
       html += '<section class="hy-grupo"><h2 class="hy-grupo-t"><span>' + (como ? 'Su' : 'Tu') + ' caja</span><span class="hy-cifra hy-dinero">' + euros(cj.saldo) + '</span></h2><ul class="hy-lista">' +
         (pe.length ? pe.slice(0, 3).map(function (m) {
-          return '<li><div class="hy-fila"><span class="hy-tx"><b>' + texto(m.concepto) + '</b><span>Cobrado el ' + texto(diaCorto(m.fecha)) + '. ' + (como ? 'Lo entrega' : 'Entrégalo') + ' a una socia esta semana.</span></span>' +
+          return '<li><div class="hy-fila"><span class="hy-tx"><b>' + texto(m.concepto) + '</b><span>Cobrado el ' + texto(diaCorto(m.fecha)) + '. ' + (como ? 'Lo entrega' : 'Entrégalo') + ' a un socio esta semana.</span></span>' +
             '<span class="hy-der">' + euros(m.importe) + '</span></div></li>';
         }).join('') + (pe.length > 3 ? '<li><div class="hy-fila hy-mas"><span class="hy-tx"><span>Y ' + plural(pe.length - 3, 'cobro más', 'cobros más') + '</span></span></div></li>' : '') :
-          '<li><div class="hy-fila"><span class="hy-tx"><b>' + (como ? 'Guarda ' : 'Guardas ') + euros(cj.saldo) + ' de Konamigas</b><span>' + (como ? 'Lo entrega' : 'Entrégalo') + ' a una socia.</span></span></div></li>') +
+          '<li><div class="hy-fila"><span class="hy-tx"><b>' + (como ? 'Guarda ' : 'Guardas ') + euros(cj.saldo) + ' de Konamigas</b><span>' + (como ? 'Lo entrega' : 'Entrégalo') + ' a un socio.</span></span></div></li>') +
         '</ul></section>';
     }
     html += gs.filter(function (g) { return g.id !== 'adelante' && g.id !== 'atrasado' && g.id !== 'primero'; }).map(function (g) { return htmlGrupo(g, ves); }).join('');
@@ -740,7 +741,7 @@
   function htmlCaja(V, como) {
     var c = V.p.caja || { saldo: 0, movimientos: [] }, hoyI = V.d.hoy, s = Number(c.saldo);
     return '<section class="hy-azul"><h3>' + (como ? 'Guarda' : 'Guardas') + '</h3><p class="hy-gran">' + euros(s) + '</p><p>' +
-      (s > 0 ? 'Es dinero de Konamigas que ' + (como ? 'ha cobrado esta persona. Lo entrega' : 'has cobrado tú. Entrégalo') + ' a una socia.' : 'Nada por entregar.') + '</p></section>' +
+      (s > 0 ? 'Es dinero de Konamigas que ' + (como ? 'ha cobrado esta persona. Lo entrega' : 'has cobrado tú. Entrégalo') + ' a un socio.' : 'Nada por entregar.') + '</p></section>' +
       (c.movimientos.length ? '<section class="hy-grupo"><h3 class="hy-grupo-t"><span>Todos los movimientos</span></h3><ul class="hy-lista">' + c.movimientos.map(function (m) {
         var n = Number(m.importe);
         return htmlMov(String(m.concepto || '').replace(/ · /g, ', ') || (n > 0 ? 'Cobro' : 'Entrega'), [(n > 0 ? 'Entró' : 'Salió') + ' el ' + diaMes(m.fecha, hoyI)], (n > 0 ? '+' : '−') + euros(Math.abs(n)), 'Quedan ' + euros(m.quedan));
@@ -771,7 +772,7 @@
       }).join('') + '</ul>' : '<p class="hy-pie">' + (como ? 'No ha apuntado ninguno.' : 'Un viaje o un examen: apúntalo aquí sin tocar tu semana.') + '</p>');
     if (!como) h += V.nuevo ? '<form class="hy-form hy-nuevo" novalidate><div class="hy-dos"><label class="u-campo"><span class="u-etiqueta">Primer día</span><input type="date" name="desde" min="' + texto(hoyI) + '"></label>' +
       '<label class="u-campo"><span class="u-etiqueta">Último día</span><input type="date" name="hasta" min="' + texto(hoyI) + '"></label></div>' +
-      '<label class="u-campo"><span class="u-etiqueta">Motivo (si quieres)</span><input type="text" name="motivo" maxlength="120"></label><p class="u-nota">El motivo solo lo ven las socias.</p>' +
+      '<label class="u-campo"><span class="u-etiqueta">Motivo (si quieres)</span><input type="text" name="motivo" maxlength="120"></label><p class="u-nota">El motivo solo lo ven los socios.</p>' +
       '<p class="hy-aviso" role="status" hidden></p><p class="hy-error" role="alert"></p><div class="n-botones"><button type="button" class="u-btn" data-hy-cancelar>Cancelar</button><button type="submit" class="u-btn u-btn-accion">Añadir estos días</button></div></form>' :
       '<button type="button" class="u-btn hy-ancho" data-hy-nuevo>Añadir días que no puedes</button>';
     return h + '</section>';

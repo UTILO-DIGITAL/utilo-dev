@@ -46,7 +46,7 @@
   var CAMBIA = {
     ligas_acta: ['PARTIDOS', 'GOLES', 'CLASIFICACION', 'GOLEADORAS', 'LIGAS_RESUMEN', 'KOPA_CONJUNTA'],
     ligas_partido: ['PARTIDOS', 'GOLES', 'SANCIONES', 'CLASIFICACION', 'GOLEADORAS', 'LIGAS_RESUMEN', 'KOPA_CONJUNTA'],
-    ligas_mover: ['PARTIDOS'], ligas_jornadas: ['PARTIDOS'], ligas_recuperar: ['PARTIDOS', 'CLASIFICACION'], ligas_no_pueden: ['PARTIDOS'], ligas_no_pueden_avisada: [], ligas_nunca_pueden_quitar: [], // T0831 (lo demás lo guarda la pantalla)
+    ligas_mover: ['PARTIDOS'], ligas_jornadas: ['PARTIDOS'], ligas_recuperar: ['PARTIDOS', 'CLASIFICACION'], ligas_no_pueden: ['PARTIDOS'], ligas_no_pueden_avisada: [], ligas_nunca_pueden_quitar: [], ligas_peticion_contestar: [], // T0831, T1254 (lo demás lo guarda la pantalla)
     ligas_sancion: ['SANCIONES'], ligas_sancion_quitar: ['SANCIONES'], ligas_sanciones_faltan: ['SANCIONES'],
     ligas_sancion_pagar: ['SANCIONES'], ligas_sancion_despagar: ['SANCIONES'], justificante: ['SANCIONES'],
     ligas_fase_final: ['PARTIDOS', 'EQUIPOS_INSCRITOS'], ligas_fase_final_quitar: ['PARTIDOS', 'EQUIPOS_INSCRITOS'],
@@ -496,7 +496,7 @@
   /* ---------- avisar a las capitanas ---------- */
 
   /** T1168 · Cómo se escribe a un equipo con la capitana menor (VIA de CONTACTOS_CAPITANAS). */
-  var NOTA_VIA = { Grupo: 'Es menor: escríbele en el grupo de capitanas', Contacto: 'Persona adulta del equipo', Falta: 'Es menor y falta la persona adulta: díselo a una socia' };
+  var NOTA_VIA = { Grupo: 'Es menor: escríbele en el grupo de capitanas', Contacto: 'Persona adulta del equipo', Falta: 'Es menor y falta la persona adulta: díselo a un socio' };
 
   /**
    * El WhatsApp para la capitana de un equipo cuando cambian sus partidos: un bloque por partido con cómo estaba y cómo queda
@@ -947,9 +947,10 @@
   }
 
   // T1125 · Los botones que solo mueven la pantalla: los que quedan al mirar lo que ve otra persona (quitarBotones).
-  var NAVEGA = ['tab', 'sem', 'diasem', 'pend', 'entrar', 'volver-semana', 'fecha', 'dias', 'eqf', 'jug', 'vista', 'tus', 'irdia', 'pendab', 'elegir-liga', 'ligarb', 'golamb', 'p', 'ir-actas', 'premios-ver', 'premios-comp',
+  // T1254 · También «Acta y estado» y «Corregir el acta»: se abren para ver cómo son, sin guardar (sinGuardar).
+  var NAVEGA = ['estado', 'pide-acta', 'tab', 'sem', 'diasem', 'pend', 'entrar', 'volver-semana', 'fecha', 'dias', 'eqf', 'jug', 'vista', 'tus', 'irdia', 'pendab', 'elegir-liga', 'ligarb', 'golamb', 'p', 'ir-actas', 'premios-ver', 'premios-comp',
     'cerrar', 'cancelar-alta', 'quitar-filtros', 'cab-filtrar', 'v', 'todas', 'g', 'gmas'].map(function (x) { return '[data-' + x + ']'; }).join(',') + ',.en-hoja-x,.en-chip,.en-hoja-mas,.pri';
-  var CALC = { NAVEGA: NAVEGA, htmlTiene: htmlTiene, puedeArbitrar: puedeArbitrar, nombreLiga: nombreLiga, esqueleto: esqueleto, esqueletoLista: esqueletoLista, minus: minus, fasesLiga: fasesLiga, premioPorNombre: premioPorNombre, quePremio: quePremio, premiosAgrupados: premiosAgrupados, resumenPremios: resumenPremios, destinosPremio: destinosPremio,
+  var CALC = { NAVEGA: NAVEGA, htmlTiene: htmlTiene, htmlVan: htmlVan, htmlPide: htmlPide, puedeArbitrar: puedeArbitrar, nombreLiga: nombreLiga, esqueleto: esqueleto, esqueletoLista: esqueletoLista, minus: minus, fasesLiga: fasesLiga, premioPorNombre: premioPorNombre, quePremio: quePremio, premiosAgrupados: premiosAgrupados, resumenPremios: resumenPremios, destinosPremio: destinosPremio,
     diaDe: diaDe, formatoKopa: formatoKopa, nombreCruce: nombreCruce, origenKopa: origenKopa, cabezasKopa: cabezasKopa, sinRepetirKopa: sinRepetirKopa, rondasCuadro: rondasCuadro, hoy: hoy, sumarDias: sumarDias, fecha: fecha, fechaDia: fechaDia, fechaLarga: fechaLarga, euros: euros, configuracion: configuracion,
     temporadaActual: temporadaActual, ligasDe: ligasDe, conMarcador: conMarcador, resultadoDe: resultadoDe, incompleto: incompleto, jornadas: jornadas,
     diasDeJuego: diasDeJuego, resumenDia: resumenDia, diaInicial: diaInicial, lunesDe: lunesDe, cuentaPartidos: cuentaPartidos, sinActa: sinActa, vaLiga: vaLiga, nombreEnDia: nombreEnDia, descansan: descansan, conPublicas: conPublicas, ligaMia: ligaMia, equiposDe: equiposDe, golesEquipo: golesEquipo,
@@ -980,13 +981,13 @@
    * esa persona («Aquí Marc tiene «Acta y estado».»), para poder guiarla.
    */
   function quitarBotones(raiz, vent, nombre) {
-    var tiene = [];
+    var tiene = [], prueba = vent.querySelector('[data-prueba]'); // T1254 · un formulario abierto para probarlo: se queda entero (sin guardar)
     [].forEach.call(raiz.querySelectorAll('button'), function (b) {
-      if (b.matches(NAVEGA)) return;
+      if (b.matches(NAVEGA) || (prueba && vent.contains(b))) return;
       if (vent.contains(b)) tiene.push(String(b.textContent || '').trim());
       b.remove();
     });
-    [].forEach.call(vent.querySelectorAll('input, select, textarea'), function (x) { x.disabled = true; });
+    if (!prueba) [].forEach.call(vent.querySelectorAll('input, select, textarea'), function (x) { x.disabled = true; });
     if (!tiene.length) return;
     var p = vent.querySelector('.va-tiene'), pie = vent.querySelectorAll('.n-botones');
     if (!p) {
@@ -995,6 +996,25 @@
     }
     tiene.forEach(function (t) { if (t && p._tiene.indexOf(t) < 0) p._tiene.push(t); });
     p.innerHTML = htmlTiene(nombre, p._tiene);
+  }
+  /** T1254 · Cuántas van de un equipo: una barra y, al tocarla, los nombres. x: { van, no, sin }. */
+  function htmlVan(x, nombre, hex, abierta) {
+    var v = x.van || [], s = x.sin || [], n = x.no || [], t = v.length + s.length + n.length;
+    if (!t) return '<p class="u-nota">' + texto(nombre + ' aún no tiene jugadoras inscritas.') + '</p>';
+    return '<details class="lg-va" data-va="' + texto(x.equipo) + '"' + (abierta ? ' open' : '') + '><summary><span class="lg-va-t"><b>' + texto(nombre) + '</b><span><strong class="u-cifra">' + v.length + '</strong> de ' + t + (v.length === 1 ? ' va' : ' van') + '</span></span>' +
+      '<span class="lg-va-b"><i style="width:' + Math.round(100 * v.length / t) + '%' + (hex ? ';background:' + texto(hex) : '') + '"></i></span></summary><dl>' +
+      [['Van', v], ['Sin decir', s], ['No pueden', n]].filter(function (g) { return g[1].length; }).map(function (g) { return '<div><dt>' + g[0] + ', ' + g[1].length + '</dt><dd>' + texto(g[1].join(', ')) + '</dd></div>'; }).join('') + '</dl></details>';
+  }
+  /** T1254 · Lo que pide una capitana, con lo que puede hacer quien lo lee. */
+  function htmlPide(x, nombre) {
+    var acta = x.que !== 'aplazar', c = x.carta || {};
+    var QUE = { resultado: 'cambiar el resultado', goles: 'cambiar quién marcó', otra: 'un cambio en el acta', aplazar: 'aplazar el partido' };
+    var paga = acta ? '' : !c.tipo ? 'Avisó con ' + c.dias + ' días y tiene su carta de aplazamiento: es gratis.'
+      : (c.usada ? 'Ya usó su carta de aplazamiento esta temporada' : 'Avisó con ' + c.dias + (c.dias === 1 ? ' día' : ' días') + ' y el mínimo son ' + c.min) + ': paga su multa' + (c.importe ? ' de ' + euros(c.importe) : '') + '.';
+    return '<div class="lg-pide"><b>' + texto(nombre + ' pide ' + QUE[x.que]) + '</b>' + (x.texto ? '<blockquote class="lg-cita">«' + texto(x.texto) + '»</blockquote>' : '') + (paga ? '<p>' + texto(paga) + '</p>' : '') +
+      (x.contesta ? '<div class="n-botones">' + (acta ? '<button type="button" class="u-btn" data-pide-acta>Corregir el acta</button><button type="button" class="u-btn" data-pide-no="' + texto(x.id) + '">Dejarla como está</button>'
+        : '<button type="button" class="u-btn" data-pide-dia="' + texto(x.id) + '">Buscar otro día</button><button type="button" class="u-btn" data-pide-no="' + texto(x.id) + '">Contestar</button>') + '</div>'
+        : '<p class="u-nota">' + (acta ? 'Lo contesta quien arbitró.' : 'Lo contesta quien gestiona la liga.') + '</p>') + '</div>';
   }
   function htmlTiene(nombre, ts) {
     var l = ts.map(function (t) { return '<b>«' + texto(t) + '»</b>'; });
@@ -1122,10 +1142,14 @@
       // T1125 · Mirando, fuera los botones en cuanto se pinta algo (antes de que se vea): la lista, una ficha o la hoja de filtros.
       var vigia = null;
       if (mira) {
-        var limpia = function () { quitarBotones(el, vent, (staff.staff.filter(function (s) { return s.ID === staff.yo; })[0] || {}).APODO || String(mira.nombre).split(' ')[0]); };
+        var limpia = function () { quitarBotones(el, vent, apodoMira()); };
         vigia = new MutationObserver(limpia);
         vigia.observe(el, { childList: true, subtree: true });
       }
+
+      function apodoMira() { return (staff.staff.filter(function (s) { return s.ID === staff.yo; })[0] || {}).APODO || String(mira.nombre).split(' ')[0]; }
+      /** T1254 · Mirando, el acta y el estado se abren como los tiene esa persona y se pueden probar; guardar, no. */
+      function sinGuardar(que) { return mira ? '<p class="u-nota" data-prueba>' + texto('Aquí ' + apodoMira() + ' guarda ' + que + '. Tú solo miras.') + '</p>' : ''; }
 
       /* ---------- los datos ---------- */
 
@@ -2273,12 +2297,12 @@
           (av ? '<p class="lg-pav lg-pav-ficha ' + av.clase + '">' + texto(av.texto) + '</p>' : '') +
           avisoMultas(p).map(function (t) { return '<p class="lg-pav lg-pav-ficha lg-av-no" role="alert">' + texto(t) + '</p>'; }).join('') +
           (p.ESTADO === 'Jugado' && !gs.length ? '<p class="u-nota">El acta no dice quién marcó.</p>' : '') +
-          '<dl class="lg-datos">' + fila('Cuándo', texto(p.FECHA ? mayus(fechaLarga(p.FECHA)) + (p.HORA ? ' a las ' + p.HORA : '') : 'Sin fecha')) +
+          '<div id="lg-piden" class="lg-piden"></div><dl class="lg-datos">' + fila('Cuándo', texto(p.FECHA ? mayus(fechaLarga(p.FECHA)) + (p.HORA ? ' a las ' + p.HORA : '') : 'Sin fecha')) +
           fila('Campo', texto(campoLargo(p.ID_CAMPO)) + (ins && ins.UBICACION_URL ? ' <a href="' + texto(ins.UBICACION_URL) + '" target="_blank" rel="noopener">Cómo llegar</a>' : '')) +
           (publica || p._publico ? '' : fila('Árbitro', texto(p.ID_ARBITRO ? persona(p.ID_ARBITRO) : 'Sin asignar') + (p.ID_ARBITRO_REAL ? ' (arbitró ' + texto(persona(p.ID_ARBITRO_REAL)) + ')' : ''))) +
           (publica ? '' : fila('Gestor', p.ID_GESTOR ? texto(persona(p.ID_GESTOR)) + (tel ? ' <a href="' + texto(tel) + '" target="_blank" rel="noopener">WhatsApp</a>' : '') : '')) +
           fila('Motivo', texto(p.MOTIVO)) + fila('Pidió aplazarlo', texto(p.APLAZADO_POR ? equipo(p.APLAZADO_POR) + (p.AVISO_APLAZAMIENTO ? ', avisó el ' + fecha(p.AVISO_APLAZAMIENTO) : '') : '')) +
-          fila('Notas', texto(p.NOTAS)) + '</dl>';
+          fila('Notas', texto(p.NOTAS)) + '</dl><div id="lg-van" class="lg-van"></div>';
         var sp = sancionesDe(M.san, { partido: p.ID });
         if (d.SIN_SANCION && d.GESTIONA) html += '<div class="lg-pend-rec"><span><b>' + texto(equipo(p.ANULADO_POR) + ' no se presentó y aún no tiene su sanción') + '</b><small>Se apunta con la multa de la normativa.</small></span>' +
           '<button type="button" class="u-btn" data-san-nueva>Apuntar su sanción</button></div>';
@@ -2300,7 +2324,10 @@
         ventana(html, function () {
           abierta = 'P:' + p.ID;
           var volver = function () { ficha(p.ID); };
+          verEquipos(p);
           vent.onclick = function (e) {
+            if (e.target.closest('[data-pide-acta]')) { formActa(T.fila('PARTIDOS', p.ID) || p); return; }
+            var pd = e.target.closest('[data-pide-dia], [data-pide-no]'); if (pd) { atenderPeticion(p, pd); return; }
             if (e.target.closest('[data-estado]')) { formEstado(T.fila('PARTIDOS', p.ID) || p); return; }
             if (e.target.closest('[data-mover]')) { formMover(p); return; }
             if (e.target.closest('[data-nopueden]')) { formNoPueden(p); return; }
@@ -2314,6 +2341,53 @@
           if (eqs.length) cargarJugadoras('ID_INSCRIPCION_EQUIPO', eqs).then(function () { if (abierta === 'P:' + p.ID) ficha(p.ID); }, nada);
         });
       }
+      /* ---------- T1254 · quién va y lo que piden las capitanas ---------- */
+
+      var deEquipos = {}; // { partido: lo último de ligas_partido_equipos }
+      /** Quién va de los dos equipos y lo que han pedido, al abrir la ficha: a quien lo arbitra, lo gestiona o es socio. Lo ya leído, al momento. */
+      function verEquipos(p) {
+        if (publica || p._publico || !p.ID_INSCRIPCION_LOCAL || !(det(p).GESTIONA || interno || (staff.yo && (p.ID_ARBITRO_REAL || p.ID_ARBITRO) === staff.yo))) return;
+        var van = vent.querySelector('#lg-van');
+        if (deEquipos[p.ID]) pintarEquipos(p);
+        else if (van && p.ESTADO === 'Programado') van.innerHTML = '<h3 class="lg-sub">Quién va</h3>' + esqueletoLista(2, 'Mirando quién va…');
+        ctx.llamar('ligas_partido_equipos', [{ partido: p.ID }]).then(function (r) { deEquipos[p.ID] = r; if (abierta === 'P:' + p.ID) pintarEquipos(p); },
+          function (e) { if (abierta === 'P:' + p.ID && !deEquipos[p.ID] && van) van.innerHTML = p.ESTADO === 'Programado' ? '<p class="u-nota">' + texto('No se ha podido mirar quién va. ' + limpio(e)) + '</p>' : ''; });
+      }
+      function pintarEquipos(p) {
+        var r = deEquipos[p.ID] || {}, van = vent.querySelector('#lg-van'), piden = vent.querySelector('#lg-piden');
+        if (!van || !piden) return;
+        var abiertos = [].map.call(van.querySelectorAll('details[open]'), function (d) { return d.getAttribute('data-va'); });
+        van.innerHTML = (r.equipos || []).length ? '<h3 class="lg-sub">Quién va</h3>' + r.equipos.map(function (e) { return htmlVan(e, equipo(e.equipo), color(e.equipo).HEX, abiertos.indexOf(e.equipo) >= 0); }).join('') : '';
+        piden.innerHTML = (r.peticiones || []).map(function (x) { return htmlPide(x, equipo(x.equipo)); }).join('');
+      }
+      /** «Buscar otro día» abre el aplazamiento ya relleno; «Dejarla como está» y «Contestar», la respuesta para la capitana. */
+      function atenderPeticion(p, b) {
+        var id = b.getAttribute('data-pide-dia') || b.getAttribute('data-pide-no');
+        var x = ((deEquipos[p.ID] || {}).peticiones || []).filter(function (y) { return String(y.id) === id; })[0];
+        if (!x) return;
+        if (b.hasAttribute('data-pide-dia')) { formEstado(T.fila('PARTIDOS', p.ID) || p, x); return; }
+        var acta = x.que !== 'aplazar';
+        ventana('<h2 id="lg-vt">' + (acta ? 'Dejar el acta como está' : 'Contestar a ' + texto(equipo(x.equipo))) + '</h2><p class="u-nota">' + texto(titulo(p)) + (acta ? '' : '. El partido se queda como está.') + '</p>' +
+          (x.texto ? '<blockquote class="lg-cita">«' + texto(x.texto) + '»</blockquote>' : '') +
+          '<div class="u-campos">' + campoF(acta ? 'Por qué' : 'Tu respuesta', '<textarea id="lg-respuesta" rows="3" maxlength="300"></textarea>', 'u-ancho') + '</div><p class="u-nota">Lo ve todo su equipo, en la página del partido.</p>' +
+          botones('<button type="button" class="u-btn u-btn-accion" id="lg-guardar">Enviar la respuesta</button><button type="button" class="u-btn" data-volver-p>Cancelar</button>'), function () {
+          var g = vent.querySelector('#lg-guardar');
+          vent.onclick = function (e) { if (e.target.closest('[data-volver-p]')) ficha(p.ID); };
+          g.onclick = function () {
+            var t = val('lg-respuesta').trim();
+            verError(t ? [] : ['Escribe qué le contestas a la capitana.']);
+            if (!t) return;
+            g.disabled = true;
+            ctx.llamar('ligas_peticion_contestar', [{ peticion: x.id, respuesta: t }]).then(function (r) {
+              deEquipos[p.ID] = r;
+              if (!ctx.abierta()) return;
+              if (vent.contains(g)) ficha(p.ID);
+              ctx.aviso('Contestado. Lo ven en la página del partido.');
+            }, function (e) { if (vent.contains(g)) { g.disabled = false; verError([limpio(e)]); } });
+          };
+        });
+      }
+
       /** Clics comunes en una ficha: un equipo abre la suya, un partido la suya y una sanción, su formulario (y luego vuelve). */
       function clicFicha(e, volver) {
         var b = e.target.closest('[data-san]');
@@ -2587,7 +2661,7 @@
           '<div class="u-campos">' +
           campoF('Arbitró', '<select id="lg-real">' + opciones(arbs.map(function (x) { return [x, persona(x)]; }), p.ID_ARBITRO_REAL || p.ID_ARBITRO, 'Sin árbitro') + '</select>') +
           campoF('Notas', '<textarea id="lg-notas" rows="2">' + texto(p.NOTAS) + '</textarea>', 'u-ancho') + '</div>' +
-          botones('<button type="button" class="u-btn u-btn-accion" id="lg-guardar">Guardar el acta</button><button type="button" class="u-btn" data-cerrar>Cancelar</button>'), function () {
+          sinGuardar('el acta') + botones('<button type="button" class="u-btn u-btn-accion" id="lg-guardar"' + (mira ? ' disabled' : '') + '>Guardar el acta</button><button type="button" class="u-btn" data-cerrar>Cancelar</button>'), function () {
           function quien(e) {
             var caja = vent.querySelector('#lg-q-' + e), n = Math.max(0, Math.min(40, parseInt(vent.querySelector('#lg-g-' + e).value, 10) || 0));
             [].forEach.call(caja.querySelectorAll('select'), function (s, i) { elegidos[e][i] = s.value; });
@@ -2613,6 +2687,7 @@
             var pn = vent.querySelector('#lg-pen'); if (pn) pn.hidden = !empate();
           };
           vent.querySelector('#lg-guardar').onclick = function () {
+            if (mira) return;
             todo();
             var gl = parseInt(vent.querySelector('#lg-g-' + L).value, 10), gv = parseInt(vent.querySelector('#lg-g-' + V).value, 10), mal = [], goles = [];
             if (!(gl >= 0) || !(gv >= 0)) mal.push('Pon los goles de los dos equipos (0 si no marcó).');
@@ -2655,8 +2730,8 @@
        * «Acta y estado»: qué pasó (lo que deja la base a quien mira: PARTIDOS_DETALLE · PUEDE) y, a quien lo gestiona, árbitro y
        * notas. «Se jugó» sigue con el acta; lo demás lo escribe ligas_partido (que apunta sola la sanción del no presentado).
        */
-      function formEstado(p) {
-        var ops = puede(p), ya = queEs(p, det(p).INDEBIDA), gestiona = !!det(p).GESTIONA, nAn = num(cfg.RESULTADO_ANULADO);
+      function formEstado(p, pide) {
+        var ops = puede(p), ya = pide ? 'aplazado' : queEs(p, det(p).INDEBIDA), gestiona = !!det(p).GESTIONA, nAn = num(cfg.RESULTADO_ANULADO);
         var TXT = { jugado: p.ESTADO === 'Jugado' ? 'Se jugó: cambiar el acta' : 'Se jugó: cerrar el acta', nopresentado: 'Un equipo no se presentó o avisó demasiado tarde' + (nAn > 0 ? ' (pierde 0-' + nAn + ')' : '') + ' y paga su multa',
           indebida: 'Un equipo jugó con una jugadora que no podía (alineación indebida)' + (nAn > 0 ? ': pierde 0-' + nAn : ': lo pierde') + ' y paga su multa',
           suspendido: 'Se suspendió por lluvia u otra causa (se vuelve a jugar otro día)', aplazado: 'Se aplaza a otro día (el equipo avisó con tiempo, u otra causa)',
@@ -2681,8 +2756,8 @@
             return '<label class="u-check"><input type="radio" name="lg-que" value="' + o + '"' + (o === ya ? ' checked' : '') + '> ' + texto(TXT[o]) + '</label>';
           }).join('') + '</fieldset><div class="u-campos">' +
           campoF('Qué equipo', '<select id="lg-ANULADO_POR">' + opciones(dos, p.ANULADO_POR, 'Elige el equipo') + '</select>', 'lg-si-np') +
-          (gestiona ? campoF('¿Lo pide un equipo?', '<select id="lg-APLAZADO_POR">' + opciones(dos, p.APLAZADO_POR, 'No: por otra causa (sin carta ni multa)') + '</select>', 'lg-si-apl') +
-            campoF('Avisó el', '<input type="date" id="lg-AVISO_APLAZAMIENTO" value="' + texto(p.AVISO_APLAZAMIENTO || hoy()) + '">', 'lg-si-apl lg-si-pide') +
+          (gestiona ? campoF('¿Lo pide un equipo?', '<select id="lg-APLAZADO_POR">' + opciones(dos, pide ? pide.equipo : p.APLAZADO_POR, 'No: por otra causa (sin carta ni multa)') + '</select>', 'lg-si-apl') +
+            campoF('Avisó el', '<input type="date" id="lg-AVISO_APLAZAMIENTO" value="' + texto((pide && pide.cuando) || p.AVISO_APLAZAMIENTO || hoy()) + '">', 'lg-si-apl lg-si-pide') +
             '<p class="u-nota u-ancho lg-si-apl lg-si-pide" id="lg-veredicto"></p>' +
             '<fieldset class="lg-que u-ancho lg-si-paga"><legend class="u-etiqueta">Paga su multa. ¿Y el partido?</legend>' +
               '<label class="u-check"><input type="radio" name="lg-decide" value="aplaza"' + (p.ESTADO !== 'Anulado' ? ' checked' : '') + '> Se aplaza igual</label>' +
@@ -2693,7 +2768,7 @@
             campoF('Notas', '<textarea id="lg-NOTAS" rows="2">' + texto(p.NOTAS) + '</textarea>', 'u-ancho') : '') + '</div>' +
           '<p class="u-nota lg-si-jugado">Al seguir, el marcador y quién marcó cada gol.</p><p class="u-nota lg-si-np lg-si-npsolo">Su sanción de no presentado se apunta sola, con la multa de la normativa.</p>' +
           '<p class="u-nota lg-si-ind">Se le apunta su sanción de alineación indebida, con su multa, en vez de la de no presentado.</p>' +
-          botones('<button type="button" class="u-btn u-btn-accion" id="lg-guardar">Guardar el partido</button><button type="button" class="u-btn u-btn-texto" data-cerrar>Cancelar</button>'), function () {
+          sinGuardar('el partido') + botones('<button type="button" class="u-btn u-btn-accion" id="lg-guardar">Guardar el partido</button><button type="button" class="u-btn u-btn-texto" data-cerrar>Cancelar</button>'), function () {
           var g = vent.querySelector('#lg-guardar'), mo = vent.querySelector('#lg-MOTIVO');
           var que = function () { var r = vent.querySelector('input[name="lg-que"]:checked'); return r ? r.value : ''; };
           var ver = function (sel, si) { [].forEach.call(vent.querySelectorAll(sel), function (x) { x.hidden = !si; }); };
@@ -2718,7 +2793,7 @@
             if (q === 'suspendido' && (!mo.value || mo.getAttribute('data-auto'))) { mo.value = MOTIVOS_SUSPENDER[0]; mo.setAttribute('data-auto', '1'); }
             else if (q !== 'suspendido' && mo.getAttribute('data-auto')) { mo.value = ''; mo.removeAttribute('data-auto'); }
             marcarMotivo(); verCarta();
-            g.textContent = q === 'jugado' ? 'Seguir con el acta' : 'Guardar el partido'; g.removeAttribute('data-ok');
+            g.textContent = q === 'jugado' ? 'Seguir con el acta' : 'Guardar el partido'; g.removeAttribute('data-ok'); g.disabled = !!mira && q !== 'jugado';
           }
           todo();
           vent.onchange = function (e) { if (e.target.name === 'lg-que') todo(); else if (e.target.id === 'lg-APLAZADO_POR' || e.target.id === 'lg-AVISO_APLAZAMIENTO') verCarta(); };
@@ -2734,9 +2809,10 @@
             var q = que(), c = {}, mal = [], motivo = mo.value.trim();
             if (!q) { verError(['Elige qué pasó.']); return; }
             if (q === 'jugado') { // si estaba anulado, primero vuelve a por jugar (un anulado no tiene acta); luego el acta
-              if (p.ESTADO === 'Anulado') guardar('ligas_partido', { partido: p.ID, cambios: { estado: 'Programado', anulado_por: '', motivo: '' } }, { tabla: 'PARTIDOS', id: p.ID, cambios: { ESTADO: 'Programado', ANULADO_POR: '', MOTIVO: '' } });
+              if (p.ESTADO === 'Anulado' && !mira) guardar('ligas_partido', { partido: p.ID, cambios: { estado: 'Programado', anulado_por: '', motivo: '' } }, { tabla: 'PARTIDOS', id: p.ID, cambios: { ESTADO: 'Programado', ANULADO_POR: '', MOTIVO: '' } });
               formActa(T.fila('PARTIDOS', p.ID) || p); return;
             }
+            if (mira) return;
             c.estado = { nopresentado: 'Anulado', indebida: 'Anulado', suspendido: 'Suspendido', aplazado: 'Aplazado', anulado: 'Anulado', porjugar: 'Programado', libre: 'Libre' }[q];
             c.anulado_por = q === 'nopresentado' || q === 'indebida' ? val('lg-ANULADO_POR') : '';
             // T0907 · Por qué lo pierde: la base apunta la sanción de esa causa (y quita la otra, si no tiene nada pagado).
@@ -2768,6 +2844,8 @@
             var guardando = guardar('ligas_partido', { partido: p.ID, cambios: c }, { tabla: 'PARTIDOS', id: p.ID, cambios: pantalla });
             if (quienes.length) { avisarArbitros(queda, quienes, guardando); return; }
             guardando.then(function (r) {
+              // T1254 · Lo pidió su capitana y se aplaza: lo siguiente es buscarle día.
+              if (pide && c.estado === 'Aplazado' && ctx.abierta() && !velo.classList.contains('abierto')) T.refrescar(DETALLE.concat('PARTIDOS'), true).then(function () { if (ctx.abierta() && !velo.classList.contains('abierto')) { preparar(); formRecuperar(p.ID_LIGA, [p.ID]); } }).catch(nada);
               if (ctx.abierta()) ctx.aviso(r && r.sanciones && c.estado === 'Anulado' ? 'Partido guardado: apuntada su sanción.' : 'Partido guardado.');
             }, nada);
           };

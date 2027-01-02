@@ -551,11 +551,16 @@ body:has(.ins-lleva:not([hidden])) .ins-pie { padding-bottom: 120px; }
   .ins-pasos-p ol { grid-template-columns: 1fr; gap: 24px; margin-top: 24px; }
   .ins-pasos-p li { display: grid; grid-template-columns: 52px 1fr; }
   .ins-pasos-p li::before { grid-row: span 2; margin: 0; }
-  .ins-lleva { flex-wrap: wrap; }
-  .ins-lleva div { flex: 1 1 100%; }
-  .ins-lleva .ins-boton { flex: 1 1 100%; margin-top: 8px; }
-  body:has(.ins-lleva:not([hidden])) .kn-nav { display: none; } /* abajo, una sola cosa: la barra ocupa el sitio del menú */
-  body:has(.ins-lleva:not([hidden])) .ins-pie { padding-bottom: 150px; }
+  /* T1251 · Encima del menú, que sigue a la vista: a la izquierda, lo elegido y su precio; a la derecha, el botón. Sale de detrás del menú. */
+  .ins-lleva { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 12px; z-index: 89; bottom: calc(58px + env(safe-area-inset-bottom) + var(--dev-abajo, 0px)); padding: 10px 16px; }
+  .ins-lleva div { margin: 0; }
+  /* Lo largo se corta: está entero en la página, justo encima (la liga, sus noches y lo de la lista de espera) */
+  .ins-lleva strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .ins-lleva div:only-of-type:not(:has(+ .ins-lleva-p)) { grid-row: span 2; }
+  .ins-lleva small { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+  .ins-lleva-p { grid-row: 2; white-space: normal; }
+  .ins-lleva .ins-boton { grid-column: 2; grid-row: 1 / span 2; align-self: center; max-width: 44vw; padding: 8px 16px; }
+  body:has(.ins-lleva:not([hidden])) .ins-pie { padding-bottom: 130px; }
 }
 @media (prefers-reduced-motion: reduce) { .ins-lema i, .ya .ins-trazo path, .ins-lleva { animation: none; } .ins-quienes button, .ins-noche { transition: none; } }
 

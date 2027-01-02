@@ -707,7 +707,8 @@
     var b = ev.target.closest && (ev.target.closest('[data-grupo]') || ev.target.closest('[data-noche]'));
     if (!b) return;
     var g = b.getAttribute('data-grupo'), d = b.getAttribute('data-noche');
-    if (g) { elec = { g: g, dias: [], ya: g }; }
+    var quita = g && elec.g === g; // T1251: tocar otra vez lo elegido lo quita, y la barra se va
+    if (g) { elec = quita ? { g: '', dias: [], ya: '' } : { g: g, dias: [], ya: g }; }
     else {
       var estaba = elec.dias.indexOf(d) >= 0;
       elec.dias = estaba ? elec.dias.filter(function (x) { return x !== d; }) : elec.dias.concat(d);
@@ -715,7 +716,7 @@
       elec.ya = estaba ? '' : d;
     }
     pintarNoches();
-    if (g) return alPaso(!ev.detail);
+    if (g && !quita) return alPaso(!ev.detail);
     if (!ev.detail) { var x = document.getElementById(b.id); if (x) x.focus({ preventScroll: true }); } // con teclado, el foco sigue en lo tocado
   });
 

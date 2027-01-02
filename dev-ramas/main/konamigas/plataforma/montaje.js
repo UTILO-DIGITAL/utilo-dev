@@ -19,7 +19,7 @@ window.NUCLEO_MONTAJE = {
    "titulo": "Hoy",
    "icono": "<rect x=\"3.5\" y=\"5\" width=\"17\" height=\"15.5\" rx=\"2\"/><path d=\"M3.5 9.5h17M8 3v4M16 3v4M9 14.5l2 2 4-4\"/>",
    "web": "konamigas/secciones/hoy.js",
-   "version": "5dd2f882ee",
+   "version": "b20c82c246",
    "perfiles": [
     "socio",
     "gestor",
@@ -77,7 +77,9 @@ window.NUCLEO_MONTAJE = {
    "config": {},
    "api": [
     "mi_area",
-    "asistencia_decir"
+    "asistencia_decir",
+    "partido_pedir",
+    "partido_pedir_retirar"
    ],
    "enPerfil": true,
    "soloSuRol": true,
@@ -106,7 +108,7 @@ window.NUCLEO_MONTAJE = {
    "titulo": "Equipos",
    "icono": "<circle cx=\"9\" cy=\"8\" r=\"3.2\"/><path d=\"M3 19.5c.6-3.3 3-5.2 6-5.2s5.4 1.9 6 5.2\"/><circle cx=\"17\" cy=\"9\" r=\"2.5\"/><path d=\"M16.5 14.3c2.4.1 4 1.7 4.5 4.6\"/>",
    "web": "konamigas/secciones/equipos.js",
-   "version": "c967e566ad",
+   "version": "07c9809bad",
    "perfiles": [
     "socio",
     "gestor"
@@ -246,7 +248,7 @@ window.NUCLEO_MONTAJE = {
    "titulo": "Ligas",
    "icono": "<path d=\"M8 4h8v5a4 4 0 0 1-8 0z\"/><path d=\"M8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4\"/><path d=\"M12 13v4M9 20h6\"/>",
    "web": "konamigas/secciones/competicion.js",
-   "version": "eedea6cdb0",
+   "version": "f8fcbe165e",
    "perfiles": [
     "admin",
     "socio",
@@ -282,7 +284,9 @@ window.NUCLEO_MONTAJE = {
     "ligas_no_pueden_avisada",
     "ligas_no_pueden_pendientes",
     "ligas_nunca_pueden",
-    "ligas_nunca_pueden_quitar"
+    "ligas_nunca_pueden_quitar",
+    "ligas_partido_equipos",
+    "ligas_peticion_contestar"
    ],
    "servidor": [
     "justificante"
@@ -396,7 +400,7 @@ window.NUCLEO_MONTAJE = {
    "titulo": "Cómo se hace",
    "icono": "<path d=\"M4 5a2 2 0 0 1 2-2h14v16H6a2 2 0 0 0-2 2z\"/><path d=\"M4 21h16M8 7h8M8 11h5\"/>",
    "web": "konamigas/secciones/guias.js",
-   "version": "ce1468667a",
+   "version": "407368aa96",
    "perfiles": [],
    "config": {},
    "api": [],

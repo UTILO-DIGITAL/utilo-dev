@@ -78,7 +78,7 @@
         { que: 'En Partidos, abre el partido y toca la multa.', mas: 'Pone «la debe».' },
         { que: 'Toca «La ha pagado».', mas: '' },
         { que: 'Mira el día y dónde entra el dinero.', mas: 'Si te lo dan a ti, entra en tu caja. Para acabar, «Apuntar el cobro».' },
-        { que: 'Entrega el dinero a una socia.', mas: 'En tu Perfil, «Tu caja» dice cuánto tienes y todo lo que ha entrado y salido. Baja a cero cuando ella apunta que lo ha pasado al banco.' }
+        { que: 'Entrega el dinero a un socio.', mas: 'En tu Perfil, «Tu caja» dice cuánto tienes y todo lo que ha entrado y salido. Baja a cero cuando apunta que lo ha pasado al banco.' }
       ], ir: { s: 'ligas', texto: 'Ir a Partidos' } },
     { id: 'capitana', titulo: 'Hablar con una capitana', roles: ['gestor'], cuando: 'Para un cambio de partido, un aplazamiento o una multa.',
       pasos: [
@@ -118,7 +118,7 @@
         { que: 'Para salir, toca «Volver a Ajustes».', mas: '' }
       ], ir: { s: 'ajustes', texto: 'Ir a Ajustes' } }
   ];
-  var GRUPOS = [{ rol: 'arbitro', titulo: 'Si arbitras' }, { rol: 'gestor', titulo: 'Si llevas una liga' }, { rol: 'socio', titulo: 'Si eres socia' }];
+  var GRUPOS = [{ rol: 'arbitro', titulo: 'Si arbitras' }, { rol: 'gestor', titulo: 'Si llevas una liga' }, { rol: 'socio', titulo: 'Si eres socio' }];
 
   /**
    * Las guías de una persona: [{ rol, titulo, guias }], sin grupos vacíos. roles: ['gestor', 'arbitro']; admin: todas.
