@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Telas DEV</title>
+<link rel="icon" href="data:,">
+<meta name="dev-ramas" content="Telas sobre la base"><!-- su nombre en el selector de la app DEV -->
+<!-- T0775: web de DEV de la app de Telas sobre Supabase (clientes/telas/plataforma de utilo-apps: Mis telas, Hacer oferta
+     y Ferias; las demás secciones llegan con T0774 y T0776). En utilo-web/dev-rama/ va al Supabase de DEV (telas-dev, con
+     los datos de ejemplo de seed.sql) con el montaje de la rama (telas/plataforma/montaje.js). Se entra con un código al
+     correo: los correos no salen, se ven con «Ver el buzón de pruebas» (los de @ejemplo.com). No la carga ninguna página de
+     producción. La de Marta con su Excel sigue en dev/telas/. -->
+<link rel="stylesheet" href="../../../telas/marca.css?v=684af6950d">
+<link rel="stylesheet" href="../../../estilos/nucleo.css?v=a2e1dd0498">
+<link rel="stylesheet" href="../../../estilos/nucleo-2.css?v=7c236f0d88">
+<style>html, body { overscroll-behavior-x: none; }</style>
+<script>
+  window.KANBAN = {
+    clave: 'dev-telas-plataforma',
+    marca: 'telas',
+    nombreApp: 'Telas DEV',
+    disenoNuevo: true, // T1087: el diseño nuevo, como en producción (T1108)
+    supabase: true,
+    letraDelSistema: true
+  };
+</script>
+</head>
+<body class="u">
+<div class="kz"><div class="kz-caja kz-centro" role="status"><div class="u-carga"></div><p>Cargando…</p></div></div>
+<script src="../../../nucleo/bordes.js?v=8b6fb96ca0"></script><!-- T1243: sin el gesto de atrás y adelante -->
+<script src="../../../telas/plataforma/montaje.js?v=81588f5925"></script>
+<script src="../../../kanban4/tablas.js?v=d62f86b397"></script>
+<script src="../../../nucleo/supabase.js?v=8e79bff596"></script>
+<script src="../../../nucleo/acceso-supabase.js?v=fbfdb32bd5"></script>
+<script src="../../../nucleo/nucleo.js?v=78f4b04ea8"></script>
+<script src="../../../nucleo/elegir.js?v=9347084445"></script>
+<script src="../../../telas/plataforma/en-marcha.js?v=94b433fee7"></script>
+<script src="../../../telas/secciones/equivalencia.js?v=675c753c0c"></script>
+<script src="../../../telas/catalogo/idioma.js?v=dcdf83d316" data-solo-palabras></script>
+</body>
+</html>

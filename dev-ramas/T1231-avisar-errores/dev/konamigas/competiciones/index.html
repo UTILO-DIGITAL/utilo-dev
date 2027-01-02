@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Competiciones · Konamigas DEV</title>
+<meta name="dev-ramas" content="Consulta pública"><!-- T0441: su nombre en el selector de la app DEV -->
+<!-- T0395: web de DEV de la consulta pública de Ligas de Konamigas (clientes/konamigas/competiciones de utilo-apps), sin entrar: calendario,
+     resultados, clasificación y goleadoras con su propia pantalla (publica.js, T1137) y los cálculos de la sección Ligas (nucleo/publica-supabase.js). Lee con la clave
+     publishable solo lo que la base deja ver sin entrar, sin el robot de Apps Script. T0337 la pondrá en konamigas.com (K7).
+     En utilo-web/dev-rama/ o dev-ramas/<rama>/ (T0441) va al Supabase de DEV (konamigas-dev, con los datos de ejemplo de seed.sql) con el montaje de la rama. montaje.js lo escribe node herramientas/montar.js konamigas/competiciones --web. Iconos, los de konamigas/. -->
+<link rel="apple-touch-icon" href="../../../konamigas/icono-180.png?v=2">
+<link rel="icon" href="../../../konamigas/icono-192.png?v=2">
+<meta name="theme-color" content="#020252">
+<link rel="stylesheet" href="../../../konamigas/marca.css?v=9a82518974">
+<link rel="stylesheet" href="../../../konamigas/cabecera.css?v=a388b0ed0f"><!-- T1137: la cabecera, la misma que en Inscripciones -->
+<link rel="stylesheet" href="../../../konamigas/competiciones/publica.css?v=45679dc9d3">
+<script>
+  window.KANBAN = {
+    clave: 'dev-konamigas-competiciones',
+    sesion: 'dev-konamigas-plataforma', // T1178: la de la plataforma, para lo suyo (mio.js)
+    marca: 'konamigas',
+    nombreApp: 'Konamigas DEV',
+    pantalla: 'KN_PUBLICA', // T1137: la pinta publica.js; la sección Ligas se carga por sus cálculos
+    supabase: true
+  };
+</script>
+</head>
+<body class="kn-web">
+<header id="kn-cab" class="kn-cab" data-activa="ligas"><a class="kn-logo" href="./"><img src="../../../konamigas/logotipo.svg?v=1" alt="Konamigas" width="190" height="22"></a></header>
+<main id="pub" aria-busy="true"><div class="w"><section class="panel" role="status" aria-label="Cargando las competiciones…"><i class="esq esq-fila"></i><i class="esq esq-fila"></i><i class="esq esq-fila"></i></section></div></main>
+<footer id="kn-pie"></footer>
+<script src="../../../nucleo/bordes.js?v=8b6fb96ca0"></script><!-- T1243: sin el gesto de atrás y adelante -->
+<script src="../../../konamigas/direcciones.js?v=a056abebf7"></script>
+<script src="../../../konamigas/cabecera.js?v=633540937f"></script>
+<script src="../../../konamigas/camiseta.js?v=28b8d1c4c9"></script>
+<script src="../../../konamigas/competiciones/tela.js?v=17fdb6c3ba"></script>
+<script src="../../../konamigas/competiciones/textos.js?v=b0bec8a7c3"></script>
+<script src="../../../konamigas/competiciones/datos.js?v=35cc7c1159"></script>
+<script src="../../../konamigas/competiciones/jugadora.js?v=48f41b82a1"></script><!-- T1239: el historial de una jugadora -->
+<script src="../../../konamigas/competiciones/historia.js?v=459e099e99"></script><!-- T1138: las historias de Instagram -->
+<script src="../../../konamigas/competiciones/plano.js?v=a6c0fccce5"></script><!-- T1140: el plano del colegio -->
+<script src="../../../konamigas/competiciones/montaje.js?v=5c872fed79"></script>
+<script src="../../../kanban4/tablas.js?v=d62f86b397"></script>
+<script src="../../../nucleo/supabase.js?v=8e79bff596"></script>
+<!-- T1178: lo suyo, a quien ha entrado y juega (mio.js), con la sesión de la plataforma. Lo público se lee sin ella -->
+<script src="../../../nucleo/acceso-supabase.js?v=fbfdb32bd5"></script>
+<script src="../../../konamigas/secciones/miarea.js?v=f4b23ecded"></script>
+<script src="../../../konamigas/secciones/miequipo.js?v=961c7eafa4"></script>
+<script src="../../../konamigas/competiciones/mio.js?v=510c894c9d"></script>
+<script src="../../../konamigas/competiciones/publica.js?v=650a796909"></script>
+<script src="../../../nucleo/publica-supabase.js?v=401ece18cf"></script>
+</body>
+</html>
