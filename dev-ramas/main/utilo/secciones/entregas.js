@@ -545,7 +545,7 @@
 
   function texto(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
   function leerLocal(k, d) { try { var v = JSON.parse(localStorage.getItem(k) || 'null'); return v == null ? d : v; } catch (e) { return d; } }
-  function guardarLocal(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+  function guardarLocal(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* el navegador no deja guardar: solo no se recuerda */ } }
   function cuantas(k, g) { return k + ' ' + (k === 1 ? g.una : g.varias); }
 
   /** La hoja del tablero, una vez por página (como Entregas). */
@@ -612,7 +612,7 @@
           var u = new URL(location.href);
           if (sel) u.searchParams.set('caja', sel); else u.searchParams.delete('caja');
           history.replaceState(history.state, '', u.pathname + u.search);
-        } catch (e) {}
+        } catch (e) { /* el navegador no deja cambiar la dirección: se sigue igual */ }
       }
       // Sin la clase «en»: en kanban.css es la vista de la 4.x, que solo se ve con body.ver-entregas.
       // T0423: arriba, la misma barra que en Tareas y en el mismo sitio: buscar, la vista (Mapa o Lista, a la vista: pedido por
@@ -911,7 +911,7 @@
           var u = new URL(location.href);
           if (id) u.searchParams.set('e', id); else u.searchParams.delete('e');
           history.replaceState(history.state, '', u.pathname + u.search);
-        } catch (x) {}
+        } catch (x) { /* el navegador no deja cambiar la dirección: se sigue igual */ }
       }
       /** La bitácora de esta entrega, solo la suya. */
       function bitacoraE(id, fresco) {
@@ -922,7 +922,7 @@
       }
       /** Tras escribir: las entregas y, si está abierta, su bitácora. */
       function alDia(id) {
-        return Promise.all([ctx.tablas.refrescar([TE], true), fichaId === id ? bitacoraE(id, true) : null]).catch(function () {});
+        return Promise.all([ctx.tablas.refrescar([TE], true), fichaId === id ? bitacoraE(id, true) : null]).catch(function () { /* ya se pondrá al día en la siguiente */ });
       }
 
       /** El control con el que se cambia el dato k. */
@@ -953,7 +953,7 @@
         if (r) ctx.tablas.actualizar(TE, id, r.cambios, { fn: 'cambiar_entrega', args: [{ entrega: id, campos: r.campos }] }).then(function () {
           if (ctx.abierta()) ctx.aviso(corto + ' guardada.');
           return alDia(id);
-        }, function () {});
+        }, function () { /* ya avisa la capa de tablas */ });
         cerrarCampo();
       }
       function anotarE(id, txt, b) {
@@ -981,7 +981,7 @@
         ctx.tablas.actualizar(TE, id, local, { fn: 'mover_entrega', args: [args] }).then(function () {
           if (ctx.abierta()) ctx.aviso(corto + ' pasa a ' + nuevo + '.');
           return alDia(id);
-        }, function () {});
+        }, function () { /* ya avisa la capa de tablas */ });
       }
       /** La ventanita con lo que pide el estado: el resumen al entregar, el motivo al aplazar, descartar o corregir. */
       function pedir(e, nuevo, q) {
@@ -1083,7 +1083,7 @@
           var bien = ids.length - mal.length;
           if (ctx.abierta() && bien) ctx.aviso(entrega ? (bien === 1 ? 'Añadida 1 tarea a ' : 'Añadidas ' + bien + ' tareas a ') + corto + '.' :
             (bien === 1 ? ids[0] + ' ya no está en ' : bien + ' tareas ya no están en ') + corto + '.');
-          return ctx.tablas.refrescar([T], true).catch(function () {});
+          return ctx.tablas.refrescar([T], true).catch(function () { /* ya se pondrá al día en la siguiente */ });
         });
       }
       /** La ventanita para añadir tareas: las de su iniciativa sin entrega y sin cerrar, con un buscador y una casilla cada una. */
@@ -1398,7 +1398,7 @@
           var p = pendientes; pendientes = {};
           if (!ctx.abierta()) return;
           var ts = p['*'] ? [TE, T, TD, TB] : [].concat(p.entregas ? [TE] : [], p.tareas || p.dependencias || p.bitacora ? [T, TD, TB] : []);
-          if (!ctx.enDirectoTodo) ctx.tablas.refrescar(ts, true).catch(function () {}); // T1160: si no, ya lo hace el marco
+          if (!ctx.enDirectoTodo) ctx.tablas.refrescar(ts, true).catch(function () { /* ya se pondrá al día en la siguiente */ }); // T1160: si no, ya lo hace el marco
           if (fichaId && (p['*'] || p.entregas || p.bitacora)) bitacoraE(fichaId, true);
         }, 800);
       });

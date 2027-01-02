@@ -21,7 +21,7 @@
     return { hex: K.color(o.hex) || SIN, tinta: o.tinta, diseno: o.diseno, lado: o.dorsal === undefined ? 'f' : 'e', dorsal: String(o.dorsal == null ? '' : o.dorsal).trim() || null, capitana: o.capitana && o.dorsal !== undefined, mini: o.mini };
   }
   function camiseta(o) { return K.svg(opciones(o), 'cam'); }
-  function mini(o) { return K.svg(opciones({ hex: o.hex, tinta: o.tinta, diseno: o.diseno, mini: true }), 'mini'); }
+  function mini(o) { return K.svg(opciones({ hex: o.hex, tinta: o.tinta, diseno: o.diseno, dorsal: o.dorsal, mini: true }), 'mini'); }
   function color(hex) { return '<i class="co' + (K.color(hex) ? '' : ' co-sin') + '"' + (K.color(hex) ? ' style="background:' + K.color(hex) + '"' : '') + '></i>'; }
 
   /* ---------- en un canvas ---------- */

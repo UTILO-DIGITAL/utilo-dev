@@ -70,7 +70,7 @@
   function fallo(e) { return typeof window !== 'undefined' && window.UN && typeof window.UN.fallo === 'function' ? window.UN.fallo(e) : String((e && e.message) || e || '').replace(/^\w+:\s*/, ''); }
   var CLAVE = 'un_pedir_' + (typeof location !== 'undefined' ? location.pathname : '');
   function leerCopia() { try { return JSON.parse(localStorage.getItem(CLAVE) || 'null'); } catch (e) { return null; } }
-  function guardarCopia(o) { try { localStorage.setItem(CLAVE, JSON.stringify(o)); } catch (e) {} }
+  function guardarCopia(o) { try { localStorage.setItem(CLAVE, JSON.stringify(o)); } catch (e) { /* el navegador no deja guardar: solo no se recuerda */ } }
 
   /** Reduce la imagen a LADO px como mucho y la pasa a JPG: { tipo, datos (base64), url (para verla) }. */
   function reducir(file) {

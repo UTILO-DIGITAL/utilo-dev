@@ -24,7 +24,7 @@
 
   function texto(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
   function leerLocal(k, d) { try { var v = JSON.parse(localStorage.getItem(k) || 'null'); return v == null ? d : v; } catch (e) { return d; } }
-  function guardarLocal(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+  function guardarLocal(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* el navegador no deja guardar: solo no se recuerda */ } }
   function dos(n) { return (n < 10 ? '0' : '') + n; }
   function hoyISO() { var d = new Date(); return d.getFullYear() + '-' + dos(d.getMonth() + 1) + '-' + dos(d.getDate()); }
   function ahora() { var d = new Date(); return dos(d.getDate()) + '/' + dos(d.getMonth() + 1) + '/' + d.getFullYear() + ' ' + dos(d.getHours()) + ':' + dos(d.getMinutes()); }
@@ -70,7 +70,7 @@
           F.ASIGNADO = asig.trim(); guardarLocal(CLAVE + '_f', F);
           u.searchParams.delete('asignado'); history.replaceState(history.state, '', u.pathname + u.search);
         }
-      } catch (e) {}
+      } catch (e) { /* el navegador no deja cambiar la dirección: se sigue igual */ }
       var PL = leerLocal(CLAVE + '_pl', null);  // columnas plegadas; la primera vez, en el móvil, todas menos En curso
       if (!PL) { PL = {}; if (window.matchMedia && matchMedia('(max-width:640px)').matches) ESTADOS.forEach(function (e, i) { if (i !== ESTADOS.indexOf('En curso')) PL[e] = 1; }); }
       var abiertaId = '', editando = false, leido = false; // leido: ya hay tareas guardadas o del motor (antes, «cargando», no «no hay»)
@@ -259,7 +259,7 @@
         var c = e.target.closest && e.target.closest('.card[draggable]');
         if (!c) return;
         arr = c.getAttribute('data-id'); c.classList.add('arrastrando');
-        try { e.dataTransfer.setData('text/plain', arr); e.dataTransfer.effectAllowed = 'move'; } catch (x) {}
+        try { e.dataTransfer.setData('text/plain', arr); e.dataTransfer.effectAllowed = 'move'; } catch (x) { /* el navegador no lo admite: se sigue igual */ }
       });
       tab.addEventListener('dragend', function () { arr = ''; [].forEach.call(tab.querySelectorAll('.arrastrando,.destino'), function (x) { x.classList.remove('arrastrando', 'destino'); }); });
       tab.addEventListener('dragover', function (e) {
@@ -293,7 +293,7 @@
           if (!ctx.abierta()) return;
           if (r && r.aviso) ctx.aviso(r.aviso);
           else if (nuevo === ELIM) ctx.aviso(id + ' eliminada. Se puede recuperar desde su ficha.');
-        }, function () {});
+        }, function () { /* ya avisa la capa de tablas */ });
       }
 
       /* ---------- ficha ---------- */
@@ -319,7 +319,7 @@
           var u = new URL(location.href);
           if (id) u.searchParams.set('t', id); else u.searchParams.delete('t');
           history.replaceState(history.state, '', u.pathname + u.search);
-        } catch (e) {}
+        } catch (e) { /* el navegador no deja cambiar la dirección: se sigue igual */ }
       }
       fv.addEventListener('click', function (e) { if (e.target === fv) cerrarFicha(); });
       fv.addEventListener('keydown', function (e) { if (e.key === 'Escape') { if (editando) { editando = false; pintarFicha(); } else cerrarFicha(); } });
@@ -583,7 +583,7 @@
         if (C.HISTORIAL !== 'No' && tieneCol('HISTORIAL')) local.HISTORIAL = conLinea(t.HISTORIAL, lineaHist('editada desde el kanban web: ' + que.join(', ') + '.'));
         ctx.tablas.actualizar(T, id, local, { fn: 'kanbanEditar', args: [id, srv, antes] }).then(function (r) {
           if (ctx.abierta()) ctx.aviso(r && r.aviso ? r.aviso : id + ' guardada.');
-        }, function () {});
+        }, function () { /* ya avisa la capa de tablas */ });
         pintarFicha();
       }
 
@@ -623,7 +623,7 @@
         cerrarAlta();
         ctx.tablas.crear(T, local, { fn: 'kanbanCrear', args: [o] }).then(function (r) {
           if (ctx.abierta()) ctx.aviso(r.aviso ? 'Creada ' + r.id + '. ' + r.aviso : 'Creada ' + r.id + ': ' + (local.TITULO || ''));
-        }, function () {});
+        }, function () { /* ya avisa la capa de tablas */ });
       };
 
       /* ---------- arranque ---------- */
@@ -656,7 +656,7 @@
         leido = true;
         tab.innerHTML = '<p class="u-error kb-vacio">No se han podido leer las tareas.</p><p class="u-nota kb-vacio">' + texto(String(e.message).replace(/^\w+:\s*/, '')) + ' Pulsa ↻ o vuelve a abrir la sección.</p>';
       });
-      opciones().catch(function () {});
+      opciones().catch(function () { /* se queda con las opciones guardadas */ });
       this._cerrar = function () { el.classList.remove('kb'); document.documentElement.classList.remove('fv-abierta'); urlFicha(''); };
     },
     cerrar: function () { if (this._cerrar) this._cerrar(); }

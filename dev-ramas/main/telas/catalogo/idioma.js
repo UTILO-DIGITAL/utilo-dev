@@ -277,7 +277,7 @@
     oir: function (f) { oyentes.push(f); },
     poner: function (x) { idioma = x === 'en' ? 'en' : 'es'; if (conPagina) { guardar(); pagina(); } oyentes.forEach(function (f) { f(idioma); }); },
     /** T1129 · El idioma con el que se abre la página, sin lo que haya elegido quien la usó antes (en el iPad, al acabar la reunión). */
-    deEntrada: function () { if (!conPagina) return; try { sessionStorage.removeItem(CLAVE); } catch (e) {} idioma = deEntrada(); pagina(); oyentes.forEach(function (f) { f(idioma); }); },
+    deEntrada: function () { if (!conPagina) return; try { sessionStorage.removeItem(CLAVE); } catch (e) { /* sin almacenamiento, nada que quitar */ } idioma = deEntrada(); pagina(); oyentes.forEach(function (f) { f(idioma); }); },
     TEXTOS: TEXTOS, frase: frase, sinAcentos: sinAcentos,
     /** T0798 · En inglés siempre: seColor dice si se sabe decir ese color (entero o alguno de sus trozos). */
     EN: { color: color, tecnica: tecnica, seColor: function (s) { return !!frase(s) || String(s || '').split(/\s*,\s*/).some(function (x) { return !!frase(x); }); } }
@@ -288,7 +288,7 @@
 
   /* ======================= la página ======================= */
 
-  function guardar() { try { sessionStorage.setItem(CLAVE, idioma); } catch (e) {} }
+  function guardar() { try { sessionStorage.setItem(CLAVE, idioma); } catch (e) { /* el navegador no deja guardar: solo no se recuerda */ } }
   /** Pone en su idioma lo que está escrito en el HTML y marca el botón. */
   function pagina() {
     document.documentElement.lang = idioma;
@@ -304,7 +304,7 @@
     if (b && b.getAttribute('data-idioma') !== idioma) I.poner(b.getAttribute('data-idioma'));
   });
   function deEntrada() { return ((window.KANBAN || {}).reunion || (window.KANBAN || {}).publica) && !deAqui ? 'en' : 'es'; } // publica: la ficha del QR (T0806)
-  var guardado = ''; try { guardado = sessionStorage.getItem(CLAVE) || ''; } catch (e) {}
+  var guardado = ''; try { guardado = sessionStorage.getItem(CLAVE) || ''; } catch (e) { /* sin nada guardado que valga, como la primera vez */ }
   // El iPad de la reunión (o el móvil del cliente, con el QR): el idioma del aparato. El catálogo de Marta, castellano.
   var deAqui = /^(es|ca|gl|eu)\b/i.test(navigator.language || 'es');
   idioma = guardado === 'en' || guardado === 'es' ? guardado : deEntrada();

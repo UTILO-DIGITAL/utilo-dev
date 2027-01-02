@@ -16,7 +16,7 @@
             var o = ctxVista(x, a, f, crudo);
             if (ft) o.tarjeta = ft.__crudo || ft; // T1090
             sitio.hidden = fn.dentro(sitio, o) === false;
-          }, function () {});
+          }, function () { /* la ficha sale sin esa vista */ });
         });
         [].forEach.call(vent.querySelectorAll('[data-accion]'), function (b) {
           b.addEventListener('click', function () {
@@ -117,7 +117,7 @@
           return n;
         }
         /** T1127 · El cursor, detrás de lo escrito: seleccionado entero, la primera tecla borraría unas notas de una página. */
-        function alFinal(i) { if (i.tagName !== 'SELECT' && i.type !== 'date') { try { i.setSelectionRange(i.value.length, i.value.length); } catch (e) {} } }
+        function alFinal(i) { if (i.tagName !== 'SELECT' && i.type !== 'date') { try { i.setSelectionRange(i.value.length, i.value.length); } catch (e) { /* ese campo no lo admite: solo es comodidad */ } } }
         /** T1082 · Un desplegable de los de elegir.js, con su lista ya abierta (de un toque). false: no es de esos (o no está la pieza). */
         function abrirLista(i) {
           if (!i.hasAttribute('data-elegir') || !window.UElegir || !window.UElegir.abrir) return false;
@@ -139,7 +139,7 @@
           if (esc !== undefined) { i.value = esc; return i; } // T1127: vuelve a abrirse con lo que no se ha guardado
           if (abrirLista(i)) return; // T1082
           i.focus();
-          if (i.tagName === 'SELECT') { try { if (i.showPicker) i.showPicker(); } catch (e) {} }
+          if (i.tagName === 'SELECT') { try { if (i.showPicker) i.showPicker(); } catch (e) { /* ese campo no lo admite: solo es comodidad */ } }
           else alFinal(i);
         }
         /** Cerrar el campo abierto de c: con «sin», vuelve a lo de antes sin guardar. */

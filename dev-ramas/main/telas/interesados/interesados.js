@@ -126,8 +126,8 @@
   function descartar(f, c) {
     var v = valores(f);
     c.tablas.borrar('INTERESADOS', f.ID).then(function () {
-      c.deshacible('Descartado. Sus datos se borran.', function () { c.tablas.crear('INTERESADOS', v).catch(function () {}); });
-    }, function () {});
+      c.deshacible('Descartado. Sus datos se borran.', function () { c.tablas.crear('INTERESADOS', v).catch(function () { /* ya avisa la capa de tablas */ }); });
+    }, function () { /* ya avisa la capa de tablas */ });
   }
   function pasar(f, c) {
     var D = datos(c), m = marcaDe(f, D), varias = codigos(f).length > 1, d = document.createElement('dialog');

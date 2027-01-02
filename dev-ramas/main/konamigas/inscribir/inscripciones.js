@@ -57,7 +57,7 @@
   /* ---------- idioma ---------- */
 
   function guardado(k, v) {
-    try { if (v === undefined) return localStorage.getItem(k); if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) {}
+    try { if (v === undefined) return localStorage.getItem(k); if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) { /* el navegador no deja guardar: se sigue sin recordarlo */ }
     return null;
   }
   var LANG = (function () {
@@ -1284,20 +1284,20 @@
   var COD = { p: {}, correo: '', d: null, c: null, manual: false, dias: [], faltan: false };
   var sesionMem = null;
   var KS = 'ins_sesion_' + ENTORNO;
-  function sesionLeer() { try { var x = sessionStorage.getItem(KS); if (x) return JSON.parse(x); } catch (e) {} return sesionMem || deLaApp(); }
+  function sesionLeer() { try { var x = sessionStorage.getItem(KS); if (x) return JSON.parse(x); } catch (e) { /* sin sitio: la de memoria */ } return sesionMem || deLaApp(); }
   /**
    * T1217 · Quien ya ha entrado en la app de Konamigas (la misma web: direcciones.js) no vuelve a pedir un código aquí. Con «No soy
    * yo» o «Usar otro correo», esta pestaña deja de usarla, sin cerrarla en la app.
    */
   var KO = KS + '_otro', otroMem = false, renovando = null;
   function deLaApp() {
-    try { if (otroMem || sessionStorage.getItem(KO)) return null; } catch (e) {}
+    try { if (otroMem || sessionStorage.getItem(KO)) return null; } catch (e) { /* sin sitio: manda otroMem */ }
     var D = window.DIRECCIONES, g = D && D.guardada ? D.guardada() : null;
     if (!g || !!g.local !== (ENTORNO === 'local')) return null;
     return g.local ? { correo: g.local, access_token: 'local', expires_at: 0, app: g } :
       { correo: g.correo || '', access_token: g.access_token || 'caducada', refresh_token: g.refresh_token, expires_at: g.access_token ? g.expires_at || 0 : 0, app: g };
   }
-  function otraPersona() { sesionGuardar(null); otroMem = true; MIA = null; try { sessionStorage.setItem(KO, '1'); } catch (e) {} }
+  function otraPersona() { sesionGuardar(null); otroMem = true; MIA = null; try { sessionStorage.setItem(KO, '1'); } catch (e) { /* queda en otroMem */ } }
   /** La llave de la sesión de la app; si ha caducado, se renueva y se deja donde estaba, para la app. En local la da local.js. */
   function tokenApp(s, sin) {
     if (s.app.local) return fetch('/_local/supabase/sesion', { method: 'POST', body: JSON.stringify({ correo: s.app.local }) })
@@ -1312,7 +1312,7 @@
     }, function (e) { renovando = null; throw e; });
     return renovando;
   }
-  function sesionGuardar(s) { sesionMem = s; try { if (s) sessionStorage.setItem(KS, JSON.stringify(s)); else sessionStorage.removeItem(KS); } catch (e) {} }
+  function sesionGuardar(s) { sesionMem = s; try { if (s) sessionStorage.setItem(KS, JSON.stringify(s)); else sessionStorage.removeItem(KS); } catch (e) { /* queda en sesionMem */ } }
   function ahora() { return Math.floor(Date.now() / 1000); }
   function auth(ruta, cuerpo) {
     if (!SB.url) return Promise.reject(new Error(t('general.sinConexion')));
@@ -2482,7 +2482,7 @@
     var lg = ev.target.closest && ev.target.closest('[data-lang]');
     if (lg) { LANG = lg.getAttribute('data-lang'); guardado('ins_lang', LANG); if (EQ.guardar) EQ.guardar(); if (datos) pintar(); else cabecera(); return; }
     var ct = ev.target.closest && ev.target.closest('[data-copiar]');
-    if (ct) { var tel = ct.getAttribute('data-copiar'); (navigator.clipboard ? navigator.clipboard.writeText(tel) : Promise.reject()).catch(function () {}); ct.textContent = t('general.copiado') + ': ' + tel; return; }
+    if (ct) { var tel = ct.getAttribute('data-copiar'); (navigator.clipboard ? navigator.clipboard.writeText(tel) : Promise.reject()).then(function () { ct.textContent = t('general.copiado') + ': ' + tel; }, function () { ct.textContent = tel; /* sin portapapeles: el número, para cogerlo a mano */ }); return; }
     var cp = ev.target.closest && ev.target.closest('#ins-copiar');
     if (cp) {
       var i = document.getElementById('ins-url'); i.select();

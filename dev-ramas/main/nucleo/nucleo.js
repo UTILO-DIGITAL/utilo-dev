@@ -408,7 +408,7 @@
   var TEMA_CLAVE = 'nucleo_tema_' + (C.clave || 'negocio');
   var TEMAS = [['claro', 'Claro'], ['oscuro', 'Oscuro'], ['sistema', 'Como el móvil']];
   function temaElegido() {
-    var t = ''; try { t = localStorage.getItem(TEMA_CLAVE) || ''; } catch (e) {}
+    var t = ''; try { t = localStorage.getItem(TEMA_CLAVE) || ''; } catch (e) { /* sin sitio en el navegador: claro */ }
     return /^(claro|oscuro|sistema)$/.test(t) ? t : 'claro';
   }
   var SISTEMA_OSCURO = window.matchMedia ? matchMedia('(prefers-color-scheme: dark)') : null;
@@ -439,7 +439,7 @@
   document.addEventListener('click', function (e) {
     var b = e.target.closest && e.target.closest('[data-n-tema]');
     if (!b) return;
-    try { localStorage.setItem(TEMA_CLAVE, b.getAttribute('data-n-tema')); } catch (err) {}
+    try { localStorage.setItem(TEMA_CLAVE, b.getAttribute('data-n-tema')); } catch (err) { /* sin sitio: vale hasta cerrar */ }
     aplicarTema();
     [].forEach.call(document.querySelectorAll('[data-n-tema]'), function (o) { o.setAttribute('aria-pressed', String(o === b)); });
   });
@@ -452,13 +452,13 @@
   function $(id) { return document.getElementById(id); }
   function texto(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
   function leer() { try { return JSON.parse(localStorage.getItem(CLAVE) || 'null'); } catch (e) { return null; } }
-  function guardar(o) { try { localStorage.setItem(CLAVE, JSON.stringify(o)); } catch (e) {} }
-  function borrar() { try { localStorage.removeItem(CLAVE); } catch (e) {} }
+  function guardar(o) { try { localStorage.setItem(CLAVE, JSON.stringify(o)); } catch (e) { /* sin sitio: se entra otra vez la próxima */ } }
+  function borrar() { try { localStorage.removeItem(CLAVE); } catch (e) { /* si no deja borrar, tampoco dejó guardar */ } }
   // T0273: viendo como otra persona, lo que dijo el motor de ella, solo en esta pestaña.
   var COMO = 'nucleo_como_' + (C.clave || 'negocio');
   function leerComo() { try { return JSON.parse(sessionStorage.getItem(COMO) || 'null'); } catch (e) { return null; } }
-  function guardarComo(o) { try { sessionStorage.setItem(COMO, JSON.stringify(o)); } catch (e) {} }
-  function borrarComo() { try { sessionStorage.removeItem(COMO); } catch (e) {} }
+  function guardarComo(o) { try { sessionStorage.setItem(COMO, JSON.stringify(o)); } catch (e) { /* sin sitio: se pierde al recargar */ } }
+  function borrarComo() { try { sessionStorage.removeItem(COMO); } catch (e) { /* si no deja borrar, tampoco dejó guardar */ } }
   function bajo(s) { return String(s == null ? '' : s).trim().toLowerCase(); }
   /** T0275/T0273 · De quién es la copia de las tablas: su correo o, viendo como otra persona, «<quien administra>><ella>». */
   function copiaDe(c) { return !c ? '' : c.como && c.como.correo ? bajo(c.como.correo) + '>' + bajo(c.correo) : bajo(c.correo); }
@@ -476,7 +476,7 @@
     // lo mide uso.js al envolver UG (las que empiezan antes no van envueltas: no sale dos veces).
     if (!usoAhora && usoCargando && p && typeof p.then === 'function') {
       var t0 = Date.now();
-      p.then(function () { var ms = Date.now() - t0; usar(function (u) { u.medido(fn, ms); }); }, function () {});
+      p.then(function () { var ms = Date.now() - t0; usar(function (u) { u.medido(fn, ms); }); }, function () { /* avisa quien ha llamado: la misma promesa sigue abajo */ });
     }
     return p.catch(function (e) {
       if (/^COMO:/.test(e.message) && c.como && cred && cred.como && cred.correo === c.como) volver(e.message.replace(/^COMO:\s*/, ''));
@@ -753,7 +753,7 @@
     if (alDia) return;
     alDia = true;
     [].forEach.call(document.querySelectorAll('[data-n-pers]'), function (d) { d.innerHTML = htmlPersonalizarDentro(); });
-    try { document.dispatchEvent(new CustomEvent('un-al-dia')); } catch (e) {}
+    try { document.dispatchEvent(new CustomEvent('un-al-dia')); } catch (e) { /* navegador sin CustomEvent: nadie más lo escucha */ }
   }
   var actual = '';          // sección abierta
   var abierta = null;       // { id, def } de la sección abierta (para cerrarla al cambiar)
@@ -809,7 +809,7 @@
     ordenMenu: function (ids) {
       if (ids === undefined) return ordenGuardado();
       var antes = JSON.stringify(ordenGuardado());
-      try { if (ids && ids.length) localStorage.setItem(ORDEN_CLAVE, JSON.stringify(ids)); else localStorage.removeItem(ORDEN_CLAVE); } catch (e) {}
+      try { if (ids && ids.length) localStorage.setItem(ORDEN_CLAVE, JSON.stringify(ids)); else localStorage.removeItem(ORDEN_CLAVE); } catch (e) { /* sin sitio: el orden vale hasta cerrar */ }
       if (cred && JSON.stringify(ordenGuardado()) !== antes) repintarMenu();
     }
   };
@@ -898,7 +898,7 @@
   }
   function htmlMenu() {
     var plegado = false;
-    try { plegado = localStorage.getItem(MENU_CLAVE) === '1'; } catch (e) {}
+    try { plegado = localStorage.getItem(MENU_CLAVE) === '1'; } catch (e) { /* sin sitio: el menú, abierto */ }
     document.body.classList.toggle('u-menu-plegado', plegado);
     var et = plegado ? 'Desplegar el menú' : 'Plegar el menú', p = partirMenu(menu());
     function enlace(s) {
@@ -985,7 +985,7 @@
   function plegar() {
     var p = document.body.classList.toggle('u-menu-plegado');
     this.setAttribute('aria-label', p ? 'Desplegar el menú' : 'Plegar el menú'); this.title = this.getAttribute('aria-label');
-    try { if (p) localStorage.setItem(MENU_CLAVE, '1'); else localStorage.removeItem(MENU_CLAVE); } catch (e) {}
+    try { if (p) localStorage.setItem(MENU_CLAVE, '1'); else localStorage.removeItem(MENU_CLAVE); } catch (e) { /* sin sitio: vale hasta cerrar */ }
   }
 
   /** Pinta el marco entero y abre la sección de la URL (o la primera). */
@@ -996,7 +996,7 @@
     if (cerrarVersiones) cerrarVersiones(false);           // T0283: la ventana de novedades se va con el body; sin darla por vista
     // T1085: si se repinta para la misma persona, sigue donde estaba; con otra (o tras salir), se olvida.
     if (cred && copiaDe(cred) === copiaDe(c)) {
-      if (dejarSitio()) try { history.replaceState(Object.assign({}, history.state, { y: sitios[actual].y }), ''); } catch (e) {}
+      if (dejarSitio()) try { history.replaceState(Object.assign({}, history.state, { y: sitios[actual].y }), ''); } catch (e) { /* solo es la altura a la que estabas */ }
     } else olvidarSitios();
     cred = c;
     document.body.className = 'u u-con-barra' + (cred.como ? ' n-viendo-como' : '') + (sinPerfil() ? ' n-perfil-arriba' : '') + (NUEVO ? ' u-nuevo' : '');
@@ -1014,7 +1014,7 @@
     cifras();
     enDirectoTodo(); // T0777
     diseno(); // T1087
-    if (cred.buscar) setTimeout(function () { cargarBuscar().catch(function () {}); }, 1500); // T0685
+    if (cred.buscar) setTimeout(function () { cargarBuscar().catch(function () { /* se adelanta; al abrir el buscador se vuelve a pedir y ahí avisa */ }); }, 1500); // T0685
   }
 
   /* ---------- T0412 · las cifras del menú ----------
@@ -1100,17 +1100,17 @@
     cifraMas();
   }
   function cifras() {
-    cifrasDirecto.forEach(function (d) { try { d.cerrar(); } catch (e) {} });
+    cifrasDirecto.forEach(function (d) { try { d.cerrar(); } catch (e) { /* ya estaba cerrado */ } });
     cifrasDirecto = [];
     menu().filter(function (s) { return s.cifra; }).forEach(function (s) {
       var c = s.cifra, t = tablas(), espera = 0;
       var refs = Object.keys(c.refs || {}).map(function (k) { return c.refs[k]; }); // T0751: para saber sus nombres
-      t.leer(tablasCifra(c).concat(refs)).then(function () { contarCifras(c.tabla); }, function () {});
+      t.leer(tablasCifra(c).concat(refs)).then(function () { contarCifras(c.tabla); }, function () { /* sin número en el menú; al abrir la sección se ve el fallo */ });
       // T1160: con toda la app en directo, su tabla ya se pone al día sola (y «cambio» vuelve a contar).
       if (!(cred && cred.directo) && c.directo && c.directo.length && window.UG && typeof window.UG.enDirecto === 'function') {
         var d = window.UG.enDirecto(c.directo, function () {
           if (espera) return;
-          espera = setTimeout(function () { espera = 0; if (T === t) t.refrescar([c.tabla], true).then(function () { contarCifras(c.tabla); }, function () {}); }, 800);
+          espera = setTimeout(function () { espera = 0; if (T === t) t.refrescar([c.tabla], true).then(function () { contarCifras(c.tabla); }, function () { /* se queda el número de antes hasta el próximo cambio */ }); }, 800);
         });
         if (d) cifrasDirecto.push(d);
       }
@@ -1126,7 +1126,7 @@
    * leer entonces podría enseñar un momento lo de antes. */
   var directoTodo = null;
   function cerrarDirectoTodo() {
-    if (directoTodo) { try { directoTodo.cerrar(); } catch (e) {} }
+    if (directoTodo) { try { directoTodo.cerrar(); } catch (e) { /* ya estaba cerrado */ } }
     directoTodo = null;
   }
   function enDirectoTodo() {
@@ -1188,7 +1188,7 @@
       if (!espera && !leyendo) espera = poner(leer, ms);
     });
     if (!d) return null;
-    return { cerrar: function () { cerrada = true; if (espera) quitar(espera); if (esperaE) quitar(esperaE); espera = esperaE = 0; try { d.cerrar(); } catch (e) {} } };
+    return { cerrar: function () { cerrada = true; if (espera) quitar(espera); if (esperaE) quitar(esperaE); espera = esperaE = 0; try { d.cerrar(); } catch (e) { /* ya estaba cerrado */ } } };
   }
 
   /* ---------- T0283 · versión y novedades ---------- */
@@ -1196,7 +1196,7 @@
   // La última versión cuyas novedades se han visto aquí. DEV (dev-rama/, dev-ramas/) comparte dirección con producción: va aparte.
   function vista() { return 'nucleo_version_vista_' + (cred && cred.dev ? 'dev_' : '') + (C.clave || 'negocio'); }
   function leerVista() { try { return localStorage.getItem(vista()); } catch (e) { return null; } }
-  function marcarVista() { var v = cred && cred.versiones && cred.versiones[0]; if (v) try { localStorage.setItem(vista(), v.v); } catch (e) {} }
+  function marcarVista() { var v = cred && cred.versiones && cred.versiones[0]; if (v) try { localStorage.setItem(vista(), v.v); } catch (e) { /* sin sitio: se vuelve a enseñar la novedad */ } }
   var cerrarVersiones = null; // la ventana abierta: cerrarVersiones(darPorVista)
 
   /** Las versiones con novedades que no se han visto en este dispositivo. La primera vez, solo la última que trae novedades
@@ -1610,7 +1610,7 @@
     soltarSitio();
     var fondo = encima && push && abierta && antes !== s.id ? fondoDe($('n-sec')) : null;
     var sitio = (!push || !conMas(href)) && sitios[s.id] || null;
-    if (abierta && abierta.def && abierta.def.cerrar) { try { abierta.def.cerrar(); } catch (e) {} }
+    if (abierta && abierta.def && abierta.def.cerrar) { try { abierta.def.cerrar(); } catch (e) { /* la que se cierra no frena a la que se abre */ } }
     abierta = null;
     oyentes[actual] = [];
     actual = s.id;
@@ -1621,7 +1621,7 @@
     if (push) {
       // T0420: cuánto habías bajado donde estabas y de qué sección vienes, para que «atrás» (o «Volver a …» de la ficha de
       // una tarea abierta desde Para mí o Entregas) te deje donde estabas.
-      try { history.replaceState(Object.assign({}, history.state, { y: yDeja }), ''); } catch (e) {}
+      try { history.replaceState(Object.assign({}, history.state, { y: yDeja }), ''); } catch (e) { /* solo es la altura a la que estabas */ }
       history.pushState({ s: s.id, desde: antes && antes !== s.id ? antes : '' }, '', href && /^\?s=/.test(href) ? href : '?s=' + s.id.toLowerCase());
     }
     var st = history.state || {}, y = (!push && st.y !== undefined ? st.y : sitio && sitio.y) || 0;
@@ -1744,7 +1744,7 @@
     sitios = {};
     soltarSitio();
     // Ni «atrás» ni volver a cargar bajan a donde estaba la persona de antes (al abrir la app no hay nadie antes: se queda).
-    if (cred && history.state && history.state.y) try { history.replaceState(Object.assign({}, history.state, { y: 0 }), ''); } catch (e) {}
+    if (cred && history.state && history.state.y) try { history.replaceState(Object.assign({}, history.state, { y: 0 }), ''); } catch (e) { /* solo es la altura a la que estabas */ }
     if (abierta) abierta.dejada = true; // lo de la persona de antes no se apunta al cerrarla
   }
   /** ctx.recordar: pone en «de» lo que esta sección recordó con esas claves y lo vuelve a apuntar al salir. → si había algo. */
@@ -1884,7 +1884,7 @@
         return { cerrar: function () {
           if (!viva) return;
           viva = false; oyen = [];
-          if (def && def.cerrar) { try { def.cerrar(); } catch (e) {} }
+          if (def && def.cerrar) { try { def.cerrar(); } catch (e) { /* se quita igual */ } }
           if (T2) T2.cerrar();
           el.innerHTML = '';
         } };
@@ -1897,7 +1897,7 @@
    * nucleo/uso.js cuando la sección ya está pintada y apunta quién entra, las secciones, los avisos en rojo, los errores y las
    * esperas del motor, y cuándo sale. Lo de antes de que cargue espera en usoPend. Otra persona o sin uso: se para. */
   var usoAhora = null, usoPend = [], usoCargando = false, usoOyentes = false;
-  function usar(f) { if (usoAhora) { try { f(usoAhora); } catch (e) {} } else if (usoCargando) usoPend.push(f); }
+  function usar(f) { if (usoAhora) { try { f(usoAhora); } catch (e) { /* apuntar el uso nunca frena la app */ } } else if (usoCargando) usoPend.push(f); }
   function usoParar() { if (usoAhora) usoAhora.parar(); usoAhora = null; usoPend = []; usoCargando = false; }
   function usoSegun(c) {
     if (!c || !c.uso || c.como || !c.correo) { usoParar(); return; }
@@ -2369,7 +2369,7 @@
     if ((e.metaKey || e.ctrlKey) && !e.altKey && !e.shiftKey && String(e.key).toLowerCase() === 'k' && cred && cred.buscar) { e.preventDefault(); buscar(); }
   });
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && $('n-sx-mas') && $('n-sx-mas').getAttribute('aria-expanded') === 'true') { verMas(false); $('n-sx-mas').focus(); } }); // T0629
-  try { history.scrollRestoration = 'manual'; } catch (e) {} // T0420: dónde estabas lo pone abrir() (alSitio)
+  try { history.scrollRestoration = 'manual'; } catch (e) { /* el navegador lo pone a su manera */ } // T0420: dónde estabas lo pone abrir() (alSitio)
   // T0732 (R50): si atrás (o adelante) se queda en la misma sección, se le pregunta antes a ella (def.atras): la ficha abierta
   // se cierra (o se vuelve a abrir) sin pintar la sección de nuevo. Si no lo resuelve (false), se abre como siempre.
   // T1130 · Con algo escrito a medias, Atrás no lo pierde: la sección lo dice con def.aMedias(), que da la función que pregunta
@@ -2382,7 +2382,7 @@
     if (preguntaMedias) { preguntaMedias(); return; } // ya se ha vuelto adelante: ahora, la pregunta
     if (abierta && abierta.def && typeof abierta.def.aMedias === 'function') {
       var preg = null;
-      try { preg = abierta.def.aMedias(); } catch (e) {}
+      try { preg = abierta.def.aMedias(); } catch (e) { /* sin pregunta: Atrás sigue funcionando */ }
       if (typeof preg === 'function') {
         var plazo = window.setTimeout(function () { preguntaMedias(); }, 600); // si no hay a dónde volver, se pregunta igual
         preguntaMedias = function () { window.clearTimeout(plazo); preguntaMedias = null; preg(); };
@@ -2392,7 +2392,7 @@
     }
     var id = pedida() || menu()[0].id;
     if (abierta && abierta.id === id && abierta.def && typeof abierta.def.atras === 'function') {
-      try { if (abierta.def.atras(history.state || {})) return; } catch (e) {}
+      try { if (abierta.def.atras(history.state || {})) return; } catch (e) { /* se abre la sección entera, abajo */ }
     }
     abrir(id, false);
   });
@@ -2413,12 +2413,12 @@
      la sesión sin preguntar. El toque queda apuntado en esta pestaña un minuto. */
   var SALIR = 'nucleo_salir';
   document.addEventListener('click', function (e) {
-    if (e.target.closest && e.target.closest('a[data-salir]')) try { sessionStorage.setItem(SALIR, String(Date.now())); } catch (x) {}
+    if (e.target.closest && e.target.closest('a[data-salir]')) try { sessionStorage.setItem(SALIR, String(Date.now())); } catch (x) { /* sin sitio: se sale igual */ }
   }, true);
   function pideSalir() {
     var q = new URLSearchParams(location.search), t = 0;
     if (q.get('salir') === null) return false;
-    try { t = Number(sessionStorage.getItem(SALIR)) || 0; sessionStorage.removeItem(SALIR); } catch (e) {}
+    try { t = Number(sessionStorage.getItem(SALIR)) || 0; sessionStorage.removeItem(SALIR); } catch (e) { /* sin sitio: como si no viniera de salir */ }
     if (Math.abs(Date.now() - t) < 60000) return true;
     q.delete('salir');
     history.replaceState(null, '', location.pathname + (String(q) ? '?' + q : '') + location.hash);
@@ -2489,7 +2489,7 @@
     var t = ordenes(); delete t[firma];
     if (o) t[firma] = o;
     var ks = Object.keys(t); if (ks.length > ORD_MAX) ks.slice(0, ks.length - ORD_MAX).forEach(function (k) { delete t[k]; });
-    try { localStorage.setItem(ORD_CLAVE, JSON.stringify(t)); } catch (e) {}
+    try { localStorage.setItem(ORD_CLAVE, JSON.stringify(t)); } catch (e) { /* sin sitio: el orden vale hasta cerrar */ }
   }
   /** Lo que se ve de una celda: sin las notas de debajo, lo que solo sale en el móvil ni lo que es solo para el lector. */
   function textoVisto(c) {

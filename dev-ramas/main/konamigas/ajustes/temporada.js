@@ -881,7 +881,7 @@
   /** «2026-2027» con un guion que no se parte al final de la línea (los botones de traer). */
   function sinCorte(x) { return s(x).replace(/-/g, '\u2011'); }
   function texto(v) { return s(v).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
-  function guardado(k, v) { try { if (v === undefined) return localStorage.getItem('kon_cam_' + k) || ''; localStorage.setItem('kon_cam_' + k, v); } catch (e) {} return ''; }
+  function guardado(k, v) { try { if (v === undefined) return localStorage.getItem('kon_cam_' + k) || ''; localStorage.setItem('kon_cam_' + k, v); } catch (e) { /* el navegador no deja guardar: solo no se recuerda */ } return ''; }
   var TABLAS = ['TEMPORADAS', 'COMPETICIONES', 'COMPETICIONES_ORIGEN', 'LIGAS', 'HUECOS', 'CAMPOS_TEMPORADA', 'DISPONIBILIDAD_CAMPOS', 'CAMPOS', 'TARIFAS',
     'MODELOS', 'MODELOS_COMPETICION', 'PACKS', 'PREMIOS', 'INSCRIPCIONES_EQUIPOS', 'STAFF', 'CALENDARIO', 'CATALOGO'];
   var ESTADO = { hecho: ['Hecho', 'aj-as-hecho'], medias: ['A medias', 'aj-as-medias'], pendiente: ['Sin empezar', 'aj-as-pendiente'], luego: ['Próximamente', 'aj-as-luego'], mirando: ['Mirando…', 'aj-as-luego'] };
@@ -1505,16 +1505,16 @@
           return;
         }
         if (b.hasAttribute('data-as-crearya')) {
-          var t1 = b.getAttribute('data-as-crearya'), v1 = {}; try { v1 = JSON.parse(b.getAttribute('data-as-valores') || '{}'); } catch (x4) {}
+          var t1 = b.getAttribute('data-as-crearya'), v1 = {}; try { v1 = JSON.parse(b.getAttribute('data-as-valores') || '{}'); } catch (x4) { /* no se entiende: como si no viniera nada */ }
           b.disabled = true;
-          hacer(A.crear(t1, v1), 'Puesto: ' + b.textContent.replace(/^Poner /, '').replace(/, como en .*$/, '') + '.', function (r) { return A.quitar(t1, r.id); }).catch(function () {});
+          hacer(A.crear(t1, v1), 'Puesto: ' + b.textContent.replace(/^Poner /, '').replace(/, como en .*$/, '') + '.', function (r) { return A.quitar(t1, r.id); }).catch(function () { /* ya lo avisa hacer() */ });
           return;
         }
         if (b.hasAttribute('data-as-pack')) {
           var pp = b.getAttribute('data-as-pack').split('|');
           b.disabled = true;
           hacer(ctx.llamar('ligasTraerPack', [pp[0], pp[1], { de: ultimo.ant ? s(ultimo.ant.NOMBRE) : '' }]).then(function (r) { return T.refrescar(['PACKS'], true).then(function () { return r; }, function () { return r; }); }),
-            function (r) { return 'Traído el pack: ' + pl(r.dorsales, 'dorsal', 'dorsales') + '.'; }, function (r) { return deshacerTraido(r.ids, ['PACKS']); }).catch(function () {});
+            function (r) { return 'Traído el pack: ' + pl(r.dorsales, 'dorsal', 'dorsales') + '.'; }, function (r) { return deshacerTraido(r.ids, ['PACKS']); }).catch(function () { /* ya lo avisa hacer() */ });
           return;
         }
         if (b.hasAttribute('data-as-horarios')) {
@@ -1537,16 +1537,16 @@
         if (b.hasAttribute('data-as-quitar')) { var q = porQuitar[b.getAttribute('data-as-quitar')]; if (q) quitar(q); return; }
         if (b.hasAttribute('data-as-paso')) { preguntando = ''; hz = ''; hecho = null; if (!guardandoTr) tp = null; if (!guardandoTr) tr = null; paso = b.getAttribute('data-as-paso'); pintar(); var x = el.querySelector('.aj-as'); if (x && x.scrollIntoView) x.scrollIntoView({ block: 'start' }); return; }
         if (b.hasAttribute('data-as-cambiar')) {
-          var cv = {}; try { cv = JSON.parse(b.getAttribute('data-as-valores') || '{}'); } catch (x3) {}
+          var cv = {}; try { cv = JSON.parse(b.getAttribute('data-as-valores') || '{}'); } catch (x3) { /* no se entiende: como si no viniera nada */ }
           var t2 = b.getAttribute('data-as-cambiar'), id2 = b.getAttribute('data-as-id'), f2 = (T.filas(t2) || []).filter(function (f) { return s(f.ID) === id2; })[0] || {}, antes = {};
           Object.keys(cv).forEach(function (k) { antes[k] = f2[k] === undefined ? '' : f2[k]; });
           b.disabled = true;
-          hacer(A.cambiar(t2, id2, cv), 'Puesto: ' + b.textContent.replace(/^Poner /, '').replace(/, como en .*$/, '') + '.', function () { return A.cambiar(t2, id2, antes); }).catch(function () {});
+          hacer(A.cambiar(t2, id2, cv), 'Puesto: ' + b.textContent.replace(/^Poner /, '').replace(/, como en .*$/, '') + '.', function () { return A.cambiar(t2, id2, antes); }).catch(function () { /* ya lo avisa hacer() */ });
           return;
         }
         if (b.hasAttribute('data-as-ficha')) { A.ficha(b.getAttribute('data-as-ficha'), b.getAttribute('data-as-id')); return; }
         if (b.hasAttribute('data-as-accion')) { A.abrir(b.getAttribute('data-as-accion')); return; }
-        var v = {}; try { v = JSON.parse(b.getAttribute('data-as-valores') || '{}'); } catch (x2) {}
+        var v = {}; try { v = JSON.parse(b.getAttribute('data-as-valores') || '{}'); } catch (x2) { /* no se entiende: como si no viniera nada */ }
         if (!A.nueva(b.getAttribute('data-as-nueva'), v)) ctx.aviso('Esa tabla no se puede añadir desde Ajustes.');
       });
       // Lo que se cambia en la tabla de traer: el texto se guarda sin repintar; las casillas y los desplegables repintan

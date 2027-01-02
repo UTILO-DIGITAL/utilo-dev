@@ -13,7 +13,7 @@
   'use strict';
   var REUNION = 'telas_ipad_reunion', COLA = 'telas_ipad_cola', SUYO = 'telas_ipad_suyo', DIAS = 7, HORAS = 12, MAXIMO = 3000;
   function leer(k) { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } }
-  function poner(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+  function poner(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* el navegador no deja guardar: solo no se recuerda */ } }
   var mem = null; // la cola también en memoria: un navegador que no guarda la sigue mandando
   function cola() { return mem || (mem = leer(COLA) || []); }
 
@@ -33,7 +33,7 @@
       return { gusta: v.gusta || {}, vistas: v.vistas || [], busquedas: v.busquedas || [], propuesta: v.propuesta || null, visto: v.visto == null ? null : v.visto, nuevo: !!v.nuevo };
     },
     guardarSuyo: function (llave, x) { poner(SUYO, { llave: llave, gusta: x.gusta, vistas: x.vistas, busquedas: x.busquedas, propuesta: x.propuesta, visto: x.visto, nuevo: !!x.nuevo }); },
-    olvidar: function () { try { localStorage.removeItem(SUYO); } catch (e) {} },
+    olvidar: function () { try { localStorage.removeItem(SUYO); } catch (e) { /* sin almacenamiento, nada que quitar */ } },
     apuntar: function (llave, ev) {
       mem = cola().concat([Object.assign({}, ev, { llave: llave, en: Date.now(), ref: Date.now().toString(36) + Math.random().toString(36).slice(2, 10) })]).slice(-MAXIMO);
       poner(COLA, mem);

@@ -296,7 +296,7 @@
       return '<option value="' + texto(o[0]) + '"' + (String(o[0]) === String(sel == null ? '' : sel) ? ' selected' : '') + '>' + texto(o[1]) + '</option>';
     }).join('');
   }
-  function guardado(k, v) { try { if (v === undefined) return localStorage.getItem(k) || ''; localStorage.setItem(k, v); } catch (e) {} return ''; }
+  function guardado(k, v) { try { if (v === undefined) return localStorage.getItem(k) || ''; localStorage.setItem(k, v); } catch (e) { /* el navegador no deja guardar: solo no se recuerda */ } return ''; }
   function hoy() { var d = new Date(); return d.getFullYear() + '-' + dos(d.getMonth() + 1) + '-' + dos(d.getDate()); }
   var LARGO = /NOTAS|DESCRIPCION|OBSERVACIONES|TEXTO|MOTIVO|MENSAJE|DIRECCION/;
 
@@ -519,7 +519,7 @@
         var q = cont.querySelector('#aj-q');
         q.addEventListener('input', function () {
           S.q = q.value; var pos = q.selectionStart;
-          pintar(); var q2 = cont.querySelector('#aj-q'); q2.focus(); try { q2.setSelectionRange(pos, pos); } catch (e) {}
+          pintar(); var q2 = cont.querySelector('#aj-q'); q2.focus(); try { q2.setSelectionRange(pos, pos); } catch (e) { /* ese campo no lo admite: solo es comodidad */ }
         });
         var sp = cont.querySelector('#aj-per');
         if (sp) sp.onchange = function () { S.per = sp.value; guardado(CLAVE + 'per', S.per); pintar(); };
@@ -610,7 +610,7 @@
         if (!abiertaAccion) return;
         var def = abiertaDef;
         abiertaAccion = null; abiertaDef = null;
-        if (def && def.cerrar) { try { def.cerrar(); } catch (e) {} }
+        if (def && def.cerrar) { try { def.cerrar(); } catch (e) { /* si falla al cerrarse, se cierra igual */ } }
       }
 
       /* ---------- ventanas ---------- */
@@ -736,7 +736,7 @@
             confirmar(bb, dar ? (spec.baja.borrar ? 'Sí, borrarla' + DEL_EXCEL : 'Sí, dar de baja') : 'Sí, volver a activarla', function () {
               var p = spec.baja.borrar ? T.borrar(t, id) : T.actualizar(t, id, dar ? spec.baja.cambios : spec.baja.volver);
               atras();
-              p.then(function () { if (ctx.abierta()) ctx.aviso(spec.baja.borrar ? 'Borrada' + DEL_EXCEL + '.' : dar ? 'Dada de baja.' : 'Activa otra vez.'); }, function () {});
+              p.then(function () { if (ctx.abierta()) ctx.aviso(spec.baja.borrar ? 'Borrada' + DEL_EXCEL + '.' : dar ? 'Dada de baja.' : 'Activa otra vez.'); }, function () { /* ya avisa la capa de tablas */ });
             });
           };
         });
@@ -756,7 +756,7 @@
             campo.value = url;
             if (f && !f._nueva) {
               var c = {}; c[n] = url;
-              T.actualizar(t, f[E[t].clave], c).then(function () { if (ctx.abierta()) ctx.aviso(nombre + ' guardado en ' + etiqueta(spec, n).toLowerCase() + '.'); }, function () {});
+              T.actualizar(t, f[E[t].clave], c).then(function () { if (ctx.abierta()) ctx.aviso(nombre + ' guardado en ' + etiqueta(spec, n).toLowerCase() + '.'); }, function () { /* ya avisa la capa de tablas */ });
               est.textContent = 'Guardado: ' + nombre;
             } else est.textContent = nombre + ': se guarda al añadirla.';
           };
@@ -960,7 +960,7 @@
       if (!abiertaAccion) return;
       var def = abiertaDef;
       abiertaAccion = null; abiertaDef = null;
-      if (def && def.cerrar) { try { def.cerrar(); } catch (e) {} }
+      if (def && def.cerrar) { try { def.cerrar(); } catch (e) { /* si falla al cerrarse, se cierra igual */ } }
     }
   });
 })();

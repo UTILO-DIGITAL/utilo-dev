@@ -543,8 +543,8 @@
       return '<option value="' + texto(o[0]) + '"' + (String(o[0]) === String(sel == null ? '' : sel) ? ' selected' : '') + '>' + texto(o[1]) + '</option>';
     }).join('');
   }
-  function guardado(k, v) { try { if (v === undefined) return localStorage.getItem(k) || ''; localStorage.setItem(k, v); } catch (e) {} return ''; }
-  function guardadoJson(k, v) { try { if (v === undefined) return JSON.parse(localStorage.getItem(k) || 'null'); localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} return null; }
+  function guardado(k, v) { try { if (v === undefined) return localStorage.getItem(k) || ''; localStorage.setItem(k, v); } catch (e) { /* el navegador no deja guardar: solo no se recuerda */ } return ''; }
+  function guardadoJson(k, v) { try { if (v === undefined) return JSON.parse(localStorage.getItem(k) || 'null'); localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* el navegador no deja guardar: solo no se recuerda */ } return null; }
   function lista(v) { return [].concat(v || []).map(function (x) { return String(x).trim(); }); }
   /** Enlace de WhatsApp a un teléfono (con el mensaje ya escrito): la app en el móvil y WhatsApp Web en el ordenador. */
   function wa(tel, msg) {
@@ -1057,7 +1057,7 @@
         Promise.all([cargarNombres(faltan)].concat(trozos.map(cargarJugadoras))).then(function () {
           var r = cont.querySelector('#lg-gol-res');
           if (r && ctx.abierta() && S.tab === 'GOLEADORAS') r.innerHTML = htmlGolRes();
-        }, function () {});
+        }, function () { /* se quedan los nombres que ya hay */ });
       }
       function cargarNombres(ijs) {
         ijs = ijs.filter(function (i) { return i && !NOM[i]; });
@@ -1213,7 +1213,7 @@
           if (faltan.length) cargarJugadoras(faltan).then(function () {
             [].forEach.call(vent.querySelectorAll('.lg-mgoles [data-jugadora]'), function (x) { x.textContent = nomJugadora(x.getAttribute('data-eq'), x.getAttribute('data-jugadora')); });
             [].forEach.call(vent.querySelectorAll('.lg-mgoles [data-dorsal]'), function (x) { x.textContent = dorsal(x.getAttribute('data-eq'), x.getAttribute('data-dorsal')); });
-          }, function () {});
+          }, function () { /* se queda el código en vez del nombre */ });
         });
       }
 
@@ -1502,7 +1502,7 @@
               if (r && r.archivo) justificantes[s.ID] = r.archivo; // «Ver el justificante» en la sanción, para imprimirlo o enviarlo
               if (fichaAbierta === clave) volver();
             }, function () { if (fichaAbierta === clave) volver(); });
-            hecho.catch(function () {});
+            hecho.catch(function () { /* ya avisa la capa de tablas */ });
           };
         });
       }
@@ -1512,7 +1512,7 @@
         var hecho = T.actualizar('SANCIONES', s.ID, que === 'multa' ? { FECHA_PAGO: '' } : { FECHA_COMPENSACION: '' }, { fn: 'ligasSancionDespagar', args: [s.ID, que] });
         var otra = function () { formSancion(T.fila('SANCIONES', s.ID) || s, null, volver); };
         otra();
-        hecho.then(function () { if (ctx.abierta()) ctx.aviso('Pago deshecho.'); }, function () {});
+        hecho.then(function () { if (ctx.abierta()) ctx.aviso('Pago deshecho.'); }, function () { /* ya avisa la capa de tablas */ });
       }
 
       /**
@@ -1587,9 +1587,9 @@
             var cambios = { GOLES_LOCAL: gl, GOLES_VISITANTE: gv, ESTADO: 'Jugado', ID_ARBITRO_REAL: real === p.ID_ARBITRO ? '' : real, MOTIVO: '', ANULADO_POR: '', NOTAS: notas };
             cerrar(true);
             T.actualizar('PARTIDOS', p.ID, cambios, { fn: 'ligasActa', args: [p.ID, acta] }).then(function (r) {
-              if (r && r.quitados) T.refrescar(['GOLES']).catch(function () {});
+              if (r && r.quitados) T.refrescar(['GOLES']).catch(function () { /* ya se pondrá al día en la siguiente */ });
               if (ctx.abierta()) ctx.aviso('Acta guardada: ' + equipo(L) + ' ' + gl + ' – ' + gv + ' ' + equipo(V) + '.');
-            }, function () {});
+            }, function () { /* ya avisa la capa de tablas */ });
           };
         });
       }
@@ -1689,7 +1689,7 @@
       /** Guarda un cambio de partidos (con su función del motor): la pantalla cambia al momento y sale la lista para avisar. */
       function guardarCambio(cambios, op, pantalla, capitanas, ok) {
         var g = T.actualizar('PARTIDOS', cambios[0].p.ID, pantalla, op);
-        g.catch(function () {});
+        g.catch(function () { /* lo dice avisar(), en la ventana */ });
         avisar(cambios, capitanas, g, ok);
       }
 
@@ -1725,7 +1725,7 @@
             };
             // Las capitanas se piden ya, para que la lista salga al momento al guardar.
             capitanas = ctx.llamar('ligasCapitanas', [equiposDe(cambios.map(function (c) { return c.p; }))]);
-            capitanas.catch(function () {});
+            capitanas.catch(function () { /* lo dice avisar() al guardar */ });
           };
         });
       }
@@ -1801,14 +1801,14 @@
             if (repetido) { g.disabled = true; return; }
             g.disabled = false; g.textContent = 'Recuperar ' + (sel.length === 1 ? 'el partido' : 'los ' + sel.length + ' partidos') + ' el ' + fechaDia(dia).toLowerCase();
             capitanas = ctx.llamar('ligasCapitanas', [equiposDe(sel)]);
-            capitanas.catch(function () {});
+            capitanas.catch(function () { /* lo dice avisar() al guardar */ });
             g.onclick = function () {
               var a0 = cambios[0];
               var valores = { ID_LIGA: a0.p.ID_LIGA, JORNADA: a0.p.JORNADA, FECHA: dia, HORA: a0.hueco.HORA, ID_CAMPO: a0.hueco.ID_CAMPO, ID_HUECO: a0.hueco.ID,
                 ID_ARBITRO: a0.hueco.ID_ARBITRO || a0.p.ID_ARBITRO || '', ID_GESTOR: a0.p.ID_GESTOR || '', ID_INSCRIPCION_LOCAL: a0.p.ID_INSCRIPCION_LOCAL,
                 ID_INSCRIPCION_VISITANTE: a0.p.ID_INSCRIPCION_VISITANTE, ESTADO: 'Programado', ID_PARTIDO_ORIGEN: a0.p.ID };
               var gd = T.crear('PARTIDOS', valores, { fn: 'ligasRecuperar', args: [dia, cambios.map(function (c) { return { id: c.p.ID, hueco: c.hueco.ID }; })] });
-              gd.catch(function () {});
+              gd.catch(function () { /* lo dice avisar(), en la ventana */ });
               avisar(cambios, capitanas, gd, cambios.length === 1 ? 'Partido recuperado.' : cambios.length + ' partidos recuperados.');
             };
           }
@@ -1865,7 +1865,7 @@
             var g = vent.querySelector('#lg-guardar');
             g.disabled = false;
             capitanas = ctx.llamar('ligasCapitanas', [equiposDe(cambios.map(function (c) { return c.p; }))]);
-            capitanas.catch(function () {});
+            capitanas.catch(function () { /* lo dice avisar() al guardar */ });
             g.onclick = function () {
               guardarCambio(cambios, { fn: 'ligasJornadas', args: [actual.liga.ID, a, bj, A.ps[0].ID] }, { FECHA: B.fecha, ID_ARBITRO: cambios[0].nuevo.ID_ARBITRO }, capitanas, 'Jornadas ' + a + ' y ' + bj + ' intercambiadas.');
               S.fecha = B.fecha; // la jornada que se estaba viendo, en su día nuevo
@@ -2027,7 +2027,7 @@
             if (pierde && !g.getAttribute('data-ok')) { g.setAttribute('data-ok', '1'); g.textContent = 'Se borra el resultado y sus goles: pulsa otra vez'; return; }
             var hecho = Object.keys(c).length ? guardarEstado(p, c, pierde) : null;
             if (q === 'jugado') { formActa(T.fila('PARTIDOS', p.ID) || p); return; } // el acta va detrás, en la misma cola del partido
-            if (hecho) hecho.catch(function () {});
+            if (hecho) hecho.catch(function () { /* ya avisa la capa de tablas */ });
             cerrar(true);
           };
         });
@@ -2041,10 +2041,10 @@
         else if (p.ESTADO === 'Anulado') { pantalla.GOLES_LOCAL = ''; pantalla.GOLES_VISITANTE = ''; }
         var h = T.actualizar('PARTIDOS', p.ID, pantalla, { fn: 'ligasPartido', args: [p.ID, c] });
         h.then(function (r) {
-          if (r && r.quitados) T.refrescar(['GOLES']).catch(function () {});
-          if (r && r.sanciones) T.refrescar(['SANCIONES']).catch(function () {}); // T0297: el No presentado del anulado
+          if (r && r.quitados) T.refrescar(['GOLES']).catch(function () { /* ya se pondrá al día en la siguiente */ });
+          if (r && r.sanciones) T.refrescar(['SANCIONES']).catch(function () { /* ya se pondrá al día en la siguiente */ }); // T0297: el No presentado del anulado
           if (ctx.abierta()) ctx.aviso(r && r.aviso ? r.aviso : r && r.sanciones && c.ESTADO === 'Anulado' ? 'Partido guardado: apuntada su sanción de no presentado.' : r && r.sanciones ? 'Partido guardado. Su sanción de no presentado está al día.' : 'Partido guardado.');
-        }, function () {});
+        }, function () { /* ya avisa la capa de tablas */ });
         return h;
       }
 
@@ -2135,12 +2135,12 @@
         staff = r || staff; guardadoJson(KSTAFF, staff); quien.yo = staff.yo;
         if (ix) ix.staff = indice(staff.staff);
         if (ctx.abierta() && !velo.classList.contains('abierto')) pintar();
-      }, function () {});
-      if (copiaPuede) ctx.llamar('ligasPagosStaff', [false]).then(function (e) { copiaE = e || {}; pintarCopia(); }, function () {});
+      }, function () { /* se queda lo guardado de la otra vez */ });
+      if (copiaPuede) ctx.llamar('ligasPagosStaff', [false]).then(function (e) { copiaE = e || {}; pintarCopia(); }, function () { /* sale sin el estado de la copia */ });
       ctx.llamar('ligasColores').then(function (r) {
         colores = r || {}; guardadoJson(KCOL, colores);
         if (ctx.abierta() && !velo.classList.contains('abierto')) pintar();
-      }, function () {});
+      }, function () { /* se queda lo guardado de la otra vez */ });
       this._cerrar = function () { cerrar(true); };
     },
     cerrar: function () { if (this._cerrar) this._cerrar(); }

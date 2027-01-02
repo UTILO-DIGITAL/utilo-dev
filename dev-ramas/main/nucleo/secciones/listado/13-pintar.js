@@ -134,7 +134,7 @@
         var iq = document.activeElement, foco = iq && iq.id === 'li-q' && iq.getBoundingClientRect().bottom > 0 ? iq.selectionStart : null;
         cont.innerHTML = html;
         if (abierta && velo.classList.contains('li-v-ficha')) marcarAbierta(abierta.id); // T0679: la fila de la ficha abierta, marcada
-        if (foco !== null) { var q = cont.querySelector('#li-q'); q.focus({ preventScroll: true }); try { q.setSelectionRange(foco, foco); } catch (e) {} }
+        if (foco !== null) { var q = cont.querySelector('#li-q'); q.focus({ preventScroll: true }); try { q.setSelectionRange(foco, foco); } catch (e) { /* ese campo no lo admite: solo es comodidad */ } }
         colocarMenu();
       }
 

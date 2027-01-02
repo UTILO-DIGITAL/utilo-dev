@@ -42,6 +42,7 @@ body:has(> .kn-cab):not(.kn-web) { min-height: 100dvh; background: linear-gradie
   .kn-cab .kn-nav a { flex: 1 1 0; flex-direction: column; justify-content: center; gap: 2px; min-height: 58px; padding: 5px 2px 7px; border-bottom: 0; border-top: 3px solid transparent; font-size: 12px; text-align: center; }
   .kn-nav svg { display: block; }
   .kn-idi { margin-left: 0; }
+  .kn-idi:not(.ab):last-child { margin-right: -3px; } /* T1257: su relleno no se ve; acaba donde las pestañas */
   .kn-cab .kn-idi:not(.ab) { background: none; }
   .kn-cab .kn-idi:not(.ab) button[aria-pressed=false] { display: none; }
   .kn-cab .kn-idi:not(.ab) button[aria-pressed=true] { min-width: 58px; background: var(--color-menu-elegido); color: var(--color-sobre-principal); }

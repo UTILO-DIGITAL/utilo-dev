@@ -40,7 +40,7 @@
   function texto(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
   function deIso(s) { var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(s || '')); return m ? new Date(+m[1], +m[2] - 1, +m[3]) : null; }
   function fechaDia(s) { var d = deIso(s); return d ? DIAS[d.getDay()] + ' ' + d.getDate() + ' ' + MESES[d.getMonth()] : String(s || ''); }
-  function guardado(k, v) { try { if (v === undefined) return JSON.parse(localStorage.getItem(K + k) || 'null'); localStorage.setItem(K + k, JSON.stringify(v)); } catch (e) {} return null; }
+  function guardado(k, v) { try { if (v === undefined) return JSON.parse(localStorage.getItem(K + k) || 'null'); localStorage.setItem(K + k, JSON.stringify(v)); } catch (e) { /* el navegador no deja guardar: solo no se recuerda */ } return null; }
   function semillaNueva() { return 1 + Math.floor(Math.random() * 2000000000); }
   function sinPrefijo(e) { return String((e && e.message) || e).replace(/^\w+:\s*/, ''); }
 
@@ -171,7 +171,7 @@
         e.preventDefault();
         var li = a.closest('li');
         arr = { li: li, ol: li.parentNode, a: a, id: e.pointerId };
-        try { a.setPointerCapture(e.pointerId); } catch (x) {}
+        try { a.setPointerCapture(e.pointerId); } catch (x) { /* el navegador no lo admite: se sigue igual */ }
         li.classList.add('cal-mueve');
       });
       el.addEventListener('pointermove', function (e) {

@@ -812,7 +812,7 @@
         url.searchParams.delete('liga'); url.searchParams.delete('ficha'); history.replaceState(history.state, '', url.pathname + url.search);
       }
       function leerLocal(k) { try { return localStorage.getItem(CLAVE + '_' + k) || ''; } catch (e) { return ''; } }
-      function guardarLocal(k, v) { try { localStorage.setItem(CLAVE + '_' + k, v); } catch (e) {} }
+      function guardarLocal(k, v) { try { localStorage.setItem(CLAVE + '_' + k, v); } catch (e) { /* el navegador no deja guardar: solo no se recuerda */ } }
 
       el.classList.add('aj5', 'eq5');
       el.innerHTML = '<div class="aj5-barra eq5-barra">' +
@@ -2526,7 +2526,7 @@
         if (id !== 'eq-busca' && id !== 'eq-fotoq') return;
         if (id === 'eq-busca') S.busca = ev.target.value; else S.fotoQ = ev.target.value;
         var pos = ev.target.selectionStart; pintar();
-        var b = $(id); if (b) { b.focus(); try { b.setSelectionRange(pos, pos); } catch (x) {} }
+        var b = $(id); if (b) { b.focus(); try { b.setSelectionRange(pos, pos); } catch (x) { /* ese campo no lo admite: solo es comodidad */ } }
       });
       el.addEventListener('change', function (ev) {
         if (ev.target.id === 'eq-temp') { S.temp = ev.target.value; S.sel = ''; PARTIDOS = null; pintar(); }

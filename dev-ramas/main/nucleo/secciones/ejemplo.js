@@ -68,7 +68,7 @@
         cerrar();
         // Al momento en la pantalla; el Excel (o Supabase), por detrás. Si dice que no, tablas.js lo deshace y avisa.
         var cambio = {}; cambio[TXT] = v;
-        ctx.tablas.actualizar(TABLA, id, cambio).then(function () { if (ctx.abierta()) ctx.aviso(P.guardado || 'Guardado.'); }, function () {});
+        ctx.tablas.actualizar(TABLA, id, cambio).then(function () { if (ctx.abierta()) ctx.aviso(P.guardado || 'Guardado.'); }, function () { /* ya avisa la capa de tablas */ });
       };
 
       ctx.alCambiar(function (t) { if (t === TABLA) pintar(); });
@@ -78,7 +78,7 @@
       ctx.llamar('ejemploResumen').then(function (r) {
         if (!ctx.abierta()) return;
         el.querySelector('#ej-resumen').textContent = 'Según el motor: ' + r.total + ' filas' + (r.sinQueEntra ? ', ' + r.sinQueEntra + ' sin «' + (P.texto || TXT).toLowerCase() + '».' : '.');
-      }, function () {});
+      }, function () { /* la sección sale sin el resumen */ });
     }
   });
 })();

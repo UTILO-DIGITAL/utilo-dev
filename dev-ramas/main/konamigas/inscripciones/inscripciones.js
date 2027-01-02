@@ -47,7 +47,7 @@
   /* ---------- idioma ---------- */
 
   function guardado(k, v) {
-    try { if (v === undefined) return localStorage.getItem(k); if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) {}
+    try { if (v === undefined) return localStorage.getItem(k); if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) { /* el navegador no deja guardar: solo no se recuerda */ }
     return null;
   }
   var LANG = (function () {
@@ -1218,7 +1218,7 @@
     var lg = ev.target.closest && ev.target.closest('[data-lang]');
     if (lg) { LANG = lg.getAttribute('data-lang'); guardado('ins_lang', LANG); if (datos) pintar(); else cabecera(); return; }
     var ct = ev.target.closest && ev.target.closest('[data-copiar]');
-    if (ct) { var tel = ct.getAttribute('data-copiar'); (navigator.clipboard ? navigator.clipboard.writeText(tel) : Promise.reject()).catch(function () {}); ct.textContent = t('general.copiado') + ': ' + tel; return; }
+    if (ct) { var tel = ct.getAttribute('data-copiar'); (navigator.clipboard ? navigator.clipboard.writeText(tel) : Promise.reject()).then(function () { ct.textContent = t('general.copiado') + ': ' + tel; }, function () { ct.textContent = tel; /* sin portapapeles: el número, para cogerlo a mano */ }); return; }
     var cp = ev.target.closest && ev.target.closest('#ins-copiar');
     if (cp) {
       var i = document.getElementById('ins-url'); i.select();

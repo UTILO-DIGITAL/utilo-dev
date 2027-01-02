@@ -55,7 +55,7 @@
   var POR_PESTANA = ENTORNO === 'dev', KT = K + '_pestana', NADIE = '-';
   function lsLeer(k) { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } }
   function deLaPestana() { try { return sessionStorage.getItem(KT) || ''; } catch (e) { return ''; } }
-  function ponerPestana(c) { try { if (c) sessionStorage.setItem(KT, c); else sessionStorage.removeItem(KT); } catch (e) {} }
+  function ponerPestana(c) { try { if (c) sessionStorage.setItem(KT, c); else sessionStorage.removeItem(KT); } catch (e) { /* sin almacenamiento, nada que quitar */ } }
   function leer() {
     var u = lsLeer(K);
     if (!POR_PESTANA) return u;
@@ -67,12 +67,12 @@
     return suya;
   }
   /** Esta pestaña se queda con esa sesión, guardada también aparte, con las de su persona. */
-  function adoptar(u) { try { localStorage.setItem(K + '_' + u.correo, JSON.stringify(u)); } catch (e) {} ponerPestana(u.correo); }
+  function adoptar(u) { try { localStorage.setItem(K + '_' + u.correo, JSON.stringify(u)); } catch (e) { /* el navegador no deja guardar: solo no se recuerda */ } ponerPestana(u.correo); }
   function guardar(s) {
     try {
       localStorage.setItem(K, JSON.stringify(s));
       if (POR_PESTANA && s && s.correo) { localStorage.setItem(K + '_' + s.correo, JSON.stringify(s)); ponerPestana(s.correo); }
-    } catch (e) {}
+    } catch (e) { /* el navegador no deja guardar: solo no se recuerda */ }
   }
   function borrar() {
     try {
@@ -81,7 +81,7 @@
       if (c) localStorage.removeItem(K + '_' + c);
       if (!c || (lsLeer(K) || {}).correo === c) localStorage.removeItem(K);
       ponerPestana(NADIE); // esta pestaña ha salido: no adopta la de otra pestaña hasta que entre alguien
-    } catch (e) {}
+    } catch (e) { /* sin almacenamiento, nada que quitar */ }
   }
   /* T1223 · Lo que queda en el dispositivo de quien sale, por su clave («*», lo que sea). Lo del núcleo, aquí; lo de cada app, en
      nucleo.alSalir de su config.json (montaje.alSalir). Lo demás son ajustes de pantalla (filtros, orden, pestaña, tema) y se queda.
@@ -177,7 +177,7 @@
     var limpia = location.pathname + (q.get('s') ? '?s=' + encodeURIComponent(q.get('s')) : '');
     history.replaceState(null, '', limpia);
     var v = null;
-    try { v = sessionStorage.getItem(KV); sessionStorage.removeItem(KV); } catch (e) {}
+    try { v = sessionStorage.getItem(KV); sessionStorage.removeItem(KV); } catch (e) { /* sin almacenamiento, no hay vuelta que recordar */ }
     // T0948 (F37): el motivo de Google solo se enseña si esta pestaña de verdad ha ido a Google (tiene su verificador). Un
     // enlace con ?error_description= de cualquiera no pone su texto como aviso en la pantalla de entrar: se limpia y nada más.
     if (!v) return error ? Promise.resolve(false) : Promise.reject(accesoError('ACCESO: la vuelta de Google no es de esta pestaña: vuelve a entrar.'));
@@ -240,7 +240,7 @@
     if (s.access_token && s.expires_at - 60 > ahora()) return Promise.resolve(s);
     return auth('token?grant_type=refresh_token', { refresh_token: s.refresh_token }).then(function (r) {
       var n = r.ok && r.j.access_token ? sesionDe(r.j, s) : null;
-      try { var M2 = JSON.parse(localStorage.getItem('dev_llaves') || 'null') || {}; if (n) M2[URL_SB] = n; else delete M2[URL_SB]; localStorage.setItem('dev_llaves', JSON.stringify(M2)); } catch (e) {}
+      try { var M2 = JSON.parse(localStorage.getItem('dev_llaves') || 'null') || {}; if (n) M2[URL_SB] = n; else delete M2[URL_SB]; localStorage.setItem('dev_llaves', JSON.stringify(M2)); } catch (e) { /* el navegador no deja guardar: solo no se recuerda */ }
       return n;
     }, function () { return null; });
   }
@@ -321,7 +321,7 @@
   }
   function deQuienSon() { try { return localStorage.getItem(KA) || ''; } catch (e) { return ''; } }
   function guardarSus(sus) {
-    try { localStorage.setItem(KA, S.correo()); } catch (e) {}
+    try { localStorage.setItem(KA, S.correo()); } catch (e) { /* el navegador no deja guardar: solo no se recuerda */ }
     var j = sus.toJSON(), k = j.keys || {};
     var a = { endpoint: j.endpoint, p256dh: k.p256dh, auth: k.auth, dispositivo: dispositivo() };
     if (ELIGE) a.zona = zona();
@@ -350,16 +350,16 @@
    * navegador (también sin conexión); además se le dice a la base, con la llave de quien sale (llave: '' si ya no vale).
    */
   function quitarAlSalir(llave) {
-    try { localStorage.removeItem(KA); } catch (e) {}
+    try { localStorage.removeItem(KA); } catch (e) { /* sin almacenamiento, nada que quitar */ }
     if (!VAPID || !soportado()) return Promise.resolve(false);
     return Promise.resolve(navigator.serviceWorker.getRegistration('./')).then(function (r) {
       if (!r) return false;
-      if (r.getNotifications) r.getNotifications().then(function (l) { l.forEach(function (n) { n.close(); }); }, function () {});
+      if (r.getNotifications) r.getNotifications().then(function (l) { l.forEach(function (n) { n.close(); }); }, function () { /* los avisos ya vistos se quedan en la pantalla */ });
       return r.pushManager.getSubscription().then(function (s) {
         if (!s) return false;
         var e = s.endpoint;
         if (llave) fetch(URL_SB + '/rest/v1/rpc/avisos_quitar', { method: 'POST', keepalive: true, body: JSON.stringify({ endpoint: e }),
-          headers: { apikey: P.clave, Authorization: 'Bearer ' + llave, 'Content-Type': 'application/json' } }).catch(function () {});
+          headers: { apikey: P.clave, Authorization: 'Bearer ' + llave, 'Content-Type': 'application/json' } }).catch(function () { /* al entrar otra persona se vuelve a apuntar */ });
         return s.unsubscribe();
       });
     }).catch(function () { return false; });
@@ -432,7 +432,7 @@
     swc.getRegistration('./').then(function (r) {
       var w = r && (r.active || r.waiting || r.installing);
       if (w) w.postMessage({ tipo: 'utilo-pendiente' });
-    }, function () {});
+    }, function () { /* sin él no hay avisos que abrir */ });
   }
 
   /* ---------- las tablas y las funciones ---------- */
@@ -628,7 +628,7 @@
     /** A Google por Supabase Auth: la página se va y vuelve con el código (alVolver). Hay que llamarla desde un clic. */
     entrar: function () {
       var v = verificador();
-      try { sessionStorage.setItem(KV, v); } catch (e) {}
+      try { sessionStorage.setItem(KV, v); } catch (e) { /* el navegador no deja guardar: solo no se recuerda */ }
       return reto(v).then(function (r) {
         var antes = leer();
         location.assign(URL_SB + '/auth/v1/authorize?provider=google&redirect_to=' + encodeURIComponent(vuelta() + location.search) +
@@ -664,7 +664,7 @@
           // T0948 (F44): al cerrar por ACCESO, la copia de las tablas de esa persona tampoco se queda en el dispositivo.
           var yo = '';
           try { yo = (JSON.parse(localStorage.getItem(clave) || 'null') || {}).correo || quien; } catch (x) { yo = quien; }
-          borrar(); olvidarLoSuyo(false); try { localStorage.removeItem(clave); } catch (x) {}
+          borrar(); olvidarLoSuyo(false); try { localStorage.removeItem(clave); } catch (x) { /* sin almacenamiento, nada que quitar */ }
           var recargar = function () { location.reload(); };
           (yo && window.UT && window.UT.olvidar ? window.UT.olvidar(C.clave || 'negocio', yo) : Promise.resolve()).then(recargar, recargar);
         }
@@ -684,7 +684,7 @@
       try { if (S.antesDeSalir) S.antesDeSalir(S.correo()); } catch (e) { /* que no impida salir */ }
       borrar(); olvidarLoSuyo(true);
       quitarAlSalir(s && s.access_token && s.expires_at > ahora() ? s.access_token : '');
-      if (s && s.access_token && URL_SB) fetch(URL_SB + '/auth/v1/logout', { method: 'POST', headers: { apikey: P.clave, Authorization: 'Bearer ' + s.access_token } }).catch(function () {});
+      if (s && s.access_token && URL_SB) fetch(URL_SB + '/auth/v1/logout', { method: 'POST', headers: { apikey: P.clave, Authorization: 'Bearer ' + s.access_token } }).catch(function () { /* aquí ya ha salido; la llave caduca sola */ });
     },
     /** T0386: la capa de Supabase (para las pruebas y el modo local). */
     capa: capa,
@@ -698,5 +698,5 @@
   window.UG = S;
   // Si se vuelve de Google, nucleo.js espera a que la sesión esté guardada.
   S.volviendo = alVolver();
-  S.volviendo.catch(function () {});
+  S.volviendo.catch(function () { /* lo recoge nucleo.js, que espera a esta promesa */ });
 })();

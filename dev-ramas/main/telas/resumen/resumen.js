@@ -196,7 +196,7 @@
       if (!o.tarea) return o.llamar('reunion_mensaje_guardar', { la_sala: o.sala, el_mensaje: borrador(), que: que || null, dia: dia || null });
       var g = o.llamar('reunion_mensaje_guardar', { la_sala: o.sala, el_mensaje: borrador(), que: null, dia: null });
       if (!que) return g;
-      g.catch(function () {}); // sin su texto, la tarea se cierra igual
+      g.catch(function () { /* sin su texto, la tarea se cierra igual */ });
       return o.tarea(que, dia);
     }
     d.className = 'rs-d'; d.setAttribute('aria-labelledby', 'rs-t');

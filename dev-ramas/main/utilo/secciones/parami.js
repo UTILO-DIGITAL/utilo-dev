@@ -562,7 +562,7 @@
   function texto(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
   function fechaEs(s) { var m = /^(\d{4})-(\d\d)-(\d\d)/.exec(String(s || '')); return m ? m[3] + '/' + m[2] + '/' + m[1] : ''; }
   function leerLocal(k, d) { try { var v = JSON.parse(localStorage.getItem(k) || 'null'); return v == null ? d : v; } catch (e) { return d; } }
-  function guardarLocal(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+  function guardarLocal(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* el navegador no deja guardar: solo no se recuerda */ } }
   function saludo(d) { var h = d.getHours(); return h >= 6 && h < 14 ? 'Buenos días' : h >= 14 && h < 21 ? 'Buenas tardes' : 'Buenas noches'; }
   function hoyLargo(d) {
     var s = '';
@@ -782,7 +782,7 @@
           ghAviso = {};
           (Array.isArray(r) ? r : []).forEach(function (g) { if (g && g.tarea) ghAviso[g.tarea] = g; });
           juntarGithub();
-        }, function () {});
+        }, function () { /* se queda lo leído de GitHub */ });
       }
       function mirarGithub(ids) {
         var clave = ids.join(','), enMarcha = ids.some(function (id) { var e = etiquetaGithub(GH[id], Date.now()); return e && e.tono === 'va'; });
@@ -852,7 +852,7 @@
         ctx.llamar('mover_entrega', [{ entrega: id, estado: 'Entregada', resumen: txt }]).then(function () {
           delete resumen1[id]; delete ABIERTO['e:' + id];
           if (ctx.abierta()) ctx.aviso('«' + e.NOMBRE + '», cerrada.');
-          return ctx.tablas.refrescar([TE], true).catch(function () {});
+          return ctx.tablas.refrescar([TE], true).catch(function () { /* ya se pondrá al día en la siguiente */ });
         }, function (x) { if (ctx.abierta()) ctx.aviso('No se ha cerrado: ' + sinPrefijo(x)); })
           .then(function () { cerrandoE = ''; if (ctx.abierta()) pintar(); });
       }
@@ -1336,7 +1336,7 @@
         clearTimeout(tandaReloj);
         if (TANDA && TANDA.estado === 'en marcha') tandaReloj = setTimeout(function () { if (ctx.abierta() && document.visibilityState === 'visible') leerTanda(); }, TANDA.simulada ? 3000 : 20000);
         if (ctx.abierta()) pintar();
-        if (antes !== 'null' && JSON.parse(antes).estado === 'en marcha' && !(TANDA && TANDA.estado === 'en marcha')) ctx.tablas.refrescar([T], true).catch(function () {});
+        if (antes !== 'null' && JSON.parse(antes).estado === 'en marcha' && !(TANDA && TANDA.estado === 'en marcha')) ctx.tablas.refrescar([T], true).catch(function () { /* ya se pondrá al día en la siguiente */ });
       }
       /** La última tanda. A quien no administra Utilo la base le dice que no: no hay bloque. */
       function leerTanda() { return ctx.llamar('tanda', [{ que: 'ver' }]).then(ponTanda, function () {
@@ -1459,7 +1459,7 @@
         leido = true;
         cont.innerHTML = '<p class="u-error">No se han podido leer tus tareas.</p><p class="u-nota">' + texto(String(e.message).replace(/^\w+:\s*/, '')) + ' Vuelve a abrir la sección.</p>';
       });
-      gente().catch(function () {});
+      gente().catch(function () { /* se queda con los nombres guardados */ });
       leerIncidencias();
       leerTanda();
 
@@ -1469,7 +1469,7 @@
         if (tabla === 'github') { clearTimeout(tGithub); tGithub = setTimeout(function () { if (ctx.abierta()) avisoGithub(); }, 300); return; } // T1162
         if (tabla === '*') avisoGithub();
         if (tDirecto) return;
-        tDirecto = setTimeout(function () { tDirecto = null; if (ctx.abierta()) ctx.tablas.refrescar(FRESCO, true).catch(function () {}); }, 800);
+        tDirecto = setTimeout(function () { tDirecto = null; if (ctx.abierta()) ctx.tablas.refrescar(FRESCO, true).catch(function () { /* ya se pondrá al día en la siguiente */ }); }, 800);
       });
       this._cerrar = function () {
         document.removeEventListener('visibilitychange', alVolver);

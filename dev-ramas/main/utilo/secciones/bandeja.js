@@ -29,7 +29,7 @@
 
   function texto(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
   function leerLocal(k, d) { try { var v = JSON.parse(localStorage.getItem(k) || 'null'); return v == null ? d : v; } catch (e) { return d; } }
-  function guardarLocal(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+  function guardarLocal(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* el navegador no deja guardar: solo no se recuerda */ } }
   /* ---------- T0423 · LA HOJA DE FILTROS: igual en tablero.js y entregas.js (probar-plataforma.js comprueba que no se separan) ----------
    * Cada filtro es un grupo de botones. Los de «varias» (iniciativa, entrega, persona…) dejan elegir más de uno: «Todas» quita lo
    * elegido (con sinTodas, T1208, sin ese botón: sin ninguno elegido, todas). Un filtro largo (entrega, épica) es una línea con lo elegido y «›»
@@ -534,13 +534,13 @@
         leido = true;
         cont.innerHTML = '<p class="u-error">No se ha podido leer la Bandeja.</p><p class="u-nota">' + texto(String(e.message).replace(/^\w+:\s*/, '')) + ' Vuelve a abrir la sección.</p>';
       });
-      gente().catch(function () {});
+      gente().catch(function () { /* se queda con los nombres guardados */ });
 
       // En directo: llega una petición, o alguien responde o crea su tarea (y la tarea cambia de estado).
       var directo = null, tDirecto = null;
       if (ctx.enDirecto && !ctx.enDirectoTodo) directo = ctx.enDirecto(['solicitudes', 'mensajes', 'tareas'], function () {
         if (tDirecto) return;
-        tDirecto = setTimeout(function () { tDirecto = null; if (ctx.abierta()) ctx.tablas.refrescar([T, TM], true).catch(function () {}); }, 800);
+        tDirecto = setTimeout(function () { tDirecto = null; if (ctx.abierta()) ctx.tablas.refrescar([T, TM], true).catch(function () { /* ya se pondrá al día en la siguiente */ }); }, 800);
       });
       this._cerrar = function () {
         el.classList.remove('kb', 'tb'); document.documentElement.classList.remove('fv-abierta'); // como Tareas: la sección siguiente, con su margen

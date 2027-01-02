@@ -48,7 +48,7 @@
   function apuntar(sel, v) {
     if (v === '') return;
     var r = recientes(sel).filter(function (x) { return x !== v; }); r.unshift(v);
-    try { localStorage.setItem(clave(sel), JSON.stringify(r.slice(0, MAX_RECIENTES))); } catch (e) {}
+    try { localStorage.setItem(clave(sel), JSON.stringify(r.slice(0, MAX_RECIENTES))); } catch (e) { /* el navegador no deja guardar: solo no se recuerda */ }
   }
   function etiquetaDe(sel) {
     var l = sel.id && document.querySelector('label[for="' + sel.id + '"]'), w = sel.closest('label');

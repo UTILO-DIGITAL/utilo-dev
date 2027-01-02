@@ -154,7 +154,7 @@
     estilos();
     // Se pide después de pintar la ficha: hasta que llega (o si no llega), el apartado no sale.
     setTimeout(function () {
-      o.llamar('telas_recomendar', [{ la_marca: id }]).then(function (d) { datos = d || {}; ver(); }, function () {});
+      o.llamar('telas_recomendar', [{ la_marca: id }]).then(function (d) { datos = d || {}; ver(); }, function () { /* la ficha sale sin recomendadas */ });
     }, 0);
     return false;
   }

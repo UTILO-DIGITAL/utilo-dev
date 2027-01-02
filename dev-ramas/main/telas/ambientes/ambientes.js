@@ -369,7 +369,7 @@
       (function sig(i) {
         if (i >= bs.length || yo !== turno) return;
         var a = AMBIENTES.filter(function (x) { return x.id === bs[i].getAttribute('data-amb'); })[0];
-        pintarEn(bs[i].querySelector('canvas'), a, 160).then(function () { sig(i + 1); }, function () {});
+        pintarEn(bs[i].querySelector('canvas'), a, 160).then(function () { sig(i + 1); }, function () { /* esa miniatura se queda vacía */ });
       })(0);
     }
     function guardar() {
@@ -387,7 +387,7 @@
         var file = typeof File === 'function' ? new File([blob], nom, { type: 'image/jpeg' }) : null;
         // En el móvil, compartir (WhatsApp, Fotos); si no se puede, se baja.
         if (file && navigator.canShare && navigator.canShare({ files: [file] })) {
-          navigator.share({ files: [file], title: nombre }).catch(function () {});
+          navigator.share({ files: [file], title: nombre }).catch(function () { /* ha cerrado la ventana de compartir */ });
           return;
         }
         var url = URL.createObjectURL(blob), aa = document.createElement('a');

@@ -7,7 +7,7 @@
         if (sx && abierta && !(ev.metaKey || ev.ctrlKey || ev.shiftKey || ev.button)) {
           var h2 = vent.querySelector('#li-vt'), nom = '';
           if (h2) { var cp2 = h2.cloneNode(true); [].forEach.call(cp2.querySelectorAll(QUITAR_DE_VUELTA), function (x) { x.parentNode.removeChild(x); }); nom = cp2.textContent.replace(/\s+/g, ' ').trim(); }
-          try { history.replaceState(history.state, '', location.pathname + conFicha(location.search, abierta.id, editables(BASE)) + location.hash); } catch (e) {}
+          try { history.replaceState(history.state, '', location.pathname + conFicha(location.search, abierta.id, editables(BASE)) + location.hash); } catch (e) { /* el navegador no deja cambiar la dirección: se sigue igual */ }
           // T0692: a Pedidos (otra sección, no un Listado) no se le dice: lo recogería esta ficha al volver («‹ Volver a» sí misma).
           if (!(venSec && String(sx.getAttribute('data-sx')).toUpperCase() === venSec)) vueltaPendiente = nom;
           return; // el marco hace el salto

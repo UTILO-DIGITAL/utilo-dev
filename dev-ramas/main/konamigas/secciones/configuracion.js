@@ -406,7 +406,7 @@
         url.searchParams.delete('pestana'); url.searchParams.delete('temporada'); url.searchParams.delete('persona'); history.replaceState(history.state, '', url.pathname + url.search);
       }
       function leerLocal(k) { try { return localStorage.getItem(CLAVE + '_' + k) || ''; } catch (e) { return ''; } }
-      function guardarLocal(k, v) { try { localStorage.setItem(CLAVE + '_' + k, v); } catch (e) {} }
+      function guardarLocal(k, v) { try { localStorage.setItem(CLAVE + '_' + k, v); } catch (e) { /* el navegador no deja guardar: solo no se recuerda */ } }
 
       el.classList.add('aj5');
       el.innerHTML = '<div class="aj5-barra"><div class="u-pestanas" role="tablist">' + Object.keys(PESTANAS).map(function (p) {
@@ -1095,7 +1095,7 @@
         }
       });
       el.addEventListener('keydown', function (e) { if (e.key === 'Enter' && e.target.matches && e.target.matches('tr[data-sel]')) e.target.click(); if (e.key === 'Escape' && velo.classList.contains('abierto')) cerrar(); });
-      el.addEventListener('input', function (e) { if (e.target.id === 'aj-busca') { S.busca = e.target.value; var pos = e.target.selectionStart; pintar(); var b = $('aj-busca'); if (b) { b.focus(); try { b.setSelectionRange(pos, pos); } catch (x) {} } } });
+      el.addEventListener('input', function (e) { if (e.target.id === 'aj-busca') { S.busca = e.target.value; var pos = e.target.selectionStart; pintar(); var b = $('aj-busca'); if (b) { b.focus(); try { b.setSelectionRange(pos, pos); } catch (x) { /* ese campo no lo admite: solo es comodidad */ } } } });
       el.addEventListener('change', function (e) {
         if (e.target.id === 'aj-temp') { S.temp = e.target.value; S.sel = ''; pintar(); }
         if (e.target.name === 'aj-din') { S.din = e.target.value; S.sel = ''; S.busca = ''; guardarLocal('din', S.din); pintar(); }

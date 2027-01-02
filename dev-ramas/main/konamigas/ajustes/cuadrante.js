@@ -344,7 +344,7 @@
   /* ======================= pantalla ======================= */
 
   function texto(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
-  function guardado(k, v) { try { if (v === undefined) return localStorage.getItem(k) || ''; localStorage.setItem(k, v); } catch (e) {} return ''; }
+  function guardado(k, v) { try { if (v === undefined) return localStorage.getItem(k) || ''; localStorage.setItem(k, v); } catch (e) { /* el navegador no deja guardar: solo no se recuerda */ } return ''; }
   var TABLAS = ['CAMPOS', 'INSTALACIONES', 'CAMPOS_TEMPORADA', 'DISPONIBILIDAD_CAMPOS', 'HUECOS', 'LIGAS', 'COMPETICIONES', 'INSCRIPCIONES_EQUIPOS', 'COMPETICIONES_ORIGEN', 'TEMPORADAS'];
   function fecha(s) { var m = /^(\d{4})-(\d\d)-(\d\d)/.exec(String(s || '')); return m ? m[3] + '/' + m[2] : ''; }
   var PX = 1.6;   // píxeles por minuto: un partido de 45 minutos, 72

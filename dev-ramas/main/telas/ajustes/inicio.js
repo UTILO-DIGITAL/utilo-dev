@@ -248,10 +248,10 @@
       /** Cambia el contenido de un trozo sin perder el foco ni el cursor de lo que se estaba tocando. */
       function poner(sitio, html) {
         var a = document.activeElement, id = a && sitio.contains(a) ? a.id : '', c = null;
-        try { c = id ? a.selectionStart : null; } catch (e) {}
+        try { c = id ? a.selectionStart : null; } catch (e) { /* ese campo no lo admite: solo es comodidad */ }
         sitio.innerHTML = html;
         var n = id && document.getElementById(id);
-        if (n) { n.focus({ preventScroll: true }); try { if (c !== null && c !== undefined) n.setSelectionRange(c, c); } catch (e) {} }
+        if (n) { n.focus({ preventScroll: true }); try { if (c !== null && c !== undefined) n.setSelectionRange(c, c); } catch (e) { /* ese campo no lo admite: solo es comodidad */ } }
       }
       function filaLista(t) {
         return '<button type="button" class="n-pf-fila ta-aj-una" id="ta-l-' + t + '" data-ver="' + t + '"' + ((ver || primera) === t && !estrecha() ? ' aria-current="true"' : '') + '>' +
@@ -329,7 +329,7 @@
 
       function mirarCuando() {
         if (!cfg._usos || editar.indexOf('RUPIAS_POR_EURO') < 0) return; // la app del Excel no tiene historial en la base
-        ctx.llamar('historial_fila', [{ tabla: 'AJUSTES', fila: 'AJUSTES', limite: 200 }]).then(function (r) { desde = cuandoCambio(r, 'RUPIAS_POR_EURO'); if (el.isConnected) cifras(); }, function () {});
+        ctx.llamar('historial_fila', [{ tabla: 'AJUSTES', fila: 'AJUSTES', limite: 200 }]).then(function (r) { desde = cuandoCambio(r, 'RUPIAS_POR_EURO'); if (el.isConnected) cifras(); }, function () { /* sale sin la fecha del último cambio */ });
       }
       function guardarAjuste(i) {
         var c = i.getAttribute('data-ajuste'), r = valorAjuste(c, i.value), f = fila();

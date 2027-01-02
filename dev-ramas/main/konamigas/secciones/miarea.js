@@ -62,7 +62,7 @@
   var CLAVE = 'konamigas-miarea:';
   var ULTIMO = {};
   function leerLocal(k) { try { return JSON.parse(localStorage.getItem(CLAVE + k) || 'null'); } catch (e) { return null; } }
-  function guardarLocal(k, v) { try { localStorage.setItem(CLAVE + k, JSON.stringify(v)); } catch (e) {} }
+  function guardarLocal(k, v) { try { localStorage.setItem(CLAVE + k, JSON.stringify(v)); } catch (e) { /* el navegador no deja guardar: solo no se recuerda */ } }
   /** Lo de mi_area(): al momento lo guardado (si hay) y después lo de la base. Lo comparten Partidos, Equipo y el Perfil. */
   function clave(ctx) { return String(ctx.personaId || ctx.correo || ctx.persona || ''); }
   /** T1190 · Quién ha entrado en este momento ('' si no se sabe; null si ha salido, también en otra pestaña). */
@@ -153,7 +153,7 @@
     var t = null;
     var d = ctx.enDirecto(['asistencia.respuestas'], function () {
       if (t) return;
-      t = setTimeout(function () { t = null; if (ctx.abierta()) pedir(ctx, cada, true).catch(function () {}); }, 800);
+      t = setTimeout(function () { t = null; if (ctx.abierta()) pedir(ctx, cada, true).catch(function () { /* ya se pondrá al día en la siguiente */ }); }, 800);
     });
     return { cerrar: function () { if (t) clearTimeout(t); if (d) d.cerrar(); } };
   }

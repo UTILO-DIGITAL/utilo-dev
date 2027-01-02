@@ -205,7 +205,7 @@
     var todo = function () { return Promise.resolve(sigue()); };
     // Con dos pestañas abiertas, sube una sola.
     subiendo = (navigator.locks ? navigator.locks.request('telas_sinred_cola', { ifAvailable: true }, function (l) { return l ? todo() : null; }) : todo())
-      .catch(function () {}).then(function () { subiendo = null; if (nuevas.length) subidas = subidas.concat(nuevas); pintar(); });
+      .catch(function () { /* sigue en la cola y se vuelve a probar */ }).then(function () { subiendo = null; if (nuevas.length) subidas = subidas.concat(nuevas); pintar(); });
     return subiendo;
   }
 
@@ -234,7 +234,7 @@
   document.addEventListener('DOMContentLoaded', function () {
     var CAT = window.CATALOGO; if (!CAT) return;
     if (!UG.tieneSesion()) { poner(K.catalogo, null); poner(K.marcas, null); return; } // sin sesión, sin copias; la cola sigue
-    var hecho = false, cargado = function () { if (hecho) return; hecho = true; pintar(); preparar(); if (!corte) MIAS.reunion_marcas({}).catch(function () {}); };
+    var hecho = false, cargado = function () { if (hecho) return; hecho = true; pintar(); preparar(); if (!corte) MIAS.reunion_marcas({}).catch(function () { /* se queda la copia que había */ }); };
     CAT.oir(function (ev) { if (ev === 'cargado') cargado(); });
     if (CAT.datos()) cargado();
     setInterval(function () { if (mias().length) subir(); }, 10000);

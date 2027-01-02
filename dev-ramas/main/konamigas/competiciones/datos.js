@@ -5,7 +5,7 @@
  * públicas, sabe qué es cada liga (la Kopa con sus grupos y su cuadro es una sola) y dice todo en el idioma de la página.
  *
  *   KN_DATOS.crear({ calc, filas (nombre → filas), textos (los de un idioma), idioma, hoy, temporada })   el modelo, sin tocar el DOM.
- *   KN_DATOS.buscar(M, texto)                                                             { equipos, jugadoras }, sin tildes.
+ *   KN_DATOS.buscar(M, texto)                                                             { equipos, jugadoras, antes, inicial }, sin tildes (T1257).
  *   KN_DATOS.google(M, partido, direccion)                                                la dirección de Google Calendar con el evento ya escrito (T1216).
  *   KN_DATOS.ics(M, partidos, ahora)                                                      los partidos para el calendario del móvil.
  */
@@ -19,6 +19,14 @@
   function num(v) { return typeof v === 'number' ? v : String(v == null ? '' : v).trim() === '' ? NaN : Number(v); }
   function si(v) { return v === true || v === 'true'; }
   function llano(s) { return String(s == null ? '' : s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase(); }
+  /** T1257 · Para buscar: sin tildes, pero la ñ es una letra (si no, «ana» encuentra CAÑAS); suelta, como una n. */
+  function llanoN(s, suelta) { return llano(String(s == null ? '' : s).normalize('NFC').replace(/ñ/gi, suelta ? 'n' : '\u0001')); }
+  /** T1257 · Un nombre apuntado todo en mayúsculas o en minúsculas: «ANA M.» es «Ana M.». */
+  function propio(n) {
+    n = String(n || '');
+    if (!/\S{2}/.test(n.replace(/\S\.(?=\s|$)/g, '')) || (n !== n.toUpperCase() && n !== n.toLowerCase())) return n;
+    return n.toLowerCase().replace(/[^\s'’-]+/g, function (w, i) { return i && /^(de|del|la|las|los|i|y|d|l)$/.test(w) ? w : w.charAt(0).toUpperCase() + w.slice(1); });
+  }
   function mayus(s) { s = String(s || ''); return s.charAt(0).toUpperCase() + s.slice(1); }
   function indice(l) { var o = {}; l.forEach(function (x) { o[String(x.ID)] = x; }); return o; }
   function orden(a, b) { return a < b ? -1 : a > b ? 1 : 0; }
@@ -348,14 +356,14 @@
     /* ---------- jugadoras y goles ---------- */
     M.jugadora = function (ij) { return jug[String(ij || '')] || null; };
     /** T1239 · El nombre público de una jugadora por su ID (J…); '' si aún no se ha leído o no lo tiene. */
-    M.nombreDe = function (j) { var n = noms[String(j || '')]; return n ? String(n.NOMBRE || '') : ''; };
+    M.nombreDe = function (j) { var n = noms[String(j || '')]; return n ? propio(n.NOMBRE) : ''; };
     /** T1239 · Dónde jugaba una inscripción: su equipo de siempre, su temporada y su liga. enlace: su página se puede abrir. */
     M.inscripcion = function (id) {
       var e = M.equipo(id), c = e && (com[e.ID_COMPETICION] || com[(lig[e.ID_LIGA] || {}).ID_COMPETICION]), t = c && F('TEMPORADAS').filter(function (x) { return String(x.ID) === String(c.ID_TEMPORADA); })[0], l = e && M.liga(e.ID_LIGA);
       return t ? { club: M.club(id), nombre: M.nombre(id), temporada: String(t.ID), temporada_nombre: String(t.NOMBRE || t.ID), empieza: String(t.FECHA_INICIO || ''),
         liga: l ? l.nombre : M.nombreComp(c), deLiga: c.TIPO === 'Liga', enlace: !!l && !si(c.OCULTA_WEB) } : null;
     };
-    M.nombreJugadora = function (ij) { var j = jug[String(ij || '')]; return j && noms[j.JUGADORA] ? j.NOMBRE : ''; };
+    M.nombreJugadora = function (ij) { var j = jug[String(ij || '')]; return j && noms[j.JUGADORA] ? propio(j.NOMBRE) : ''; };
     M.plantilla = function (id) { return C.plantilla(jug, id).filter(function (j) { return j.ACTIVA; }); };
     M.jugadoras = function () { return Object.keys(jug).map(function (k) { return jug[k]; }); };
     M.goles = function (p, id) { return C.golesEquipo(F('GOLES').filter(function (g) { return String(g.ID_PARTIDO) === String(p.ID); }), id); };
@@ -367,26 +375,48 @@
     return M;
   }
 
-  /** Equipos (de la temporada de ahora) y jugadoras cuyo nombre lleva lo escrito, sin tildes: los que empiezan así, primero. */
+  /**
+   * Equipos (de la temporada de ahora) y jugadoras cuyo nombre lleva lo escrito, sin tildes: los que empiezan así, primero.
+   * T1257 · «Ana Compte» encuentra a «Ana C.»: salen todas las que se llaman así y cuyo apellido empieza igual, sin decir cuál es
+   * (inicial: hay alguna que ha salido así). antes: las jugadoras se parecen más que los equipos y van primero. Si no sale nada,
+   * «canas» encuentra CAÑAS (suelta).
+   */
   function buscar(M, q) {
-    q = llano(q).replace(/\s+/g, ' ').trim();
-    if (!q) return { q: '', equipos: [], jugadoras: [] };
-    var deAhora = {};
+    var r = busca(M, q, false);
+    return r.q && !r.equipos.length && !r.jugadoras.length ? busca(M, q, true) : r;
+  }
+  function busca(M, q, suelta) {
+    var ll = function (t) { return llanoN(t, suelta); };
+    q = ll(q).replace(/\s+/g, ' ').trim();
+    if (!q) return { q: '', equipos: [], jugadoras: [], antes: false, inicial: false, suelta: false };
+    var deAhora = {}, partesQ = q.split(' ');
     M.ligas.forEach(function (x) { x.ids.forEach(function (i) { deAhora[i] = 1; }); });
-    var peso = function (t) { t = llano(t); return t.indexOf(q) === 0 ? 0 : t.indexOf(' ' + q) >= 0 ? 1 : t.indexOf(q) >= 0 ? 2 : 9; };
+    var peso = function (t) { t = ll(t); return t.indexOf(q) === 0 ? 0 : t.indexOf(' ' + q) >= 0 ? 1 : t.indexOf(q) >= 0 ? 2 : 9; };
+    /** El nombre entero y, del apellido, solo su inicial. */
+    var porInicial = function (t) {
+      var a = ll(t).split(' '), u = a.pop();
+      return /^.\.$/.test(u) && a.length > 0 && partesQ.length > a.length && a.every(function (x, i) { return x === partesQ[i]; }) && partesQ[a.length].charAt(0) === u.charAt(0);
+    };
     var ord = function (a, b) { return a.w - b.w || a.n.localeCompare(b.n, 'es'); };
     var es = M.equipos.filter(function (e) { return deAhora[e.ID_LIGA] && e.ESTADO !== 'Baja'; });
     var ok = {}, eqs = es.map(function (e) { ok[e.ID] = 1; return { id: String(e.ID), n: M.nombre(e.ID), w: Math.min(peso(e.NOMBRE_EQUIPO), peso(e.SELECCION || '') + (e.SELECCION ? 0 : 9)) }; }).filter(function (x) { return x.w < 9; }).sort(ord);
-    // T1239 · Cada jugadora una vez, con sus equipos (el mismo en la Liga y en la Kopa es uno).
-    var suya = {}, js = [];
+    // T1239 · Cada jugadora una vez, con sus equipos (el mismo en la Liga y en la Kopa es uno) y su dorsal en cada uno.
+    var suya = {}, js = [], inicial = false;
     M.jugadoras().forEach(function (j) {
-      if (!j.ACTIVA || !ok[j.EQUIPO] || !M.nombreJugadora(j.ID) || peso(j.NOMBRE) >= 2) return;
-      var x = suya[j.JUGADORA];
-      if (!x) js.push(x = suya[j.JUGADORA] = { id: String(j.JUGADORA), eqs: [], n: j.NOMBRE, w: peso(j.NOMBRE) });
-      if (!x.eqs.some(function (e) { return M.club(e) === M.club(j.EQUIPO); })) x.eqs.push(String(j.EQUIPO));
+      var n = M.nombreJugadora(j.ID);
+      if (!j.ACTIVA || !ok[j.EQUIPO] || !n) return;
+      var w = peso(n), x = suya[j.JUGADORA];
+      if (w >= 2) { if (!porInicial(n)) return; w = 1; inicial = true; }
+      if (!x) js.push(x = suya[j.JUGADORA] = { id: String(j.JUGADORA), eqs: [], dorsales: [], n: n, w: w });
+      if (!x.eqs.some(function (e) { return M.club(e) === M.club(j.EQUIPO); })) { x.eqs.push(String(j.EQUIPO)); x.dorsales.push(String(j.DORSAL || '')); }
     });
     js.sort(ord);
-    return { q: q, equipos: eqs, jugadoras: js };
+    return { q: q, equipos: eqs, jugadoras: js, antes: js.length > 0 && (!eqs.length || js[0].w < eqs[0].w), inicial: inicial, suelta: suelta };
+  }
+  /** Dónde está lo buscado en un nombre, para marcarlo: [desde, hasta], o null. */
+  function trozo(t, r) {
+    var l = llanoN(t, r.suelta), k = l.indexOf(r.q);
+    return !r.q || k < 0 || l.length !== String(t).length ? null : [k, k + r.q.length];
   }
 
   /** La hora de Barcelona de un partido, en UTC («20270112T200000Z»). */
@@ -424,7 +454,7 @@
     return ls.concat('END:VCALENDAR').map(linea).join('\r\n') + '\r\n';
   }
 
-  var API = { crear: crear, buscar: buscar, ics: ics, google: google, di: di, ordinal: ordinal, llano: llano, num: num, si: si };
+  var API = { crear: crear, buscar: buscar, trozo: trozo, propio: propio, ics: ics, google: google, di: di, ordinal: ordinal, llano: llano, num: num, si: si };
   if (typeof module !== 'undefined' && module.exports) { module.exports = API; return; }
   raiz.KN_DATOS = API;
 })(typeof window !== 'undefined' ? window : null);

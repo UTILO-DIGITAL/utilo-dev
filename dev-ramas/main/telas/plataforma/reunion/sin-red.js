@@ -83,7 +83,7 @@
   function preparar(datos, alCambiar) {
     var mio = ++turno, f = fotosDe(datos), decir = function (x) { if (alCambiar && mio === turno) alCambiar(x); };
     var total = f.pequenas.length;
-    if (datos && navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(function () {});
+    if (datos && navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(function () { /* el navegador decide cuánto la guarda */ });
     return registrar().then(function () {
       decir({ fase: 'guardando', hechas: 0, total: total });
       return letras();

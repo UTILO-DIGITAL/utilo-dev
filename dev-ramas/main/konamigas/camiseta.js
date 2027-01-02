@@ -111,7 +111,7 @@
       s.innerHTML = '<svg width="0" height="0"><defs>' + CIFRAS.map(function (c, i) { return '<path id="kc-' + i + '" fill-rule="evenodd" d="' + c[1] + '"/>'; }).join('') +
         '<g id="kc-K">' + LOGO + '</g><g id="kc-f">' + cuello + '<path d="' + CUELLO + '" fill="#000" stroke="none" opacity=".45"/>' + cuerpo + '</g><g id="kc-e">' + cuello + cuerpo + '</g></defs></svg>';
       document.body.appendChild(s); puesto = true;
-    } catch (e) {}
+    } catch (e) { /* se vuelve a intentar con la siguiente camiseta */ }
   }
 
   /* ---------- lo impreso ---------- */

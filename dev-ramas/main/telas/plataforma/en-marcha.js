@@ -42,7 +42,7 @@
 
   document.addEventListener('click', function (e) {
     var a = e.target.closest && e.target.closest('a[data-sx="CATALOGO"]');
-    if (a) try { sessionStorage.setItem('telas_catalogo_desde', location.search); } catch (x) {}
+    if (a) try { sessionStorage.setItem('telas_catalogo_desde', location.search); } catch (x) { /* el navegador no deja guardar: solo no se recuerda */ }
   }, true);
   // El marco se vuelve a pintar entero al entrar y al cambiar de persona.
   new MutationObserver(pintar).observe(document.body, { childList: true });

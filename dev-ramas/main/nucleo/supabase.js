@@ -411,7 +411,7 @@
         if (!r) return null;
         return r.text().then(function (s) {
           var j = null;
-          try { j = s ? JSON.parse(s) : null; } catch (e) {}
+          try { j = s ? JSON.parse(s) : null; } catch (e) { /* no se entiende: como si no viniera nada */ }
           if (r.ok && j && j.marca && j.tablas) { ultimaMarca = String(j.marca); return j; }
           // Sin la función (la web se ha publicado antes que la base): no se vuelve a preguntar en esta página.
           if (r.status === 404 || (j && (j.code === 'PGRST202' || j.code === '42883' || j.code === '42501'))) sinCambios = true;
@@ -738,7 +738,7 @@
     var poner = o.setTimeout || setTimeout, quitar = o.clearTimeout || clearTimeout, cada = o.setInterval || setInterval, parar = o.clearInterval || clearInterval;
     var doc = o.documento || (typeof document !== 'undefined' ? document : null), ven = o.ventana || (typeof window !== 'undefined' ? window : null);
     var latido = null; // T1160: espera la respuesta a «¿sigues ahí?»
-    function enviar(tema, ev, carga) { try { ws.send(JSON.stringify({ topic: tema, event: ev, payload: carga || {}, ref: String(++ref) })); } catch (e) {} }
+    function enviar(tema, ev, carga) { try { ws.send(JSON.stringify({ topic: tema, event: ev, payload: carga || {}, ref: String(++ref) })); } catch (e) { /* si se ha cortado, al reconectar se vuelve a pedir */ } }
     function sesion() { return Promise.resolve(o.token ? o.token() : '').catch(function () { return ''; }); }
     var vez = 0; // T1160: solo vale el último intento de abrir
     function abrir() {
@@ -775,7 +775,7 @@
             var d = x.payload && x.payload.data;
             avisar(String((d && d.table) || '*'), (d && d.record) || null);
           } else if (x.event === 'phx_error' || x.event === 'phx_close') {
-            try { ws.close(); } catch (e) {}
+            try { ws.close(); } catch (e) { /* ya estaba cerrado */ }
           }
         };
         ws.onclose = function () { if (este !== ws) return; unida = false; if (vivo) { parar(vivo); vivo = null; } reintentar(); };
@@ -801,7 +801,7 @@
         var viejo = ws;
         ws = null; unida = false; espera = 1000;
         if (vivo) { parar(vivo); vivo = null; }
-        try { if (viejo) viejo.close(); } catch (e) {}
+        try { if (viejo) viejo.close(); } catch (e) { /* ya estaba cerrado */ }
         abrir();
       }, 3000);
     }
@@ -813,7 +813,7 @@
         if (doc && doc.removeEventListener) doc.removeEventListener('visibilitychange', despertar);
         if (ven && ven.removeEventListener) ven.removeEventListener('online', despertar);
         if (latido) quitar(latido);
-        cerrado = true; if (t) quitar(t); if (vivo) parar(vivo); try { if (ws) ws.close(); } catch (e) {}
+        cerrado = true; if (t) quitar(t); if (vivo) parar(vivo); try { if (ws) ws.close(); } catch (e) { /* ya estaba cerrado */ }
       },
       activo: function () { return unida; }
     };

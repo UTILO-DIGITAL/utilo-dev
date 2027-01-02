@@ -40,7 +40,7 @@
       /** T0808 · La vista de un ARRIBA si ya está cargada; si no, null y la carga (al llegar, repinta). Si falla, la sección sigue sin ella. */
       function vistaArriba(x) {
         var fn = (window.NUCLEO_VISTAS || {})[nombreVista(x.vista)];
-        if (!fn && !x._pedida) { x._pedida = true; cargarVista(x).then(function () { if (S.leido) pintar(); }, function () {}); }
+        if (!fn && !x._pedida) { x._pedida = true; cargarVista(x).then(function () { if (S.leido) pintar(); }, function () { /* la ficha sale sin esa vista */ }); }
         return fn || null;
       }
       function ctxVista(x, a, f, crudo, desde) {

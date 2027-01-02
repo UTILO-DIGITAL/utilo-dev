@@ -308,7 +308,7 @@
     },
     cerrar: function () {
       // T0258: la lista de cada árbitro para su Perfil, con lo último (el árbitro no lee los Excel de Camisetas).
-      if (S) S.ctx.llamar('camisetas5ArbitroGuardar', []).catch(function () {});
+      if (S) S.ctx.llamar('camisetas5ArbitroGuardar', []).catch(function () { /* se vuelve a guardar la próxima vez que se cierra */ });
       cerrarVentana(); S = null;
     }
   });
@@ -318,7 +318,7 @@
 
   function claveLocal(ctx, k) { return 'cam5_' + String(ctx.correo || ctx.persona || '').toLowerCase() + '_' + k; }
   function leerLocal(ctx, k) { try { return JSON.parse(localStorage.getItem(claveLocal(ctx, k)) || 'null'); } catch (e) { return null; } }
-  function guardarLocal(ctx, k, v) { try { if (v === null) localStorage.removeItem(claveLocal(ctx, k)); else localStorage.setItem(claveLocal(ctx, k), JSON.stringify(v)); } catch (e) {} }
+  function guardarLocal(ctx, k, v) { try { if (v === null) localStorage.removeItem(claveLocal(ctx, k)); else localStorage.setItem(claveLocal(ctx, k), JSON.stringify(v)); } catch (e) { /* el navegador no deja guardar: solo no se recuerda */ } }
   function guardarPref() { guardarLocal(S.ctx, 'pref', { vista: S.vista, modelo: S.modelo, comp: S.comp, temp: S.temp }); }
 
   /* ---------- datos ---------- */
@@ -630,7 +630,7 @@
     var antes = { ESTADO: c.ESTADO, FECHA_ENTREGA: c.FECHA_ENTREGA || '' };
     var cambios = { ESTADO: estado, FECHA_ENTREGA: estado === 'Entregada' ? (c.ESTADO === 'Entregada' && c.FECHA_ENTREGA ? c.FECHA_ENTREGA : hoy()) : '' };
     if (conAviso) avisoDeshacer((quien(c).jugadora || c.ID) + ': ' + estado.toLowerCase() + '.', [[c.ID, cambios, antes]]);
-    return S.T.actualizar('CAMISETAS', c.ID, cambios).catch(function () {});
+    return S.T.actualizar('CAMISETAS', c.ID, cambios).catch(function () { /* ya avisa la capa de tablas */ });
   }
 
   /**
@@ -650,7 +650,7 @@
       l.forEach(function (x) {
         var f = S.T.fila('CAMISETAS', x[0]);
         // Solo si sigue como la dejó este toque: no se pisa lo que haya cambiado otra persona.
-        if (f && f.ESTADO === x[1].ESTADO) S.T.actualizar('CAMISETAS', x[0], x[2]).catch(function () {});
+        if (f && f.ESTADO === x[1].ESTADO) S.T.actualizar('CAMISETAS', x[0], x[2]).catch(function () { /* ya avisa la capa de tablas */ });
       });
       S.ctx.aviso(l.length === 1 ? 'Deshecho: vuelve a estar ' + l[0][2].ESTADO.toLowerCase() + '.' : 'Deshecho: ' + plural(l.length, 'camiseta vuelve', 'camisetas vuelven') + ' a como estaban.');
     };
@@ -680,18 +680,18 @@
         if (!c || c.ESTADO !== 'Preparada') return;
         hechos.push([id, { ESTADO: 'Entregada', FECHA_ENTREGA: f }, { ESTADO: c.ESTADO, FECHA_ENTREGA: c.FECHA_ENTREGA || '' }]);
         S.quedan[id] = true; // T0367: siguen en la lista hasta cambiar de filtro
-        S.T.actualizar('CAMISETAS', id, { ESTADO: 'Entregada', FECHA_ENTREGA: f }).catch(function () {});
+        S.T.actualizar('CAMISETAS', id, { ESTADO: 'Entregada', FECHA_ENTREGA: f }).catch(function () { /* ya avisa la capa de tablas */ });
       });
       if (hechos.length) avisoDeshacer(eq + ': ' + plural(hechos.length, 'camiseta entregada', 'camisetas entregadas') + '.', hechos);
     };
   }
   /** No llegó o Defectuosa: con su −1 en el stock (camisetas5Marcar). */
   function marcarMotor(c, estado) {
-    return S.T.actualizar('CAMISETAS', c.ID, { ESTADO: estado, ID_PEDIDO: '', FECHA_ENTREGA: '' }, { fn: 'camisetas5Marcar', args: [c.ID, estado, c.ESTADO] }).catch(function () {});
+    return S.T.actualizar('CAMISETAS', c.ID, { ESTADO: estado, ID_PEDIDO: '', FECHA_ENTREGA: '' }, { fn: 'camisetas5Marcar', args: [c.ID, estado, c.ESTADO] }).catch(function () { /* ya avisa la capa de tablas */ });
   }
   /** T0248: vuelve al local (Sin camiseta) y, si vuelve rota, su −1 (camisetas5Recuperar). */
   function recuperar(c, rota) {
-    return S.T.actualizar('CAMISETAS', c.ID, { ESTADO: 'Sin camiseta', FECHA_ENTREGA: '' }, { fn: 'camisetas5Recuperar', args: [c.ID, !!rota, c.ESTADO] }).catch(function () {});
+    return S.T.actualizar('CAMISETAS', c.ID, { ESTADO: 'Sin camiseta', FECHA_ENTREGA: '' }, { fn: 'camisetas5Recuperar', args: [c.ID, !!rota, c.ESTADO] }).catch(function () { /* ya avisa la capa de tablas */ });
   }
 
   /* ---------- ventanas ---------- */
@@ -880,7 +880,7 @@
       S.T.crear('AJUSTES_STOCK', { FECHA: hoy(), ID_MODELO: S.modelo, ID_COLOR: col.value, DORSAL: p[0], TALLA: p[1], CANTIDAD: -n, TIPO: tipo,
         MOTIVO: (nota ? tipo + ': ' + nota : tipo) + ' · ' + S.ctx.persona }).then(function () {
         S.ctx.aviso(plural(n, 'camiseta sacada', 'camisetas sacadas') + ' del local (' + tipo.toLowerCase() + ').');
-      }, function () {});
+      }, function () { /* ya avisa la capa de tablas */ });
     };
   }
 
@@ -929,13 +929,13 @@
       if (acc === 'extracto') ventanaExtracto(id);
       else if (acc === 'pdf') pdfPedido(id);
       else if (acc === 'factura') ventanaFactura(id);
-      else if (acc === 'confirmar') S.T.actualizar('PEDIDOS', id, { CONFIRMADO: true }).catch(function () {});
+      else if (acc === 'confirmar') S.T.actualizar('PEDIDOS', id, { CONFIRMADO: true }).catch(function () { /* ya avisa la capa de tablas */ });
       else if (acc === 'llegado') {
         var f = hoy();
         S.T.actualizar('PEDIDOS', id, { FECHA_RECIBIDO: f }, { fn: 'camisetas5Recibir', args: [id, f] }).then(function (r) {
           var n = ((r.otras || {}).CAMISETAS || []).length;
           S.ctx.aviso('Pedido ' + id + ' en el local' + (n ? ': ' + plural(n, 'camiseta pasa', 'camisetas pasan') + ' a Por preparar.' : '.'));
-        }, function () {});
+        }, function () { /* ya avisa la capa de tablas */ });
       }
     };
   }
@@ -1143,7 +1143,7 @@
       S.T.crear('PEDIDOS', { ID_MODELO: m, ID_TEMPORADA: d.ID_TEMPORADA, ID_PROVEEDOR: prov, FECHA_PEDIDO: hoy(), FECHA_ESTIMADA: d.FECHA_ESTIMADA, CONFIRMADO: false, NOTAS: d.NOTAS },
         { fn: 'camisetas5Pedir', args: [m, d] }).then(function (r) {
         S.ctx.aviso('Pedido ' + r.id + ' preparado' + (r.dadas ? '; ' + plural(r.dadas, 'camiseta sale', 'camisetas salen') + ' del local' : '') + '. El extracto para el proveedor, en su tarjeta.');
-      }, function () { S.T.refrescar(['CAMISETAS']).catch(function () {}); });
+      }, function () { S.T.refrescar(['CAMISETAS']).catch(function () { /* ya se pondrá al día en la siguiente */ }); });
     };
   }
 
@@ -1422,7 +1422,7 @@
     v.querySelector('#pf-ok').onclick = function () {
       var f = v.querySelector('#pf-f').value;
       cerrarVentana();
-      if (f !== String(p.ID_FACTURA || '')) S.T.actualizar('PEDIDOS', p.ID, { ID_FACTURA: f }).then(function () { S.ctx.aviso(f ? 'Factura enlazada al pedido ' + p.ID + '.' : 'El pedido ' + p.ID + ' ya no tiene factura.'); }, function () {});
+      if (f !== String(p.ID_FACTURA || '')) S.T.actualizar('PEDIDOS', p.ID, { ID_FACTURA: f }).then(function () { S.ctx.aviso(f ? 'Factura enlazada al pedido ' + p.ID + '.' : 'El pedido ' + p.ID + ' ya no tiene factura.'); }, function () { /* ya avisa la capa de tablas */ });
     };
   }
 
@@ -1478,7 +1478,7 @@
       var mano = function () { seleccionar(); S.ctx.aviso('No se ha podido copiar solo: está seleccionado, cópialo tú.'); };
       try { navigator.clipboard.writeText(txt).then(hecho, mano); } catch (e) { mano(); }
     };
-    if (comparte) v.querySelector('#ex-compartir').onclick = function () { navigator.share({ title: titShare, text: txt }).catch(function () {}); };
+    if (comparte) v.querySelector('#ex-compartir').onclick = function () { navigator.share({ title: titShare, text: txt }).catch(function () { /* ha cerrado la ventana de compartir */ }); };
   }
 
   /* ---------- T0268 · el pedido en PDF, con la plantilla de Konamigas ---------- */
@@ -1677,7 +1677,7 @@
           e.textContent = 'Mientras contabas ha cambiado el stock de ' + plural(r.cambiado.length, 'combinación', 'combinaciones') + ' (' + r.cambiado.map(function (x) { var p = x.clave.split('|'); return nombreColor(p[0]) + ' ' + p[1] + '·' + p[2]; }).join(', ') +
             '). No se ha apuntado nada: revisa esas y vuelve a aplicar.';
           e.hidden = false; ok.hidden = true;
-          S.T.refrescar(['CAMISETAS', 'PEDIDOS', 'PEDIDOS_LINEAS', 'AJUSTES_STOCK'], true).catch(function () {});
+          S.T.refrescar(['CAMISETAS', 'PEDIDOS', 'PEDIDOS_LINEAS', 'AJUSTES_STOCK'], true).catch(function () { /* ya se pondrá al día en la siguiente */ });
           return;
         }
         recGuardar(m, null);

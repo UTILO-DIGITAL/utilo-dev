@@ -27,13 +27,13 @@ function apuntar(id, abierto) {
   return fetch(SB + '/rest/v1/rpc/aviso_recibido', {
     method: 'POST', headers: { apikey: CLAVE, 'Content-Type': 'application/json' },
     body: JSON.stringify({ envio: id, abierto: !!abierto })
-  }).catch(function () {});
+  }).catch(function () { /* solo es la cuenta de avisos abiertos */ });
 }
 
 /** Dónde lleva el aviso: su url si es de esta misma plataforma; si no, la plataforma. */
 function destino(url) {
   var scope = self.registration.scope;
-  try { var u = new URL(url || '', scope); if (u.href.indexOf(scope) === 0) return u.href; } catch (e) {}
+  try { var u = new URL(url || '', scope); if (u.href.indexOf(scope) === 0) return u.href; } catch (e) { /* una dirección rara: se abre la app */ }
   return scope;
 }
 

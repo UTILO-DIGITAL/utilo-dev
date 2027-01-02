@@ -621,9 +621,9 @@
       /** Pinta una caja sin que se pierda lo que se está escribiendo en ella. */
       function sinPerder(f) {
         var x = document.activeElement, id = x && el.contains(x) ? x.id : '', p = null, y;
-        try { p = x.selectionStart; } catch (e) {}
+        try { p = x.selectionStart; } catch (e) { /* ese campo no lo admite: solo es comodidad */ }
         f();
-        if (id && (y = $(id)) && y !== x) { y.focus({ preventScroll: true }); try { if (p !== null) y.setSelectionRange(p, p); } catch (e) {} }
+        if (id && (y = $(id)) && y !== x) { y.focus({ preventScroll: true }); try { if (p !== null) y.setSelectionRange(p, p); } catch (e) { /* ese campo no lo admite: solo es comodidad */ } }
       }
       function segIdioma(ingles) {
         return !INGLES ? '' : '<div class="pr-seg" role="group" aria-label="Idioma del texto">' + [['es', 'Español'], ['en', 'Inglés']].map(function (x) { return '<button type="button" data-en="' + x[0] + '" aria-pressed="' + ((x[0] === 'en') === ingles) + '">' + x[1] + '</button>'; }).join('') + '</div>';
@@ -998,7 +998,7 @@
         var aMano = function () {
           var ta = document.createElement('textarea'); ta.value = txt; ta.setAttribute('readonly', ''); ta.style.position = 'fixed'; ta.style.opacity = '0';
           document.body.appendChild(ta); ta.select();
-          var ok = false; try { ok = document.execCommand('copy'); } catch (e) {}
+          var ok = false; try { ok = document.execCommand('copy'); } catch (e) { /* no se ha podido copiar: lo dice lo que sigue */ }
           document.body.removeChild(ta);
           ctx.aviso(ok ? hecho : 'No se ha podido copiar.');
         };
@@ -1119,7 +1119,7 @@
       function apuntaIdioma(id, ing) {
         var i = ing ? 'Inglés' : 'Español', o = D.fila('OFERTAS', id);
         if (!o || o.IDIOMA === i || (!o.IDIOMA && !ing)) return;
-        Promise.resolve(T.actualizar('OFERTAS', id, { IDIOMA: i }, { fn: 'oferta_idioma', args: [{ oferta: id, idioma: i }] })).catch(function () {});
+        Promise.resolve(T.actualizar('OFERTAS', id, { IDIOMA: i }, { fn: 'oferta_idioma', args: [{ oferta: id, idioma: i }] })).catch(function () { /* ya avisa la capa de tablas */ });
       }
       /** T0798 · Hace el pedido de la que se mira (la base pone sus precios) o lo deshace. */
       function crearPedido() {
@@ -1235,7 +1235,7 @@
         tablasLeidas = true;
         listas(); pintar();
         // T0659: después, sin hacer esperar a la calculadora; si no se pueden leer, la calculadora sigue igual, sin propuesta.
-        if (FACTURAS.length) T.leer(FACTURAS).then(function () { facturasLeidas = true; pintar(); }, function () {});
+        if (FACTURAS.length) T.leer(FACTURAS).then(function () { facturasLeidas = true; pintar(); }, function () { /* sale sin las facturas */ });
       }, function (e) {
         if (ctx.abierta()) $('pr-res').innerHTML = '<p class="u-error">No se han podido leer tus telas.</p><p class="u-nota">' + texto(String(e.message).replace(/^\w+:\s*/, '')) + '</p>';
       });

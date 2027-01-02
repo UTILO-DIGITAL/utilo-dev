@@ -218,6 +218,7 @@
   function apunte(id) { return ap.filter(function (a) { return a.tela === id; })[0] || null; }
   function hora(iso) { var d = new Date(iso); return isNaN(d) ? '' : d.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' }); }
   function urlIpad(c) { return new URL((/\/portal\/catalogo\//.test(location.pathname) ? '../' : '') + '../reunion/' + (c ? '#' + c : ''), location.href.replace(/[?#].*$/, '')).href; }
+  var sinSitio = false; // T1231: guardarCola
   function aviso(m) {
     var a = $('ru-aviso-mac'); if (!a) return;
     a.textContent = m; a.hidden = false; clearTimeout(aviso.t); aviso.t = setTimeout(function () { a.hidden = true; }, 5000);
@@ -253,7 +254,7 @@
     poner();
     pedirMarcas().then(poner);
   }
-  function pedirMarcas() { return llamar('reunion_marcas').then(function (ms) { marcas = ms || []; }, function () {}); }
+  function pedirMarcas() { return llamar('reunion_marcas').then(function (ms) { marcas = ms || []; }, function () { /* se queda la lista que había */ }); }
   /** T1129 · La marca escrita; si no está, se vuelven a pedir por si se acaba de crear en Marcas. → una promesa: la marca o null. */
   function buscarMarca(escrito) {
     var m = marcaDe(escrito);
@@ -280,7 +281,7 @@
   function conLaPedida() {
     var id = pedida; if (!id) return;
     pedida = '';
-    try { history.replaceState(history.state, '', location.pathname + location.hash); } catch (e) {} // al recargar no se vuelve a preguntar
+    try { history.replaceState(history.state, '', location.pathname + location.hash); } catch (e) { /* el navegador no deja cambiar la dirección: se sigue igual */ } // al recargar no se vuelve a preguntar
     if (sala) { if (sala.idMarca !== id) aviso('Ya hay una reunión en marcha' + (sala.marca ? ' con ' + sala.marca : '') + '. Acábala antes de empezar otra.'); return; }
     preguntarMarca();
     pedirMarcas().then(function () {
@@ -309,7 +310,7 @@
   function abrirSala(s) {
     empezarApuntes(s); pedirParecidas();
     if (s.repaso) repasar(false); // se recargó con el repaso abierto
-    try { localStorage.setItem(GUARDA, s.id); } catch (e) {}
+    try { localStorage.setItem(GUARDA, s.id); } catch (e) { /* el navegador no deja guardar: solo no se recuerda */ }
     document.body.classList.add('ru-en-reunion');
     $('ru-empezar').hidden = true;
     $('ru-panel').hidden = false;
@@ -326,8 +327,8 @@
     if (Object.keys(cola).length && SR.esNueva(s.id)) alaCola(s, null); // empezó sin conexión y ha caducado sin subir
     SR.olvidar(s.id); cola = {};
     clearTimeout(tSubir); $('ru-panel').innerHTML = '';
-    try { localStorage.removeItem(GUARDA); } catch (e) {}
-    if (directo) { try { directo.cerrar(); } catch (e) {} directo = null; }
+    try { localStorage.removeItem(GUARDA); } catch (e) { /* sin almacenamiento, nada que quitar */ }
+    if (directo) { try { directo.cerrar(); } catch (e) { /* ya estaba cerrado */ } directo = null; }
     clearInterval(tVer); clearInterval(tReloj);
     document.body.classList.remove('ru-en-reunion');
     $('ru-panel').hidden = true; $('ru-empezar').hidden = false;
@@ -349,15 +350,16 @@
       // Acabada en otro sitio, o caducada: si queda algo por guardar, se ofrece repasarla (no con el repaso delante).
       if (s.acabada || Date.parse(s.caduca) <= Date.parse(s.ahora)) { if ($('ru-modal').hidden || s.repasada) { $('ru-modal').hidden = true; cerrarSala(); buscarPendiente(); } return; }
       pintar(); decorar();
-    }, function () {});
+    }, function () { /* se vuelve a pedir en unos segundos */ });
   }
 
   /* ---------- T0795 · apuntar ---------- */
 
   function empezarApuntes(s) {
     sala = recibir(s); abierto = ''; precio = null; repaso = null; corte = false; puesto = {}; pedirCostes();
-    var g = null; try { g = JSON.parse(localStorage.getItem(COLA) || 'null'); } catch (e) {}
-    if (g && g.sala !== s.id && g.cola) SR.luego({ id: g.sala, empezada: s.empezada, apuntes: valores(g.cola) }); // de otra reunión: que suban
+    var g = null; try { g = JSON.parse(localStorage.getItem(COLA) || 'null'); } catch (e) { /* sin nada guardado que valga, como la primera vez */ }
+    // De otra reunión: que suban. T1231: si este Mac no los deja guardados, se dice (al apuntar en esta se perderían).
+    if (g && g.sala !== s.id && g.cola && !SR.luego({ id: g.sala, empezada: s.empezada, apuntes: valores(g.cola) })) aviso('Quedaban apuntes de otra reunión sin subir y este Mac no los ha podido guardar: libera espacio en el navegador.');
     cola = g && g.sala === s.id && g.cola ? g.cola : {};
     ap = AP.juntar(s.apuntes, cola);
     if (Object.keys(cola).length) subir();
@@ -365,8 +367,10 @@
   function valores(o) { return Object.keys(o).map(function (k) { return o[k]; }); }
   /** T0802 · Deja la reunión en este Mac, con lo que falta por subir y cómo se cierra. */
   function alaCola(s, cierre) { return SR.luego({ id: s.id, idMarca: s.idMarca, marca: s.marca, empezada: s.empezada, apuntes: valores(cola), cierre: cierre }); }
+  /** T1231 · sinSitio: este navegador no la deja guardar (lleno o en privado) y solo está en esta página; sin conexión, el panel lo dice. */
   function guardarCola() {
-    try { if (sala && Object.keys(cola).length) localStorage.setItem(COLA, JSON.stringify({ sala: sala.id, cola: cola })); else localStorage.removeItem(COLA); } catch (e) {}
+    sinSitio = false;
+    try { if (sala && Object.keys(cola).length) localStorage.setItem(COLA, JSON.stringify({ sala: sala.id, cola: cola })); else localStorage.removeItem(COLA); } catch (e) { sinSitio = true; }
   }
   /** La hora del apunte con el reloj de la base; cada uno, después del anterior. */
   function horaApunte() { ultimaHora = Math.max(ultimaHora + 1, Date.now() + ((sala && sala.desfase) || 0)); return new Date(ultimaHora).toISOString(); }
@@ -460,7 +464,7 @@
     var id = sala.id; recomendar = null; hoja = 0; gustos = '';
     if (!RE) return;
     RE.estilos();
-    llamar('telas_recomendar', { la_marca: sala.idMarca || null }).then(function (d) { if (sala && sala.id === id) { recomendar = d; pintar(); } }, function () {});
+    llamar('telas_recomendar', { la_marca: sala.idMarca || null }).then(function (d) { if (sala && sala.id === id) { recomendar = d; pintar(); } }, function () { /* el panel sale sin las parecidas */ });
   }
   function parecidas() {
     if (!recomendar) return '';
@@ -573,7 +577,7 @@
       (unido && !libre ? '<div class="ru-cerrado"><p class="ca-nota">El código ya está cerrado.</p>' + (sinRed ? '' : '<button class="ap-b" type="button" data-otro>Dejar entrar a otro</button>') + '</div>' : !libre ? '' : '<div class="ru-union">' + (qr ? '<div class="ru-qr">' + qr + '</div>' : '') +
         '<div><p class="ru-codigo-mac" aria-label="Código ' + texto(sala.codigo.split('').join(' ')) + '">' + texto(seis) + '</p>' +
         '<p class="ca-nota">' + (unido ? 'Código nuevo, para un aparato más. Se cierra al entrar.' : 'En el iPad: escanea el QR o abre ' + texto(corta) + ' y escribe el código.') + '</p></div></div>'));
-    trozo('ap-corte', !sinRed ? '' : '<p class="ap-sube" role="status"><b>Sin conexión</b>Sigue apuntando: se guarda en este Mac. ' +
+    trozo('ap-corte', !sinRed ? '' : '<p class="ap-sube" role="status"><b>Sin conexión</b>Sigue apuntando' + (sinSitio ? ', pero no cierres esta página: este Mac no deja guardar lo apuntado. ' : ': se guarda en este Mac. ') +
       (sala.codigo ? 'Lo que mire el cliente te llegará al volver.' : 'El código para el iPad saldrá al volver.') + '</p>');
     var a = res.ahora, ult = sinRed ? ultima() : null;
     if (ult) a = { tela: ult.tela };
@@ -650,7 +654,7 @@
     var n = notas(); delete n[sala.id];
     if (!quitar && repaso) n[sala.id] = { nota: repaso.nota, fuera: repaso.fuera, marca: repaso.marca };
     Object.keys(n).slice(0, -10).forEach(function (k) { delete n[k]; }); // las de reuniones que nunca se repasaron no se acumulan
-    try { if (Object.keys(n).length) localStorage.setItem(NOTAS, JSON.stringify(n)); else localStorage.removeItem(NOTAS); } catch (e) {}
+    try { if (Object.keys(n).length) localStorage.setItem(NOTAS, JSON.stringify(n)); else localStorage.removeItem(NOTAS); } catch (e) { /* el navegador no deja guardar: la nota sigue en la ventana */ }
   }
   function preguntarAcabar() {
     repaso = repaso || notas()[sala.id] || { nota: '', fuera: {}, marca: '' };
@@ -723,7 +727,7 @@
   function repasar(si) {
     if (!sala || tarde || (si && !sala.unido) || (!si && !ensenaSuyas && !sala.repaso)) return;
     ensenaSuyas = si;
-    llamar('reunion_repasar', { la_sala: sala.id, repasando: si }).catch(function () {});
+    llamar('reunion_repasar', { la_sala: sala.id, repasando: si }).catch(function () { /* al guardar, el iPad sale igual */ });
   }
 
   /** Una reunión con apuntes que caducó o se quedó a medias: se ofrece repasarla. */
@@ -735,7 +739,7 @@
       var n = s.apuntes.length;
       document.querySelector('.ca-cab').insertAdjacentHTML('beforeend', '<div class="ap-pendiente" id="ap-pendiente"><p>La reunión' + (s.marca ? ' con ' + texto(s.marca) : '') + ' del ' +
         new Date(s.empezada).toLocaleDateString('es-ES') + ' tiene ' + n + (n === 1 ? ' apunte' : ' apuntes') + ' sin guardar.</p><button class="ap-b" type="button" data-repasar>Repasar y guardar</button></div>');
-    }, function () {});
+    }, function () { /* se vuelve a mirar al abrir el catálogo */ });
   }
   function repasarPendiente() {
     if (sala || !buscarPendiente.sala) return;
@@ -845,11 +849,11 @@
     if (ev === 'filtro' || ev === 'busca') return decorar();
     if (ev !== 'cargado' || $('ru-empezar')) return;
     botonEmpezar();
-    var guardada = ''; try { guardada = localStorage.getItem(GUARDA) || ''; } catch (e) {}
+    var guardada = ''; try { guardada = localStorage.getItem(GUARDA) || ''; } catch (e) { /* sin nada guardado que valga, como la primera vez */ }
     if (guardada && !sala) llamar('reunion_ver', { la_sala: guardada }).then(function (s) {
-      if (s && !s.acabada && Date.parse(s.caduca) > Date.now()) abrirSala(s); else { try { localStorage.removeItem(GUARDA); } catch (e) {} buscarPendiente(); }
+      if (s && !s.acabada && Date.parse(s.caduca) > Date.now()) abrirSala(s); else { try { localStorage.removeItem(GUARDA); } catch (e) { /* sin almacenamiento, nada que quitar */ } buscarPendiente(); }
       conLaPedida();
-    }, function (e) { if (!/conexión/.test(e.message)) { try { localStorage.removeItem(GUARDA); } catch (x) {} } buscarPendiente(); conLaPedida(); });
+    }, function (e) { if (!/conexión/.test(e.message)) { try { localStorage.removeItem(GUARDA); } catch (x) { /* sin almacenamiento, nada que quitar */ } } buscarPendiente(); conLaPedida(); });
     else { if (!sala) buscarPendiente(); conLaPedida(); }
   }
 })();

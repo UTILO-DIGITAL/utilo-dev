@@ -105,7 +105,7 @@
       if (d.redirect_url && !d.authorization_id) { irA(d.redirect_url, 'Ya lo habías permitido.'); return; }
       var cliente = (d.client && (d.client.name || d.client.client_name)) || 'Una aplicación';
       var vuelta = d.redirect_uri || (d.client && d.client.redirect_uris && d.client.redirect_uris[0]) || '';
-      var host = ''; try { host = new URL(vuelta).hostname; } catch (e) {}
+      var host = ''; try { host = new URL(vuelta).hostname; } catch (e) { /* una dirección rara: sin nombre de sitio */ }
       var yo = (d.user && d.user.email) || UG.correo();
       if (!esClaude(vuelta)) {
         pintar('<h1>Esto no es Claude</h1>' +

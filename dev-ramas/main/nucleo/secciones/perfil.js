@@ -19,7 +19,7 @@
   function texto(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
   function clave(ctx) { return 'nucleo_perfil_' + String(ctx.correo || ctx.persona || '').toLowerCase(); }
   function leer(ctx) { try { return JSON.parse(localStorage.getItem(clave(ctx)) || 'null'); } catch (e) { return null; } }
-  function guardar(ctx, d) { try { localStorage.setItem(clave(ctx), JSON.stringify(d)); } catch (e) {} }
+  function guardar(ctx, d) { try { localStorage.setItem(clave(ctx), JSON.stringify(d)); } catch (e) { /* el navegador no deja guardar: solo no se recuerda */ } }
 
   /* ---------- formato español ---------- */
 

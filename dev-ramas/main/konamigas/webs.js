@@ -96,10 +96,10 @@
     // Quien ya entró aquí como jugadora va a su equipo sin esperar a la base; un enlace a Partidos o a Equipo, también. Los demás,
     // cuando se sepan sus papeles (abajo): el icono antiguo del staff también abre esta dirección.
     var conocida = false;
-    try { conocida = esDeEsta(JSON.parse(localStorage.getItem(CACHE) || 'null'), WEB); } catch (e) {}
+    try { conocida = esDeEsta(JSON.parse(localStorage.getItem(CACHE) || 'null'), WEB); } catch (e) { /* sin nada guardado que valga, como la primera vez */ }
     if (!D.viene && D.sesion && D.sesion() && (DE_EQUIPO.indexOf(pide) >= 0 || (conocida && !pide))) { document.documentElement.style.visibility = 'hidden'; location.replace(D.equipo); return; }
     // Un enlace a otra sección (?s=ligas) espera a sus papeles: con lo guardado, el marco abriría antes la primera, que va a su equipo.
-    if (pide && pide !== 'PERFIL') { try { localStorage.removeItem(CACHE); } catch (e) {} }
+    if (pide && pide !== 'PERFIL') { try { localStorage.removeItem(CACHE); } catch (e) { /* sin almacenamiento, nada que quitar */ } }
     M.secciones = (M.secciones || []).concat([
       { id: 'COMPETICIONES', titulo: 'Competiciones', perfiles: JUEGA, soloSuRol: true, icono: '<path d="M7 4h10v5a5 5 0 0 1-10 0zM7 5H4v2a3 3 0 0 0 3 3M17 5h3v2a3 3 0 0 1-3 3M12 14v4M8 20h8"/>' },
       { id: 'INSCRIPCIONES', titulo: 'Inscripciones', perfiles: JUEGA, soloSuRol: true, icono: '<path d="M4 20l1-4L16 5l3 3L8 19zM13 20h7"/>' }
@@ -115,7 +115,7 @@
     }, true);
   }
 
-  try { if (!esDeEsta(JSON.parse(localStorage.getItem(CACHE) || 'null'), WEB)) localStorage.removeItem(CACHE); } catch (e) {}
+  try { if (!esDeEsta(JSON.parse(localStorage.getItem(CACHE) || 'null'), WEB)) localStorage.removeItem(CACHE); } catch (e) { /* sin almacenamiento, nada que quitar */ }
 
   // Google vuelve a la dirección de la que se sale: sin «?entrar», que es solo para no ir a Competiciones.
   var aGoogle = UG.entrar;
@@ -133,7 +133,7 @@
     document.querySelector('[data-kn-otro]').onclick = function () {
       this.disabled = true;
       UG.salir();
-      try { localStorage.removeItem(CACHE); } catch (e) {}
+      try { localStorage.removeItem(CACHE); } catch (e) { /* sin almacenamiento, nada que quitar */ }
       setTimeout(function () { location.replace(WEB === 'staff' ? D.staff : D.entrar); }, 300); // que llegue el aviso de salir
     };
   }
@@ -154,7 +154,7 @@
         location.replace(D[a]);
         return new Promise(function () {});
       }
-      try { localStorage.removeItem(CACHE); } catch (e) {}
+      try { localStorage.removeItem(CACHE); } catch (e) { /* sin almacenamiento, nada que quitar */ }
       if (que === 'ir') location.replace((WEB === 'staff' ? D.portal : D.staff) + location.search + location.hash);
       else ensenar();
       return new Promise(function () {}); // la página se va o se queda en esa pantalla

@@ -524,7 +524,7 @@
   }
   function texto(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
   function leerLocal(k) { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } }
-  function guardarLocal(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+  function guardarLocal(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* el navegador no deja guardar: solo no se recuerda */ } }
   var DIAS_VISTA = 7;
 
   window.UN.registrar('USO', {

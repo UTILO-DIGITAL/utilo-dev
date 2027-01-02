@@ -37,7 +37,7 @@
           var b2 = u.querySelector('[data-dos-v][aria-pressed=true]') || u.querySelector('[data-dos-v]'); // T0746: Sí | No, al primero
           var lst = !b2 && abrirLista(i); // T1082
           if (b2) b2.focus(); else if (!lst) i.focus();
-          if (b2 || lst) { /* sus botones */ } else if (i.tagName === 'SELECT') { try { if (i.showPicker) i.showPicker(); } catch (e) {} } else alFinal(i);
+          if (b2 || lst) { /* sus botones */ } else if (i.tagName === 'SELECT') { try { if (i.showPicker) i.showPicker(); } catch (e) { /* ese campo no lo admite: solo es comodidad */ } } else alFinal(i);
           var hecho = false, clRel = 'rel|' + r.tabla + '|' + k + '|' + c;
           if (esc !== undefined) { i.value = esc; g.textContent = 'No se ha guardado. Lo que has escrito sigue aquí.'; g.className = 'li-guardado li-guardado-mal'; }
           // T1127: se vuelve a leer solo este dato; la ficha entera, si no hay otra cosa abierta (si no, se borraría lo que se escribe allí).

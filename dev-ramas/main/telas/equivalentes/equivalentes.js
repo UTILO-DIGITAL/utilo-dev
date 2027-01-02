@@ -123,7 +123,7 @@
       }
       [].forEach.call(sitio.querySelectorAll('img'), function (i) { i.onerror = function () { i.remove(); }; });
       sitio.hidden = false;
-    }, function () {});
+    }, function () { /* la ficha sale sin las parecidas */ });
     return false;
   }
 

@@ -30,7 +30,7 @@
       try {
         de = sessionStorage.getItem('telas_catalogo_desde') || '';
         if (de.split(/[?&]/).indexOf(ficha) < 0) sessionStorage.setItem('telas_catalogo_desde', '?s=marcas&' + ficha);
-      } catch (e) {}
+      } catch (e) { /* el navegador no deja guardar: solo no se recuerda */ }
     }
     // Cambia esta entrada del historial: con «atrás» se vuelve a la sección de antes, no aquí (que volvería a abrirlo).
     var ir = function () { location.replace(url + (marca ? '?marca=' + encodeURIComponent(marca) : '')); };

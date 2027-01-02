@@ -312,7 +312,7 @@
 
   function texto(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
   function leerLocal(k, d) { try { var v = JSON.parse(localStorage.getItem(k) || 'null'); return v == null ? d : v; } catch (e) { return d; } }
-  function guardarLocal(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+  function guardarLocal(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* el navegador no deja guardar: solo no se recuerda */ } }
   function opciones(vs, sel, vacio) {
     return (vacio !== undefined ? '<option value="">' + texto(vacio) + '</option>' : '') + vs.map(function (o) {
       if (!Array.isArray(o)) o = [o, o];
@@ -809,7 +809,7 @@
       cuerpo.addEventListener('dragstart', function (e) {
         var c = e.target.closest && e.target.closest('.tk-card[draggable]'); if (!c) return;
         arr = c.getAttribute('data-t'); c.classList.add('arrastrando'); el.classList.add('tk-arrastre');
-        try { e.dataTransfer.setData('text/plain', arr); e.dataTransfer.effectAllowed = 'move'; } catch (x) {}
+        try { e.dataTransfer.setData('text/plain', arr); e.dataTransfer.effectAllowed = 'move'; } catch (x) { /* el navegador no lo admite: se sigue igual */ }
       });
       cuerpo.addEventListener('dragend', function () { arr = ''; el.classList.remove('tk-arrastre'); [].forEach.call(cuerpo.querySelectorAll('.arrastrando,.destino'), function (x) { x.classList.remove('arrastrando', 'destino'); }); });
       cuerpo.addEventListener('dragover', function (e) {

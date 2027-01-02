@@ -15,6 +15,8 @@
  * - Con su equipo, habla ella («El lunes jugamos», «¡Ganamos!») y su camiseta va delante; sin él, los dos equipos iguales.
  * - Lo de un partido que no se juega va en gris y sin campo, para que nadie vaya; con fecha nueva, con el suyo.
  * - Instagram tapa el 13 % de arriba y el 17,5 % de abajo de una historia: ahí solo hay fondo y camiseta.
+ * - T1257 · Lo de WhatsApp (h.duelo, y el enlace de un partido) es otra imagen: el logo bien grande, las dos camisetas en su percha y
+ *   los dos colores con su nombre. Nada a rotulador, y los goles nunca en la espalda. Maqueta con el visto bueno de Javi (02/01/2027).
  * - El aspecto es el de la maqueta aprobada en la T1246 (01/01/2027): pocas camisetas, de cerca; el rotulador, solo en una
  *   victoria y en el lema.
  * - Los nombres de las jugadoras son los públicos (nombre e inicial, salvo quien quiere el apellido).
@@ -241,11 +243,61 @@
     ls.forEach(function (l, i) { l.forEach(function (t, k) { pon(t, i ? DE : IZ, S - 34 - (l.length - 1 - k) * n * 1.1, n, BL, { peso: 800, al: i ? 'right' : 'left' }); }); });
   }
 
+  /* ---------- WhatsApp: las perchas y los dos colores (T1257) ---------- */
+
+  /** La tinta que mejor se lee sobre un color: el azul de la marca o el blanco. */
+  function sobre(hex) {
+    var l = [1, 3, 5].reduce(function (n, i, k) { var v = parseInt(hex.slice(i, i + 2), 16) / 255; return n + (v <= .03928 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4)) * [.2126, .7152, .0722][k]; }, 0);
+    return (l + .05) / .0623 > 1.05 / (l + .05) ? AZ : BL;
+  }
+  /** Una camiseta en su percha, colgada de la barra. cx: su centro; y: la barra; w: su ancho. */
+  function percha(o, cx, y, w, g) {
+    var s = w * .36 / 40;
+    cam(o, cx - w / 2, y + w * .12, w, undefined, g, cx < W / 2);
+    c.save(); c.translate(cx - w * .18, y - w * .05); c.scale(s, s);
+    c.strokeStyle = SIN; c.lineWidth = 1.8; c.lineCap = 'round'; c.stroke(new Path2D('M20 12V9c4 0 5-3 4-5s-5-3-7 0M20 12L9 18M20 12l11 6')); c.restore();
+  }
+  /** Los dos nombres, del mismo tamaño y en medio de su color; uno muy largo, en dos líneas. */
+  function nombres(h, y, alto, max, g) {
+    var u = W / 100, l = [h.a, h.b].map(function (x) { return cabe(x.n, max * u, 43 * u, 800) < max * u * .62 ? dos(x.n, max * u, 43 * u) : [x.n]; });
+    var n = Math.min.apply(null, l[0].concat(l[1]).map(function (t) { return cabe(t, max * u, 43 * u, 800); }).concat(l[0].length + l[1].length > 2 ? alto * u * .36 : 999));
+    [h.a, h.b].forEach(function (x, i) {
+      var col = colorDe(x.cam); if (g) col = gris(col);
+      c.fillStyle = col; c.fillRect(i * W / 2, y * u, W / 2, alto * u);
+      l[i].forEach(function (t, k) { pon(t, (i ? 75 : 25) * u, (y + alto / 2) * u + n * (.36 + (k - (l[i].length - 1) / 2) * 1.12), n, g ? BL : sobre(col), { peso: 800, al: 'center' }); });
+    });
+    c.fillStyle = BL; c.fillRect(49.65 * u, y * u, .7 * u, alto * u);
+  }
+  function centro(t, y, n, col, peso) { if (t) pon(t, W / 2, y, cabe(t, n, W * .9, peso || 800), col, { peso: peso || 800, al: 'center' }); }
+  /** La hora, en grande; al lado, el día y el campo. y: dónde empieza, en centésimas del ancho. */
+  function cuandoYDonde(h, y) {
+    var u = W / 100, m = /^(.*?\d+)\s+(.+)$/.exec(h.cuando) || [0, h.cuando, ''], sitio = pista(h) || h.donde && h.donde.sitio || '';
+    if (!h.hora) { centro(h.cuando, (y + 8) * u, 6.8 * u, BL); return centro(sitio, (y + 15) * u, 4.6 * u, SU, 700); }
+    pon(h.hora, 5 * u, (y + 15) * u, cabe(h.hora, 14.5 * u, 41 * u, 800), LIMA, { peso: 800 });
+    c.fillStyle = '#4A4A92'; c.fillRect(48.5 * u, y * u, .5 * u, 20 * u);
+    var s2 = cabe(sitio, 4.6 * u, 42 * u, 700) < 3.6 * u ? dos(sitio, 3.9 * u, 42 * u) : [sitio]; // un campo de nombre largo, en dos líneas
+    var l = [[m[1], 5.4, 800, BL], [m[2], 4.2, 600, SIN]].concat(s2.map(function (t) { return [t, s2.length > 1 ? 3.9 : 4.6, 700, BL]; })).filter(function (x) { return x[0]; }), b = y + (l.length > 3 ? 4 : l.length > 2 ? 5 : 8);
+    l.forEach(function (x, i) { pon(x[0], 53 * u, (b + [0, 5.6, l.length > 3 ? 11.6 : 12.6, 16.2][i]) * u, cabe(x[0], x[1] * u, 42 * u, x[2]), x[3], { peso: x[2] }); });
+  }
+
   var V = {
-    /** Con su equipo, su camiseta y contra quién; para invitar (h.duelo) o sin equipo, las dos. */
+    duelo: function (h) {
+      var u = W / 100, og = H1 < W, g = !!h.gris || h.que === 'aviso' && !!h.dice, sube = h.que === 'aviso' ? 5 : 0, w = og ? 22 : 43.5, y = og ? 13.5 : 24.5 - sube, yb = og ? 37.5 : 74 - sube, alto = og ? 15 : 16;
+      fondo(g); marca((og ? 19 : 10) * u, (og ? 3.5 : 7 - sube * .4) * u, (og ? 62 : 80) * u);
+      c.fillStyle = BL; c.fillRect(0, (y - .2) * u, W, 1.1 * u);
+      percha(h.a.cam, 27 * u, y * u, w * u, g); percha(h.b.cam, 73 * u, y * u, w * u, g);
+      if (!og) { c.fillStyle = g ? '#25262F' : AZ; c.fillRect(0, yb * u, W, H1); }
+      nombres(h, yb, alto, og ? 5.8 : 6.6, g);
+      if (og) return;
+      if (h.que === 'resultado') { centro([h.titulo, h.nota].filter(Boolean).join('. '), 98 * u, 4.6 * u, SIN, 600); return centro(h.ga + ' - ' + h.gb, 118 * u, 21 * u, LIMA); }
+      if (g) { centro(h.titulo, 101 * u, 11 * u, BL); centro(h.dice, 109 * u, 4.6 * u, GR, 600); return centro(h.antes, 116 * u, 4.2 * u, GR, 600); }
+      if (h.que === 'aviso') centro(h.titulo, 93.5 * u, 5.4 * u, BL);
+      cuandoYDonde(h, h.que === 'aviso' ? 99 : 97.5);
+    },
+    /** Con su equipo, su camiseta y contra quién; sin equipo, las dos. */
     partido: function (h) {
       base();
-      if (h.eq && !h.duelo) {
+      if (h.eq) {
         cam(h.a.cam, -35, S - 30, 1150, undefined, false, true);
         var b = titular(h.a.n, h.contra + ' ' + h.b.n, T + 268, 132);
         if (h.donde) { var n = cabe(h.donde.sitio, 48, ANCHO, 800); pon(h.donde.sitio, IZ, b + 88, n, BL, { peso: 800 }); b += 54; }
@@ -311,6 +363,7 @@
      * h: { ls: [una o dos líneas], liga, lema, a, b (las camisetas), gris }. Las hace herramientas/enlaces-konamigas.js.
      */
     enlace: function (h) {
+      if (h.liga) return V.duelo({ que: 'enlace', gris: h.gris, a: { cam: h.a, n: h.ls.join(' ') }, b: { cam: h.b, n: h.liga } }); // T1257: los de una liga, como los de un partido
       fondo(h.gris); cam(h.b, 912, 60, 700, '', h.gris); cam(h.a, -412, 60, 700, '', h.gris, true); marca(490, 92, 220);
       var pc = function (t, y, n, col) { pon(t, 600, y, n, col, { peso: 800, al: 'center' }); }, k = h.ls.length;
       if (h.lema) { pc(h.ls[0], 345, cabe(h.ls[0], 130, 540, 800), BL); return rotulo(h.ls[1], 600, 435, cabe(h.ls[1], 104, 520, 400, ROT), 'center'); }
@@ -345,7 +398,7 @@
     return Promise.all([TELA.lista(disenosDe(h)), logotipo(), Promise.all(letras).catch(function () { /* con la letra del móvil */ })]).then(function (r) {
       var l = document.createElement('canvas'), m = MEDIDAS[f];
       W = l.width = m[0]; H1 = l.height = m[1]; Y = m[2]; T = m[3]; S = m[4]; LOGO = r[1]; c = l.getContext('2d');
-      V[h.que](h);
+      V[h.duelo ? 'duelo' : h.que](h);
       return l;
     });
   }

@@ -62,6 +62,11 @@
     var ligas = direcciones(href).ligas, arbol = /\/konamigas\/competiciones\/$/.test(new URL(ligas).pathname);
     return arbol ? ligas + '#liga-' + (clave || id) + '-' + tema : ligas + (clave || 'liga') + '/' + tema + '/' + (clave ? '' : '?l=' + encodeURIComponent(id));
   }
+  /** T1257 · El enlace de un partido, para WhatsApp: en app.konamigas.com, por la página de su liga, que tiene miniatura; en local y en DEV, directo. */
+  function enlacePartido(href, clave, id) {
+    var ligas = direcciones(href).ligas;
+    return /\/konamigas\/competiciones\/$/.test(new URL(ligas).pathname) ? ligas + '#partido-' + id : ligas + (clave || 'liga') + '/partido/?p=' + encodeURIComponent(id);
+  }
   /** «#liga-lunes-oro-cambio» → { liga, tema }; null si no es uno de estos. */
   function deEnlace(hash) { var x = /^#?liga-([\w-]+)-(\w+)$/.exec(String(hash || '')); return x && TEMAS.indexOf(x[2]) >= 0 ? { liga: x[1], tema: x[2] } : null; }
 
@@ -76,7 +81,7 @@
     var k = 'sb_' + clave + '_' + (dev ? 'dev' : 'prod');
     function hay(x, correo) {
       var s = null;
-      try { s = JSON.parse(ls.getItem(x) || 'null'); } catch (e) {}
+      try { s = JSON.parse(ls.getItem(x) || 'null'); } catch (e) { /* sin nada guardado que valga, como la primera vez */ }
       return s && s.refresh_token && (!correo || s.correo === correo) ? Object.assign({}, s, { donde: x }) : null;
     }
     try {
@@ -93,7 +98,7 @@
     try {
       ls.setItem(antes.donde, JSON.stringify(s));
       if (k !== antes.donde) { u = JSON.parse(ls.getItem(k) || 'null'); if (u && u.correo === s.correo) ls.setItem(k, JSON.stringify(s)); }
-    } catch (e) {}
+    } catch (e) { /* el navegador no deja guardar: solo no se recuerda */ }
   }
   /** T1177 · Si la raíz se abre sin más (sin sesión y sin pedir nada en la dirección): va a Competiciones. */
   function aCompeticiones(search, hash, dentro) {
@@ -114,10 +119,11 @@
     return k;
   }
 
-  if (typeof module !== 'undefined' && module.exports) { module.exports = { direcciones: direcciones, arreglar: arreglar, sesion: sesion, guardada: guardada, renovada: renovada, aCompeticiones: aCompeticiones, partesLiga: partesLiga, claveLiga: claveLiga, enlaceLiga: enlaceLiga, deEnlace: deEnlace, LIGAS: LIGAS, TEMAS: TEMAS }; return; }
+  if (typeof module !== 'undefined' && module.exports) { module.exports = { enlacePartido: enlacePartido, direcciones: direcciones, arreglar: arreglar, sesion: sesion, guardada: guardada, renovada: renovada, aCompeticiones: aCompeticiones, partesLiga: partesLiga, claveLiga: claveLiga, enlaceLiga: enlaceLiga, deEnlace: deEnlace, LIGAS: LIGAS, TEMAS: TEMAS }; return; }
   var D = window.DIRECCIONES = direcciones(location.href);
   D.partesLiga = partesLiga; D.claveLiga = claveLiga; D.deEnlace = deEnlace;
   D.enlaceLiga = function (clave, id, tema) { return enlaceLiga(location.href, clave, id, tema); };
+  D.enlacePartido = function (clave, id) { return enlacePartido(location.href, clave, id); };
   /** T1199 · Lo que ve una jugadora, para un socio que mira (competiciones/mio.js, ?ver=); de: la sección del staff a la que se vuelve. */
   D.mirar = function (jugadora, de) { return new URL('./', D.ligas).href + '?ver=' + encodeURIComponent(jugadora) + '&de=' + de + '#mi-equipo'; };
   /** Se mira cada vez: puede entrar o salir sin cambiar de página. */

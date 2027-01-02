@@ -78,14 +78,14 @@
         t.equipos.map(function (e) { return htmlEquipo(e, t, L, mini); }).join('') + htmlFaltan(t, L) + (pie ? pie(t) : '') + '</li>';
     }).join('') + '</ul>';
   }
-  /** La ficha de cualquier jugadora. o: { nombre, camiseta(id, dorsal), mini(id) } */
+  /** La ficha de cualquier jugadora. o: { nombre, camiseta(id, dorsal), mini(id), proximo (T1257: la tarjeta de su próximo partido) } */
   function htmlFicha(h, L, o) {
     var t = h.temporadas[0], larga = h.temporadas.length > 1, es = t ? t.equipos : [], J = L.jug;
     var dice = !t ? '' : !t.ahora ? di(J.ultima, { T: t.nombre }) : larga ? di(J.desde, { T: h.temporadas[h.temporadas.length - 1].nombre }) : di(J.juega, { X: lista(es.map(function (e) { return e.nombre; }), L) });
     var con = t && t.ahora ? es.filter(function (e) { return e.dorsal; }) : [], dor = es.length > 1 ? con.map(function (e) { return di(J.dorsalEn, { N: e.dorsal, X: e.nombre }); }).join('. ') : con.length ? di(L.dorsal, { N: con[0].dorsal }) : '';
     var cam = (t && t.ahora ? es.slice(0, 2).reverse() : es.slice(0, 1)).map(function (e) { return '<span>' + o.camiseta(e.id, t.ahora ? e.dorsal : '') + '</span>'; }).join('');
     return '<section class="cabeq oscuro"><div class="w"><div class="feq"><div><h1>' + esc(o.nombre) + '</h1>' + (dice ? '<p class="desde">' + esc(dice) + '</p>' : '') + (dor ? '<p>' + esc(dor) + '</p>' : '') + '</div>' +
-      (cam ? '<div class="camis' + (t.ahora && es.length > 1 ? ' dos2' : '') + '">' + cam + '</div>' : '') + '</div></div></section><div class="w"><section class="panel"><div class="tit"><h2>' +
+      (cam ? '<div class="camis' + (t.ahora && es.length > 1 ? ' dos2' : '') + '">' + cam + '</div>' : '') + '</div></div></section><div class="w">' + (o.proximo || '') + '<section class="panel"><div class="tit"><h2>' +
       esc(larga || (t && !t.ahora) ? J.suya : J.esta) + '</h2></div>' + (!t ? '<p class="vacio">' + esc(J.noJuega) + '</p>' : larga || !t.ahora ? htmlTotales(h, L) + htmlTemporadas(h, L, o.mini) :
         es.map(function (e) { return htmlEquipo(e, t, L, o.mini); }).join('') + htmlFaltan(t, L)) + '</section></div>';
   }

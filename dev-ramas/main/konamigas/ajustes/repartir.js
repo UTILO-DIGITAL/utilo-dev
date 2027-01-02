@@ -268,7 +268,7 @@
 
   function texto(v) { return s(v).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
   function sinPrefijo(e) { return s((e && e.message) || e).replace(/^\w+:\s*/, ''); }
-  function guardado(k, v) { try { if (v === undefined) return localStorage.getItem('kon_rep_' + k) || ''; localStorage.setItem('kon_rep_' + k, v); } catch (e) {} return ''; }
+  function guardado(k, v) { try { if (v === undefined) return localStorage.getItem('kon_rep_' + k) || ''; localStorage.setItem('kon_rep_' + k, v); } catch (e) { /* el navegador no deja guardar: solo no se recuerda */ } return ''; }
   var TABLAS = ['TEMPORADAS', 'COMPETICIONES', 'COMPETICIONES_ORIGEN', 'LIGAS', 'HUECOS', 'INSCRIPCIONES_EQUIPOS'];
   var fin = null;
 
@@ -304,7 +304,7 @@
         ctx.llamar('ligasSenales', [t]).then(function (r) {
           sen[t] = (r && r.senales) || {}; pidiendoSen[t] = false;
           // Las que ya la han pagado entera se acaban de confirmar (como al abrir Gestión): se vuelven a leer.
-          if (r && (r.confirmadas || []).length) T.refrescar(['INSCRIPCIONES_EQUIPOS'], true).then(function () { if (vivo) pintar(); }, function () {});
+          if (r && (r.confirmadas || []).length) T.refrescar(['INSCRIPCIONES_EQUIPOS'], true).then(function () { if (vivo) pintar(); }, function () { /* ya se pondrá al día en la siguiente */ });
           if (vivo) pintar();
         },
           function () { sen[t] = null; pidiendoSen[t] = false; if (vivo) pintar(); });
@@ -413,7 +413,7 @@
         var hechos = [];
         return lista.reduce(function (p, x) {
           return p.then(function () {
-            return T.actualizar('INSCRIPCIONES_EQUIPOS', x[0], { ID_LIGA: x[1] }, { fn: 'ligasMoverEquipo', args: [x[0], x[1]] }).then(function () { hechos.push(x[0]); if (vivo) pintar(); }, function () {});
+            return T.actualizar('INSCRIPCIONES_EQUIPOS', x[0], { ID_LIGA: x[1] }, { fn: 'ligasMoverEquipo', args: [x[0], x[1]] }).then(function () { hechos.push(x[0]); if (vivo) pintar(); }, function () { /* ya avisa la capa de tablas */ });
           });
         }, Promise.resolve()).then(function () { return hechos; });
       }
@@ -561,7 +561,7 @@
           var id = zz.getAttribute('data-rp-zona'), ok = id === '' ? arr.desde !== '' : id !== arr.desde && eq && vale(eq, ligaDe(id));
           zz.classList.toggle('rp-vale', !!ok); if (!ok) zz.setAttribute('data-rp-nova', ''); else zz.removeAttribute('data-rp-nova');
         });
-        try { asa.setPointerCapture(e.pointerId); } catch (x) {}
+        try { asa.setPointerCapture(e.pointerId); } catch (x) { /* el navegador no lo admite: se sigue igual */ }
       });
       el.addEventListener('pointermove', function (e) {
         if (!arr) return;
@@ -625,7 +625,7 @@
         if (b.hasAttribute('data-rp-pide')) { pide = b.getAttribute('data-rp-pide'); pintar(); return; }
         if (b.hasAttribute('data-rp-no')) { pide = ''; pintar(); return; }
         // El generador abre en esta liga (recuerda la elegida en el dispositivo: kon_cal_liga, de calendario.js).
-        if (b.hasAttribute('data-rp-cal')) { try { localStorage.setItem('kon_cal_liga', JSON.stringify(b.getAttribute('data-rp-cal'))); } catch (x) {} A.abrir('CALENDARIO'); return; }
+        if (b.hasAttribute('data-rp-cal')) { try { localStorage.setItem('kon_cal_liga', JSON.stringify(b.getAttribute('data-rp-cal'))); } catch (x) { /* el navegador no deja guardar: solo no se recuerda */ } A.abrir('CALENDARIO'); return; }
         var cerrar = b.hasAttribute('data-rp-cerrar'), id = b.getAttribute(cerrar ? 'data-rp-cerrar' : 'data-rp-abrir'), l = ligaDe(id);
         if (!l || cerrando) return;
         cerrando = id; pintar();

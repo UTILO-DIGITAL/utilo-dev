@@ -78,7 +78,7 @@
           var abajo = location.pathname + dirFicha(location.search, '+', editables(BASE)) + location.hash;
           if (abajo !== location.pathname + location.search + location.hash) history.replaceState(st, '', abajo);
           history.pushState(nuevo, '', dir);
-        } catch (e) {}
+        } catch (e) { /* el navegador no deja cambiar la dirección: se sigue igual */ }
       }
       atrasDe = function (st) {
         if (saltarPop) { saltarPop--; if (!saltarPop && tras) { var t = tras; tras = ''; apuntarFicha(t); } return true; }
@@ -86,7 +86,7 @@
         // Si ese paso lo ha puesto lo de encima (vuelve a esta misma ficha), lo cierra lo de encima.
         if (fichaVent && String((st && st.fichaLi) || '') !== fichaVent && document.querySelector('.amb-velo,.tf-velo,.tc-velo')) {
           document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
-          try { history.pushState(Object.assign({}, history.state || {}, { fichaLi: fichaVent }), '', location.pathname + dirFicha(location.search, fichaVent, editables(BASE)) + location.hash); } catch (e) {}
+          try { history.pushState(Object.assign({}, history.state || {}, { fichaLi: fichaVent }), '', location.pathname + dirFicha(location.search, fichaVent, editables(BASE)) + location.hash); } catch (e) { /* el navegador no deja cambiar la dirección: se sigue igual */ }
           return true;
         }
         var q = queHacerAtras(st, velo.classList.contains('abierto') ? fichaVent : '');

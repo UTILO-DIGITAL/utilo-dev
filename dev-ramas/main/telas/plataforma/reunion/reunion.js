@@ -77,7 +77,7 @@
     if (llave) S.acabada(llave);
     clearInterval(tFin); suyo = S.suyo(''); repasando = false; cerrarCapa();
     llave = ''; codigo = ''; invitado = false; conRed();
-    try { sessionStorage.removeItem(GUARDA); } catch (e) {}
+    try { sessionStorage.removeItem(GUARDA); } catch (e) { /* sin almacenamiento, nada que quitar */ }
     clearInterval(tEstado); clearInterval(tInvitado); clearTimeout(tBusca);
     if (CAT) { CAT.cerrar(); CAT.limpiar(); }
     if (habia) I.deEntrada();
@@ -96,7 +96,7 @@
     dentro(c); invitado = true; tocado = Date.now(); $('ru-con').hidden = true;
     tInvitado = setInterval(function () {
       if (!$('ca-ficha').hidden || Date.now() - tocado < 30000) return; // hay alguien mirando
-      llamar('reunion_estado', { la_llave: '' }).then(function () { if (invitado) pedirCodigo(''); }, function () {});
+      llamar('reunion_estado', { la_llave: '' }).then(function () { if (invitado) pedirCodigo(''); }, function () { /* sigue con el código */ });
     }, 5000);
   }
   function dentro(catalogo) {
@@ -131,10 +131,10 @@
       if (!r || r.error || !r.llave) {
         // T1129: la de antes acabó con el iPad cerrado: quien llega ahora es otro.
         var seguia = c === guardado;
-        if (seguia) { guardado = ''; try { sessionStorage.removeItem(GUARDA); } catch (e) {} S.olvidar(); I.deEntrada(); }
+        if (seguia) { guardado = ''; try { sessionStorage.removeItem(GUARDA); } catch (e) { /* sin almacenamiento, nada que quitar */ } S.olvidar(); I.deEntrada(); }
         codigo = ''; pintarCajas(); if (!seguia) error((r && r.error) || 'Ese código no vale.'); return;
       }
-      try { sessionStorage.setItem(GUARDA, r.llave); } catch (e) {}
+      try { sessionStorage.setItem(GUARDA, r.llave); } catch (e) { /* el navegador no deja guardar: solo no se recuerda */ }
       S.unida(r);
       entrar({ llave: r.llave, visto: r.ensenaN, catalogo: r.catalogo });
       SR.preparar(r.catalogo);
@@ -310,7 +310,7 @@
     CAT.cerrar(); clearTimeout(tBusca); clearInterval(tEstado);
     // La página ya no guarda nada suyo: si se recarga ahora, empieza de limpio.
     S.acabada(llave); llave = ''; codigo = '';
-    try { sessionStorage.removeItem(GUARDA); sessionStorage.removeItem('telas_idioma'); } catch (e) {}
+    try { sessionStorage.removeItem(GUARDA); sessionStorage.removeItem('telas_idioma'); } catch (e) { /* sin almacenamiento, nada que quitar */ }
     if (quitarPaso) { quitarPaso(); quitarPaso = null; }
     abrirCapa('fin');
     var hasta = Date.now() + FIN;
@@ -386,7 +386,7 @@
   });
 
   var deQr = (/^#([0-9a-f]{32})$/.exec(location.hash) || [])[1] || ''; // T1225: detrás del #, que no llega a ningún servidor
-  var guardado = ''; try { guardado = sessionStorage.getItem(GUARDA) || ''; } catch (e) {}
+  var guardado = ''; try { guardado = sessionStorage.getItem(GUARDA) || ''; } catch (e) { /* sin nada guardado que valga, como la primera vez */ }
   if (deQr && guardado) I.deEntrada(); // T1129: otra reunión
   if (deQr) history.replaceState(null, '', location.pathname); // que la clave no se quede en la dirección
   window.addEventListener('hashchange', function () { if (/^#[0-9a-f]{32}$/.test(location.hash)) location.reload(); }); // el QR, con la página ya abierta

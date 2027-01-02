@@ -513,7 +513,7 @@
   var ULTIMO = {}; // persona → { t, d }: lo último que ha dicho la base en esta página (Hoy y el Perfil lo comparten)
 
   function leerLocal(k) { try { return JSON.parse(localStorage.getItem(CLAVE + k) || 'null'); } catch (e) { return null; } }
-  function guardarLocal(k, v) { try { localStorage.setItem(CLAVE + k, JSON.stringify(v)); } catch (e) {} }
+  function guardarLocal(k, v) { try { localStorage.setItem(CLAVE + k, JSON.stringify(v)); } catch (e) { /* el navegador no deja guardar: solo no se recuerda */ } }
 
   /** Lo de una persona (yo, o «como»): lo último guardado al momento y la base por detrás. */
   function pedir(ctx, como, cada) {
@@ -535,9 +535,9 @@
   /** Si lo que da la base es de otra persona que la que sale en pantalla; la primera vez, recarga la página. */
   function otraCuenta(ctx, d) {
     var suya = d && d.persona && d.persona.id, mia = ctx.personaId;
-    if (!suya || !mia || suya === mia) { try { sessionStorage.removeItem(CLAVE + 'recarga'); } catch (e) {} return false; }
+    if (!suya || !mia || suya === mia) { try { sessionStorage.removeItem(CLAVE + 'recarga'); } catch (e) { /* sin almacenamiento, nada que quitar */ } return false; }
     var ya = false;
-    try { ya = !!sessionStorage.getItem(CLAVE + 'recarga'); sessionStorage.setItem(CLAVE + 'recarga', '1'); } catch (e) {}
+    try { ya = !!sessionStorage.getItem(CLAVE + 'recarga'); sessionStorage.setItem(CLAVE + 'recarga', '1'); } catch (e) { /* el navegador no deja guardar: solo no se recuerda */ }
     if (!ya) location.reload();
     return true;
   }

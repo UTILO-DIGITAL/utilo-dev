@@ -261,7 +261,7 @@
         if (A !== a || !a.indices) return;
         a.indices = a.indices.map(function (x) { return x.g.tabla === t ? { g: x.g, filas: indice(x.g, T, o.ocultar, vis) } : x; });
         pintar();
-      }, function () {});
+      }, function () { /* se busca sin lo antiguo */ });
     });
   }
 
@@ -332,7 +332,7 @@
     document.removeEventListener('keydown', escapa, true);
     a.velo.remove();
     document.body.style.overflow = a.bloqueo || '';
-    if (!yendo && a.antes && a.antes.focus) try { a.antes.focus(); } catch (e) {}
+    if (!yendo && a.antes && a.antes.focus) try { a.antes.focus(); } catch (e) { /* ese campo no lo admite: solo es comodidad */ }
   }
 
   window.UBuscar = { abrir: abrir, cerrar: cerrar, abierta: function () { return !!A; } };

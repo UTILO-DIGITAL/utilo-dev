@@ -2697,7 +2697,7 @@
   /* ======================= pantalla ======================= */
 
   function texto(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
-  function guardado(k, v) { try { if (v === undefined) return localStorage.getItem(k) || ''; localStorage.setItem(k, v); } catch (e) {} return ''; }
+  function guardado(k, v) { try { if (v === undefined) return localStorage.getItem(k) || ''; localStorage.setItem(k, v); } catch (e) { /* el navegador no deja guardar: solo no se recuerda */ } return ''; }
   function hoyIso() { var d = new Date(); return d.getFullYear() + '-' + dos(d.getMonth() + 1) + '-' + dos(d.getDate()); }
   function json(t) { try { return JSON.parse(t || 'null'); } catch (e) { return null; } }
   var ICONO_AJUSTAR = '<svg class="u-icono" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>';
@@ -2747,7 +2747,7 @@
       if (ctx.recordar) ctx.recordar(S, ['vista', 'q', 'aviso', 'filtros', 'mas', 'abre', 'antes']); // T1085
       var url = new URLSearchParams(location.search), pedida = url.get('ficha');
       // T0642: si se llega desde otra ficha, su nombre se queda en esta entrada del historial: vale también al ir y volver.
-      if (vueltaPendiente !== null) { try { history.replaceState(Object.assign({}, history.state, { deFicha: vueltaPendiente }), ''); } catch (e) {} vueltaPendiente = null; }
+      if (vueltaPendiente !== null) { try { history.replaceState(Object.assign({}, history.state, { deFicha: vueltaPendiente }), ''); } catch (e) { /* el navegador no deja cambiar la dirección: se sigue igual */ } vueltaPendiente = null; }
       var deFicha = (history.state && history.state.deFicha) || '';
 
       el.innerHTML = '<div id="li-cont">' + UN.esqueleto('lista') + '</div>' + // T0229
@@ -3063,7 +3063,7 @@
         var iq = document.activeElement, foco = iq && iq.id === 'li-q' && iq.getBoundingClientRect().bottom > 0 ? iq.selectionStart : null;
         cont.innerHTML = html;
         if (abierta && velo.classList.contains('li-v-ficha')) marcarAbierta(abierta.id); // T0679: la fila de la ficha abierta, marcada
-        if (foco !== null) { var q = cont.querySelector('#li-q'); q.focus({ preventScroll: true }); try { q.setSelectionRange(foco, foco); } catch (e) {} }
+        if (foco !== null) { var q = cont.querySelector('#li-q'); q.focus({ preventScroll: true }); try { q.setSelectionRange(foco, foco); } catch (e) { /* ese campo no lo admite: solo es comodidad */ } }
         colocarMenu();
       }
 
@@ -3657,7 +3657,7 @@
           var abajo = location.pathname + dirFicha(location.search, '+', editables(BASE)) + location.hash;
           if (abajo !== location.pathname + location.search + location.hash) history.replaceState(st, '', abajo);
           history.pushState(nuevo, '', dir);
-        } catch (e) {}
+        } catch (e) { /* el navegador no deja cambiar la dirección: se sigue igual */ }
       }
       atrasDe = function (st) {
         if (saltarPop) { saltarPop--; if (!saltarPop && tras) { var t = tras; tras = ''; apuntarFicha(t); } return true; }
@@ -3665,7 +3665,7 @@
         // Si ese paso lo ha puesto lo de encima (vuelve a esta misma ficha), lo cierra lo de encima.
         if (fichaVent && String((st && st.fichaLi) || '') !== fichaVent && document.querySelector('.amb-velo,.tf-velo,.tc-velo')) {
           document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
-          try { history.pushState(Object.assign({}, history.state || {}, { fichaLi: fichaVent }), '', location.pathname + dirFicha(location.search, fichaVent, editables(BASE)) + location.hash); } catch (e) {}
+          try { history.pushState(Object.assign({}, history.state || {}, { fichaLi: fichaVent }), '', location.pathname + dirFicha(location.search, fichaVent, editables(BASE)) + location.hash); } catch (e) { /* el navegador no deja cambiar la dirección: se sigue igual */ }
           return true;
         }
         var q = queHacerAtras(st, velo.classList.contains('abierto') ? fichaVent : '');
@@ -3819,7 +3819,7 @@
       /** T0808 · La vista de un ARRIBA si ya está cargada; si no, null y la carga (al llegar, repinta). Si falla, la sección sigue sin ella. */
       function vistaArriba(x) {
         var fn = (window.NUCLEO_VISTAS || {})[nombreVista(x.vista)];
-        if (!fn && !x._pedida) { x._pedida = true; cargarVista(x).then(function () { if (S.leido) pintar(); }, function () {}); }
+        if (!fn && !x._pedida) { x._pedida = true; cargarVista(x).then(function () { if (S.leido) pintar(); }, function () { /* la ficha sale sin esa vista */ }); }
         return fn || null;
       }
       function ctxVista(x, a, f, crudo, desde) {
@@ -4166,7 +4166,7 @@
             var o = ctxVista(x, a, f, crudo);
             if (ft) o.tarjeta = ft.__crudo || ft; // T1090
             sitio.hidden = fn.dentro(sitio, o) === false;
-          }, function () {});
+          }, function () { /* la ficha sale sin esa vista */ });
         });
         [].forEach.call(vent.querySelectorAll('[data-accion]'), function (b) {
           b.addEventListener('click', function () {
@@ -4267,7 +4267,7 @@
           return n;
         }
         /** T1127 · El cursor, detrás de lo escrito: seleccionado entero, la primera tecla borraría unas notas de una página. */
-        function alFinal(i) { if (i.tagName !== 'SELECT' && i.type !== 'date') { try { i.setSelectionRange(i.value.length, i.value.length); } catch (e) {} } }
+        function alFinal(i) { if (i.tagName !== 'SELECT' && i.type !== 'date') { try { i.setSelectionRange(i.value.length, i.value.length); } catch (e) { /* ese campo no lo admite: solo es comodidad */ } } }
         /** T1082 · Un desplegable de los de elegir.js, con su lista ya abierta (de un toque). false: no es de esos (o no está la pieza). */
         function abrirLista(i) {
           if (!i.hasAttribute('data-elegir') || !window.UElegir || !window.UElegir.abrir) return false;
@@ -4289,7 +4289,7 @@
           if (esc !== undefined) { i.value = esc; return i; } // T1127: vuelve a abrirse con lo que no se ha guardado
           if (abrirLista(i)) return; // T1082
           i.focus();
-          if (i.tagName === 'SELECT') { try { if (i.showPicker) i.showPicker(); } catch (e) {} }
+          if (i.tagName === 'SELECT') { try { if (i.showPicker) i.showPicker(); } catch (e) { /* ese campo no lo admite: solo es comodidad */ } }
           else alFinal(i);
         }
         /** Cerrar el campo abierto de c: con «sin», vuelve a lo de antes sin guardar. */
@@ -4508,7 +4508,7 @@
           var b2 = u.querySelector('[data-dos-v][aria-pressed=true]') || u.querySelector('[data-dos-v]'); // T0746: Sí | No, al primero
           var lst = !b2 && abrirLista(i); // T1082
           if (b2) b2.focus(); else if (!lst) i.focus();
-          if (b2 || lst) { /* sus botones */ } else if (i.tagName === 'SELECT') { try { if (i.showPicker) i.showPicker(); } catch (e) {} } else alFinal(i);
+          if (b2 || lst) { /* sus botones */ } else if (i.tagName === 'SELECT') { try { if (i.showPicker) i.showPicker(); } catch (e) { /* ese campo no lo admite: solo es comodidad */ } } else alFinal(i);
           var hecho = false, clRel = 'rel|' + r.tabla + '|' + k + '|' + c;
           if (esc !== undefined) { i.value = esc; g.textContent = 'No se ha guardado. Lo que has escrito sigue aquí.'; g.className = 'li-guardado li-guardado-mal'; }
           // T1127: se vuelve a leer solo este dato; la ficha entera, si no hay otra cosa abierta (si no, se borraría lo que se escribe allí).
@@ -4815,7 +4815,7 @@
           var p = filaNueva ? Promise.resolve(yaCreado ? T.actualizar(tNueva, yaCreado, sinId) : T.crear(tNueva, filaNueva, op)).then(function () {
             yaCreado = creados[a.tabla] = filaNueva.ID;
             return Promise.resolve(T.crear(a.tabla, cambios, op)).then(null, function (e) {
-              return Promise.resolve(T.borrar(tNueva, yaCreado, { callado: true })).then(function () { yaCreado = ''; delete creados[a.tabla]; }, function () {}).then(function () { throw e; });
+              return Promise.resolve(T.borrar(tNueva, yaCreado, { callado: true })).then(function () { yaCreado = ''; delete creados[a.tabla]; }, function () { /* se usa ese al volver a probar */ }).then(function () { throw e; });
             });
           }) : nueva ? T.crear(a.tabla, cambios, op) : T.actualizar(a.tabla, id, cambios);
           Promise.resolve(p).then(function (out) {
@@ -4982,7 +4982,7 @@
         var aMano = function () {
           var ta = document.createElement('textarea'); ta.value = t; ta.setAttribute('readonly', ''); ta.style.position = 'fixed'; ta.style.opacity = '0';
           document.body.appendChild(ta); ta.select();
-          var ok = false; try { ok = document.execCommand('copy'); } catch (e) {}
+          var ok = false; try { ok = document.execCommand('copy'); } catch (e) { /* no se ha podido copiar: lo dice lo que sigue */ }
           document.body.removeChild(ta);
           if (ok) hecho(); else ctx.aviso('No se ha podido copiar: selecciona el texto de la ficha y cópialo.');
         };
@@ -5352,7 +5352,7 @@
         if (sx && abierta && !(ev.metaKey || ev.ctrlKey || ev.shiftKey || ev.button)) {
           var h2 = vent.querySelector('#li-vt'), nom = '';
           if (h2) { var cp2 = h2.cloneNode(true); [].forEach.call(cp2.querySelectorAll(QUITAR_DE_VUELTA), function (x) { x.parentNode.removeChild(x); }); nom = cp2.textContent.replace(/\s+/g, ' ').trim(); }
-          try { history.replaceState(history.state, '', location.pathname + conFicha(location.search, abierta.id, editables(BASE)) + location.hash); } catch (e) {}
+          try { history.replaceState(history.state, '', location.pathname + conFicha(location.search, abierta.id, editables(BASE)) + location.hash); } catch (e) { /* el navegador no deja cambiar la dirección: se sigue igual */ }
           // T0692: a Pedidos (otra sección, no un Listado) no se le dice: lo recogería esta ficha al volver («‹ Volver a» sí misma).
           if (!(venSec && String(sx.getAttribute('data-sx')).toUpperCase() === venSec)) vueltaPendiente = nom;
           return; // el marco hace el salto

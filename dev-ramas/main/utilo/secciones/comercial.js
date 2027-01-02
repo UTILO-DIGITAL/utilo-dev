@@ -19,7 +19,7 @@
 
   function texto(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
   function leerLocal(k, d) { try { var v = JSON.parse(localStorage.getItem(k) || 'null'); return v == null ? d : v; } catch (e) { return d; } }
-  function guardarLocal(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+  function guardarLocal(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* el navegador no deja guardar: solo no se recuerda */ } }
   /* ---------- T0423 · LA HOJA DE FILTROS: igual en tablero.js y entregas.js (probar-plataforma.js comprueba que no se separan) ----------
    * Cada filtro es un grupo de botones. Los de «varias» (iniciativa, entrega, persona…) dejan elegir más de uno: «Todas» quita lo
    * elegido (con sinTodas, T1208, sin ese botón: sin ninguno elegido, todas). Un filtro largo (entrega, épica) es una línea con lo elegido y «›»
@@ -269,6 +269,8 @@
 
   function hoyIso() { var d = new Date(); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
   function sinPrefijo(m) { return String(m || '').replace(/^\w+:\s*/, ''); }
+  /** T1231 · Por qué no ha pasado de fase, para decirlo junto a lo que sí se ha guardado. */
+  function sinPasar(e) { return sinPrefijo((e && e.message) || e).replace(/\.?$/, '. Cámbiaselo en su ficha.'); }
   function opciones(vs, sel) { return vs.map(function (v) { var x = Array.isArray(v) ? v : [v, v]; return '<option value="' + texto(x[0]) + '"' + (String(x[0]) === String(sel) ? ' selected' : '') + '>' + texto(x[1]) + '</option>'; }).join(''); }
   function enlace(u) { u = String(u || '').trim(); return /^https?:\/\//i.test(u) ? u : u ? 'https://' + u : ''; }
 
@@ -442,7 +444,7 @@
           var u = new URL(location.href);
           if (id) u.searchParams.set('n', id); else u.searchParams.delete('n');
           history.replaceState(history.state, '', u.pathname + u.search);
-        } catch (x) {}
+        } catch (x) { /* el navegador no deja cambiar la dirección: se sigue igual */ }
       }
       function control(n, k) {
         var lab = ' aria-label="' + texto(NOMBRE[k] || k) + '"', v = n[k] == null ? '' : n[k];
@@ -468,7 +470,7 @@
         var x = fcaja.querySelector('[data-ed="' + k + '"]'); if (x) x.focus();
       }
       function guardar(id, cambios, txt) {
-        return ctx.tablas.actualizar(TN, id, cambios).then(function () { if (ctx.abierta() && txt) ctx.aviso(txt); }, function () {});
+        return ctx.tablas.actualizar(TN, id, cambios).then(function () { if (ctx.abierta() && txt) ctx.aviso(txt); }, function () { /* ya avisa la capa de tablas */ });
       }
       function guardarCampo(k, v) {
         var n = ctx.tablas.fila(TN, fichaId);
@@ -655,8 +657,10 @@
           ctx.tablas.crear(TC, v, { callado: true }).then(function () {
             cerrarVelo();
             var fin = pasa ? ctx.tablas.actualizar(TN, id, { FASE: pasa }) : Promise.resolve();
-            return fin.catch(function () {}).then(function () { return ctx.tablas.refrescar([TN], true); }).then(function () {
-              if (ctx.abierta()) ctx.aviso('Apuntado' + (pasa ? ': ' + n.NOMBRE + ' pasa a ' + pasa : '') + '.');
+            return fin.then(function () { return ''; }, sinPasar).then(function (mal) { // T1231: si no pasa de fase, no se da por hecho
+              return ctx.tablas.refrescar([TN], true).catch(function () { /* se pone al día en la siguiente */ }).then(function () {
+                if (ctx.abierta()) ctx.aviso(mal ? 'Apuntado, pero ' + n.NOMBRE + ' no ha pasado a ' + pasa + ': ' + mal : 'Apuntado' + (pasa ? ': ' + n.NOMBRE + ' pasa a ' + pasa : '') + '.');
+              });
             });
           }, function (e) { b.disabled = false; b.textContent = 'Apuntar'; error(sinPrefijo(e.message)); });
         };
@@ -692,8 +696,10 @@
           hecho.then(function () {
             cerrarVelo();
             var fin = pasa ? ctx.tablas.actualizar(TN, negocio, alAceptar(n, v)) : Promise.resolve();
-            return fin.catch(function () {}).then(function () { return ctx.tablas.refrescar([TP], true); }).then(function () {
-              if (ctx.abierta()) ctx.aviso(pasa ? n.NOMBRE + ' ya es cliente.' : p ? p.ID + ' guardada.' : 'Propuesta creada.');
+            return fin.then(function () { return ''; }, sinPasar).then(function (mal) { // T1231
+              return ctx.tablas.refrescar([TP], true).catch(function () { /* se pone al día en la siguiente */ }).then(function () {
+                if (ctx.abierta()) ctx.aviso(mal ? 'La propuesta está guardada, pero ' + n.NOMBRE + ' no ha pasado a cliente: ' + mal : pasa ? n.NOMBRE + ' ya es cliente.' : p ? p.ID + ' guardada.' : 'Propuesta creada.');
+              });
             });
           }, function (e) { b.disabled = false; b.textContent = p ? 'Guardar' : 'Crear la propuesta'; error(sinPrefijo(e.message)); });
         };
@@ -790,7 +796,7 @@
         if (bp.getAttribute('data-seguro') !== '1') { bp.setAttribute('data-seguro', '1'); bp.textContent = 'Pulsa otra vez para borrarla'; return; }
         var pid = bp.getAttribute('data-borrar-p');
         cerrarVelo();
-        ctx.tablas.borrar(TP, pid).then(function () { if (ctx.abierta()) ctx.aviso(pid + ' borrada.'); }, function () {});
+        ctx.tablas.borrar(TP, pid).then(function () { if (ctx.abierta()) ctx.aviso(pid + ' borrada.'); }, function () { /* ya avisa la capa de tablas */ });
       });
 
       var TACTIL = !!(window.matchMedia && matchMedia('(hover: none)').matches);
@@ -805,7 +811,7 @@
         if (bc) {
           if (bc.getAttribute('data-seguro') !== '1') { bc.setAttribute('data-seguro', '1'); bc.textContent = 'Borrar'; bc.classList.add('ucm-seguro'); return; }
           var cid = bc.getAttribute('data-borrar-c');
-          ctx.tablas.borrar(TC, cid).then(function () { if (ctx.abierta()) ctx.aviso('Contacto borrado.'); }, function () {});
+          ctx.tablas.borrar(TC, cid).then(function () { if (ctx.abierta()) ctx.aviso('Contacto borrado.'); }, function () { /* ya avisa la capa de tablas */ });
           return;
         }
         var d = ev.target.closest('[data-ed]');
@@ -854,12 +860,12 @@
         leido = true;
         cont.innerHTML = '<p class="u-error">No se ha podido leer lo comercial.</p><p class="u-nota">' + texto(sinPrefijo(e.message)) + ' Vuelve a abrir la sección.</p>';
       });
-      gente().catch(function () {});
+      gente().catch(function () { /* se queda con los nombres guardados */ });
 
       var directo = null, tDirecto = null;
       if (ctx.enDirecto && !ctx.enDirectoTodo) directo = ctx.enDirecto(['negocios', 'contactos', 'propuestas', 'servicios'], function () {
         if (tDirecto) return;
-        tDirecto = setTimeout(function () { tDirecto = null; if (ctx.abierta()) ctx.tablas.refrescar([TN, TC, TP, TS], true).catch(function () {}); }, 800);
+        tDirecto = setTimeout(function () { tDirecto = null; if (ctx.abierta()) ctx.tablas.refrescar([TN, TC, TP, TS], true).catch(function () { /* ya se pondrá al día en la siguiente */ }); }, 800);
       });
       this._cerrar = function () {
         el.classList.remove('kb', 'tb'); document.documentElement.classList.remove('fv-abierta');

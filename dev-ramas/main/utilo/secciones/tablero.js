@@ -207,7 +207,7 @@
 
   function texto(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
   function leerLocal(k, d) { try { var v = JSON.parse(localStorage.getItem(k) || 'null'); return v == null ? d : v; } catch (e) { return d; } }
-  function guardarLocal(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+  function guardarLocal(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* el navegador no deja guardar: solo no se recuerda */ } }
   /* ---------- T0423 · LA HOJA DE FILTROS: igual en tablero.js y entregas.js (probar-plataforma.js comprueba que no se separan) ----------
    * Cada filtro es un grupo de botones. Los de «varias» (iniciativa, entrega, persona…) dejan elegir más de uno: «Todas» quita lo
    * elegido (con sinTodas, T1208, sin ese botón: sin ninguno elegido, todas). Un filtro largo (entrega, épica) es una línea con lo elegido y «›»
@@ -1160,7 +1160,7 @@
         var c = e.target.closest && e.target.closest('.card[draggable]');
         if (!c) return;
         marcar(c.getAttribute('data-id')); c.classList.add('arrastrando');
-        try { e.dataTransfer.setData('text/plain', arr); e.dataTransfer.effectAllowed = 'move'; } catch (x) {}
+        try { e.dataTransfer.setData('text/plain', arr); e.dataTransfer.effectAllowed = 'move'; } catch (x) { /* el navegador no lo admite: se sigue igual */ }
       });
       tab.addEventListener('dragend', desmarcar);
       /** T1102 · ¿Está esa tarea en esa columna (o grupo)? Y a qué estados lleva soltar algo en ella. */
@@ -1209,7 +1209,7 @@
         toque.cogida = true;
         marcar(toque.id);
         toque.card.classList.add('arrastrando', 'kb-cogida');
-        try { if (navigator.vibrate) navigator.vibrate(12); } catch (e) {}
+        try { if (navigator.vibrate) navigator.vibrate(12); } catch (e) { /* el navegador no lo admite: se sigue igual */ }
         toque.rueda = desplazable(tab);
         toque.raf = requestAnimationFrame(rodar);
       }
@@ -1276,7 +1276,7 @@
         }, function (e) {
           if (ctx.abierta()) ctx.aviso('No se ha podido guardar el orden: ' + String(e.message).replace(/^\w+:\s*/, ''));
           return ctx.tablas.refrescar([T], true);
-        }).catch(function () {}).then(function () {
+        }).catch(function () { /* ya se pondrá al día en la siguiente */ }).then(function () {
           cambios.forEach(function (c) { if (ORDEN_AQUI[c.tarea] === c.orden) delete ORDEN_AQUI[c.tarea]; });
           if (ctx.abierta()) pintarTablero();
         });
@@ -1320,13 +1320,13 @@
         ctx.tablas.actualizar(T, id, local, { fn: 'mover_tarea', args: [args] }).then(function (r) {
           if (ctx.abierta() && typeof r === 'string' && r !== nuevo) ctx.aviso(id + ' ha pasado a ' + r + (r === 'Entregada' ? ': no había nada que publicar (queda Publicada).' : '.'));
           return alDia(id);
-        }, function () {});
+        }, function () { /* ya avisa la capa de tablas */ });
       }
       /** Tras escribir: el tablero (en manos de, lo que la base mueve sola) y, si está abierta, la bitácora de esa tarea. */
       function alDia(id) {
         var ps = [ctx.tablas.refrescar([T, TD], true)];
         if (id && abiertaId === id) ps.push(bitacora(id, true));
-        return Promise.all(ps).catch(function () {});
+        return Promise.all(ps).catch(function () { /* ya se pondrá al día en la siguiente */ });
       }
 
       /** La ventanita con lo que pide el estado: motivo del bloqueo, pregunta, fecha, motivo. */
@@ -1374,7 +1374,7 @@
         var id = String(t.ID), antes = {};
         Object.keys(cambios).forEach(function (k) { antes[k] = t[k] == null ? '' : t[k]; });
         ctx.tablas.actualizar(T, id, cambios, { fn: 'tablasActualizar', args: ['TAREAS', id, cambios, { antes: antes }] })
-          .then(function () { enviar(tarea(id) || t, nuevo, {}); }, function () {});
+          .then(function () { enviar(tarea(id) || t, nuevo, {}); }, function () { /* ya avisa la capa de tablas */ });
       }
       function abrirVelo() {
         altaVelo.classList.add('abierto');
@@ -1500,13 +1500,14 @@
         if (!o.T) mal.push('Tamaño: falta.');
         return { valores: o, deps: deps, mal: mal };
       }
-      /** Las dependencias de id: las que faltan se crean y las que sobran se quitan. */
+      /** Las dependencias de id: las que faltan se crean y las que sobran se quitan → cuántas no se han podido (T1231). */
       function guardarDeps(id, deps) {
         var ya = ctx.tablas.filas(TD).filter(function (d) { return d.TAREA === id; });
         var ps = deps.filter(function (x) { return !ya.some(function (d) { return d.DE === x; }); }).map(function (x) { return ctx.tablas.crear(TD, { TAREA: id, DE: x }); })
           .concat(ya.filter(function (d) { return deps.indexOf(d.DE) < 0; }).map(function (d) { return ctx.tablas.borrar(TD, d.ID); }));
-        return Promise.all(ps.map(function (p) { return p.catch(function () {}); }));
+        return Promise.all(ps.map(function (p) { return p.then(function () { return 0; }, function () { return 1; }); })).then(function (r) { return r.reduce(function (a, b) { return a + b; }, 0); });
       }
+      function guardada(id, sin) { return id + (sin ? ' guardada, pero no todo lo de «Espera a»: míralo y vuelve a ponerlo.' : ' guardada.'); }
 
       function abrirAlta() {
         // T0423: con una sola opción elegida en un filtro, la tarea nueva la lleva. T0074: prioridad, tamaño y asignada no vienen
@@ -1529,8 +1530,8 @@
           var local = Object.assign({}, v, { ESTADO: r.deps.length || (v.DISPONIBLE_DESDE && v.DISPONIBLE_DESDE > hoyISO()) ? 'Esperando' : 'En cola' });
           ctx.tablas.crear(T, local, { fn: 'tablasCrear', args: ['TAREAS', v] }).then(function (x) {
             if (ctx.abierta()) ctx.aviso('Creada ' + x.id + ': ' + v.TITULO);
-            return guardarDeps(String(x.id), r.deps).then(function () { return alDia(); });
-          }, function () {});
+            return guardarDeps(String(x.id), r.deps).then(function (sin) { if (sin && ctx.abierta()) ctx.aviso('Creada ' + x.id + ', pero no todo lo de «Espera a»: ábrela y vuelve a ponerlo.'); return alDia(); });
+          }, function () { /* ya avisa la capa de tablas */ });
         };
       }
       vivo(altaForm); // una vez: los oyentes van en el formulario, que se rellena cada vez que se abre
@@ -1559,11 +1560,11 @@
           if (!Object.keys(cambios).length && !cambianDeps) { pintarFicha(); return; }
           var hecho = Object.keys(cambios).length ? ctx.tablas.actualizar(T, id, cambios, { fn: 'tablasActualizar', args: ['TAREAS', id, cambios, { antes: antes }] }) : Promise.resolve();
           hecho.then(function () {
-            return (cambianDeps ? guardarDeps(id, r.deps) : Promise.resolve()).then(function () {
-              if (ctx.abierta()) ctx.aviso(id + ' guardada.');
+            return (cambianDeps ? guardarDeps(id, r.deps) : Promise.resolve(0)).then(function (sin) {
+              if (ctx.abierta()) ctx.aviso(guardada(id, sin));
               return alDia(id);
             });
-          }, function () {});
+          }, function () { /* ya avisa la capa de tablas */ });
           pintarFicha();
         };
         if (!TACTIL) { var p = f.querySelector('input'); if (p) p.focus(); }
@@ -1649,7 +1650,7 @@
         x.focus();
         if (x.type === 'text') x.select();
         // Con ratón, la lista se abre sola; en el móvil, se toca el desplegable (abrirla desde aquí no siempre deja elegir).
-        if (x.tagName === 'SELECT' && x.showPicker && !TACTIL) { try { x.showPicker(); } catch (e) {} }
+        if (x.tagName === 'SELECT' && x.showPicker && !TACTIL) { try { x.showPicker(); } catch (e) { /* ese campo no lo admite: solo es comodidad */ } }
       }
       function cerrarCampo() {
         var k = cambiando; cambiando = ''; epicaNueva = false; pintarFicha();
@@ -1667,11 +1668,11 @@
         if (r) ctx.tablas.actualizar(T, id, r.cambios, { fn: 'tablasActualizar', args: ['TAREAS', id, r.cambios, { antes: r.antes }] }).then(function () {
           if (ctx.abierta()) ctx.aviso(id + ' guardada.');
           return alDia(id);
-        }, function () {});
+        }, function () { /* ya avisa la capa de tablas */ });
         cerrarCampo();
       }
       function cambiarDeps(id, deps) {
-        guardarDeps(id, deps).then(function () { if (ctx.abierta()) ctx.aviso(id + ' guardada.'); return alDia(id); });
+        guardarDeps(id, deps).then(function (sin) { if (ctx.abierta()) ctx.aviso(guardada(id, sin)); return alDia(id); });
       }
 
       /** T0387 · Responder la pregunta de la tarea abierta: a la DESCRIPCION y a la bitácora, y vuelve a la cola. */
@@ -2040,7 +2041,7 @@
           var u = new URL(location.href);
           if (id) u.searchParams.set('t', id); else u.searchParams.delete('t');
           history.replaceState(history.state, '', u.pathname + u.search);
-        } catch (e) {}
+        } catch (e) { /* el navegador no deja cambiar la dirección: se sigue igual */ }
       }
       fv.addEventListener('click', function (e) {
         if (e.target === fv || e.target.closest('[data-cerrar]')) { salirFicha(); return; }
@@ -2331,7 +2332,7 @@
         if (ctx.abierta() && ctx.quitarFondo) ctx.quitarFondo();
         tab.innerHTML = '<p class="u-error kb-vacio">No se han podido leer las tareas.</p><p class="u-nota kb-vacio">' + texto(String(e.message).replace(/^\w+:\s*/, '')) + ' Vuelve a abrir la sección.</p>';
       });
-      gente().catch(function () {});
+      gente().catch(function () { /* se queda con los nombres guardados */ });
 
       // T0386: en directo. Cuando alguien (otra persona, el agente) cambia una tarea, sus dependencias o la bitácora,
       // la base avisa (Realtime) y el tablero se pone al día solo, en un segundo; si es la de la ficha abierta, también su bitácora.
@@ -2344,9 +2345,9 @@
         var p = pendiente; pendiente = {};
         var todo = p['*'], ts = [];
         if (todo || p.tareas || p.dependencias) ts.push(T, TD);
-        if (ts.length) ctx.tablas.refrescar(ts, true).catch(function () {});
+        if (ts.length) ctx.tablas.refrescar(ts, true).catch(function () { /* ya se pondrá al día en la siguiente */ });
         if (abiertaId && (todo || p.github)) pedirGithub(abiertaId); // T1162
-        if (abiertaId && (todo || p.bitacora || p.tareas)) bitacora(abiertaId, true).catch(function () {});
+        if (abiertaId && (todo || p.bitacora || p.tareas)) bitacora(abiertaId, true).catch(function () { /* ya se pondrá al día en la siguiente */ });
       }
       if (ctx.enDirecto) {
         directo = ctx.enDirecto(['tareas', 'dependencias', 'bitacora', 'gestion.github'], function (tabla) {

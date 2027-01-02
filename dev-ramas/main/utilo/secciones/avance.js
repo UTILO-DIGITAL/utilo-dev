@@ -246,7 +246,7 @@
   }
   function texto(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function leerLocal(k) { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } }
-  function guardarLocal(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+  function guardarLocal(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* el navegador no deja guardar: solo no se recuerda */ } }
   var PERIODOS = [{ n: '2 semanas', d: 14 }, { n: 'Mes', d: 30 }, { n: 'Todo', d: 999 }];
   var POR_GRUPO = 6;
 

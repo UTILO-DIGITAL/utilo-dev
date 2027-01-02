@@ -65,7 +65,7 @@
         var aMano = function () {
           var ta = document.createElement('textarea'); ta.value = t; ta.setAttribute('readonly', ''); ta.style.position = 'fixed'; ta.style.opacity = '0';
           document.body.appendChild(ta); ta.select();
-          var ok = false; try { ok = document.execCommand('copy'); } catch (e) {}
+          var ok = false; try { ok = document.execCommand('copy'); } catch (e) { /* no se ha podido copiar: lo dice lo que sigue */ }
           document.body.removeChild(ta);
           if (ok) hecho(); else ctx.aviso('No se ha podido copiar: selecciona el texto de la ficha y cópialo.');
         };

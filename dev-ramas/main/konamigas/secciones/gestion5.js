@@ -564,7 +564,7 @@
       return '<option value="' + texto(o[0]) + '"' + (String(o[0]) === String(sel == null ? '' : sel) ? ' selected' : '') + '>' + texto(o[1]) + '</option>';
     }).join('');
   }
-  function guardado(k, v) { try { if (v === undefined) return localStorage.getItem(k) || ''; localStorage.setItem(k, v); } catch (e) {} return ''; }
+  function guardado(k, v) { try { if (v === undefined) return localStorage.getItem(k) || ''; localStorage.setItem(k, v); } catch (e) { /* el navegador no deja guardar: solo no se recuerda */ } return ''; }
   function plural(n, uno, varios) { return n + ' ' + (n === 1 ? uno : varios); }
   /** Euros sin «,00» (como la publicada). */
   function eurC(c) { return eur(c).replace(/,00 €$/, ' €'); }
@@ -616,7 +616,7 @@
       if (!pest.length) pest = Object.keys(PESTANAS);
       var CLAVE = 'ges_' + ctx.id + '_';
       var abiertas = {};
-      try { abiertas = JSON.parse(guardado(CLAVE + 'abiertas') || '{}') || {}; } catch (e) {}
+      try { abiertas = JSON.parse(guardado(CLAVE + 'abiertas') || '{}') || {}; } catch (e) { /* no se entiende: como si no viniera nada */ }
       var S = { tab: pest.indexOf(guardado(CLAVE + 'tab')) >= 0 ? guardado(CLAVE + 'tab') : pest[0], tem: guardado(CLAVE + 'tem'), comp: '', liga: '', dia: '',
         filAb: false, eq: { filtro: 'inscritos', q: '' }, ju: { filtro: 'activas', q: '', equipo: '', n: VER }, rv: { todas: false },
         leido: false, ijTem: '', leyendo: '', hora: '' };
@@ -629,7 +629,7 @@
         if (q.get('comp')) S.comp = q.get('comp');
         if (q.get('filtro')) S.eq.filtro = q.get('filtro'); // los equipos sin confirmar (solicitadas), sin liga…; uno que no existe, inscritos
         if ((q.get('tem') || q.get('comp')) && pest.indexOf('EQUIPOS') >= 0) S.tab = 'EQUIPOS';
-      } catch (e) {}
+      } catch (e) { /* una dirección rara: se abre como siempre */ }
 
       el.innerHTML = '<div class="gs gs5">' +
         '<header class="gs-cab"><p><span class="gs-pint" id="gs-pint" hidden></span><span id="gs-hora">Datos guardados en este dispositivo</span>' +
@@ -1160,7 +1160,7 @@
         pedidasRev[r.ID] = true;
         var o = {}; o[IJ] = parteRev(r, js);
         if (T.tiene && T.tiene(IJ, o[IJ])) return;
-        T.leer([IJ], { partes: o }).then(function () { if (ctx.abierta()) pintar(); }, function () {});
+        T.leer([IJ], { partes: o }).then(function () { if (ctx.abierta()) pintar(); }, function () { /* se pinta con lo que ya hay */ });
       }
       function tarjetaRev(r) {
         var tipo = txt(r.TIPO), resuelta = r.RESUELTO === true, todos = revIds(r), c = { bueno: 'no' };
@@ -1217,7 +1217,7 @@
             if (ieIds.length && !pedidasRev['E' + r.ID]) {
               pedidasRev['E' + r.ID] = true;
               var oe = {}; oe[IJ] = { clave: 'RE:' + r.ID, col: 'ID_INSCRIPCION_EQUIPO', valores: ieIds };
-              if (!(T.tiene && T.tiene(IJ, oe[IJ]))) T.leer([IJ], { partes: oe }).then(function () { if (ctx.abierta()) pintar(); }, function () {});
+              if (!(T.tiene && T.tiene(IJ, oe[IJ]))) T.leer([IJ], { partes: oe }).then(function () { if (ctx.abierta()) pintar(); }, function () { /* se pinta con lo que ya hay */ });
             }
             var jugsDe = function (e) {
               var mios = {}; d.ie.forEach(function (x) { if (String(x.ID_EQUIPO) === e) mios[x.ID] = 1; });
@@ -1361,7 +1361,7 @@
         else if (sol === 'resolver') { cerrarRev(''); hecho = 'Revisión resuelta.'; }
         else if (sol === 'reabrir') { ps.push(T.actualizar('REVISIONES', rev.ID, { RESUELTO: false })); hecho = 'Revisión abierta otra vez.'; }
         if (!ps.length) return;
-        Promise.all(ps).then(function () {}, function () {});
+        Promise.all(ps).then(function () {}, function () { /* ya avisa la capa de tablas */ });
         ctx.aviso(hecho);
         // En una ficha: la tarjeta se va y el campo de la ficha se pone igual, para que «Guardar» no lo deshaga.
         if (vent && vent.contains(card)) {
@@ -1388,7 +1388,7 @@
         var ya = d.rev.filter(function (r) { return esAviso(r) && txt(r.TIPO) === 'Aviso: ' + id && String(r.ID_REGISTRO) === String(reg); })[0];
         var p = ya ? T.actualizar('REVISIONES', ya.ID, { RESUELTO: true })
           : T.crear('REVISIONES', { TIPO: 'Aviso: ' + id, ID_REGISTRO: reg, MOTIVO: t + (por ? ' · ' + por : ''), RESUELTO: true, FECHA: hoy() });
-        p.then(function () { if (ctx.abierta()) ctx.aviso('Aviso dado por bueno: ya no avisa.'); }, function () {});
+        p.then(function () { if (ctx.abierta()) ctx.aviso('Aviso dado por bueno: ya no avisa.'); }, function () { /* ya avisa la capa de tablas */ });
       }
       /** La categoría de Economía de las señales (config SENALES): el motor pasa a ella los cobros al dar de baja un equipo. */
       var SENAL = PAGOS ? txt(cfg.SENALES) : '';
@@ -1767,7 +1767,7 @@
           // Al momento: la pantalla cambia ya (con «Guardando» en la fila) y el Excel se escribe por detrás.
           cerrar();
           var ps = guardar.escribir(cs).filter(Boolean);
-          Promise.all(ps).then(function () { if (ctx.abierta()) ctx.aviso('Guardado en el Excel.'); }, function () {});
+          Promise.all(ps).then(function () { if (ctx.abierta()) ctx.aviso('Guardado en el Excel.'); }, function () { /* ya avisa la capa de tablas */ });
         };
       }
       /** Las ligas de una competición para elegir; las cerradas no (T0304: sus equipos quedan fijos), salvo la que ya tiene (actual). */
@@ -1822,7 +1822,7 @@
           var p = apuntar(ie, { TIPO: val('ap-TIPO'), CANAL: val('ap-CANAL'), TEXTO: t });
           vent.querySelector('#ap-TEXTO').value = ''; f.hidden = true; b.hidden = false;
           vent.querySelector('#gs-inter').innerHTML = htmlInteracciones(ie);
-          p.then(function () { var c = vent && vent.querySelector('#gs-inter'); if (c) c.innerHTML = htmlInteracciones(ie); }, function () {});
+          p.then(function () { var c = vent && vent.querySelector('#gs-inter'); if (c) c.innerHTML = htmlInteracciones(ie); }, function () { /* ya avisa la capa de tablas */ });
         });
       }
       /** T0335 · «Busco equipo» (SIN_EQUIPO), aparte: si el Excel aún no tiene la pestaña, Gestión funciona igual y no sale. */
@@ -1903,7 +1903,7 @@
             setTimeout(function () {
               cerrar();
               Promise.all([escribirIe(ie, c), apuntar(ie, { TIPO: 'Pedir la señal', CANAL: canal, TEXTO: t })])
-                .then(function () { if (ctx.abierta()) ctx.aviso('Señal pedida a ' + nomIe(ie.ID) + ': se confirmará al apuntar su cobro.'); }, function () {});
+                .then(function () { if (ctx.abierta()) ctx.aviso('Señal pedida a ' + nomIe(ie.ID) + ': se confirmará al apuntar su cobro.'); }, function () { /* ya avisa la capa de tablas */ });
             }, 0);
             return true;
           }
@@ -1996,7 +1996,7 @@
             setTimeout(function () {
               cerrar();
               Promise.all([escribirIe(ie, { AVISO_LIGA_ENVIADO: true }), apuntar(ie, { TIPO: 'Mensaje', CANAL: canal, TEXTO: t })])
-                .then(function () { if (ctx.abierta()) ctx.aviso(nomIe(ie.ID) + ': avisada de su liga.'); }, function () {});
+                .then(function () { if (ctx.abierta()) ctx.aviso(nomIe(ie.ID) + ': avisada de su liga.'); }, function () { /* ya avisa la capa de tablas */ });
             }, 0);
           }
           msg.addEventListener('input', enlace);
@@ -2050,12 +2050,12 @@
             cerrar();
             T.crear('MOVIMIENTOS', m).then(function () {
               // El motor la ha confirmado si llega a la señal: se trae la inscripción como haya quedado.
-              return T.refrescar(['INSCRIPCIONES_EQUIPOS'], true);
+              return T.refrescar(['INSCRIPCIONES_EQUIPOS'], true).catch(function () { /* T1231: el cobro ya está; que se diga igual */ });
             }).then(function () {
               if (!ctx.abierta()) return;
               var x = ix.ie[idIe];
               ctx.aviso('Cobro de ' + eurC(imp) + ' apuntado' + (x && x.ESTADO === 'Confirmada' ? ': ' + nomIe(idIe) + ' queda confirmado.' : '.'));
-            }, function () {});
+            }, function () { /* ya avisa la capa de tablas */ });
           });
         });
       }
@@ -2176,7 +2176,7 @@
         // Todas sus inscripciones: la parte de esta jugadora (al momento si ya se vio; si no, llega y se vuelve a pintar).
         var o = {}; o[IJ] = { clave: 'J:' + p.ID, col: 'ID_JUGADORA', valores: [p.ID] };
         var pintada = false;
-        T.leer([IJ], { partes: o }).then(function () { if (pintada && vent && vent.getAttribute('data-jug') === String(p.ID)) historial(); }, function () {});
+        T.leer([IJ], { partes: o }).then(function () { if (pintada && vent && vent.getAttribute('data-jug') === String(p.ID)) historial(); }, function () { /* la ficha sale sin su historial */ });
         var ie = ij ? ix.ie[ij.ID_INSCRIPCION_EQUIPO] || {} : null, av = ij ? avisosJugadora(d, ij, cx) : [], e = edad(p.FECHA_NACIMIENTO);
         var t = [];
         if (ij && !ijCuenta(ij)) t.push(tag('Baja: esta inscripción no cuenta', 'gs-tag-r'));
@@ -2417,7 +2417,7 @@
       function elegir(idIj) {
         var f = fotoActual(), x = T.fila(IJ, idIj);
         if (!f || !x) return;
-        vincular(f, x).then(function () {}, function () {});
+        vincular(f, x).then(function () {}, function () { /* ya avisa la capa de tablas */ });
         ctx.aviso('Vinculada a ' + (nombreJug(ix.jug[x.ID_JUGADORA]) || x.ID_JUGADORA) + '.');
         // A la siguiente sin vincular, con los mismos filtros (suelen ser fotos del mismo equipo).
         A.ids.splice(A.i, 1);
@@ -2457,7 +2457,7 @@
         if ((b = t.closest('[data-ver-foto]'))) { var fv = T.fila('FOTOS', b.getAttribute('data-ver-foto')); if (fv) verFoto(fv); return; }
         if ((b = t.closest('[data-noella]'))) {
           var fn = T.fila('FOTOS', b.getAttribute('data-noella'));
-          if (fn) desvincular(fn).then(function () { if (ctx.abierta()) ctx.aviso('Foto sin vincular: se asigna desde el Resumen.'); }, function () {});
+          if (fn) desvincular(fn).then(function () { if (ctx.abierta()) ctx.aviso('Foto sin vincular: se asigna desde el Resumen.'); }, function () { /* ya avisa la capa de tablas */ });
           // La ficha se repinta en su sitio (las miniaturas salen de la memoria).
           var cj = b.closest('#gs-fotosj');
           if (cj && vent) { cj.innerHTML = bloqueFotos(vent.getAttribute('data-jug')); pintarFotos(cj); }
@@ -2485,7 +2485,7 @@
         if ((b = t.closest('[data-pospone]'))) {
           var pc = b.closest('.gs-tarjeta'), pn2 = b.closest('.gs-posp'), hs = hastaDe(pn2), rg = pc.getAttribute('data-reg');
           if (!/^\d{4}-\d{2}-\d{2}$/.test(hs) || hs <= hoy()) { var er = pc.querySelector('.gs-tj-err'); er.textContent = 'Elige una fecha a partir de mañana.'; er.hidden = false; return; }
-          posponer(rg, pc.getAttribute('data-av'), pc.getAttribute('data-t'), hs, pn2.querySelector('[data-porque]').value.trim()).then(function () {}, function () {});
+          posponer(rg, pc.getAttribute('data-av'), pc.getAttribute('data-t'), hs, pn2.querySelector('[data-porque]').value.trim()).then(function () {}, function () { /* ya avisa la capa de tablas */ });
           ctx.aviso('Pospuesto hasta el ' + fechaCorta(hs) + '.');
           if (vent && vent.contains(pc)) {
             var cn = pc.parentNode; pc.remove();
@@ -2497,7 +2497,7 @@
         if ((b = t.closest('[data-ya]'))) {
           var rg2 = b.getAttribute('data-reg'), it2 = b.closest('.gs-resu-i');
           if (it2) it2.innerHTML = '<span>' + texto(it2.textContent.replace(/Volver a avisar ya$/, '')) + '</span><span class="gs-opc">Vuelve a avisar</span>';
-          avisarYa(rg2, b.getAttribute('data-ya')).then(function () { if (ctx.abierta()) ctx.aviso('Vuelve a avisar.'); }, function () {});
+          avisarYa(rg2, b.getAttribute('data-ya')).then(function () { if (ctx.abierta()) ctx.aviso('Vuelve a avisar.'); }, function () { /* ya avisa la capa de tablas */ });
           return;
         }
         if ((b = t.closest('[data-bueno]'))) {
@@ -2519,7 +2519,7 @@
         }
         if ((b = t.closest('[data-volver]'))) {
           var rv = T.fila('REVISIONES', b.getAttribute('data-volver')), it = b.closest('.gs-resu-i');
-          if (rv) T.actualizar('REVISIONES', rv.ID, { RESUELTO: false }).then(function () { if (ctx.abierta()) ctx.aviso('Vuelve a avisar.'); }, function () {});
+          if (rv) T.actualizar('REVISIONES', rv.ID, { RESUELTO: false }).then(function () { if (ctx.abierta()) ctx.aviso('Vuelve a avisar.'); }, function () { /* ya avisa la capa de tablas */ });
           if (it) it.innerHTML = '<span>' + texto(rv ? rv.MOTIVO : '') + '</span><span class="gs-opc">Vuelve a avisar</span>';
           return;
         }
@@ -2626,7 +2626,7 @@
       leerSinEquipo();
       T.leer(tablas, { local: true }).then(function () {
         S.leido = true; pintar();
-        T.refrescar(tablas).then(function () { S.hora = ahora(); ponerHora(); repartir(); }, function () {});
+        T.refrescar(tablas).then(function () { S.hora = ahora(); ponerHora(); repartir(); }, function () { /* ya se pondrá al día en la siguiente */ });
       }, function (e) {
         main.innerHTML = '<div class="gs-error" role="alert">No se han podido leer los equipos.</div><p class="gs-nota">' + texto(String(e.message).replace(/^\w+:\s*/, '')) + ' Pulsa ↻ o vuelve a abrir la sección.</p>';
       });

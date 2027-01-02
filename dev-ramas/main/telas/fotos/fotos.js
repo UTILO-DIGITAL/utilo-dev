@@ -436,7 +436,7 @@
         flujo = s; video.srcObject = s;
         var listo = function () { P.$('[data-foto]').disabled = false; medir(); };
         if (video.readyState >= 2) listo(); else video.addEventListener('loadeddata', listo, { once: true });
-        var pl = video.play(); if (pl && pl.catch) pl.catch(function () {});
+        var pl = video.play(); if (pl && pl.catch) pl.catch(function () { /* el navegador no lo arranca solo: queda el botón */ });
       }, function () { msg('No se puede abrir la cámara: dale permiso en los ajustes del móvil o elige una foto de la galería.'); });
     } else msg('Aquí no se puede abrir la cámara: elige una foto de la galería.');
 

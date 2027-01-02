@@ -550,7 +550,7 @@
       }
       var DESHACER = null, RELOJ = null, D = null; // D: el diseño que se está cambiando (T1118)
       function leerLocal(k) { try { return localStorage.getItem(CLAVE + '_' + k) || ''; } catch (e) { return ''; } }
-      function guardarLocal(k, v) { try { localStorage.setItem(CLAVE + '_' + k, v); } catch (e) {} }
+      function guardarLocal(k, v) { try { localStorage.setItem(CLAVE + '_' + k, v); } catch (e) { /* el navegador no deja guardar: solo no se recuerda */ } }
 
       el.classList.add('aj5', 'cm6');
       el.innerHTML = (SOCIO ? '<div class="aj5-barra cm6-barra"><div class="u-pestanas" role="tablist">' + PESTANAS.map(function (p) { return '<button type="button" role="tab" data-tab="' + p[0] + '">' + p[1] + '</button>'; }).join('') + '</div>' +
@@ -807,7 +807,7 @@
       }
       function copiar(t) {
         var ok = function () { ctx.aviso('Copiado'); };
-        try { if (navigator.clipboard) { navigator.clipboard.writeText(t).then(ok, function () { ctx.aviso('No se ha podido copiar: selecciónalo a mano'); }); return; } } catch (e) {}
+        try { if (navigator.clipboard) { navigator.clipboard.writeText(t).then(ok, function () { ctx.aviso('No se ha podido copiar: selecciónalo a mano'); }); return; } } catch (e) { /* sin portapapeles: sigue a copiar a mano */ }
         ctx.aviso('Selecciónalo y cópialo a mano');
       }
 
@@ -1603,7 +1603,7 @@
         if (ev.target.id !== 'cm-busca') return;
         S.busca = ev.target.value;
         var pos = ev.target.selectionStart; pintar();
-        var b = $('cm-busca'); if (b) { b.focus(); try { b.setSelectionRange(pos, pos); } catch (x) {} }
+        var b = $('cm-busca'); if (b) { b.focus(); try { b.setSelectionRange(pos, pos); } catch (x) { /* ese campo no lo admite: solo es comodidad */ } }
       });
       el.addEventListener('change', function (ev) {
         var id = ev.target.id, fk = ev.target.getAttribute && ev.target.getAttribute('data-filtro');

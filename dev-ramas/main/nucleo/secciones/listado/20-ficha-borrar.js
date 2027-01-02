@@ -107,7 +107,7 @@
           var p = filaNueva ? Promise.resolve(yaCreado ? T.actualizar(tNueva, yaCreado, sinId) : T.crear(tNueva, filaNueva, op)).then(function () {
             yaCreado = creados[a.tabla] = filaNueva.ID;
             return Promise.resolve(T.crear(a.tabla, cambios, op)).then(null, function (e) {
-              return Promise.resolve(T.borrar(tNueva, yaCreado, { callado: true })).then(function () { yaCreado = ''; delete creados[a.tabla]; }, function () {}).then(function () { throw e; });
+              return Promise.resolve(T.borrar(tNueva, yaCreado, { callado: true })).then(function () { yaCreado = ''; delete creados[a.tabla]; }, function () { /* se usa ese al volver a probar */ }).then(function () { throw e; });
             });
           }) : nueva ? T.crear(a.tabla, cambios, op) : T.actualizar(a.tabla, id, cambios);
           Promise.resolve(p).then(function (out) {
