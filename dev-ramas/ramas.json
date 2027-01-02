@@ -5924,9 +5924,9 @@
  },
  "bases": {
   "konamigas": {
-   "rama": "T1252-misma-camiseta",
-   "commit": "0f964b98",
-   "fecha": "2027-01-02T10:46:23.355Z",
+   "rama": "T1205-repaso-seguridad",
+   "commit": "af371479",
+   "fecha": "2027-01-02T14:59:54.318Z",
    "migraciones": [
     "20261105150000_latido.sql",
     "20261105170000_acceso.sql",
@@ -6128,7 +6128,8 @@
     "20270101233000_inscripciones_de_una_liga.sql",
     "20270102003000_goles_no_presentados.sql",
     "20270102140000_peticiones_y_quien_va.sql",
-    "20270102150000_misma_camiseta.sql"
+    "20270102150000_misma_camiseta.sql",
+    "20270102160000_pase_sin_mirar.sql"
    ]
   },
   "utilo": {
