@@ -4,10 +4,10 @@
    "tarea": "",
    "titulo": "Lo fusionado (aún no publicado)",
    "pr": null,
-   "commit": "83feaf13",
-   "ultimo": "Merge pull request #916 from UTILO-DIGITAL/T1255-in05-ficha-que-sube",
+   "commit": "a2d16138",
+   "ultimo": "Merge pull request #917 from UTILO-DIGITAL/T1205-repaso-seguridad",
    "quien": "",
-   "fecha": "2027-01-02T15:09:03.832Z",
+   "fecha": "2027-01-02T15:46:28.970Z",
    "toca": [],
    "comun": false,
    "paginas": [
@@ -712,7 +712,8 @@
      "20270101233000_inscripciones_de_una_liga.sql",
      "20270102003000_goles_no_presentados.sql",
      "20270102140000_peticiones_y_quien_va.sql",
-     "20270102150000_misma_camiseta.sql"
+     "20270102150000_misma_camiseta.sql",
+     "20270102160000_pase_sin_mirar.sql"
     ],
     "telas": [
      "20261105150000_latido.sql",
