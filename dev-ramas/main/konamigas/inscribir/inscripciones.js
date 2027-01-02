@@ -1785,7 +1785,7 @@
           });
         return;
       }
-      d.innerHTML = plantilla(x) + '<div class="ins-cam-fila"><figure class="ins-cam" id="ins-cam">' + dibujoCamiseta(x.color, '') + '<figcaption><span>' +
+      d.innerHTML = plantilla(x) + '<div class="ins-cam-fila"><figure class="ins-cam" id="ins-cam">' + dibujoCamiseta(x.color, '', x.diseno) + '<figcaption><span>' +
         esc(x.color ? (x.color.nombre || t('jugadora.tuColor')) : t('jugadora.sinColor')) + '</span><b id="ins-cam-num">' + esc(t('jugadora.camElige')) + '</b><span id="ins-cam-talla">' +
         esc(t('jugadora.camTallaSin')) + '</span></figcaption></figure><div class="ins-cam-elige">' +
         grupo('COMBINACION', t('jugadora.dorsal'), '<div class="ins-opciones">' + x.libres.map(function (l) {
@@ -1827,7 +1827,7 @@
       var cam = document.getElementById('ins-cam'), ie = marcadas(f, 'ID_INSCRIPCION_EQUIPO')[0] || '', x = dorsales[ie];
       if (!cam || !x) return;
       var v = lo(), d = /^\d{1,2}$/.test(v.DORSAL) ? String(Number(v.DORSAL)) : '';
-      cam.querySelector('svg').outerHTML = dibujoCamiseta(x.color, d);
+      cam.querySelector('svg').outerHTML = dibujoCamiseta(x.color, d, x.diseno);
       // T0872 · Al lado (en el móvil) o debajo (en el ordenador), lo elegido en palabras.
       document.getElementById('ins-cam-num').textContent = d ? t('jugadora.camDorsal', { D: d }) : t('jugadora.camElige');
       document.getElementById('ins-cam-talla').textContent = v.TALLA ? t('jugadora.tallaEt', { T: v.TALLA }) : t('jugadora.camTallaSin');
@@ -2006,7 +2006,7 @@
       (r.vuelve ? '<p>' + esc(t('jugadora.guardada')) + '</p>' : '') +
       (v.EXTRA ? '<p class="ins-aviso-ambar">' + esc(t('jugadora.suplementoHecho')) + '</p>' : '') +
       (r.sinEquipo ? '<p class="ins-ayuda">' + esc(t('banco.siEncuentras')) + ' <a href="?f=banco&t=salir" data-ir="f=banco&t=salir">' + esc(t('banco.salir')) + '</a></p>' : '') +
-      (!r.sinEquipo && x ? '<figure class="ins-cam ins-cam-grande">' + dibujoCamiseta(x.color, String(Number(v.DORSAL))) + '<figcaption>' + esc(t('jugadora.tuCamiseta', { D: v.DORSAL, T: v.TALLA })) + '</figcaption></figure>' : '') +
+      (!r.sinEquipo && x ? '<figure class="ins-cam ins-cam-grande">' + dibujoCamiseta(x.color, String(Number(v.DORSAL)), x.diseno) + '<figcaption>' + esc(t('jugadora.tuCamiseta', { D: v.DORSAL, T: v.TALLA })) + '</figcaption></figure>' : '') +
       '</div><div class="ins-estrecho">' +
       (!r.sinEquipo ? '<div class="ins-bloque"><h3>' + esc(t('jugadora.ahora')) + '</h3><ul>' + t('jugadora.ahoraTexto').map(function (y) { return '<li>' + esc(y) + '</li>'; }).join('') + '</ul></div>' +
         '<div class="ins-aviso"><p><b>' + esc(t('jugadora.compartir')) + '</b></p>' + compartir(url, t('jugadora.mensaje', { EQUIPO: r.equipo, URL: url })) + '</div>' : '') +
@@ -2259,41 +2259,12 @@
     window.scrollTo(0, 0);
   }
 
-  /**
-   * T0872 · La camiseta por detrás, como las de verdad (fotos de Javi): lisa, de manga corta y cuello redondo, con el color del
-   * equipo (sin color, en gris), el K. pequeño bajo el cuello y el dorsal con las cifras de Konamigas (web/konamigas/dorsales/,
-   * cada una con su K. hueco, que deja ver el color). El número, en blanco, o en azul marino si la camiseta es clara. Plana:
-   * los pliegues y costuras son sombras y líneas del mismo color, sin degradados. Sin dorsal (o con uno que no es un número),
-   * solo la camiseta.
-   */
-  var CIFRAS = [163, 107, 166, 165, 178, 166, 163, 155, 165, 163], CIFRA_ALTO = 354, DORSALES = AQUI + '../dorsales/', nCamiseta = 0;
-  function dibujoCamiseta(color, dorsal) {
-    var hex = color && /^#[0-9A-Fa-f]{6}$/.test(color.hex) ? color.hex : '#D5DAE6';
-    var rgb = [1, 3, 5].map(function (i) { return parseInt(hex.slice(i, i + 2), 16); }), claro = (rgb[0] * 299 + rgb[1] * 587 + rgb[2] * 114) / 1000 > 150;
-    var tinta = claro ? '#020252' : '#FFFFFF', f = claro ? 0.22 : 0.32, sombra = claro ? 0.07 : 0.12;
-    var linea = '#' + rgb.map(function (v) { return ('0' + Math.round(v * (1 - f)).toString(16)).slice(-2); }).join('');
-    var d = /^\d{1,2}$/.test(String(dorsal == null ? '' : dorsal).trim()) ? String(Number(String(dorsal).trim())) : '';
-    var cuerpo = 'M92 20 C104 28 136 28 148 20 L186 33 C200 40 214 64 228 92 L198 110 L180 88 C182 132 183 200 183 246 C150 251 90 251 57 246 C57 200 58 132 60 88 L42 110 L12 92 C26 64 40 40 54 33 Z';
-    var h = '<svg viewBox="0 0 240 262" role="img" aria-label="' + esc([color && color.nombre, d].filter(Boolean).join(' ')) + '">' +
-      '<path d="' + cuerpo + '" fill="' + hex + '" stroke="' + linea + '" stroke-width="1.6" stroke-linejoin="round"/>' +
-      '<path d="M60 88 C58 140 58 200 57 246 L72 247 C70 196 70 140 72 96 Z" fill="#000" opacity="' + sombra + '"/>' +
-      '<path d="M180 88 C182 140 182 200 183 246 L168 247 C170 196 170 140 168 96 Z" fill="#000" opacity="' + (sombra * 0.7) + '"/>' +
-      '<path d="M54 33 C58 52 60 70 60 88 M186 33 C182 52 180 70 180 88" fill="none" stroke="' + linea + '" stroke-width="1.2" opacity=".8"/>' +
-      '<path d="M18 85 L47 102 M222 85 L193 102" stroke="' + linea + '" stroke-width="1.2" opacity=".7"/>' +
-      '<path d="M57 239 C90 244 150 244 183 239" fill="none" stroke="' + linea + '" stroke-width="1.2" stroke-dasharray="3 2.5" opacity=".7"/>' +
-      '<path d="M92 20 C104 28 136 28 148 20 L148 25 C136 33 104 33 92 25 Z" fill="' + linea + '" opacity=".55"/>' +
-      '<g transform="translate(115 40) scale(' + (10 / 750.51) + ')" fill="' + tinta + '"><path d="M394.79,841.75H0V.26l309.79-.26-94.53,343.27L437.27.37h313.24s-290.79,364.93-388.25,530.28c-97.46,165.35,32.54,311.1,32.54,311.1Z"/><circle cx="571.79" cy="664" r="178"/></g>';
-    if (d) {
-      // Cada cifra es una imagen (blanco sobre negro) que hace de máscara: se pinta lo blanco, con la tinta; el contraste alto deja
-      // fuera lo gris de los bordes.
-      var alto = 100, arriba = 98, hueco = 5, anchos = d.split('').map(function (c) { return CIFRAS[c] * alto / CIFRA_ALTO; });
-      var x = 120 - (anchos.reduce(function (a, b) { return a + b; }, 0) + hueco * (anchos.length - 1)) / 2, id = 'ins-dorsal-' + (++nCamiseta), m = '';
-      d.split('').forEach(function (c, i) { m += '<image href="' + esc(DORSALES + c + '.png') + '" x="' + x.toFixed(1) + '" y="' + arriba + '" width="' + anchos[i].toFixed(1) + '" height="' + alto + '"/>'; x += anchos[i] + hueco; });
-      h += '<filter id="' + id + 'f" color-interpolation-filters="sRGB"><feComponentTransfer><feFuncR type="linear" slope="4" intercept="-2"/><feFuncG type="linear" slope="4" intercept="-2"/><feFuncB type="linear" slope="4" intercept="-2"/></feComponentTransfer></filter>' +
-        '<mask id="' + id + '" maskUnits="userSpaceOnUse" x="0" y="0" width="240" height="262"><g filter="url(#' + id + 'f)">' + m + '</g></mask>' +
-        '<rect width="240" height="262" fill="' + tinta + '" mask="url(#' + id + ')"/>';
-    }
-    return h + '</svg>';
+  /** T0872, T1252 · La camiseta que va a llevar, por detrás: la de siempre (../camiseta.js), con el diseño de su competición (como lo da
+   *  la base) y su dorsal. Sin color, en gris; sin dorsal (o con uno que no es un número), solo la camiseta. */
+  function dibujoCamiseta(color, dorsal, diseno) {
+    var K = window.KN_CAMISETA, d = /^\d{1,2}$/.test(String(dorsal == null ? '' : dorsal).trim()) ? String(Number(dorsal)) : null;
+    return K.svg({ hex: K.color(color && color.hex) || '#D5DAE6', tinta: color && color.estampado, diseno: K.leer(diseno), lado: 'e', dorsal: d })
+      .replace('aria-hidden="true"', 'role="img" aria-label="' + esc([color && color.nombre, d].filter(Boolean).join(' ')) + '"');
   }
 
   /**
@@ -2337,7 +2308,7 @@
     var d = document.getElementById('ins-color'), r = colorDe;
     if (!d || !r) return;
     var h = '<p class="ins-color-eq"><b>' + esc(r.equipo) + '</b>' + pequenas([opcionTxt(r.liga)]) + '</p>';
-    if (r.mio) h += '<figure class="ins-cam ins-color-mio">' + dibujoCamiseta(r.mio, ' ') + '<figcaption>' + esc(t('color.vuestro', { C: r.mio.nombre })) + '</figcaption></figure>' +
+    if (r.mio) h += '<figure class="ins-cam ins-color-mio">' + dibujoCamiseta(r.mio, ' ', r.diseno) + '<figcaption>' + esc(t('color.vuestro', { C: r.mio.nombre })) + '</figcaption></figure>' +
       '<p class="ins-ayuda">' + esc(t(r.fijo ? 'color.fijo' : 'color.cambiar')) + '</p>';
     if (hecho) h += '<p class="ins-aviso ins-color-hecho" role="status">' + esc(hecho) + '</p>';
     if (error) h += '<p class="ins-error" role="alert">' + esc(error) + '</p>';
@@ -2346,7 +2317,7 @@
     else if (!r.fijo) h += '<p>' + esc(t('color.elige')) + '</p><div class="ins-colores">' + r.colores.map(function (c) {
         var mio = r.mio && r.mio.id === c.id, cogido = !!c.de && !mio;
         return '<button type="button" class="ins-color' + (mio ? ' mio' : '') + '" data-color="' + esc(c.id) + '" data-nombre="' + esc(c.nombre) + '"' + (cogido || mio || eligiendo ? ' disabled' : '') + '>' +
-          '<span class="ins-color-cam">' + dibujoCamiseta(c, ' ') + '</span><b>' + esc(c.nombre) + '</b><small>' + esc(mio ? t('color.vuestroCorto') : cogido ? t('color.cogido', { E: c.de }) : t('color.libre')) + '</small></button>';
+          '<span class="ins-color-cam">' + dibujoCamiseta(c, ' ', r.diseno) + '</span><b>' + esc(c.nombre) + '</b><small>' + esc(mio ? t('color.vuestroCorto') : cogido ? t('color.cogido', { E: c.de }) : t('color.libre')) + '</small></button>';
       }).join('') + '</div><p><button type="button" class="ins-boton secundario" data-color-ver>' + esc(t('color.actualizar')) + '</button></p>';
     d.innerHTML = h;
   }

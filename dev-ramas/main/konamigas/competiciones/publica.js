@@ -12,7 +12,7 @@
  */
 (function () {
   'use strict';
-  var TABLAS = ['TEMPORADAS', 'COMPETICIONES', 'LIGAS', 'PARTIDOS', 'GOLES', 'CAMPOS', 'INSTALACIONES', 'EQUIPOS_INSCRITOS', 'COLORES', 'CLASIFICACION', 'GOLEADORAS', 'LIGAS_RESUMEN', 'KOPA_CONJUNTA'];
+  var TABLAS = ['TEMPORADAS', 'COMPETICIONES', 'LIGAS', 'PARTIDOS', 'GOLES', 'CAMPOS', 'INSTALACIONES', 'EQUIPOS_INSCRITOS', 'COLORES', 'DISENOS_PUBLICOS', 'CLASIFICACION', 'GOLEADORAS', 'LIGAS_RESUMEN', 'KOPA_CONJUNTA'];
   var D = window.KN_DATOS, TELA = window.KN_TELA, CAB = window.KN_CABECERA, MIO = window.KN_MIO, JU = window.KN_JUGADORA, IR = window.DIRECCIONES || {}, K = window.KANBAN || {};
   var idioma = CAB ? CAB.idioma() : 'es', L = window.KN_TEXTOS[idioma], di = D.di;
   var M = null, m = null, T = null, calc = null;
@@ -81,7 +81,7 @@
   /* ---------- piezas ---------- */
 
   function color(id) { return TELA.color(M.hex(id)); }
-  function mini(id) { return TELA.mini({ hex: M.hex(id), tinta: M.tinta(id) }); }
+  function mini(id) { return TELA.mini({ hex: M.hex(id), tinta: M.tinta(id), diseno: M.diseno(id) }); }
   var ICO = { gua: '<path d="M6 3h12v18l-6-5-6 5z"/>', sil: '<circle cx="9" cy="14" r="6"/><path d="M9 8h12v4h-6M9 5V2"/>', atras: '<path d="M15 5l-7 7 7 7"/>', sig: '<path d="M9 5l7 7-7 7"/>', comp: '<path d="M12 15V3M8 7l4-4 4 4M5 12v8h14v-8"/>', cal: '<path d="M4 6h16v14H4zM4 10h16M8 3v4M16 3v4"/>', x: '<path d="M6 6l12 12M18 6L6 18"/>',
     ir: '<path d="M12 21s7-6 7-11a7 7 0 0 0-14 0c0 5 7 11 7 11z"/><circle cx="12" cy="10" r="2.5"/>',
     lupa: '<circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/>', filtro: '<path d="M4 7h16M7 12h10M10 17h4"/>', baja: '<path d="M5 9l7 7 7-7"/>', wa: '<path d="M4 20l1.3-4A8 8 0 1 1 8 18.8z"/>', enl: '<path d="M10 14a4 4 0 0 0 6 0l3-3a4 4 0 0 0-6-6l-1 1M14 10a4 4 0 0 0-6 0l-3 3a4 4 0 0 0 6 6l1-1"/>' };
@@ -91,7 +91,7 @@
     var de = M.deQuien(id), t = M.nombre(id).split(' '), u = t.pop();
     return (t.length ? esc(t.join(' ')) + ' ' : '') + '<span class="ult">' + esc(u) + ico('sig', 'p') + '</span>' + (de ? '<small>' + esc(de) + '</small>' : '');
   }
-  function camiseta(id, dorsal, corte, capitana) { return TELA.camiseta({ hex: M.hex(id), tinta: M.tinta(id), dorsal: dorsal, corte: corte, capitana: capitana }); }
+  function camiseta(id, dorsal, capitana) { return TELA.camiseta({ hex: M.hex(id), tinta: M.tinta(id), diseno: M.diseno(id), dorsal: dorsal, capitana: capitana }); }
   /** El nombre y, de una selección de la Kopa, su equipo debajo. */
   function nombre(id, extra) { var de = M.deQuien(id); return esc(M.nombre(id)) + (de ? '<small>' + esc(de) + '</small>' : '') + (extra || ''); }
   function panel(h, x, s, c) {
@@ -506,7 +506,7 @@
     R = { js: js, id: id, k: -1, ini: k < 0 ? Math.floor(js.length / 2) : k, goles: M.golesDe(id) };
     var quien = function (j) { return esc((M.nombreJugadora(j.ID) || '') + ', ' + (j.DORSAL ? di(L.dorsal, { N: j.DORSAL }) : L.sinDorsal) + (j.CAPITANA ? ', ' + L.yo.capitana : '')); };
     return '<section class="panel perch" id="plantilla"><div class="tit"><h2>' + esc(L.plantilla) + '</h2><small>' + esc(di(L.nJug, { N: js.length })) + '</small></div><div class="pdos"><div class="rk"><div class="rack" tabindex="0" role="group" aria-label="' + esc(L.camisetas) + '"><div class="barra"></div>' +
-      js.map(function (j, n) { return '<button type="button" class="perc" tabindex="-1" data-k="' + n + '" aria-label="' + quien(j) + '"><span>' + GANCHO + camiseta(id, j.DORSAL, 'entera', j.CAPITANA) + '</span></button>'; }).join('') +
+      js.map(function (j, n) { return '<button type="button" class="perc" tabindex="-1" data-k="' + n + '" aria-label="' + quien(j) + '"><span>' + GANCHO + camiseta(id, j.DORSAL, j.CAPITANA) + '</span></button>'; }).join('') +
       '</div><button type="button" class="fle iz" data-mueve="-1" aria-label="' + esc(L.anterior) + '">‹</button><button type="button" class="fle de" data-mueve="1" aria-label="' + esc(L.siguiente) + '">›</button></div><div class="fj" aria-live="polite"></div></div>' +
       '<div class="dors">' + js.map(function (j, n) { return '<button type="button" data-k="' + n + '" aria-label="' + quien(j) + '">' + esc(j.DORSAL || '–') + '</button>'; }).join('') + '</div></section>';
   }
@@ -684,7 +684,7 @@
     var d = $('.duelo');
     if (!d) return;
     var tope = parseFloat(getComputedStyle(d).top) || 0, cams = d.querySelectorAll('.cam'), noms = d.querySelectorAll('.due > b'), h = d.querySelector('.cuan b'), pi = d.querySelector('.cuan span');
-    var H = d.offsetHeight, A = cams[0].parentNode.clientWidth * 316 / 560 + 2, E = A > 100 ? 0.27 : 0.36, N = 0.88;
+    var H = d.offsetHeight, A = parseFloat(getComputedStyle(cams[0]).height), E = A > 150 ? 0.2 : 0.22, N = 0.88;
     var fin = A * E + 5 + Math.max(noms[0].offsetHeight, noms[1].offsetHeight) * N + 8, t = Math.max(0, Math.min(1, (tope - d.previousElementSibling.getBoundingClientRect().bottom) / (H - fin)));
     var de = function (a, b) { return a + (b - a) * t; }, k = h.offsetHeight;
     d.style.clipPath = t ? 'inset(0 0 ' + (H - fin) * t + 'px 0)' : '';

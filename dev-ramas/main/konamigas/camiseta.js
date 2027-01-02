@@ -1,5 +1,8 @@
 /*
- * El dibujo de la camiseta de Konamigas · T1118 · lo usan Equipos (konamigas/secciones/equipos.js) y Camisetas (equipaciones.js)
+ * La camiseta de Konamigas · T1118, T1252 · el único dibujo que hay: la plataforma, la web pública, las historias y la inscripción
+ *
+ * La silueta, el color de cada equipo con la tela encima (luces y pliegues: competiciones/tela-f.webp y tela-e.webp) y lo impreso
+ * del diseño de su competición. En una lista (mini), lisa. No se hace otro dibujo: quien quiera una camiseta, la pide aquí.
  *
  * Un equipo sale con la camiseta por delante y una jugadora con la suya por detrás, con su dorsal. El diseño (qué va en cada
  * sitio, los sponsors o las imágenes adjuntas) es del modelo que lleva su competición (MODELOS.DISENO, de Camisetas › Diseños)
@@ -7,9 +10,11 @@
  *
  *   KN_CAMISETA.dibujo({ hex, tinta, diseno, lado: 'f' | 'e', dorsal, mini })   el SVG, como texto. mini: para una lista.
  *     capitana: con el brazalete en la manga (T1215).
+ *   KN_CAMISETA.svg(lo mismo, clase)   el SVG, sin la caja .kc (la web pública: competiciones/tela.js).
+ *   KN_CAMISETA.partes(lo mismo)       sus piezas, para pintarla en un canvas (las historias).
  *   KN_CAMISETA.muestras(sponsor, colores)  su logo en una camiseta clara y en una oscura (T1213).
  *   KN_CAMISETA.leer(texto)            el diseño de MODELOS.DISENO, limpio; vacío o roto, el de Konamigas sin sponsors.
- *   KN_CAMISETA.porCompeticion(filas)  de CAMISETAS_DISENOS: { ID de competición: diseño }.
+ *   KN_CAMISETA.porCompeticion(filas)  de CAMISETAS_DISENOS o DISENOS_PUBLICOS: { ID de competición: diseño }.
  *   KN_CAMISETA.porModelo(filas)       lo mismo por modelo (con ID y DISENO: vale también MODELOS).
  *
  * El diseño: { modo: 'montar' | 'adjuntar', f: { alto, centro, bajo, manga }, e: { cuello, debajo, dorsal }, sp: [{ n, i }],
@@ -34,8 +39,11 @@
     [163, 'M72.7 4.5 90.5 4.2 108.5 7.3 121.5 12.2 134.5 20.2 144.8 30.5 149.7 37.5 152.9 43.5 157.8 57.5 159.8 72.5 159.8 283.5 157.8 298.5 153.7 310.5 148.9 319.5 141.5 328.9 132.5 336.7 124.5 341.7 112.5 346.7 100.5 349.7 89.5 351.0 72.5 350.8 60.5 348.9 52.5 346.7 38.5 340.5 27.5 332.7 18.2 322.5 11.3 310.5 7.3 298.5 5.2 283.5 5.2 242.5 7.5 241.8 65.5 241.8 66.0 242.5 66.0 281.5 67.2 286.5 69.5 290.2 73.5 293.7 76.5 294.9 81.5 295.9 88.5 294.9 91.5 293.8 95.3 290.5 97.9 286.5 98.8 283.5 99.2 200.5 100.3 195.5 99.5 195.0 95.5 195.4 93.6 201.5 89.5 205.9 81.5 211.8 75.5 214.7 69.5 216.8 58.5 218.8 47.5 218.9 40.5 217.7 33.5 215.6 27.5 212.8 20.5 207.9 15.2 202.5 11.0 196.5 7.1 188.5 4.2 177.5 3.6 171.5 3.2 75.5 5.2 58.5 9.1 46.5 13.1 38.5 17.1 32.5 24.5 24.3 33.5 17.2 42.5 12.2 52.5 8.3 65.5 5.2ZM81.5 59.5 75.5 60.2 71.5 62.0 68.5 64.3 65.2 69.5 64.0 74.5 64.3 150.5 66.1 155.5 69.5 159.8 74.5 162.8 79.5 164.0 84.5 163.9 88.5 162.9 93.5 159.9 95.8 157.5 98.0 153.5 99.2 146.5 98.8 72.5 97.0 67.5 93.5 63.3 87.5 60.1ZM70.5 312.5 70.9 336.5 81.5 336.5 80.0 332.5 80.5 328.5 84.2 322.5 92.0 312.5 83.5 312.1 77.5 321.2 77.1 320.5 79.2 312.5 78.5 312.0ZM86.5 326.5 83.2 328.5 82.1 331.5 84.2 335.5 87.5 336.7 90.5 335.6 91.5 334.5 92.4 330.5 90.5 327.4 87.5 326.2Z']
   ];
   var LOGO = '<path d="M394.79,841.75H0V.26l309.79-.26-94.53,343.27L437.27.37h313.24s-290.79,364.93-388.25,530.28c-97.46,165.35,32.54,311.1,32.54,311.1Z"/><circle cx="571.79" cy="664" r="178"/>';
-  var RESTO = ' L186 33 C200 40 214 64 228 92 L198 110 L180 88 C182 132 183 200 183 246 C150 251 90 251 57 246 C57 200 58 132 60 88 L42 110 L12 92 C26 64 40 40 54 33 Z';
-  var CUERPO = { f: 'M92 20 C98 45 142 45 148 20' + RESTO, e: 'M92 20 C104 28 136 28 148 20' + RESTO };
+  // T1252 · La silueta, en 560 (la de la tela de la web); lo impreso se coloca en 240 y entra con AJUSTE.
+  var CUERPO = 'M204 40C222 80 338 80 356 40C398 48 438 58 466 84C500 124 530 196 552 262C528 284 488 302 456 308C448 286 440 268 432 250C434 330 435 430 438 524C340 536 220 536 122 524C125 430 126 330 128 250C120 268 112 286 104 308C72 302 32 284 8 262C30 196 60 124 94 84C122 58 162 48 204 40Z';
+  var CUELLO = 'M204 40C240 54 320 54 356 40C338 80 222 80 204 40Z';
+  var CAJA = [0, 24, 560, 516], AJUSTE = [0, -6, 2.3333];
+  var SRC = (typeof document !== 'undefined' && document.currentScript && document.currentScript.src) || '', TELAS = SRC.replace(/[^/]*$/, '') + 'competiciones/tela-', V = (/[?&]v=[^&]+/.exec(SRC) || [''])[0].replace('&', '?');
   var TAM = { S: 0.72, M: 1, L: 1.4 };
   /** T1213 · El dorsal en cada tamaño: su alto (y con algo debajo), dónde empieza y su ancho máximo; en mini, para una lista.
    *  El Medio es el de siempre. Con dos cifras anchas (88) no cabe entero: se estrecha hasta el ancho máximo. */
@@ -56,7 +64,6 @@
   }
   function rgb(h) { return [1, 3, 5].map(function (i) { return parseInt(h.slice(i, i + 2), 16); }); }
   function luz(h) { var c = rgb(h); return c[0] * 0.299 + c[1] * 0.587 + c[2] * 0.114; }
-  function oscuro(h, f) { return '#' + rgb(h).map(function (v) { return Math.round(v * (1 - f)).toString(16).padStart(2, '0'); }).join(''); }
   /** La tinta de un color: su ESTAMPADO (un color o «Blanco», «Negro»); si no lo dice, la que se lee encima. */
   function tinta(hex, estampado) {
     var e = String(estampado || '').trim();
@@ -91,7 +98,7 @@
   function porModelo(filas) { var r = {}; (filas || []).forEach(function (m) { r[m.ID] = leer(m.DISENO); }); return r; }
   function porCompeticion(filas) {
     var r = {};
-    (filas || []).forEach(function (m) { var d = leer(m.DISENO); String(m.COMPETICIONES || '').split(',').filter(Boolean).forEach(function (c) { r[c.trim()] = d; }); });
+    (filas || []).forEach(function (m) { var d = leer(m.DISENO); String(m.COMPETICIONES === undefined ? m.ID : m.COMPETICIONES || '').split(',').filter(Boolean).forEach(function (c) { r[c.trim()] = d; }); });
     return r;
   }
 
@@ -99,56 +106,85 @@
   function piezas() {
     if (puesto || typeof document === 'undefined') return;
     try {
-      var s = document.createElement('div');
+      var s = document.createElement('div'), cuerpo = '<path d="' + CUERPO + '"/>', cuello = '<path d="' + CUELLO + '" stroke="none"/>';
       s.setAttribute('aria-hidden', 'true'); s.style.cssText = 'position:absolute;width:0;height:0;overflow:hidden';
       s.innerHTML = '<svg width="0" height="0"><defs>' + CIFRAS.map(function (c, i) { return '<path id="kc-' + i + '" fill-rule="evenodd" d="' + c[1] + '"/>'; }).join('') +
-        '<g id="kc-K">' + LOGO + '</g><path id="kc-f" d="' + CUERPO.f + '"/><path id="kc-e" d="' + CUERPO.e + '"/></defs></svg>';
+        '<g id="kc-K">' + LOGO + '</g><g id="kc-f">' + cuello + '<path d="' + CUELLO + '" fill="#000" stroke="none" opacity=".45"/>' + cuerpo + '</g><g id="kc-e">' + cuello + cuerpo + '</g></defs></svg>';
       document.body.appendChild(s); puesto = true;
     } catch (e) {}
   }
 
-  function foto(src, x, y, w, h, ti) {
-    var caja = ' href="' + esc(src) + '" x="' + (x - w / 2) + '" y="' + (y - h / 2) + '" width="' + w + '" height="' + h + '"/>';
-    if (!ti) return '<image' + caja;
-    var id = 'kc-t' + (++nf), c = rgb(ti).map(function (v) { return v / 255; });
-    return '<filter id="' + id + '" color-interpolation-filters="sRGB"><feColorMatrix values="0 0 0 0 ' + c[0] + ' 0 0 0 0 ' + c[1] + ' 0 0 0 0 ' + c[2] + ' 0 0 0 1 0"/></filter><image filter="url(#' + id + ')"' + caja;
-  }
+  /* ---------- lo impreso ---------- */
+  // Una lista de piezas, en el espacio de 240: de ella salen el SVG (dibujo) y el canvas de las historias (competiciones/tela.js).
+  //   { q: 'K', x, y, s }   { q: 'cifra', c, x, y, sx, sy }   { q: 'texto', t, x, y, n (tamaño), w, peso, fam }
+  //   { q: 'foto', src, x, y, w, h, tenida, nombre }   { q: 'raya' } (sin dorsal)   y, en la que va girada, giro: [grados, x, y]
+
+  function texto(t, x, y, n, w, peso, fam) { return { q: 'texto', t: t, x: x, y: y, n: n, w: w, peso: peso, fam: fam || 'Montserrat,sans-serif' }; }
+  function nombreDe(n, x, y, a) { var fs = Math.min(a / (n.length * 0.72), a * 0.3); return texto(n, x, y + fs * 0.36, fs, Math.min(a, n.length * fs * 0.72), 800); }
   /** Lo de un sitio, centrado en x, y; w, su ancho con el tamaño medio. */
-  function pieza(v, d, x, y, w, ti) {
+  function pieza(v, d, x, y, w) {
     var q = v[0], a = w * TAM[v[1]];
-    if (q === '') return '';
-    if (q === 'K') { var h = Math.min(a * 0.62, 46), s = h / 842; return '<use href="#kc-K" fill="' + ti + '" transform="translate(' + (x - 375 * s) + ' ' + (y - h / 2) + ') scale(' + s + ')"/>'; }
-    if (q === 'lema') {
-      return '<g fill="' + ti + '" text-anchor="middle"><text x="' + x + '" y="' + (y - 1) + '" font-family="Montserrat,sans-serif" font-weight="900" font-size="' + a * 0.15 + '" textLength="' + a + '" lengthAdjust="spacingAndGlyphs">COOL GIRLS</text>' +
-        '<text x="' + x + '" y="' + (y + a * 0.17) + '" font-family="\'Permanent Marker\',cursive" font-size="' + a * 0.15 + '" textLength="' + a + '" lengthAdjust="spacingAndGlyphs">PLAY FOOTBALL</text></g>';
-    }
+    if (q === '') return [];
+    if (q === 'K') { var h = Math.min(a * 0.62, 46), s = h / 842; return [{ q: 'K', x: x - 375 * s, y: y - h / 2, s: s }]; }
+    if (q === 'lema') return [texto('COOL GIRLS', x, y - 1, a * 0.15, a, 900), texto('PLAY FOOTBALL', x, y + a * 0.17, a * 0.15, a, 400, "'Permanent Marker',cursive")];
     var sp = d.sp[+q];
-    if (!sp) return '';
-    if (sp.i) return foto(sp.i, x, y, a, a * 0.5, ti);
-    if (!sp.n) return '';
-    var fs = Math.min(a / (sp.n.length * 0.72), a * 0.3);
-    return '<text x="' + x + '" y="' + (y + fs * 0.36) + '" text-anchor="middle" fill="' + ti + '" font-family="Montserrat,sans-serif" font-weight="800" font-size="' + fs + '" textLength="' + Math.min(a, sp.n.length * fs * 0.72) + '" lengthAdjust="spacingAndGlyphs">' + esc(sp.n) + '</text>';
+    if (!sp) return [];
+    if (sp.i) return [{ q: 'foto', src: sp.i, x: x - a / 2, y: y - a / 4, w: a, h: a / 2, tenida: true, nombre: sp.n && nombreDe(sp.n, x, y, a) }];
+    return sp.n ? [nombreDe(sp.n, x, y, a)] : [];
   }
-  function dorsal(t, d, mini, ti) {
+  function dorsal(t, d, mini) {
     var q = DORSAL[d.e.dorsal] || DORSAL.M, alto = mini ? q.mini.alto : d.modo !== 'adjuntar' && d.e.debajo[0] !== '' ? q.conDebajo : q.alto;
     var y = mini ? q.mini.y : q.y, max = mini ? q.mini.max : q.max, g = mini ? 4 : 6, s = alto / 354;
     var w = t.split('').reduce(function (n, c) { return n + CIFRAS[+c][0] * s; }, 0) + g * (t.length - 1), fx = w > max ? max / w : 1, x = 120 - w * fx / 2;
     return t.split('').map(function (c) {
-      var h = '<use href="#kc-' + c + '" fill="' + ti + '" transform="translate(' + x.toFixed(2) + ' ' + y + ') scale(' + (s * fx).toFixed(4) + ' ' + s.toFixed(4) + ')"/>';
+      var r = { q: 'cifra', c: +c, x: x, y: y, sx: s * fx, sy: s };
       x += (CIFRAS[+c][0] * s + g) * fx;
-      return h;
+      return r;
+    });
+  }
+  /** Todo lo de un lado. n: el dorsal ('' o uno que no vale, una raya; null, nada). mini: para una lista, más grande y sin lo pequeño. */
+  function impreso(d, l, n, mini) {
+    var adj = d.modo === 'adjuntar' && d.adj[l], z = mini ? 1.3 : 1, r = [];
+    var ancho = function (v) { return Math.min(74 * z, v[1] === 'L' ? 74 : 96); };
+    if (adj) r.push({ q: 'foto', src: adj, x: 64, y: 58, w: 112, h: 176, tenida: d.adj.tinta });
+    else if (l === 'f') {
+      r = r.concat(pieza(d.f.alto, d, 120, 72, 34 * z), pieza(d.f.centro, d, 120, 118, ancho(d.f.centro)), pieza(d.f.bajo, d, 120, 172, ancho(d.f.bajo)),
+        pieza(d.f.manga, d, 207, 80, 26).map(function (p) { p.giro = [-52, 207, 80]; return p; }));
+    } else if (!mini) r = r.concat(pieza(d.e.cuello, d, 120, 51, 18), pieza(d.e.debajo, d, 120, 214, 70));
+    if (l === 'e' && n !== null) {
+      var t = String(n === undefined ? '' : n).trim();
+      r = r.concat(/^\d{1,3}$/.test(t) ? dorsal(t, d, mini) : [{ q: 'raya' }]);
+    }
+    return r;
+  }
+  function foto(p, ti) {
+    var caja = ' href="' + esc(p.src) + '" x="' + p.x + '" y="' + p.y + '" width="' + p.w + '" height="' + p.h + '"/>';
+    if (!p.tenida) return '<image' + caja;
+    var id = 'kc-t' + (++nf), c = rgb(ti).map(function (v) { return v / 255; });
+    return '<filter id="' + id + '" color-interpolation-filters="sRGB"><feColorMatrix values="0 0 0 0 ' + c[0] + ' 0 0 0 0 ' + c[1] + ' 0 0 0 0 ' + c[2] + ' 0 0 0 1 0"/></filter><image filter="url(#' + id + ')"' + caja;
+  }
+  function enSvg(ps, ti) {
+    return ps.map(function (p) {
+      var h = p.q === 'K' ? '<use href="#kc-K" fill="' + ti + '" transform="translate(' + p.x + ' ' + p.y + ') scale(' + p.s + ')"/>'
+        : p.q === 'cifra' ? '<use href="#kc-' + p.c + '" fill="' + ti + '" transform="translate(' + p.x.toFixed(2) + ' ' + p.y + ') scale(' + p.sx.toFixed(4) + ' ' + p.sy.toFixed(4) + ')"/>'
+        : p.q === 'foto' ? foto(p, ti)
+        : p.q === 'raya' ? '<path d="M98 140h44" stroke="' + ti + '" stroke-width="11" stroke-dasharray="16 12"/>'
+        : '<text x="' + p.x + '" y="' + p.y + '" text-anchor="middle" fill="' + ti + '" font-family="' + p.fam + '" font-weight="' + p.peso + '" font-size="' + p.n + '" textLength="' + p.w + '" lengthAdjust="spacingAndGlyphs">' + esc(p.t) + '</text>';
+      return p.giro ? '<g transform="rotate(' + p.giro.join(' ') + ')">' + h + '</g>' : h;
     }).join('');
   }
 
-  /** T1215 · El brazalete, en su brazo izquierdo: por detrás se ve a la izquierda y por delante, a la derecha. Una cinta recta y
-   *  paralela al puño (12,92 a 42,110: 31 grados), entre el puño y la axila para que no le falte ninguna esquina; se recorta con
-   *  la manga, lleva su misma sombra y, encima, el contorno de la camiseta. La C es un trazo, no una letra: no depende de la fuente. */
-  function brazalete(l, ln, grosor) {
-    var id = 'kc-b' + (++nf), x = l === 'e', manga = 'M54 33 C40 40 26 64 12 92 L42 110 L60 88', giro = 'transform="translate(36 87.2) rotate(30.96)';
-    return '<clipPath id="' + id + '"><path d="' + manga + ' C60 70 58 52 54 33Z"/></clipPath><g class="kc-brazalete"' + (x ? '' : ' transform="translate(240 0) scale(-1 1)"') + '><g clip-path="url(#' + id + ')">' +
-      '<g ' + giro + '"><path d="M-40 -10.5h80v21h-80Z" fill="' + BRAZALETE[1] + '"/><path d="M-40 -7.8h80v15.6h-80Z" fill="' + BRAZALETE[0] + '"/></g><path d="M42 110 L60 88 L57 72 L36 106Z" fill="#000" opacity=".12"/></g>' +
-      '<path d="' + manga + '" fill="none" stroke="' + ln + '" stroke-width="' + grosor + '" stroke-linejoin="round"/>' +
-      '<path d="M3.6 -3 A4.3 4.3 0 1 0 3.6 3" fill="none" stroke="' + BRAZALETE[1] + '" stroke-width="3" ' + giro + (x ? '' : ' scale(-1 1)') + '"/></g>';
+  /* ---------- la camiseta ---------- */
+
+  /** T1215, T1238 · El brazalete, en su brazo izquierdo: por detrás se ve a la izquierda y por delante, a la derecha. Sigue la
+   *  curva del puño y va entero entre el puño y la axila; la tela se pinta encima. La C es un trazo, no una letra. */
+  var CINTA = 'M152 279L120 274.5C88 268.5 48 250.5 24 228.5L-4 201';
+  var MANGA = 'M94 84C60 124 30 196 8 262C32 284 72 302 104 308C112 286 120 268 128 250';
+  function brazalete(l, borde, grosor) {
+    var id = 'kc-b' + (++nf), f = l === 'f', cinta = function (c, g) { return '<path d="' + CINTA + '" fill="none" stroke="' + c + '" stroke-width="' + g + '"/>'; };
+    return '<clipPath id="' + id + '"><path d="' + MANGA + 'L150 84Z"/></clipPath><g class="kc-brazalete"' + (f ? ' transform="translate(560 0) scale(-1 1)"' : '') + '><g clip-path="url(#' + id + ')">' + cinta(BRAZALETE[1], 46) + cinta(BRAZALETE[0], 34) +
+      '<path d="M7.2 -6A8.6 8.6 0 1 0 7.2 6" fill="none" stroke="' + BRAZALETE[1] + '" stroke-width="6" transform="translate(69 257.5) rotate(25.2)' + (f ? ' scale(-1 1)' : '') + '"/></g>' +
+      (borde ? '<path d="' + MANGA + '" fill="none" stroke="' + borde[0] + '" stroke-opacity="' + borde[1] + '" stroke-width="' + grosor + '"/>' : '') + '</g>';
   }
 
   /** T1213 · El logo de un sponsor en la tela más clara y en la más oscura de los colores que hay (sin ellos, blanco y negro). */
@@ -158,41 +194,29 @@
     var clara = cs.filter(function (c) { return tinta(c.h, c.e) === '#000000'; })[0] || { h: '#ffffff' };
     var oscura = cs.filter(function (c) { return tinta(c.h, c.e) === '#ffffff'; }).pop() || { h: '#000000' };
     return [clara, oscura].map(function (c) {
-      return '<svg viewBox="0 0 120 64" aria-hidden="true"><rect width="120" height="64" fill="' + c.h + '"/>' + pieza(['0', 'M'], { sp: [sp] }, 60, 32, 84, tinta(c.h, c.e)) + '</svg>';
+      return '<svg viewBox="0 0 120 64" aria-hidden="true"><rect width="120" height="64" fill="' + c.h + '"/>' + enSvg(pieza(['0', 'M'], { sp: [sp] }, 60, 32, 84), tinta(c.h, c.e)) + '</svg>';
     });
   }
 
-  function dibujo(o) {
-    piezas();
-    var hex = color(o.hex), sin = !hex, d = o.diseno || base(), l = o.lado === 'e' ? 'e' : 'f', mini = !!o.mini;
-    var ti = sin ? SIN : tinta(hex, o.tinta), cl = sin || luz(hex) > 150, ln = sin ? SIN : luz(hex) < 30 ? '#55586b' : oscuro(hex, cl ? 0.26 : 0.38);
-    if (sin) hex = '#ffffff';
-    var h = '<svg viewBox="8 12 224 242">';
-    if (l === 'f') h += '<path d="M92 20 C104 28 136 28 148 20 C142 45 98 45 92 20Z" fill="' + oscuro(hex, 0.45) + '"/>';
-    h += '<use href="#kc-' + l + '" fill="' + hex + '" stroke="' + ln + '" stroke-width="' + (mini ? 4 : 1.8) + '" stroke-linejoin="round"' + (sin ? ' stroke-dasharray="9 7"' : '') + '/>';
-    if (!sin) {
-      h += '<path d="M60 88 C58 140 58 200 57 246 L72 248 C70 196 70 140 76 104Z M180 88 C182 140 182 200 183 246 L172 248 C174 196 172 140 168 104Z M42 110 L60 88 L57 72 L36 106Z M198 110 L180 88 L183 72 L204 106Z" fill="#000" opacity="' + (cl ? 0.07 : 0.16) + '"/>';
-      if (!mini) h += '<g fill="none" stroke="' + ln + '" stroke-width="1.3"><path d="M54 33 C58 52 60 70 60 88 M186 33 C182 52 180 70 180 88 M18 85 L47 102 M222 85 L193 102"/><path d="M57 239 C90 244 150 244 183 239" stroke-dasharray="3 2.5"/><path d="' + (l === 'f' ? 'M88 19 C94 52 146 52 152 19' : 'M89 19 C102 35 138 35 151 19') + '"/></g>';
-    }
-    var adj = d.modo === 'adjuntar' && d.adj[l], z = mini ? 1.3 : 1;
-    var ancho = function (v) { return Math.min(74 * z, v[1] === 'L' ? 74 : 96); };
-    if (sin && l === 'f') adj = '';
-    else if (adj) h += foto(adj, 120, 146, 112, 176, d.adj.tinta ? ti : '');
-    else if (l === 'f') {
-      h += pieza(d.f.alto, d, 120, 72, 34 * z, ti) + pieza(d.f.centro, d, 120, 118, ancho(d.f.centro), ti) + pieza(d.f.bajo, d, 120, 172, ancho(d.f.bajo), ti);
-      if (d.f.manga[0] !== '') h += '<g transform="rotate(-52 207 80)">' + pieza(d.f.manga, d, 207, 80, 26, ti) + '</g>';
-    } else if (!mini) h += pieza(d.e.cuello, d, 120, 51, 18, ti);
-    if (l === 'e') {
-      var t = /^\d{1,3}$/.test(String(o.dorsal == null ? '' : o.dorsal).trim()) ? String(o.dorsal).trim() : '';
-      if (t) h += dorsal(t, d, mini, ti);
-      else if (o.dorsal !== null) h += '<path d="M98 140h44" stroke="' + ti + '" stroke-width="11" stroke-dasharray="16 12"/>';
-      if (!adj && !mini) h += pieza(d.e.debajo, d, 120, 214, 70, ti);
-    }
-    if (o.capitana && !sin) h += brazalete(l, ln, mini ? 4 : 1.8);
-    return '<span class="kc' + (sin ? ' kc-sin' : '') + '" aria-hidden="true">' + h + '</svg></span>';
+  /** Lo que hace falta para dibujarla, en SVG o en canvas: la tela, la tinta, el borde ([color, opacidad]) y lo impreso. */
+  function partes(o) {
+    var hex = color(o.hex), sin = !hex, l = o.lado === 'e' ? 'e' : 'f', claro = sin ? 255 : luz(hex);
+    return { lado: l, sin: sin, hex: sin ? '#ffffff' : claro < 25 ? '#1b1b21' : hex, // el negro puro se come los pliegues
+      ti: sin ? SIN : tinta(hex, o.tinta), borde: sin ? [SIN, 1] : claro > 170 ? ['#b9bfd6', 1] : claro < 60 ? ['#8b90b8', .45] : null,
+      impreso: sin && l === 'f' ? [] : impreso(o.diseno || base(), l, o.dorsal, !!o.mini) };
   }
+  /** El SVG solo, sin su caja. clase: la del SVG. */
+  function svg(o, clase) {
+    piezas();
+    var p = partes(o), mini = !!o.mini, g = mini ? 9 : p.sin ? 4 : 2.5;
+    return '<svg' + (clase ? ' class="' + clase + '"' : '') + ' viewBox="' + CAJA.join(' ') + '" aria-hidden="true">' +
+      '<use href="#kc-' + p.lado + '" fill="' + p.hex + '"' + (p.borde ? ' stroke="' + p.borde[0] + '" stroke-opacity="' + p.borde[1] + '" stroke-width="' + g + '" stroke-linejoin="round"' : '') + (p.sin ? ' stroke-dasharray="21 16"' : '') + '/>' +
+      '<g transform="translate(' + AJUSTE[0] + ' ' + AJUSTE[1] + ') scale(' + AJUSTE[2] + ')">' + enSvg(p.impreso, p.ti) + '</g>' + (o.capitana && !p.sin ? brazalete(p.lado, p.borde, g) : '') +
+      (mini || p.sin ? '' : '<image href="' + TELAS + p.lado + '.webp' + V + '" width="560" height="560"/>') + '</svg>';
+  }
+  function dibujo(o) { return '<span class="kc' + (color(o.hex) ? '' : ' kc-sin') + '" aria-hidden="true">' + svg(o) + '</span>'; }
 
-  var API = { dibujo: dibujo, leer: leer, base: base, porModelo: porModelo, porCompeticion: porCompeticion, tinta: tinta, color: color, SITIOS: SITIOS, MAX_SP: MAX_SP, CIFRAS: CIFRAS, LOGO: LOGO, BRAZALETE: BRAZALETE, piezas: piezas }; // T1137: las cifras y sus trazos (y T1238: los colores del brazalete), para la camiseta de tela de la web pública
+  var API = { dibujo: dibujo, svg: svg, partes: partes, leer: leer, base: base, porModelo: porModelo, porCompeticion: porCompeticion, tinta: tinta, color: color, SITIOS: SITIOS, MAX_SP: MAX_SP, CIFRAS: CIFRAS, LOGO: LOGO, CUERPO: CUERPO, CUELLO: CUELLO, CAJA: CAJA, AJUSTE: AJUSTE, TELAS: TELAS, V: V }; // T1252: lo de competiciones/tela.js
   if (typeof module !== 'undefined' && module.exports) module.exports = API;
   if (raiz) raiz.KN_CAMISETA = API;
   API.muestras = muestras; // T1213

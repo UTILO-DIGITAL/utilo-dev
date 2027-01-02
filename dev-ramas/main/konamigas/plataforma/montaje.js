@@ -248,7 +248,7 @@ window.NUCLEO_MONTAJE = {
    "titulo": "Ligas",
    "icono": "<path d=\"M8 4h8v5a4 4 0 0 1-8 0z\"/><path d=\"M8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4\"/><path d=\"M12 13v4M9 20h6\"/>",
    "web": "konamigas/secciones/competicion.js",
-   "version": "f8fcbe165e",
+   "version": "801fb0dc00",
    "perfiles": [
     "admin",
     "socio",
@@ -548,6 +548,7 @@ window.NUCLEO_MONTAJE = {
  "directo": {
   "modelos": [
    "MODELOS",
+   "DISENOS_PUBLICOS",
    "CAMISETAS_LISTA",
    "CAMISETAS_EQUIPOS",
    "CAMISETAS_STOCK",
@@ -570,6 +571,7 @@ window.NUCLEO_MONTAJE = {
   ],
   "modelos_competicion": [
    "MODELOS_COMPETICION",
+   "DISENOS_PUBLICOS",
    "CAMISETAS_EQUIPOS",
    "CAMISETAS_MODELOS",
    "CAMISETAS_COMPETICIONES",
@@ -614,6 +616,7 @@ window.NUCLEO_MONTAJE = {
    "CLASIFICACION",
    "LIGAS_RESUMEN",
    "GOLEADORAS",
+   "DISENOS_PUBLICOS",
    "HISTORIAL_JUGADORAS",
    "EQUIPOS_DETALLE",
    "PARTIDOS_PUBLICOS",
@@ -653,6 +656,7 @@ window.NUCLEO_MONTAJE = {
   ],
   "competiciones_origen": [
    "COMPETICIONES_ORIGEN",
+   "DISENOS_PUBLICOS",
    "ECONOMIA_RENTABILIDAD",
    "CAMISETAS_DISENOS"
   ],
@@ -4892,6 +4896,22 @@ window.NUCLEO_MONTAJE = {
      {
       "nombre": "PUESTO",
       "tipo": "numero"
+     }
+    ],
+    "restricciones": {}
+   },
+   "DISENOS_PUBLICOS": {
+    "db": "disenos_publicos",
+    "clave": "ID",
+    "soloLeer": true,
+    "columnas": [
+     {
+      "nombre": "ID",
+      "tipo": "texto"
+     },
+     {
+      "nombre": "DISENO",
+      "tipo": "texto"
      }
     ],
     "restricciones": {}
