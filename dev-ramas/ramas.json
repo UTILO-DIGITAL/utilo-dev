@@ -6819,7 +6819,7 @@
   "konamigas": {
    "rama": "T1205-repaso-seguridad",
    "commit": "af371479",
-   "fecha": "2027-01-02T14:59:54.318Z",
+   "fecha": "2027-01-02T15:07:38.346Z",
    "migraciones": [
     "20261105150000_latido.sql",
     "20261105170000_acceso.sql",
