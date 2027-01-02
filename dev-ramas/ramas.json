@@ -5894,10 +5894,10 @@
    "tarea": "T1250",
    "titulo": "Los goles sin apuntar salen solo cuando faltan, y el círculo lleva las iniciales de la jugadora",
    "pr": 908,
-   "commit": "d216f613",
-   "ultimo": "T1250: Goles sin apuntar solo cuando faltan de verdad, y las iniciales de la jugadora en su círculo",
+   "commit": "9a8743fe",
+   "ultimo": "T1250: La prueba de ordenar Movimientos no depende del día del mes",
    "quien": "Javi Canela",
-   "fecha": "2027-01-01T23:44:24.026Z",
+   "fecha": "2027-01-02T00:13:55.931Z",
    "toca": [
     "konamigas"
    ],
