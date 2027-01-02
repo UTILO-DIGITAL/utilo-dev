@@ -35,8 +35,6 @@ h3 { font-size: var(--letra-m); margin: 0 0 4px; }
 .ins-error { background: color-mix(in srgb, var(--color-error) 9%, var(--color-superficie)); color: var(--color-error); border-radius: var(--radio); padding: 12px 14px; margin: 16px 0; font-weight: 600; }
 
 /* T1008 · Un rosa a la vez: en el banco hay un botón por equipo, así que van en el azul de la marca. */
-.ins-ya { margin: 28px 0 0; padding-top: 16px; border-top: 2px solid var(--color-tarjeta-cab); font-size: var(--letra-m); }
-.ins-ya a { font-weight: 700; }
 /* Detalle de la competición elegida y las ya inscritas del equipo */
 .ins-detalle { margin: 12px 0 0; background: var(--color-tarjeta); border-radius: var(--radio); padding: 4px 16px; font-size: var(--letra-m); }
 .ins-detalle > div { display: grid; grid-template-columns: 116px minmax(0, 1fr); gap: 12px; padding: 10px 0; border-top: 1px solid var(--color-tarjeta-cab); }
@@ -435,6 +433,11 @@ p.ins-hecho > b { display: block; font: var(--peso-titulos) var(--letra-g)/1.3 v
 .ins-lema p { margin: 0; max-width: 34em; }
 .ins-elige { margin-top: -1px; padding-block: 20px 56px; }
 .ins-elige h2 { color: inherit; }
+.ins-noche-eq { margin: 14px 0 0; font-weight: 600; }
+/* T1259 · La jugadora de un equipo ya inscrito, antes de elegir liga */
+.ins-ya { display: flex; align-items: center; justify-content: space-between; gap: 12px; max-width: 560px; min-height: 60px; margin: 0 0 28px; padding: 10px 16px; border: 1.5px solid var(--color-sobre-menu); border-radius: var(--radio); color: var(--color-sobre-principal); text-decoration: none; }
+.ins-ya b { display: block; }
+.ins-ya svg { flex: none; width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
 .ins-para { margin: 6px 0 0; max-width: 36em; color: var(--color-sobre-menu); }
 .ins-parte { margin-top: 32px; scroll-margin-top: 16px; }
 .ins-parte h2:focus { outline: 0; }

@@ -53,7 +53,7 @@ window.INS_TEXTOS.es = {
     cerrado: 'Ahora no hay ninguna liga abierta', proximas: 'Lo próximo',
     pasosTitulo: 'Apuntaros es cosa de minutos',
     pasos: [['La capitana apunta al equipo', 'Elige las noches y rellena el formulario, una sola vez.'], ['Pasa el enlace a sus amigas', 'Cada una se apunta desde su móvil y elige dorsal y talla.'], ['Os confirmamos la noche', 'Reserváis la plaza con la paga y señal, y a jugar.']],
-    jugadora: '¿Tu equipo ya está inscrito?', jugadoraBoton: 'Inscríbete como jugadora',
+    jugadora: '¿Tu equipo ya está inscrito?', jugadoraBoton: 'Apúntate como jugadora',
     // T1198 · Sin ligas abiertas: deja su correo y con quién viene (los nombres, los de «grupos» y «sola»). Y ?borrar=, el enlace de su correo.
     avisame: {
       para: 'Déjanos tu correo y te avisamos en cuanto abra la tuya.', quien: '¿Con quién vienes?', correo: 'Tu correo', boton: 'Avisadme',
@@ -77,10 +77,10 @@ window.INS_TEXTOS.es = {
   equipo: {
     titulo: 'Inscribir a mi equipo', para: 'Lo rellena la capitana, una vez por equipo.',
     competicion: 'Competición', competicionAyuda: '¿En qué liga os queréis inscribir?',
-    jugado: '¿Ya jugáis en la Liga Konamigas?', jugadoSi: 'Sí, ya jugamos', jugadoNo: 'No, somos nuevas',
+    jugado: '¿Qué quieres hacer?', jugadoSi: 'Volver a inscribir a mi equipo', jugadoNo: 'Inscribir a un equipo nuevo', yaEsta: 'Apuntarme a un equipo ya inscrito', yaEstaAyuda: 'Soy jugadora. Juego la noche de mi equipo, sin elegir días.',
     jugadoSiAyuda: 'Te mandamos un código al correo y os salen vuestros datos y vuestras jugadoras.', jugadoSiManual: 'Elegid vuestro equipo de la lista.', jugadoNoAyuda: 'Rellenáis la inscripción entera.',
     anterior: '¿Cuál era vuestro equipo?', anteriorAyuda: 'Sale con la última temporada y la liga en que jugó, por si hay dos con el mismo nombre. Si sois la unión de varios equipos, elegid uno y contadlo en los comentarios.',
-    buscarAnterior: 'Escribe el nombre de tu equipo', yaInscrito: 'Ya está inscrito en esta competición', sinTemporadas: 'Sin temporadas jugadas', noAnterior: 'No encontramos ese equipo. Escribe otra parte del nombre o marca «No, somos nuevas».',
+    buscarAnterior: 'Escribe el nombre de tu equipo', yaInscrito: 'Ya está inscrito en esta competición', sinTemporadas: 'Sin temporadas jugadas', noAnterior: 'No encontramos ese equipo. Escribe otra parte del nombre o vuelve atrás y elige «Inscribir a un equipo nuevo».',
     nombre: 'Nombre del equipo', nombreAyuda: 'Máximo 20 caracteres, espacios incluidos. Se podrá cambiar más adelante. Si dos equipos eligen el mismo nombre, se queda el que antes complete la inscripción. Por ejemplo, AMIGAS DEL COLE o PELOTUDAS caben; LAS MAS AMAS DE BCN FC no (22 caracteres).',
     capitana: 'Nombre y apellido de la capitana', telefono: 'Teléfono de la capitana', email: 'Email de la capitana', emailAyuda: 'Te enviaremos aquí lo de la inscripción.',
     cuantas: '¿Cuántas sois?', cuantasAyuda: 'Más o menos: nos ayuda a saber si os llega y a prever las camisetas.',
@@ -218,14 +218,14 @@ window.INS_TEXTOS.es = {
   codigo: {
     correo: 'Correo de la capitana', pedir: 'Mandarme el código', enviando: 'Enviando…', enviado: 'Te hemos mandado un código a {C}.',
     codigo: 'Código del correo', llega: 'Llega en un minuto. Mira también en Promociones.', entrar: 'Entrar', entrando: 'Entrando…', otro: 'Mandarme otro código',
-    noLlega: '¿No te llega? Si con este correo no tenemos a ninguna capitana, no se manda: prueba con otro o', entera: 'Rellenar la inscripción entera',
+    noLlega: '¿No te llega? Si con este correo no tenemos a ninguna capitana, no se manda: prueba con otro.', entera: 'Rellenar la inscripción entera',
     buzon: 'Ver el buzón de pruebas', sinBuzon: 'Aquí no hay buzón de pruebas para este correo (solo los de @ejemplo.com; en DEV, después de entrar con tu Google en la app Utilo DEV).', buzonVacio: 'No ha llegado nada a este correo: si no es de ninguna capitana, no se manda.',
     cifras: 'El código son las cifras que te han llegado al correo.', mal: 'Ese código no vale: puede que te hayas equivocado en una cifra o que haya caducado. Pide otro si hace falta.',
     muchos: 'Has pedido muchos códigos seguidos: espera unos minutos y vuelve a probar.', caducada: 'Tu sesión ha caducado: pide otro código.', eligeComp: 'Elige primero la competición.',
     dentro: 'Has entrado con {C}.', seguir: 'Seguir', otroCorreo: 'Usar otro correo', atras: 'Volver',
     sinTitulo: 'No sale ningún equipo con este correo', sinTexto: 'Con {C} no eres capitana de ningún equipo de esta temporada ni de la pasada.',
-    sinOtra: 'Si la capitana es otra, que entre ella con su correo. Si es otro correo tuyo, prueba con ese.', probarOtro: 'Probar con otro correo',
-    enteraAyuda: 'Ahí podéis elegir vuestro equipo de otros años de la lista, como hasta ahora.',
+    sinOtra: 'Soy la capitana, pero uso otro.', soyJugadora: 'Apuntarme como jugadora', soyJugadoraAyuda: 'La capitana ya ha inscrito al equipo.', probarOtro: 'Probar con otro correo',
+    enteraAyuda: 'Ahora la capitana soy yo, y el equipo todavía no está inscrito.',
     elegir: 'Hola, {N}. ¿Qué equipo apuntas?', yaEn: 'Ya está en {C}', jugadoras: '{N} jugadoras',
     jugaisDia: 'Jugáis en la liga los {D}', jugaisEn: 'Jugasteis en {C}', nivel: 'nivel {N}',
     yaTitulo: '{E} ya está en {C}', yaTexto: 'Lo apuntasteis el {F}. No hace falta volver a hacerlo.', dentroN: 'Jugadoras dentro',
@@ -294,7 +294,7 @@ window.INS_TEXTOS.ca = {
     cerrado: 'Ara no hi ha cap lliga oberta', proximas: 'El que ve',
     pasosTitulo: 'Apuntar-vos és cosa de minuts',
     pasos: [["La capitana apunta l'equip", 'Tria les nits i omple el formulari, una sola vegada.'], ["Passa l'enllaç a les amigues", "Cadascuna s'apunta des del mòbil i tria dorsal i talla."], ['Us confirmem la nit', 'Reserveu la plaça amb la paga i senyal, i a jugar.']],
-    jugadora: 'El teu equip ja està inscrit?', jugadoraBoton: "Inscriu-te com a jugadora",
+    jugadora: 'El teu equip ja està inscrit?', jugadoraBoton: "Apunta't com a jugadora",
     avisame: {
       para: "Deixa'ns el teu correu i t'avisem així que obri la teva.", quien: 'Amb qui véns?', correo: 'El teu correu', boton: "Aviseu-me",
       solo: "T'escrivim només per a això i et pots esborrar quan vulguis.", privacidad: 'Privacitat',
@@ -317,10 +317,10 @@ window.INS_TEXTOS.ca = {
   equipo: {
     titulo: 'Inscriure el meu equip', para: 'Ho omple la capitana, una vegada per equip.',
     competicion: 'Competició', competicionAyuda: 'A quina lliga us voleu inscriure?',
-    jugado: 'Ja jugueu a la Lliga Konamigas?', jugadoSi: 'Sí, ja hi juguem', jugadoNo: 'No, som noves',
+    jugado: 'Què vols fer?', jugadoSi: 'Tornar a inscriure el meu equip', jugadoNo: 'Inscriure un equip nou', yaEsta: 'Apuntar-me a un equip ja inscrit', yaEstaAyuda: "Soc jugadora. Jugo la nit del meu equip, sense triar dies.",
     jugadoSiAyuda: "T'enviem un codi al correu i us surten les vostres dades i les vostres jugadores.", jugadoSiManual: "Trieu el vostre equip de la llista.", jugadoNoAyuda: "Ompliu la inscripció sencera.",
     anterior: 'Quin era el vostre equip?', anteriorAyuda: "Surt amb l'última temporada i la lliga on va jugar, per si n'hi ha dos amb el mateix nom. Si sou la unió de diversos equips, trieu-ne un i expliqueu-ho als comentaris.",
-    buscarAnterior: 'Escriu el nom del teu equip', yaInscrito: 'Ja està inscrit en aquesta competició', sinTemporadas: 'Sense temporades jugades', noAnterior: "No trobem aquest equip. Escriu una altra part del nom o marca «No, som noves».",
+    buscarAnterior: 'Escriu el nom del teu equip', yaInscrito: 'Ja està inscrit en aquesta competició', sinTemporadas: 'Sense temporades jugades', noAnterior: "No trobem aquest equip. Escriu una altra part del nom o torna enrere i tria «Inscriure un equip nou».",
     nombre: "Nom de l'equip", nombreAyuda: "Màxim 20 caràcters, espais inclosos. Es podrà canviar més endavant. Si dos equips trien el mateix nom, es queda el que abans completi la inscripció. Per exemple, AMIGAS DEL COLE o PELOTUDAS hi caben; LAS MAS AMAS DE BCN FC no (22 caràcters).",
     capitana: 'Nom i cognom de la capitana', telefono: 'Telèfon de la capitana', email: 'Email de la capitana', emailAyuda: "T'enviarem aquí tot el de la inscripció.",
     cuantas: 'Quantes sou?', cuantasAyuda: 'Més o menys: ens ajuda a saber si us arriba i a preveure les samarretes.',
@@ -458,14 +458,14 @@ window.INS_TEXTOS.ca = {
   codigo: {
     correo: 'Correu de la capitana', pedir: "Envia'm el codi", enviando: 'Enviant…', enviado: "T'hem enviat un codi a {C}.",
     codigo: 'Codi del correu', llega: 'Arriba en un minut. Mira també a Promocions.', entrar: 'Entrar', entrando: 'Entrant…', otro: "Envia'm un altre codi",
-    noLlega: "No t'arriba? Si amb aquest correu no tenim cap capitana, no s'envia: prova amb un altre o", entera: 'Omplir la inscripció sencera',
+    noLlega: "No t'arriba? Si amb aquest correu no tenim cap capitana, no s'envia: prova amb un altre.", entera: 'Omplir la inscripció sencera',
     buzon: 'Veure la bústia de proves', sinBuzon: "Aquí no hi ha bústia de proves per a aquest correu (només els de @ejemplo.com; a DEV, després d'entrar amb el teu Google a l'app Utilo DEV).", buzonVacio: "No ha arribat res a aquest correu: si no és de cap capitana, no s'envia.",
     cifras: "El codi són les xifres que t'han arribat al correu.", mal: "Aquest codi no val: potser t'has equivocat en una xifra o ha caducat. Demana'n un altre si cal.",
     muchos: "Has demanat molts codis seguits: espera uns minuts i torna-ho a provar.", caducada: 'La sessió ha caducat: demana un altre codi.', eligeComp: 'Tria primer la competició.',
     dentro: 'Has entrat amb {C}.', seguir: 'Continuar', otroCorreo: 'Fer servir un altre correu', atras: 'Tornar',
     sinTitulo: 'No surt cap equip amb aquest correu', sinTexto: "Amb {C} no ets capitana de cap equip d'aquesta temporada ni de la passada.",
-    sinOtra: "Si la capitana és una altra, que entri ella amb el seu correu. Si és un altre correu teu, prova amb aquest.", probarOtro: 'Provar amb un altre correu',
-    enteraAyuda: "Allà podeu triar el vostre equip d'altres anys de la llista, com fins ara.",
+    sinOtra: "Soc la capitana, però en faig servir un altre.", soyJugadora: 'Apuntar-me com a jugadora', soyJugadoraAyuda: "La capitana ja ha inscrit l'equip.", probarOtro: 'Provar amb un altre correu',
+    enteraAyuda: "Ara la capitana soc jo, i l'equip encara no està inscrit.",
     elegir: 'Hola, {N}. Quin equip apuntes?', yaEn: 'Ja és a {C}', jugadoras: '{N} jugadores',
     jugaisDia: 'Jugueu a la lliga els {D}', jugaisEn: 'Vau jugar a {C}', nivel: 'nivell {N}',
     yaTitulo: '{E} ja és a {C}', yaTexto: "El vau apuntar el {F}. No cal tornar-ho a fer.", dentroN: 'Jugadores dins',
@@ -533,7 +533,7 @@ window.INS_TEXTOS.en = {
     cerrado: 'No league is open right now', proximas: 'Coming up',
     pasosTitulo: 'Signing up takes minutes',
     pasos: [['The captain signs up the team', 'She picks the nights and fills in the form, just once.'], ['She sends the link to her friends', 'Each one signs up on her phone and picks her number and size.'], ['We confirm your night', 'You hold your place with the deposit, and off you play.']],
-    jugadora: 'Is your team already registered?', jugadoraBoton: 'Register as a player',
+    jugadora: 'Is your team already registered?', jugadoraBoton: 'Sign up as a player',
     avisame: {
       para: 'Leave us your email and we will let you know as soon as yours opens.', quien: 'Who are you coming with?', correo: 'Your email', boton: 'Let me know',
       solo: 'We only write to you for this, and you can delete your email whenever you want.', privacidad: 'Privacy',
@@ -556,10 +556,10 @@ window.INS_TEXTOS.en = {
   equipo: {
     titulo: 'Register my team', para: 'Captains only, once per team.',
     competicion: 'Competition', competicionAyuda: 'Which league do you want to join?',
-    jugado: 'Do you already play in the Konamigas League?', jugadoSi: 'Yes, we already play', jugadoNo: "No, we're new",
+    jugado: 'What do you want to do?', jugadoSi: 'Register my team again', jugadoNo: 'Register a new team', yaEsta: 'Join a team that is already registered', yaEstaAyuda: "I'm a player. I play on my team's night, no need to pick days.",
     jugadoSiAyuda: "We'll email you a code and your details and players will appear.", jugadoSiManual: 'Choose your team from the list.', jugadoNoAyuda: 'You fill in the whole form.',
     anterior: 'What was your team called?', anteriorAyuda: 'Shown with its last season and league, in case two share a name. If you are several teams joining together, choose one and tell us in the comments.',
-    buscarAnterior: 'Type your team\'s name', yaInscrito: 'Already registered in this competition', sinTemporadas: 'No seasons played', noAnterior: 'We can\'t find that team. Type another part of the name or choose "No, we\'re new".',
+    buscarAnterior: 'Type your team\'s name', yaInscrito: 'Already registered in this competition', sinTemporadas: 'No seasons played', noAnterior: 'We can\'t find that team. Type another part of the name or go back and choose "Register a new team".',
     nombre: 'Team name', nombreAyuda: 'Up to 20 characters, spaces included. You can change it later. If two teams choose the same name, the first to complete the registration keeps it. For example, AMIGAS DEL COLE or PELOTUDAS fit; LAS MAS AMAS DE BCN FC does not (22 characters).',
     capitana: "Captain's first and last name", telefono: "Captain's phone", email: "Captain's email", emailAyuda: "We'll send the registration details here.",
     cuantas: 'How many of you are there?', cuantasAyuda: "Roughly: it helps us know if you have enough players and plan the shirts.",
@@ -697,14 +697,14 @@ window.INS_TEXTOS.en = {
   codigo: {
     correo: "Captain's email", pedir: 'Send me the code', enviando: 'Sending…', enviado: "We've sent a code to {C}.",
     codigo: 'Code from the email', llega: 'It arrives within a minute. Check Promotions too.', entrar: 'Enter', entrando: 'Entering…', otro: 'Send me another code',
-    noLlega: "Not arriving? If no captain has this email, nothing is sent: try another one or", entera: 'Fill in the whole form',
+    noLlega: "Not arriving? If no captain has this email, nothing is sent: try another one.", entera: 'Fill in the whole form',
     buzon: 'See the test inbox', sinBuzon: 'There is no test inbox here for this email (only @ejemplo.com; in DEV, after signing in with your Google in the Utilo DEV app).', buzonVacio: "Nothing has arrived for this email: if it isn't a captain's, nothing is sent.",
     cifras: 'The code is the digits you received by email.', mal: "That code doesn't work: you may have mistyped a digit or it has expired. Ask for another if needed.",
     muchos: "You've asked for many codes in a row: wait a few minutes and try again.", caducada: 'Your session has expired: ask for another code.', eligeComp: 'Choose the competition first.',
     dentro: "You're in with {C}.", seguir: 'Continue', otroCorreo: 'Use another email', atras: 'Back',
     sinTitulo: 'No team comes up with this email', sinTexto: "With {C} you aren't the captain of any team this season or last.",
-    sinOtra: "If someone else is the captain, she should enter with her email. If you have another email, try that one.", probarOtro: 'Try another email',
-    enteraAyuda: 'There you can choose your team from previous years in the list, as before.',
+    sinOtra: "I'm the captain, but I use a different one.", soyJugadora: 'Sign up as a player', soyJugadoraAyuda: 'The captain has already registered the team.', probarOtro: 'Try another email',
+    enteraAyuda: "I'm the captain now, and the team isn't registered yet.",
     elegir: 'Hi {N}. Which team are you signing up?', yaEn: 'Already in {C}', jugadoras: '{N} players',
     jugaisDia: 'You play in the league on {D}s', jugaisEn: 'You played in {C}', nivel: 'level {N}',
     yaTitulo: '{E} is already in {C}', yaTexto: "You signed up on {F}. There's no need to do it again.", dentroN: 'Players in',
@@ -1030,7 +1030,7 @@ window.INS_TEXTOS.en = {
       general: { atras: 'Atrás', seguir: 'Seguir', anadir: 'Añadir', cerrar: 'Cerrar' },
       equipo: {
         paso: 'Paso {N} de 3', paso1: 'Vuestro equipo', paso2: 'La capitana', paso2Para: 'Le escribiremos a ella.', paso3: 'Repasa y envía',
-        jugadoSiAyuda: 'Entras con tu correo y solo repasas vuestros datos.', jugadoNoAyuda: 'Tres pasos cortos. Lo rellena la capitana.',
+        jugadoSiAyuda: 'Soy la capitana y ya jugamos esta temporada o la pasada.', jugadoNoAyuda: 'Soy la capitana y es nuestra primera vez.',
         nombreAyuda: 'Hasta 20 letras. Se puede cambiar más adelante.', nivel: '¿Qué nivel tenéis?', diasAyuda: 'Marca todas las que os vayan bien.',
         busca: '¿Os faltan jugadoras?', buscaAyuda: 'Vuestro equipo saldrá en «Buscar equipo» para que os encuentren.', buscaCuantas: '¿Cuántas?', buscaCuantasLargo: '¿Cuántas os faltan?', cuantasAyuda: 'Más o menos.',
         capitana: 'Nombre y apellido', email: 'Correo', emailAyuda: 'Aquí te llega el enlace para confirmar la inscripción.', telefono: 'Móvil',
@@ -1052,7 +1052,7 @@ window.INS_TEXTOS.en = {
         hasta: 'Tienes {H} horas. Hasta que lo confirmes, no os guardamos la plaza{SEL}.', despues: 'Después',
         pasos: ['Te damos un enlace para que cada jugadora se inscriba.', 'Os escribimos para confirmar la plaza y pedir la paga y señal.']
       },
-      jugadora: { misDatos: 'Hola, {N}: ya están puestos tus datos. Repásalos.', noSoyYo: 'No soy yo', enBanco: 'Que los equipos que buscan jugadoras me vean en «Buscar equipo» (mi nombre con la inicial del apellido, mi edad aproximada, mi nivel y mis días)' },
+      jugadora: { nocheEquipo: 'Tu equipo juega los {D}: no tienes que elegir día.', nochePorConfirmar: 'La noche de tu equipo está por confirmar: no tienes que elegir día.', misDatos: 'Hola, {N}: ya están puestos tus datos. Repásalos.', noSoyYo: 'No soy yo', enBanco: 'Que los equipos que buscan jugadoras me vean en «Buscar equipo» (mi nombre con la inicial del apellido, mi edad aproximada, mi nivel y mis días)' },
       entrar: { salir: 'Entrar y dejar de salir' },
       banco: {
         que: '¿Qué necesitas?', busco: 'Busco equipo', buscoPara: 'Vengo sola y quiero jugar.', equiposUno: 'Ahora hay 1 equipo que busca jugadora.', equiposVarios: 'Ahora hay {N} equipos que buscan jugadora.',
@@ -1078,7 +1078,7 @@ window.INS_TEXTOS.en = {
       general: { atras: 'Enrere', seguir: 'Continuar', anadir: 'Afegir', cerrar: 'Tancar' },
       equipo: {
         paso: 'Pas {N} de 3', paso1: 'El vostre equip', paso2: 'La capitana', paso2Para: 'Li escriurem a ella.', paso3: 'Repassa i envia',
-        jugadoSiAyuda: 'Entres amb el teu correu i només repasses les vostres dades.', jugadoNoAyuda: "Tres passos curts. Ho omple la capitana.",
+        jugadoSiAyuda: 'Soc la capitana i ja vam jugar aquesta temporada o la passada.', jugadoNoAyuda: 'Soc la capitana i és la nostra primera vegada.',
         nombreAyuda: 'Fins a 20 lletres. Es pot canviar més endavant.', nivel: 'Quin nivell teniu?', diasAyuda: 'Marca totes les que us vagin bé.',
         busca: 'Us falten jugadores?', buscaAyuda: 'El vostre equip sortirà a «Buscar equip» perquè us trobin.', buscaCuantas: 'Quantes?', buscaCuantasLargo: 'Quantes us en falten?', cuantasAyuda: 'Més o menys.',
         capitana: 'Nom i cognom', email: 'Correu', emailAyuda: "Aquí t'arriba l'enllaç per confirmar la inscripció.", telefono: 'Mòbil',
@@ -1100,7 +1100,7 @@ window.INS_TEXTOS.en = {
         hasta: 'Tens {H} hores. Fins que ho confirmis, no us guardem la plaça{SEL}.', despues: 'Després',
         pasos: ["Et donem un enllaç perquè cada jugadora s'inscrigui.", 'Us escrivim per confirmar la plaça i demanar la paga i senyal.']
       },
-      jugadora: { misDatos: 'Hola, {N}: les teves dades ja hi són. Repassa-les.', noSoyYo: 'No soc jo', enBanco: 'Que els equips que busquen jugadores em vegin a «Buscar equip» (el meu nom amb la inicial del cognom, la meva edat aproximada, el meu nivell i els meus dies)' },
+      jugadora: { nocheEquipo: 'El teu equip juga els {D}: no has de triar dia.', nochePorConfirmar: 'La nit del teu equip està per confirmar: no has de triar dia.', misDatos: 'Hola, {N}: les teves dades ja hi són. Repassa-les.', noSoyYo: 'No soc jo', enBanco: 'Que els equips que busquen jugadores em vegin a «Buscar equip» (el meu nom amb la inicial del cognom, la meva edat aproximada, el meu nivell i els meus dies)' },
       entrar: { salir: 'Entrar i deixar de sortir' },
       banco: {
         que: 'Què necessites?', busco: 'Busco equip', buscoPara: 'Vinc sola i vull jugar.', equiposUno: 'Ara hi ha 1 equip que busca jugadora.', equiposVarios: 'Ara hi ha {N} equips que busquen jugadora.',
@@ -1126,7 +1126,7 @@ window.INS_TEXTOS.en = {
       general: { atras: 'Back', seguir: 'Continue', anadir: 'Add', cerrar: 'Close' },
       equipo: {
         paso: 'Step {N} of 3', paso1: 'Your team', paso2: 'The captain', paso2Para: "She's the one we'll write to.", paso3: 'Check and send',
-        jugadoSiAyuda: 'Log in with your email and just check your details.', jugadoNoAyuda: 'Three short steps. The captain fills it in.',
+        jugadoSiAyuda: "I'm the captain and we played this season or last.", jugadoNoAyuda: "I'm the captain and it's our first time.",
         nombreAyuda: 'Up to 20 letters. You can change it later.', nivel: 'What level are you?', diasAyuda: 'Tick all the ones that suit you.',
         busca: 'Are you short of players?', buscaAyuda: 'Your team will appear in "Find a team" so players can find you.', buscaCuantas: 'How many?', buscaCuantasLargo: 'How many players do you need?', cuantasAyuda: 'Roughly.',
         capitana: 'First name and surname', email: 'Email', emailAyuda: "We'll send the link to confirm the registration here.", telefono: 'Mobile',
@@ -1148,7 +1148,7 @@ window.INS_TEXTOS.en = {
         hasta: "You have {H} hours. Until you confirm it, we don't hold your place{SEL}.", despues: 'Next',
         pasos: ['We give you a link so each player can register.', 'We write to you to confirm your place and ask for the deposit.']
       },
-      jugadora: { misDatos: 'Hi {N}, your details are already filled in. Please check them.', noSoyYo: "That's not me", enBanco: 'Let teams looking for players see me in "Find a team" (my first name and surname initial, approximate age, level and days)' },
+      jugadora: { nocheEquipo: 'Your team plays on {D}: no need to pick a day.', nochePorConfirmar: "Your team's night is still to be confirmed: no need to pick a day.", misDatos: 'Hi {N}, your details are already filled in. Please check them.', noSoyYo: "That's not me", enBanco: 'Let teams looking for players see me in "Find a team" (my first name and surname initial, approximate age, level and days)' },
       entrar: { salir: 'Log in and stop appearing' },
       banco: {
         que: 'What do you need?', busco: "I'm looking for a team", buscoPara: "I'm on my own and I want to play.", equiposUno: '1 team is looking for a player right now.', equiposVarios: '{N} teams are looking for players right now.',
