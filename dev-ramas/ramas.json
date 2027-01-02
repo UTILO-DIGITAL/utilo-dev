@@ -5901,7 +5901,7 @@
   "konamigas": {
    "rama": "T1254-avisos-y-quien-va",
    "commit": "eb0b6580",
-   "fecha": "2027-01-02T07:22:58.194Z",
+   "fecha": "2027-01-02T07:29:58.882Z",
    "migraciones": [
     "20261105150000_latido.sql",
     "20261105170000_acceso.sql",
