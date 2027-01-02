@@ -305,10 +305,15 @@
     enDirecto: function (t, f) { return UG.enDirecto(t, f); },
     aviso: function () { if (dice) dice(); }
   };
+  /** T1250 · Lo que dice la cabecera: las iniciales de su nombre y de su primer apellido (sin ficha, la de su correo) y cuántos equipos tiene. */
+  function barra(d) {
+    var f = d.ficha || {}, i = [f.nombre, f.apellidos].map(function (x) { return Array.from(String(x || '').trim())[0] || ''; }).join('');
+    return { i: (i || correo.charAt(0)).toUpperCase(), n: clubes(d).length };
+  }
   function poner(d) {
     if (!correo) return;
     X.d = d; X.estado = 'listo';
-    if (CAB && CAB.yo) CAB.yo({ i: String((d.ficha && d.ficha.nombre) || correo).charAt(0).toUpperCase(), n: clubes(d).length });
+    if (CAB && CAB.yo) CAB.yo(barra(d));
     avisa();
   }
   /** forzar: a la base, aunque se acabe de leer. */
@@ -321,7 +326,7 @@
     leido = Date.now();
     var de = correo;
     if (VER) {
-      ctx.llamar('mi_area_de', [{ jugadora: VER }]).then(function (d) { if (correo === de) { X.d = d; X.estado = 'listo'; avisa(); } },
+      ctx.llamar('mi_area_de', [{ jugadora: VER }]).then(function (d) { if (correo === de) { X.d = d; X.estado = 'listo'; if (CAB && CAB.mirar) CAB.mirar(barra(d)); avisa(); } },
         function (e) { if (correo === de) { X.estado = e && (e.acceso || /^ACCESO:/.test(e.message || '')) ? 'caducada' : 'fallo'; avisa(); } });
       return;
     }
@@ -338,7 +343,7 @@
   /** o: { avisa (hay algo nuevo que pintar), dice (no se ha podido guardar) } */
   API.abrir = function (o) {
     avisa = o.avisa; dice = o.dice;
-    if (VER && CAB && CAB.yo) CAB.yo(); // con los enlaces de quien se mira
+    if (VER && CAB && CAB.mirar) CAB.mirar({}); // con los enlaces de quien se mira y, hasta saber quién es, sin las iniciales del socio
     leer();
     // Ha salido (o ha entrado otra) en otra pestaña o en la plataforma, y vuelve aquí, también con «atrás».
     window.addEventListener('pageshow', function (ev) { if (ev.persisted) leer(true); });

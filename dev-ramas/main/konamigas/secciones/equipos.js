@@ -804,6 +804,9 @@
       if (url.searchParams.get('temporada')) { S.temp = url.searchParams.get('temporada'); S.sel = ''; S.vista = 'equipos'; url.searchParams.delete('temporada'); history.replaceState(history.state, '', url.pathname + url.search); }
       if (url.searchParams.get('que')) { S.FC.que = QUE_C.some(function (x) { return x[0] === url.searchParams.get('que'); }) ? url.searchParams.get('que') : 'todo'; url.searchParams.delete('que'); history.replaceState(history.state, '', url.pathname + url.search); }
       if (SOCIO && url.searchParams.get('vista') === 'cobros') { S.vista = 'cobros'; url.searchParams.delete('vista'); history.replaceState(history.state, '', url.pathname + url.search); }
+      // T1249 · Desde las inscripciones de Temporada (data-encima): solo una ventana de aquí (?abrir=cobro|senal&ie=…) y, al cerrarla, se vuelve.
+      var abrirV = url.searchParams.get('abrir') || '', abrirIe = url.searchParams.get('ie') || '', deFuera = false;
+      if (abrirV) { url.searchParams.delete('abrir'); url.searchParams.delete('ie'); history.replaceState(history.state, '', url.pathname + url.search); }
       if (url.searchParams.get('ficha')) { S.sel = url.searchParams.get('ficha'); if (/^(J|JUG|IJ|SE)[0-9]/.test(S.sel) && SOCIO) S.vista = 'jugadoras'; }
       if (url.searchParams.get('liga') || url.searchParams.get('ficha')) {
         url.searchParams.delete('liga'); url.searchParams.delete('ficha'); history.replaceState(history.state, '', url.pathname + url.search);
@@ -1495,7 +1498,16 @@
         if (alAbrir) alAbrir();
         var b = vent.querySelector('h2'); if (b) { b.setAttribute('tabindex', '-1'); b.focus(); }
       }
-      function cerrar() { velo.classList.remove('abierto'); vent.innerHTML = ''; }
+      function cerrar() { velo.classList.remove('abierto'); vent.innerHTML = ''; if (deFuera) setTimeout(volverFuera, 0); }
+      /** T1249 · Cerrada la ventana que se pidió desde otra sección, atrás a ella (si no se ha abierto otra detrás). */
+      function volverFuera() { if (deFuera && ctx.abierta() && !velo.classList.contains('abierto')) { deFuera = false; ctx.volver(); } }
+      function abrirDeFuera() {
+        if (!abrirV) return;
+        var que = abrirV; abrirV = '';
+        if (!SOCIO || !ctx.desde) { if (ctx.quitarFondo) ctx.quitarFondo(); return; }
+        deFuera = true;
+        (que === 'senal' ? verMensaje(abrirIe, 'senal') : formApuntar(abrirIe)).then(volverFuera, volverFuera);
+      }
       function campo(et, html, ayuda) { return '<label class="u-campo"><span class="u-etiqueta">' + et + '</span>' + html + (ayuda ? '<small class="aj5-ayuda">' + ayuda + '</small>' : '') + '</label>'; }
       function inp(id, v, tipo, extra) { return '<input id="' + id + '" type="' + (tipo || 'text') + '" value="' + texto(v == null ? '' : v) + '"' + (extra || '') + '>'; }
       function sel(id, ops, v, vac) { return '<select id="' + id + '">' + opciones(ops, v, vac) + '</select>'; }
@@ -2058,7 +2070,7 @@
       }
       /** Apuntar cobro (casos 9, 31 y 37): desde la ficha del equipo o con el «+» de Cobros. Lo que cubre sale solo, como lo reparte la base. */
       function formApuntar(ie) {
-        cargarCobros().then(function () {
+        return cargarCobros().then(function () {
           if (!M.cobListo) { if (cobrosFallo) ctx.aviso('No se han podido traer los cobros. ' + cobrosFallo); return; }
           var h = hoy();
           var eqs = M.equipos.filter(function (e) { return M.cobEq[e.ID]; }).sort(function (a, b) { return nombreOrden(a.NOMBRE, b.NOMBRE); });
@@ -2296,7 +2308,7 @@
       }
       /** El mensaje a la capitana, escrito por la base: por WhatsApp, por correo o copiado. */
       function verMensaje(ie, tipo) {
-        ctx.llamar('cobros_mensaje', [{ ie: ie, tipo: tipo }]).then(function (m) {
+        return ctx.llamar('cobros_mensaje', [{ ie: ie, tipo: tipo }]).then(function (m) {
           m = m || {};
           var e = M.cobEq[ie] || M.ixEq[ie] || {};
           var wa2 = whatsapp(m.telefono, m.texto);
@@ -2376,7 +2388,11 @@
       /* ---------- eventos ---------- */
 
       /** T0959 · «Ver su área». T1199 · Es la página de su equipo en Competiciones, solo para mirar; «Volver» trae aquí. */
-      function verArea(id) { location.href = window.DIRECCIONES.mirar(id, 'equipos'); }
+      function verArea(id) {
+        // T1250 · El teclado se cierra antes de salir: en la app instalada, la otra web se abre encima y no tiene que heredar su hueco.
+        if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+        location.href = window.DIRECCIONES.mirar(id, 'equipos');
+      }
 
       el.addEventListener('click', function (ev) {
         var t = ev.target, b;
@@ -2518,7 +2534,7 @@
       });
 
       ctx.alCambiar(function (t) { if ((TABLAS.indexOf(t) >= 0 || DE_COBROS.indexOf(t) >= 0) && !velo.classList.contains('abierto')) pintar(); });
-      T.leer(TABLAS).then(pintar, function (er) { cuerpo.innerHTML = vacio('No se han podido traer los equipos', limpio(er)); });
+      T.leer(TABLAS).then(function () { pintar(); abrirDeFuera(); }, function (er) { if (abrirV && ctx.quitarFondo) ctx.quitarFondo(); cuerpo.innerHTML = vacio('No se han podido traer los equipos', limpio(er)); });
     }
   });
 })();

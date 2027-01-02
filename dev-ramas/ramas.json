@@ -4,10 +4,10 @@
    "tarea": "",
    "titulo": "Lo fusionado (aún no publicado)",
    "pr": null,
-   "commit": "50194997",
-   "ultimo": "Merge pull request #903 from UTILO-DIGITAL/T1216-calendario-un-toque",
+   "commit": "eb0b6580",
+   "ultimo": "Merge pull request #906 from UTILO-DIGITAL/T1249-inscripciones-por-liga",
    "quien": "",
-   "fecha": "2027-01-01T22:11:57.366Z",
+   "fecha": "2027-01-02T05:20:48.573Z",
    "toca": [],
    "comun": false,
    "paginas": [
@@ -701,7 +701,9 @@
      "20270101190000_faltan_jugadoras.sql",
      "20270101200000_mis_datos_inscripcion.sql",
      "20270101210000_avisar_al_abrir.sql",
-     "20270101210100_privacidad_avisar_al_abrir.sql"
+     "20270101210100_privacidad_avisar_al_abrir.sql",
+     "20270101233000_inscripciones_de_una_liga.sql",
+     "20270102003000_goles_no_presentados.sql"
     ],
     "telas": [
      "20261105150000_latido.sql",

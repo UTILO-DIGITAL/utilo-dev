@@ -4,8 +4,8 @@
  * El logo, Competiciones, Inscripciones y Entrar (T1177: con la sesión abierta, Mi equipo), y el idioma: lo mismo en la web de las ligas y en la inscripción, para ir de
  * una a otra. En el móvil, el menú va en una barra abajo y el idioma se despliega. Los enlaces salen de direcciones.js (la
  * inscripción no está en el mismo sitio en todas partes) y el idioma es uno para todas (localStorage, ins_lang; o ?lang=).
- * T1178 · Con la sesión abierta, Mi equipo (Mis equipos, con dos o más) lleva a la página del equipo y el círculo de arriba, con su
- * inicial, al perfil. La inicial y cuántos equipos los dice Competiciones (KN_CABECERA.yo) y se guardan en kn_yo hasta que sale.
+ * T1178 · Con la sesión abierta, Mi equipo (Mis equipos, con dos o más) lleva a la página del equipo y el círculo de arriba, con sus
+ * iniciales, al perfil. Las iniciales y cuántos equipos los dice Competiciones (KN_CABECERA.yo) y se guardan en kn_yo hasta que sale.
  *
  * En el HTML: <header id="kn-cab" class="kn-cab" data-activa="ligas"></header> y, detrás, este archivo. data-idioma="fuera": el
  * idioma lo lleva la página (inscripciones.js, en #ins-idioma), que avisa aquí con KN_CABECERA.poner(idioma). La entrada la pone con montar().
@@ -39,10 +39,13 @@
     return T[g] ? g : T[n] ? n : 'es';
   })();
 
-  /** T1178 · Lo suyo para la barra: { i: su inicial, n: cuántos equipos }; sin sesión, nada, y no se queda guardado. */
+  /** T1178 · Lo suyo para la barra: { i: sus iniciales, n: cuántos equipos }; sin sesión, nada, y no se queda guardado.
+   *  T1250: mira, lo de la jugadora a la que mira un socio: manda en esta página y no se guarda. */
+  var mira = null;
   function yo(x) {
     try {
-      if (!D.sesion || !D.sesion()) { localStorage.removeItem('kn_yo'); return {}; }
+      if (!D.sesion || !D.sesion()) { localStorage.removeItem('kn_yo'); mira = null; return {}; }
+      if (mira) return mira;
       if (x) localStorage.setItem('kn_yo', JSON.stringify(x));
       return JSON.parse(localStorage.getItem('kn_yo') || '{}') || {};
     } catch (e) { return x || {}; }
@@ -100,5 +103,5 @@
   }
   /** T1178 · Cuál se ve (ligas, inscripcion, portal, que es Mi equipo, o perfil, el círculo): Competiciones cambia sin cambiar de página. */
   function activar(k) { if (el && el.getAttribute('data-activa') !== k) { el.setAttribute('data-activa', k); pintar(); } }
-  window.KN_CABECERA = { montar: montar, activar: activar, yo: function (x) { yo(x); pintar(); }, idioma: function () { return lang; }, poner: poner, alCambiar: function (f) { oyentes.push(f); } };
+  window.KN_CABECERA = { montar: montar, activar: activar, yo: function (x) { yo(x); pintar(); }, mirar: function (x) { mira = x; pintar(); }, idioma: function () { return lang; }, poner: poner, alCambiar: function (f) { oyentes.push(f); } };
 })();

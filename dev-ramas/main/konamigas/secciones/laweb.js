@@ -122,7 +122,11 @@
         if (js) pintar(); else res.innerHTML = S.q.trim() ? window.UN.esqueleto('lista', 3, 'Buscando a las jugadoras…') : '';
       }
       /** T1199 · Lo que ve ella es la página de su equipo en Competiciones: se abre esa misma, solo para mirar, y se vuelve aquí. */
-      function verArea(id) { location.href = window.DIRECCIONES.mirar(id, 'laweb'); }
+      function verArea(id) {
+        // T1250 · El teclado se cierra antes de salir: en la app instalada, la otra web se abre encima y no tiene que heredar su hueco.
+        if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+        location.href = window.DIRECCIONES.mirar(id, 'laweb');
+      }
       function copiar(url) {
         function no() { ctx.aviso('No se ha podido copiar: ' + url); }
         try { navigator.clipboard.writeText(url).then(function () { ctx.aviso('Enlace copiado'); }, no); } catch (e) { no(); }
