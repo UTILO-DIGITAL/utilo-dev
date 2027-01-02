@@ -5014,10 +5014,10 @@
    "tarea": "T1251",
    "titulo": "Al elegir una liga en Inscripciones, el menú sigue a la vista",
    "pr": 907,
-   "commit": "4bd0ef45",
-   "ultimo": "T1251: Pruebas y documentación del menú a la vista al elegir liga",
+   "commit": "04273fe1",
+   "ultimo": "T1251: La prueba O-01 no depende del día del mes (el mismo arreglo de la T1249)",
    "quien": "Javi Canela",
-   "fecha": "2027-01-01T23:41:39.701Z",
+   "fecha": "2027-01-02T00:09:44.316Z",
    "toca": [
     "konamigas"
    ],
