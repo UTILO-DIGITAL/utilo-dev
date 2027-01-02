@@ -856,11 +856,16 @@
   function leerTodas() {
     if (S.todas) return;
     S.todas = 1;
-    T.leer(['PLANTILLAS', 'NOMBRES_JUGADORAS']).then(function () { S.todas = 2; modelo(); sugerir(); buscaLiga(); }, function () { S.todas = 0; });
+    T.leer(['PLANTILLAS', 'NOMBRES_JUGADORAS']).then(function () { S.todas = 2; modelo(); sugiere(); }, function () { S.todas = 0; });
   }
 
   /* ---------- el buscador ---------- */
 
+  /** Han llegado datos mientras se busca: se ponen al día, pero no con el dedo puesto en una sugerencia, que el toque se perdería (T1257). */
+  function sugiere() {
+    if (Date.now() < dedo) { setTimeout(sugiere, 60); return; }
+    sugerir(); buscaLiga();
+  }
   function sugerir() {
     var q = document.getElementById('q'), s = document.getElementById('sug');
     if (!q || !s) return;
@@ -973,7 +978,7 @@
     pend = setTimeout(function () {
       var q = document.getElementById('q');
       modelo();
-      if (q && (q.value || document.activeElement === q)) { if (q.value) sugerir(); pend = setTimeout(alDia, 4000); return; }
+      if (q && (q.value || document.activeElement === q)) { if (q.value) sugiere(); pend = setTimeout(alDia, 4000); return; }
       if (HOJA) { pend = setTimeout(alDia, 1500); return; } // con una hoja abierta, al cerrarla
       // Con el dedo en un enlace no se pinta: el enlace se cambiaría por otro y el toque se perdería.
       if (Date.now() < dedo) { pend = setTimeout(alDia, 60); return; }

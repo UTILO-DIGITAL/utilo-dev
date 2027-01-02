@@ -5039,10 +5039,10 @@
    "tarea": "T1257",
    "titulo": "Pulir la web pública de Konamigas: buscador, camisetas, botones y lo que se ve en WhatsApp",
    "pr": 919,
-   "commit": "64e62c02",
-   "ultimo": "Merge remote-tracking branch 'origin/main' into T1257-pulir-web-publica",
+   "commit": "b7c514f2",
+   "ultimo": "T1257: El nombre del rival cabe en el móvil y el toque en una sugerencia no se pierde",
    "quien": "Javi Canela",
-   "fecha": "2027-01-02T15:54:24.421Z",
+   "fecha": "2027-01-02T16:26:22.654Z",
    "toca": [
     "konamigas"
    ],
